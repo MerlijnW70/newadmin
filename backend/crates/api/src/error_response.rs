@@ -46,6 +46,7 @@ pub fn public_message(error: &AppError) -> String {
         AppError::PayloadTooLarge => "Request body too large".into(),
         AppError::RateLimited => "Too many requests".into(),
         AppError::Timeout => "Request timed out".into(),
+        AppError::Unavailable => "Service unavailable".into(),
         AppError::Internal(_) => "Internal server error".into(),
     }
 }
@@ -145,6 +146,7 @@ mod tests {
             (AppError::PayloadTooLarge, "Request body too large"),
             (AppError::RateLimited, "Too many requests"),
             (AppError::Timeout, "Request timed out"),
+            (AppError::Unavailable, "Service unavailable"),
             (AppError::Internal("secret".into()), "Internal server error"),
         ];
         for (error, message) in cases {

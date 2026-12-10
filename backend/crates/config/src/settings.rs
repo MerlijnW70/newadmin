@@ -1,7 +1,53 @@
+use std::fmt;
 use std::net::SocketAddr;
 use std::time::Duration;
 
 use crate::ConfigError;
+
+pub const DATABASE_URL_VAR: &str = "APP_DATABASE_URL";
+const DATABASE_SCHEMES: [&str; 2] = ["postgres://", "postgresql://"];
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct SecretUrl(String);
+
+impl SecretUrl {
+    fn parse(value: String) -> Result<Self, ConfigError> {
+        if DATABASE_SCHEMES
+            .iter()
+            .any(|scheme| value.starts_with(scheme))
+        {
+            return Ok(SecretUrl(value));
+        }
+        Err(ConfigError::InvalidVar {
+            var: DATABASE_URL_VAR,
+            value: redact(&value),
+            reason: "must start with postgres:// or postgresql://".into(),
+        })
+    }
+
+    pub fn expose(&self) -> &str {
+        &self.0
+    }
+}
+
+impl fmt::Display for SecretUrl {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&redact(&self.0))
+    }
+}
+
+impl fmt::Debug for SecretUrl {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&redact(&self.0))
+    }
+}
+
+fn redact(url: &str) -> String {
+    let (scheme, rest) = url.split_once("://").unwrap_or(("", url));
+    let location = rest.rsplit_once('@').map_or(rest, |(_, location)| location);
+    let location = location.split(['?', '#']).next().unwrap_or_default();
+    format!("{scheme}://***@{location}")
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Environment {
@@ -17,6 +63,8 @@ pub struct Settings {
     pub body_limit_bytes: usize,
     pub request_timeout: Duration,
     pub log: String,
+    pub database_url: Option<SecretUrl>,
+    pub db_max_connections: u32,
 }
 
 impl Settings {
@@ -43,12 +91,16 @@ impl Settings {
         };
         let body_limit_bytes = ranged(lookup, "APP_BODY_LIMIT_BYTES", 1_048_576, 1024, 10_485_760)?;
         let timeout_secs = ranged(lookup, "APP_REQUEST_TIMEOUT_SECS", 30, 1, 300)?;
+        let database_url = lookup(DATABASE_URL_VAR).map(SecretUrl::parse).transpose()?;
+        let db_max_connections = ranged(lookup, "APP_DB_MAX_CONNECTIONS", 10, 1, 100)?;
         Ok(Settings {
             bind,
             env,
             body_limit_bytes: body_limit_bytes as usize,
             request_timeout: Duration::from_secs(timeout_secs),
             log: lookup("APP_LOG").unwrap_or_else(|| "info".to_string()),
+            database_url,
+            db_max_connections: db_max_connections as u32,
         })
     }
 
@@ -114,6 +166,8 @@ mod tests {
                 body_limit_bytes: 1_048_576,
                 request_timeout: Duration::from_secs(30),
                 log: "info".into(),
+                database_url: None,
+                db_max_connections: 10,
             }
         );
         assert!(!settings.is_production());
@@ -193,8 +247,87 @@ mod tests {
             ("APP_REQUEST_TIMEOUT_SECS", "0"),
             ("APP_REQUEST_TIMEOUT_SECS", "301"),
             ("APP_REQUEST_TIMEOUT_SECS", "abc"),
+            ("APP_DB_MAX_CONNECTIONS", "0"),
+            ("APP_DB_MAX_CONNECTIONS", "101"),
+            ("APP_DB_MAX_CONNECTIONS", "ten"),
+            ("APP_DATABASE_URL", "mysql://x"),
+            ("APP_DATABASE_URL", ""),
         ] {
             assert_eq!(rejected_var(&[(var, value)]), var, "{var}={value}");
+        }
+    }
+
+    #[test]
+    fn e7_non_postgres_database_url_names_the_variable() {
+        let error = with(&[("APP_DATABASE_URL", "mysql://x")]).unwrap_err();
+        assert!(error.to_string().contains("APP_DATABASE_URL"), "{error}");
+        assert_eq!(
+            rejected_var(&[("APP_DATABASE_URL", "mysql://x")]),
+            "APP_DATABASE_URL"
+        );
+    }
+
+    #[test]
+    fn e7_rejected_database_url_does_not_show_its_password() {
+        let error = with(&[("APP_DATABASE_URL", "mysql://app:s3cret@h:1/db")]).unwrap_err();
+        let text = error.to_string();
+        assert!(!text.contains("s3cret"), "{text}");
+        assert!(text.contains("mysql://***@h:1/db"), "{text}");
+    }
+
+    #[test]
+    fn e7_zero_max_connections_is_rejected() {
+        assert_eq!(
+            rejected_var(&[("APP_DB_MAX_CONNECTIONS", "0")]),
+            "APP_DB_MAX_CONNECTIONS"
+        );
+    }
+
+    #[test]
+    fn max_connections_bounds_are_inclusive() {
+        for (value, expected) in [("1", 1), ("100", 100), ("42", 42)] {
+            let settings = with(&[("APP_DB_MAX_CONNECTIONS", value)]).unwrap();
+            assert_eq!(settings.db_max_connections, expected);
+        }
+    }
+
+    #[test]
+    fn e8_debug_output_hides_the_database_password() {
+        let url = "postgres://app:s3cret@h:1/db";
+        let settings = with(&[("APP_DATABASE_URL", url)]).unwrap();
+        let debug = format!("{settings:?}");
+        assert!(!debug.contains("s3cret"), "{debug}");
+        assert!(debug.contains("postgres://***@h:1/db"), "{debug}");
+        let secret = settings.database_url.unwrap();
+        assert_eq!(secret.expose(), url);
+        assert_eq!(secret.to_string(), "postgres://***@h:1/db");
+        assert_eq!(format!("{secret:?}"), "postgres://***@h:1/db");
+    }
+
+    #[test]
+    fn both_postgres_schemes_are_accepted() {
+        for url in ["postgres://a:b@h:1/db", "postgresql://a:b@h:1/db"] {
+            let settings = with(&[("APP_DATABASE_URL", url)]).unwrap();
+            assert_eq!(settings.database_url.unwrap().expose(), url);
+        }
+    }
+
+    #[test]
+    fn redaction_keeps_only_scheme_host_port_and_database() {
+        let cases = [
+            ("postgres://app:s3cret@h:1/db", "postgres://***@h:1/db"),
+            ("postgresql://app@h:1/db", "postgresql://***@h:1/db"),
+            ("postgres://h:1/db", "postgres://***@h:1/db"),
+            ("postgres://a:p@ss@h:1/db", "postgres://***@h:1/db"),
+            (
+                "postgres://a:b@h:1/db?password=s3cret",
+                "postgres://***@h:1/db",
+            ),
+            ("postgres://a:b@h:1/db#s3cret", "postgres://***@h:1/db"),
+            ("no-scheme", "://***@no-scheme"),
+        ];
+        for (url, expected) in cases {
+            assert_eq!(redact(url), expected, "{url}");
         }
     }
 }

@@ -11,6 +11,7 @@ path = "src/main.rs"
 [dependencies]
 config.workspace = true
 api.workspace = true
+db.workspace = true
 axum.workspace = true
 tokio.workspace = true
 tracing.workspace = true

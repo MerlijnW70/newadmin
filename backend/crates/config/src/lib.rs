@@ -4,7 +4,7 @@ pub mod settings;
 use std::path::PathBuf;
 
 pub use identity::AppIdentity;
-pub use settings::{Environment, Settings};
+pub use settings::{Environment, SecretUrl, Settings};
 
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {

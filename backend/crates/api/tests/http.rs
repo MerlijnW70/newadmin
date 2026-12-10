@@ -47,6 +47,7 @@ fn state(settings: Settings) -> AppState {
             slug: "test-app".into(),
         },
         settings,
+        None,
     )
 }
 

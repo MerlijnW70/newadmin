@@ -11,6 +11,7 @@ use axum::extract::DefaultBodyLimit;
 use axum::http::{Request, Response, StatusCode};
 use axum::middleware;
 use config::{AppIdentity, Settings};
+use db::Db;
 use tower_http::catch_panic::CatchPanicLayer;
 use tower_http::limit::RequestBodyLimitLayer;
 use tower_http::timeout::TimeoutLayer;
@@ -25,14 +26,16 @@ pub struct AppState {
     pub identity: AppIdentity,
     pub settings: Settings,
     pub started_at: Instant,
+    pub db: Option<Db>,
 }
 
 impl AppState {
-    pub fn new(identity: AppIdentity, settings: Settings) -> Self {
+    pub fn new(identity: AppIdentity, settings: Settings, db: Option<Db>) -> Self {
         AppState {
             identity,
             settings,
             started_at: Instant::now(),
+            db,
         }
     }
 }

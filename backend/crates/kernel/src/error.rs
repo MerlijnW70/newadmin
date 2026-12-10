@@ -25,6 +25,8 @@ pub enum AppError {
     RateLimited,
     #[error("timeout")]
     Timeout,
+    #[error("service unavailable")]
+    Unavailable,
     #[error("internal error: {0}")]
     Internal(String),
 }
@@ -41,6 +43,7 @@ impl AppError {
             AppError::PayloadTooLarge => 413,
             AppError::RateLimited => 429,
             AppError::Timeout => 408,
+            AppError::Unavailable => 503,
             AppError::Internal(_) => 500,
         }
     }
@@ -55,6 +58,7 @@ impl AppError {
             AppError::PayloadTooLarge => "payload_too_large",
             AppError::RateLimited => "rate_limited",
             AppError::Timeout => "timeout",
+            AppError::Unavailable => "unavailable",
             AppError::Internal(_) => "internal",
         }
     }
@@ -99,6 +103,7 @@ mod tests {
             (AppError::PayloadTooLarge, 413, "payload_too_large"),
             (AppError::RateLimited, 429, "rate_limited"),
             (AppError::Timeout, 408, "timeout"),
+            (AppError::Unavailable, 503, "unavailable"),
             (AppError::Internal("boom".into()), 500, "internal"),
         ]
     }
