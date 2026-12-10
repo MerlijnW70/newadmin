@@ -168,7 +168,9 @@ R6: Lines (`lines.rs`, `codes.rs`).
     - `cbc:Description` is the full description, when it differs from the name;
     - `cac:ClassifiedTaxCategory` holds `ID`, `Percent` and `TaxScheme/ID` `VAT`.
   - `cac:Price/cbc:PriceAmount` is the **effective** unit price (012b tiers), never negative.
-- **Optional lines** (012b) are not part of an issued invoice's totals and are excluded.
+- **Optional lines** (012b) exist only on quotes, and 014d conversion copies chosen lines as non-optional. A document handed to `to_ubl` that still has an optional line is refused as `ubl_inconsistent`, never silently dropped (v2).
+- **Credit notes (v2):** 014d stores credit-note lines with negated quantities, so their nets and totals are negative. A UBL `CreditNote` carries positive amounts. For credit notes every quantity and amount taken from the document is negated (prices stay positive), and the R8 self-check runs on the negated values.
+- **Credit-note payment (v2):** a credit note gets `cac:PaymentMeans` (code 58 plus `PaymentDueDate`, no IBAN requirement) only when it has a due date. 014c issues credit notes without one, so normally they have none.
 - **Each `discount` line** becomes a document-level `cac:AllowanceCharge`:
   - `ChargeIndicator` is `false`;
   - `AllowanceChargeReason` is the line description;
@@ -219,17 +221,18 @@ R9: HTTP (`routes/einvoice.rs`).
   - a document that cannot be exported returns 409 `not_exportable`, with the reason as field;
   - an unknown or other-tenant document returns 404.
 - **Contract:** regenerated, with 52 operations after 014e3's 51.
-- **i18n:** the payment-terms and discount reason keys exist for nl and en, in `kernel` or `einvoice`. Ask if their home is unclear.
+- **i18n (v2):** the backend has no i18n module, so the nl/en texts for payment terms (with a singular form, `1 dag` / `1 day`) and the discount reason (`Korting 5%` with a decimal comma in nl, `Discount 5%` in en) are a static table in `einvoice/src/codes.rs`.
+- **Related issue date (v2):** `RelatedDocument` in `relation.rs` gains `issue_date` for the credit note's `BillingReference`.
 
 R10: Tests.
-- **Golden files:** `fixtures/invoice.xml` and `fixtures/credit_note.xml` are exact expected outputs for fictional documents. They cover multiple VAT rates (21%, 9% and AE), a tiered line, a discount line, a document discount and an optional line, which is excluded.
+- **Golden files:** `fixtures/invoice.xml` and `fixtures/credit_note.xml` are exact expected outputs for fictional documents. They cover multiple VAT rates (21%, 9% and AE), a tiered line, a discount line and a document discount. The invoice fixture holds the placeholder `{{SELLER_IBAN}}`; the test builds a fictional IBAN at runtime (made-up BBAN, computed mod-97 check digits, checked with `kernel::iban`) and substitutes it before the exact comparison, so no IBAN literal is stored (v2).
 - **Rule tests:** unit tests cover every R6 unit code, every R7 category, every R8 rule (with a tampered input producing `ubl_inconsistent`), and the escaping of `&`, `<` and `"` in descriptions.
 
 ## Edge cases
 
-E1: Golden invoice. A fictional issued invoice with 3 item lines (21%, 21% tiered, 9%), 1 discount line, a 5% document discount and 1 optional line produces exactly `fixtures/invoice.xml`.
+E1: Golden invoice. A fictional issued invoice with 3 item lines (21%, 21% tiered, 9%), 1 discount line and a 5% document discount produces exactly `fixtures/invoice.xml`. A constructed document with an optional line gives `ubl_inconsistent` (v2).
 
-E2: Golden credit note. A credit note for that invoice produces exactly `fixtures/credit_note.xml`, with the `BillingReference`.
+E2: Golden credit note. A credit note for that invoice produces exactly `fixtures/credit_note.xml`, with the `BillingReference`, positive amounts and no `PaymentMeans` (v2).
 
 E3: Not exportable:
 - a draft returns `not_exportable` / `status`;
