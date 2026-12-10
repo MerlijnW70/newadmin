@@ -386,104 +386,115 @@ async fn e8_tenants_are_isolated_and_roles_are_enforced() {
     w.drop().await;
 }
 
-#[tokio::test]
-async fn e8_list_pages_newest_first_and_filters() {
+const TIE_SQL: &str = "UPDATE documents SET created_at = timestamptz '2026-01-01 00:00:00+00'";
+const REVERSE_SQL: &str = "UPDATE documents d SET created_at = \
+     timestamptz '2026-01-01 00:00:00+00' + make_interval(hours => r.n::int) \
+     FROM (SELECT id, row_number() OVER (ORDER BY id DESC) AS n FROM documents) r \
+     WHERE d.id = r.id";
+
+async fn newest_first(w: &World, ids: &[Uuid]) -> Vec<Uuid> {
+    let mut keyed = Vec::new();
+    for id in ids {
+        let document = get_document(w.db(), w.org, *id).await.unwrap();
+        keyed.push((document.created_at, document.id));
+    }
+    keyed.sort_by(|a, b| b.cmp(a));
+    keyed.into_iter().map(|(_, id)| id).collect()
+}
+
+fn filter(kind: Option<&str>, client_id: Option<Uuid>, cursor: Option<String>) -> DocumentQuery {
+    DocumentQuery {
+        kind: kind.map(str::to_string),
+        client_id,
+        cursor,
+        limit: None,
+    }
+}
+
+async fn list_in_order(stamps: Option<&str>) -> (Vec<Uuid>, Vec<Uuid>) {
     let w = World::new().await;
     let acme = w.client("Acme", "nl").await;
     let bakker = w.client("Bakker", "en").await;
     let mut created = Vec::new();
+    let mut invoices = Vec::new();
     for index in 0..7 {
-        let (kind, client) = if index % 3 == 0 {
-            ("invoice", bakker)
-        } else {
-            ("quote", acme)
-        };
-        created.push(w.create(kind, header(client)).await.id);
+        let kind = ["invoice", "quote", "quote"][index % 3];
+        let client = if kind == "invoice" { bakker } else { acme };
+        let id = w.create(kind, header(client)).await.id;
+        created.push(id);
+        invoices.extend((kind == "invoice").then_some(id));
     }
-    created.reverse();
-    let mut seen = Vec::new();
-    let mut cursor = None;
-    let mut sizes = Vec::new();
+    if let Some(sql) = stamps {
+        let done = sqlx::query(sql).execute(w.db().pool()).await.unwrap();
+        assert_eq!(done.rows_affected(), 7);
+    }
+    let expected = newest_first(&w, &created).await;
+    let (mut seen, mut sizes, mut cursor) = (Vec::new(), Vec::new(), None);
     loop {
-        let query = DocumentQuery {
-            limit: Some(3),
-            cursor: cursor.clone(),
-            ..DocumentQuery::default()
-        };
+        let mut query = filter(None, None, cursor);
+        query.limit = Some(3);
         let page = list_documents(w.db(), w.org, query).await.unwrap();
         sizes.push(page.documents.len());
         seen.extend(page.documents.iter().map(|d| d.id));
-        cursor = page.next_cursor;
-        if cursor.is_none() {
-            break;
-        }
+        let Some(next) = page.next_cursor else { break };
+        cursor = Some(next);
     }
     assert_eq!(sizes, [3, 3, 1]);
-    assert_eq!(seen, created);
-    let page = list_documents(w.db(), w.org, DocumentQuery::default())
-        .await
-        .unwrap();
+    assert_eq!(seen, expected);
+    let page = list_documents(w.db(), w.org, DocumentQuery::default());
+    let page = page.await.unwrap();
     let first = &page.documents[0];
-    assert_eq!(first.id, created[0]);
-    assert_eq!(
-        (first.kind.as_str(), first.client_name.as_str()),
-        ("invoice", "Bakker")
-    );
-    assert_eq!((first.client_id, first.locale), (bakker, Locale::En));
-    assert_eq!(
-        (first.status.as_str(), first.payable.as_str()),
-        ("draft", "0.00")
-    );
+    assert_eq!(first.id, expected[0]);
+    let (kind, name, client, locale) = if invoices.contains(&first.id) {
+        ("invoice", "Bakker", bakker, Locale::En)
+    } else {
+        ("quote", "Acme", acme, Locale::Nl)
+    };
+    let names = (first.kind.as_str(), first.client_name.as_str());
+    assert_eq!(names, (kind, name));
+    assert_eq!((first.client_id, first.locale), (client, locale));
+    let state = (first.status.as_str(), first.payable.as_str());
+    assert_eq!(state, ("draft", "0.00"));
     let full = get_document(w.db(), w.org, first.id).await.unwrap();
-    assert_eq!(
-        (&first.created_at, &first.updated_at),
-        (&full.created_at, &full.updated_at)
-    );
-    let invoices: Vec<_> = [0, 3, 6].map(|i| created[i]).to_vec();
-    let kind = Some("invoice".to_string());
-    let by_kind = DocumentQuery {
-        kind,
-        ..DocumentQuery::default()
-    };
-    assert_eq!(w.list(w.org, by_kind).await.unwrap(), invoices);
-    let client_id = Some(bakker);
-    let by_client = DocumentQuery {
-        client_id,
-        ..DocumentQuery::default()
-    };
-    assert_eq!(w.list(w.org, by_client).await.unwrap(), invoices);
-    let both = DocumentQuery {
-        kind: Some("quote".into()),
-        client_id: Some(bakker),
-        ..DocumentQuery::default()
-    };
-    assert!(w.list(w.org, both).await.unwrap().is_empty());
-    for (query, code) in [
-        (
-            DocumentQuery {
-                kind: Some("credit".into()),
-                ..DocumentQuery::default()
-            },
-            "invalid_kind",
-        ),
-        (
-            DocumentQuery {
-                cursor: Some("x".into()),
-                ..DocumentQuery::default()
-            },
-            "invalid_cursor",
-        ),
-    ] {
-        assert_eq!(w.list(w.org, query).await.unwrap_err().code(), code);
+    let stamps = (&first.created_at, &first.updated_at);
+    assert_eq!(stamps, (&full.created_at, &full.updated_at));
+    let mut listed = expected.clone();
+    listed.retain(|id| invoices.contains(id));
+    assert_eq!(listed.len(), 3);
+    let by_kind = filter(Some("invoice"), None, None);
+    let by_client = filter(None, Some(bakker), None);
+    for query in [by_kind, by_client] {
+        assert_eq!(w.list(w.org, query).await.unwrap(), listed);
     }
-    let cursor = documents::query::encode_cursor(Uuid::new_v4());
-    let unknown = DocumentQuery {
-        cursor: Some(cursor),
-        ..DocumentQuery::default()
-    };
-    assert_eq!(
-        w.list(w.org, unknown).await.unwrap_err().code(),
-        "invalid_cursor"
-    );
+    let both = filter(Some("quote"), Some(bakker), None);
+    assert!(w.list(w.org, both).await.unwrap().is_empty());
+    let unknown = Some(documents::query::encode_cursor(Uuid::new_v4()));
+    for (kind, cursor, code) in [
+        (Some("credit"), None, "invalid_kind"),
+        (None, Some("x".into()), "invalid_cursor"),
+        (None, unknown, "invalid_cursor"),
+    ] {
+        let failed = w.list(w.org, filter(kind, None, cursor)).await;
+        assert_eq!(failed.unwrap_err().code(), code);
+    }
     w.drop().await;
+    created.sort();
+    (expected, created)
+}
+
+#[tokio::test]
+async fn e8_list_pages_newest_first_and_filters() {
+    list_in_order(None).await;
+}
+
+#[tokio::test]
+async fn e8_list_breaks_created_at_ties_by_id_descending() {
+    let (expected, by_id) = list_in_order(Some(TIE_SQL)).await;
+    assert_eq!(expected, by_id.into_iter().rev().collect::<Vec<_>>());
+}
+
+#[tokio::test]
+async fn e8_list_orders_by_created_at_before_id() {
+    let (expected, by_id) = list_in_order(Some(REVERSE_SQL)).await;
+    assert_eq!(expected, by_id);
 }
