@@ -5,7 +5,7 @@ This job adds PostgreSQL to the backend. It builds on 001 (merged): the crates `
 
 The job covers only the database plumbing. No business tables are created (tenancy comes in 003).
 
-The local container uses the standard host port **5432** (the native Postgres service on the dev machine has been stopped by the owner).
+A native Postgres service already listens on port 5432 on the dev machine, so the local container uses host port **55432**.
 
 The ground rules from 001 still apply:
 - add only what is listed below;
@@ -52,13 +52,13 @@ node tools/check-file-size.mjs
 R1: Local Postgres container.
 - **The container.** `infra/docker-compose.yml` defines one service, `postgres`, running image `postgres:17-alpine`, with:
   - user, password and database all set to `app`;
-  - the port bound to localhost only, as `127.0.0.1:5432:5432`;
+  - the port bound to localhost only, as `127.0.0.1:55432:5432`;
   - a named volume for its data;
   - a `pg_isready` healthcheck, so that `docker compose up -d --wait` returns once Postgres is ready.
 - **Isolation from other projects.** The compose project name is neutral: set `name: app-dev` in the file.
 - **Example settings.** `.env.example` documents the variables only:
-  - `APP_DATABASE_URL=postgres://app:app@127.0.0.1:5432/app`
-  - `APP_TEST_DATABASE_URL=postgres://app:app@127.0.0.1:5432/postgres`
+  - `APP_DATABASE_URL=postgres://app:app@127.0.0.1:55432/app`
+  - `APP_TEST_DATABASE_URL=postgres://app:app@127.0.0.1:55432/postgres`
   - Add a comment that these are local development credentials only.
 
 R2: Settings.
@@ -91,7 +91,7 @@ R4: The `db` crate.
   - `TestDb::create().await` reads `APP_TEST_DATABASE_URL`, creates a fresh database `test_<uuid-simple>`, connects a `Db` to it, runs the migrations and returns it.
   - `TestDb::db()` returns `&Db`.
   - `TestDb::drop_db(self).await` terminates its connections and drops the database.
-  - If `APP_TEST_DATABASE_URL` is unset, it falls back to the value from `.env.example`, `postgres://app:app@127.0.0.1:5432/postgres`, so the gate works without setup.
+  - If `APP_TEST_DATABASE_URL` is unset, it falls back to the value from `.env.example`, `postgres://app:app@127.0.0.1:55432/postgres`, so the gate works without setup.
 
 R5: Migration 0001.
 - `backend/migrations/0001_init.sql` contains only `CREATE EXTENSION IF NOT EXISTS citext;` and `CREATE EXTENSION IF NOT EXISTS pgcrypto;`.
@@ -121,7 +121,7 @@ R7: Tests.
 
 E1: `TestDb::create()` produces a reachable database. `ping()` succeeds, and the `citext` and `pgcrypto` extensions exist (checked through `pg_extension`).
 E2: Running `migrate()` twice is idempotent, so the second run succeeds.
-E3: `Db::connect` to `postgres://app:wrong@127.0.0.1:5432/app`, or to an unused port, returns a `DbError`. Its `to_string()` does not contain `wrong`. Converted to `AppError`, it is `Unavailable`, or `Internal` for auth failures.
+E3: `Db::connect` to `postgres://app:wrong@127.0.0.1:55432/app`, or to an unused port, returns a `DbError`. Its `to_string()` does not contain `wrong`. Converted to `AppError`, it is `Unavailable`, or `Internal` for auth failures.
 E4: A unique violation (a temp table with a unique column, inserted twice) maps to `AppError::Conflict`.
 E5: `/ready` with a working `TestDb` returns 200 `{"status":"ready"}`.
 E6: `/ready` with `db: None` returns 503 `{"error":{"code":"unavailable",...}}`, and the body contains no URL or host.
