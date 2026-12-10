@@ -17,7 +17,9 @@ Ground rules, as before:
 - No product name outside `app.toml`.
 
 ```lightjob-scope
+backend/Cargo.toml
 backend/Cargo.lock
+backend/crates/auth/Cargo.toml
 backend/crates/db/build.rs
 backend/crates/db/Cargo.toml
 backend/crates/config/src/settings.rs
@@ -60,7 +62,8 @@ R3: Account view (`auth/src/account.rs`).
 - `load_account(db, UserId) -> Result<Account, AppError>` reads through `system_tx` and returns:
   - `Account { user: AccountUser { id, email, display_name }, organizations: Vec<AccountOrganization { id, name, slug, role: MembershipRole }> }`.
 - The organizations are sorted by membership `created_at`.
-- All of these types derive `serde::Serialize`.
+- All of these types derive `serde::Serialize`. `role` is serialized as the `MembershipRole::as_str()` string. kernel itself is unchanged.
+- `auth/Cargo.toml` may gain only `serde`. The root `backend/Cargo.toml` may gain only an `auth` workspace path entry.
 
 R4: Cookies (`api/src/session/cookies.rs`). No new dependencies: parse and build cookie headers by hand, strictly.
 - **Names.** In `production`, the session cookie is `__Host-session` and the CSRF cookie is `__Host-csrf`. Otherwise they are `session` and `csrf`.
@@ -83,7 +86,9 @@ R5: Extractors (`api/src/session/extract.rs`).
 R6: CSRF (`api/src/session/csrf.rs`).
 - **Scope.** A middleware applies to every request with a method other than GET, HEAD or OPTIONS that **carries a session cookie**.
 - **Check.** The request must have an `x-csrf-token` header, and `verify_csrf` must pass against that session. Otherwise it responds with JSON 403 and code `csrf_failed`.
-- **Without a session cookie** (register, login), the middleware passes the request through.
+- **Without a session cookie**, the middleware passes the request through.
+- **Register and login are exempt** even when a (possibly stale) session cookie is present. They never act on the existing session except to revoke it.
+- **Where it runs.** The middleware is mounted in `build_router` around all routes, not inside `apply_layers`.
 - **JSON only.** All auth POST bodies must be `application/json`. The axum `Json` extractor rejects anything else with 415, and `error_response` must render that status as the standard JSON error with code `unsupported_media_type` (R6b).
 
 R6b: Error additions (kernel and `error_response`).
