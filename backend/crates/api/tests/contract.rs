@@ -17,7 +17,7 @@ use tower::ServiceExt;
 const REGENERATE: &str =
     "cargo run --manifest-path backend/Cargo.toml -p server -- openapi contract/openapi.json";
 
-const OPERATIONS: [(&str, &str); 25] = [
+const OPERATIONS: [(&str, &str); 33] = [
     ("get", "/health"),
     ("get", "/ready"),
     ("get", "/api/v1/meta"),
@@ -43,6 +43,14 @@ const OPERATIONS: [(&str, &str); 25] = [
     ("put", "/api/v1/clients/{id}"),
     ("post", "/api/v1/clients/{id}/archive"),
     ("post", "/api/v1/clients/{id}/restore"),
+    ("get", "/api/v1/documents"),
+    ("post", "/api/v1/documents"),
+    ("get", "/api/v1/documents/{id}"),
+    ("put", "/api/v1/documents/{id}"),
+    ("post", "/api/v1/documents/{id}/lines"),
+    ("put", "/api/v1/documents/{id}/lines/{line_id}"),
+    ("delete", "/api/v1/documents/{id}/lines/{line_id}"),
+    ("post", "/api/v1/documents/{id}/lines/{line_id}/move"),
 ];
 
 const PUBLIC_PATHS: [&str; 5] = [
@@ -107,7 +115,7 @@ fn json_is_pretty_with_one_trailing_newline() {
 }
 
 #[test]
-fn document_covers_exactly_the_twenty_five_operations() {
+fn document_covers_exactly_the_thirty_three_operations() {
     let found: BTreeSet<(String, String)> = operations(&document())
         .into_iter()
         .map(|(method, path, _)| (method, path))
@@ -183,8 +191,40 @@ fn locale_enum_is_exactly_the_two_codes() {
         ("Client", "document_locale"),
         ("UserLocale", "locale"),
         ("OrganizationLocale", "default_locale"),
+        ("Document", "locale"),
+        ("DocumentSummary", "locale"),
     ] {
         assert_eq!(schemas[schema]["properties"][field], locale, "{schema}");
+    }
+}
+
+#[test]
+fn unit_enum_is_exactly_the_thirteen_codes() {
+    let schemas = &document()["components"]["schemas"];
+    assert_eq!(
+        schemas["Unit"],
+        json!({
+            "type": "string",
+            "enum": [
+                "piece", "hour", "day", "week", "month", "year", "kilometre", "metre",
+                "square_metre", "cubic_metre", "kilogram", "litre", "lump_sum",
+            ],
+        })
+    );
+    assert_eq!(
+        schemas["DocumentLine"]["properties"]["unit"],
+        json!({ "$ref": "#/components/schemas/Unit" })
+    );
+    for (schema, field) in [
+        ("DocumentLine", "quantity"),
+        ("DocumentLine", "unit_price"),
+        ("DocumentLine", "net"),
+        ("DocumentTotals", "payable"),
+        ("VatBreakdown", "tax"),
+        ("DocumentSummary", "payable"),
+    ] {
+        let property = &schemas[schema]["properties"][field];
+        assert_eq!(property["type"], "string", "{schema}.{field}");
     }
 }
 
@@ -261,6 +301,10 @@ fn contract_types_have_their_formats() {
         ("Client", "archived_at"),
         ("Client", "created_at"),
         ("Client", "updated_at"),
+        ("Document", "created_at"),
+        ("Document", "updated_at"),
+        ("DocumentSummary", "created_at"),
+        ("DocumentSummary", "updated_at"),
     ] {
         assert_eq!(schemas[schema]["properties"][field]["format"], "date-time");
     }

@@ -1,0 +1,204 @@
+use kernel::Locale;
+use kernel::money::{Quantity, UnitPrice, VatRate};
+use rust_decimal::Decimal;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use sqlx::types::Uuid;
+use utoipa::ToSchema;
+
+use crate::unit::Unit;
+use crate::view::plain;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct LineVat {
+    pub category: String,
+    pub basis_points: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct LineInput {
+    pub description: String,
+    pub quantity: String,
+    pub unit: String,
+    pub unit_price: String,
+    pub vat: LineVat,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct HeaderInput {
+    pub client_id: Uuid,
+    pub locale: Option<String>,
+    pub discount_basis_points: Option<u32>,
+    pub notes: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
+pub struct DocumentLine {
+    pub id: Uuid,
+    pub position: i32,
+    pub description: String,
+    pub quantity: String,
+    pub unit: Unit,
+    pub unit_price: String,
+    pub vat: LineVat,
+    pub net: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
+pub struct VatBreakdown {
+    pub category: String,
+    pub basis_points: u32,
+    pub lines_net: String,
+    pub allowance: String,
+    pub taxable: String,
+    pub tax: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
+pub struct DocumentTotals {
+    pub lines_net: String,
+    pub allowance_total: String,
+    pub tax_exclusive: String,
+    pub vat_total: String,
+    pub payable: String,
+    pub breakdown: Vec<VatBreakdown>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
+pub struct Document {
+    pub id: Uuid,
+    pub kind: String,
+    pub status: String,
+    pub client_id: Uuid,
+    pub locale: Locale,
+    pub currency: String,
+    pub discount_basis_points: Option<u32>,
+    pub notes: Option<String>,
+    pub lines: Vec<DocumentLine>,
+    pub totals: DocumentTotals,
+    #[schema(format = DateTime)]
+    pub created_at: String,
+    #[schema(format = DateTime)]
+    pub updated_at: String,
+    pub version: i32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
+pub struct DocumentSummary {
+    pub id: Uuid,
+    pub kind: String,
+    pub status: String,
+    pub client_id: Uuid,
+    pub client_name: String,
+    pub locale: Locale,
+    pub payable: String,
+    #[schema(format = DateTime)]
+    pub created_at: String,
+    #[schema(format = DateTime)]
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
+pub struct DocumentPage {
+    pub documents: Vec<DocumentSummary>,
+    pub next_cursor: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
+pub(crate) struct DocumentRow {
+    pub(crate) id: Uuid,
+    pub(crate) kind: String,
+    pub(crate) status: String,
+    pub(crate) client_id: Uuid,
+    #[sqlx(try_from = "String")]
+    pub(crate) locale: Locale,
+    pub(crate) currency: String,
+    pub(crate) discount_basis_points: Option<i32>,
+    pub(crate) notes: Option<String>,
+    pub(crate) created_at: String,
+    pub(crate) updated_at: String,
+    pub(crate) version: i32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
+pub(crate) struct LineRow {
+    pub(crate) id: Uuid,
+    pub(crate) document_id: Uuid,
+    pub(crate) position: i32,
+    pub(crate) description: String,
+    pub(crate) quantity: Decimal,
+    #[sqlx(try_from = "String")]
+    pub(crate) unit: Unit,
+    pub(crate) unit_price: Decimal,
+    pub(crate) vat_category: String,
+    pub(crate) vat_basis_points: i32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
+pub(crate) struct SummaryRow {
+    pub(crate) id: Uuid,
+    pub(crate) kind: String,
+    pub(crate) status: String,
+    pub(crate) client_id: Uuid,
+    pub(crate) client_name: String,
+    #[sqlx(try_from = "String")]
+    pub(crate) locale: Locale,
+    pub(crate) discount_basis_points: Option<i32>,
+    pub(crate) created_at: String,
+    pub(crate) updated_at: String,
+}
+
+pub(crate) const DOCUMENT_COLUMNS: &str = "id, kind, status, client_id, locale, currency, \
+     discount_basis_points, notes, \
+     to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at, \
+     to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at, \
+     version";
+
+pub(crate) const LINE_COLUMNS: &str = "id, document_id, position, description, quantity, unit, \
+     unit_price, vat_category, vat_basis_points";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ValidLine {
+    pub description: String,
+    pub quantity: Quantity,
+    pub unit: Unit,
+    pub unit_price: UnitPrice,
+    pub vat: VatRate,
+}
+
+impl ValidLine {
+    pub fn audit(&self) -> Value {
+        json!({
+            "description": self.description,
+            "quantity": plain(self.quantity.value()),
+            "unit": self.unit,
+            "unit_price": plain(self.unit_price.amount()),
+            "vat": {
+                "category": self.vat.category().code(),
+                "basis_points": self.vat.basis_points(),
+            },
+        })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ValidHeader {
+    pub client_id: Uuid,
+    pub locale: Option<Locale>,
+    pub discount_basis_points: Option<u32>,
+    pub notes: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ClientInfo {
+    pub archived: bool,
+    pub document_locale: Locale,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResolvedHeader {
+    pub client_id: Uuid,
+    pub locale: Locale,
+    pub discount_basis_points: Option<u32>,
+    pub notes: Option<String>,
+}

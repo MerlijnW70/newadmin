@@ -176,6 +176,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_documents"];
+        put?: never;
+        post: operations["create_document"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_document"];
+        put: operations["update_header"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{id}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["add_line"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{id}/lines/{line_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update_line"];
+        post?: never;
+        delete: operations["remove_line"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{id}/lines/{line_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["move_line"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invitations/accept": {
         parameters: {
             query?: never;
@@ -366,6 +446,11 @@ export interface components {
             id: components["schemas"]["UserId"];
             locale: components["schemas"]["Locale"];
         };
+        AddLineBody: {
+            line: components["schemas"]["LineInput"];
+            position?: number | null;
+            version: number;
+        };
         Address: {
             city?: string | null;
             country_code: string;
@@ -424,6 +509,58 @@ export interface components {
             clients: components["schemas"]["Client"][];
             next_cursor?: string | null;
         };
+        CreateDocumentBody: {
+            header: components["schemas"]["HeaderInput"];
+            kind: string;
+        };
+        Document: {
+            client_id: string;
+            created_at: string;
+            currency: string;
+            discount_basis_points?: number | null;
+            id: string;
+            kind: string;
+            lines: components["schemas"]["DocumentLine"][];
+            locale: components["schemas"]["Locale"];
+            notes?: string | null;
+            status: string;
+            totals: components["schemas"]["DocumentTotals"];
+            updated_at: string;
+            version: number;
+        };
+        DocumentLine: {
+            description: string;
+            id: string;
+            net: string;
+            position: number;
+            quantity: string;
+            unit: components["schemas"]["Unit"];
+            unit_price: string;
+            vat: components["schemas"]["LineVat"];
+        };
+        DocumentPage: {
+            documents: components["schemas"]["DocumentSummary"][];
+            next_cursor?: string | null;
+        };
+        DocumentSummary: {
+            client_id: string;
+            client_name: string;
+            created_at: string;
+            id: string;
+            kind: string;
+            locale: components["schemas"]["Locale"];
+            payable: string;
+            status: string;
+            updated_at: string;
+        };
+        DocumentTotals: {
+            allowance_total: string;
+            breakdown: components["schemas"]["VatBreakdown"][];
+            lines_net: string;
+            payable: string;
+            tax_exclusive: string;
+            vat_total: string;
+        };
         ErrorDetail: {
             code: string;
             fields?: components["schemas"]["FieldErrorBody"][];
@@ -437,6 +574,16 @@ export interface components {
             code: string;
             field: string;
             message: string;
+        };
+        HeaderBody: {
+            header: components["schemas"]["HeaderInput"];
+            version: number;
+        };
+        HeaderInput: {
+            client_id: string;
+            discount_basis_points?: number | null;
+            locale?: string | null;
+            notes?: string | null;
         };
         Invitation: {
             created_at: string;
@@ -462,6 +609,21 @@ export interface components {
             active_organization_id?: components["schemas"]["TenantId"] | null;
             csrf_token: string;
         };
+        LineBody: {
+            line: components["schemas"]["LineInput"];
+            version: number;
+        };
+        LineInput: {
+            description: string;
+            quantity: string;
+            unit: string;
+            unit_price: string;
+            vat: components["schemas"]["LineVat"];
+        };
+        LineVat: {
+            basis_points: number;
+            category: string;
+        };
         Locale: "nl" | "en";
         LocaleBody: {
             locale: string;
@@ -485,6 +647,10 @@ export interface components {
             name: string;
             slug: string;
             version: string;
+        };
+        MoveBody: {
+            position: number;
+            version: number;
         };
         OrganizationLocale: {
             default_locale: components["schemas"]["Locale"];
@@ -517,6 +683,7 @@ export interface components {
             organization_id: components["schemas"]["TenantId"];
         };
         TenantId: string;
+        Unit: "piece" | "hour" | "day" | "week" | "month" | "year" | "kilometre" | "metre" | "square_metre" | "cubic_metre" | "kilogram" | "litre" | "lump_sum";
         UpdateBody: {
             client: components["schemas"]["ClientInput"];
             version: number;
@@ -524,6 +691,14 @@ export interface components {
         UserId: string;
         UserLocale: {
             locale: components["schemas"]["Locale"];
+        };
+        VatBreakdown: {
+            allowance: string;
+            basis_points: number;
+            category: string;
+            lines_net: string;
+            tax: string;
+            taxable: string;
         };
         VersionBody: {
             version: number;
@@ -921,6 +1096,264 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Client"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_documents: {
+        parameters: {
+            query?: {
+                kind?: string;
+                client_id?: string;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentPage"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDocumentBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_header: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HeaderBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_line: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddLineBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_line: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                line_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LineBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_line: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+                line_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    move_line: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                line_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
                 };
             };
             default: {

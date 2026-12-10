@@ -1,0 +1,319 @@
+use db::DbError;
+use kernel::money::{
+    Currency, Discount, DocumentInput, LineAmount, MoneyError, Quantity, Totals, UnitPrice,
+    VatRate, compute_totals, line_net,
+};
+use kernel::{AppError, AppResult};
+use rust_decimal::Decimal;
+use sqlx::PgConnection;
+use sqlx::types::Uuid;
+
+use crate::model::{
+    DOCUMENT_COLUMNS, Document, DocumentLine, DocumentRow, DocumentTotals, LINE_COLUMNS, LineRow,
+    LineVat, VatBreakdown,
+};
+use crate::validate::vat_category;
+
+pub fn plain(value: Decimal) -> String {
+    value.normalize().to_string()
+}
+
+fn vat_rate(category: &str, basis_points: i32) -> Result<VatRate, MoneyError> {
+    let category = vat_category(category).ok_or(MoneyError::InvalidRate)?;
+    let basis_points = u32::try_from(basis_points).map_err(|_| MoneyError::InvalidRate)?;
+    VatRate::new(category, basis_points)
+}
+
+fn discount(basis_points: Option<i32>) -> Result<Option<Discount>, MoneyError> {
+    basis_points
+        .map(|value| {
+            u32::try_from(value)
+                .map(|basis_points| Discount::Percent { basis_points })
+                .map_err(|_| MoneyError::InvalidDiscount)
+        })
+        .transpose()
+}
+
+fn amount(row: &LineRow) -> Result<LineAmount, MoneyError> {
+    let quantity = Quantity::from_decimal(row.quantity)?;
+    let price = UnitPrice::from_decimal(row.unit_price, Currency::Eur)?;
+    Ok(LineAmount {
+        net: line_net(quantity, price)?,
+        vat: vat_rate(&row.vat_category, row.vat_basis_points)?,
+    })
+}
+
+fn totals(discount_basis_points: Option<i32>, lines: &[LineAmount]) -> AppResult<Totals> {
+    let input = DocumentInput {
+        currency: Currency::Eur,
+        lines: lines.to_vec(),
+        discount: discount(discount_basis_points)?,
+    };
+    Ok(compute_totals(&input)?)
+}
+
+fn amounts(lines: &[LineRow]) -> AppResult<Vec<LineAmount>> {
+    Ok(lines.iter().map(amount).collect::<Result<Vec<_>, _>>()?)
+}
+
+pub(crate) fn payable(discount_basis_points: Option<i32>, lines: &[LineRow]) -> AppResult<String> {
+    let totals = totals(discount_basis_points, &amounts(lines)?)?;
+    Ok(totals.payable.to_plain_string())
+}
+
+fn totals_view(totals: &Totals) -> DocumentTotals {
+    DocumentTotals {
+        lines_net: totals.lines_net.to_plain_string(),
+        allowance_total: totals.allowance_total.to_plain_string(),
+        tax_exclusive: totals.tax_exclusive.to_plain_string(),
+        vat_total: totals.vat_total.to_plain_string(),
+        payable: totals.payable.to_plain_string(),
+        breakdown: totals
+            .breakdown
+            .iter()
+            .map(|group| VatBreakdown {
+                category: group.rate.category().code().into(),
+                basis_points: group.rate.basis_points(),
+                lines_net: group.lines_net.to_plain_string(),
+                allowance: group.allowance.to_plain_string(),
+                taxable: group.taxable.to_plain_string(),
+                tax: group.tax.to_plain_string(),
+            })
+            .collect(),
+    }
+}
+
+fn line_view(row: LineRow, amount: &LineAmount) -> DocumentLine {
+    DocumentLine {
+        id: row.id,
+        position: row.position,
+        quantity: plain(row.quantity),
+        unit: row.unit,
+        unit_price: plain(row.unit_price),
+        vat: LineVat {
+            category: amount.vat.category().code().into(),
+            basis_points: amount.vat.basis_points(),
+        },
+        net: amount.net.to_plain_string(),
+        description: row.description,
+    }
+}
+
+pub(crate) fn build(row: DocumentRow, lines: Vec<LineRow>) -> AppResult<Document> {
+    let amounts = amounts(&lines)?;
+    let totals = totals(row.discount_basis_points, &amounts)?;
+    let discount_basis_points =
+        discount(row.discount_basis_points)?.map(|Discount::Percent { basis_points }| basis_points);
+    Ok(Document {
+        id: row.id,
+        kind: row.kind,
+        status: row.status,
+        client_id: row.client_id,
+        locale: row.locale,
+        currency: row.currency,
+        discount_basis_points,
+        notes: row.notes,
+        lines: lines
+            .into_iter()
+            .zip(&amounts)
+            .map(|(line, amount)| line_view(line, amount))
+            .collect(),
+        totals: totals_view(&totals),
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+        version: row.version,
+    })
+}
+
+pub(crate) async fn load_lines(conn: &mut PgConnection, ids: &[Uuid]) -> AppResult<Vec<LineRow>> {
+    let sql = format!(
+        "SELECT {LINE_COLUMNS} FROM document_lines WHERE document_id = ANY($1) \
+         ORDER BY document_id, position"
+    );
+    let rows = sqlx::query_as(&sql)
+        .bind(ids)
+        .fetch_all(conn)
+        .await
+        .map_err(DbError::from)?;
+    Ok(rows)
+}
+
+pub(crate) async fn load_document(conn: &mut PgConnection, id: Uuid) -> AppResult<Document> {
+    let sql = format!("SELECT {DOCUMENT_COLUMNS} FROM documents WHERE id = $1");
+    let row: Option<DocumentRow> = sqlx::query_as(&sql)
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await
+        .map_err(DbError::from)?;
+    let row = row.ok_or(AppError::NotFound)?;
+    let lines = load_lines(conn, &[id]).await?;
+    build(row, lines)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::unit::Unit;
+    use kernel::Locale;
+    use serde_json::json;
+    use std::str::FromStr;
+
+    fn dec(text: &str) -> Decimal {
+        Decimal::from_str(text).unwrap()
+    }
+
+    fn line(position: i32, quantity: &str, price: &str, vat: (&str, i32)) -> LineRow {
+        LineRow {
+            id: Uuid::from_u128(position as u128),
+            document_id: Uuid::from_u128(99),
+            position,
+            description: format!("Line {position}"),
+            quantity: dec(quantity),
+            unit: Unit::Piece,
+            unit_price: dec(price),
+            vat_category: vat.0.into(),
+            vat_basis_points: vat.1,
+        }
+    }
+
+    fn row(discount: Option<i32>) -> DocumentRow {
+        DocumentRow {
+            id: Uuid::from_u128(99),
+            kind: "quote".into(),
+            status: "draft".into(),
+            client_id: Uuid::from_u128(5),
+            locale: Locale::En,
+            currency: "EUR".into(),
+            discount_basis_points: discount,
+            notes: Some("n".into()),
+            created_at: "c".into(),
+            updated_at: "u".into(),
+            version: 4,
+        }
+    }
+
+    #[test]
+    fn plain_trims_trailing_zeros_and_keeps_a_leading_digit() {
+        let cases = [
+            ("2500000.0000", "2500000"),
+            ("0.0125", "0.0125"),
+            ("0.5000", "0.5"),
+            ("1.2300", "1.23"),
+            ("0.0000", "0"),
+            ("-0.0000", "0"),
+            ("-2.5000", "-2.5"),
+            ("10", "10"),
+        ];
+        for (raw, shown) in cases {
+            assert_eq!(plain(dec(raw)), shown, "{raw}");
+        }
+    }
+
+    #[test]
+    fn the_worked_example_builds_the_full_view() {
+        let lines = vec![
+            line(1, "1.0000", "100.0000", ("S", 2100)),
+            line(2, "2.0000", "25.0000", ("S", 900)),
+            line(3, "1.0000", "10.0000", ("Z", 0)),
+        ];
+        let document = build(row(Some(500)), lines).unwrap();
+        let value = serde_json::to_value(&document).unwrap();
+        let group = |c: &str, p: u32, n: &str, a: &str, t: &str, x: &str| {
+            json!({ "category": c, "basis_points": p, "lines_net": n, "allowance": a,
+                    "taxable": t, "tax": x })
+        };
+        let expected = json!({
+            "lines_net": "160.00",
+            "allowance_total": "8.00",
+            "tax_exclusive": "152.00",
+            "vat_total": "24.23",
+            "payable": "176.23",
+            "breakdown": [
+                group("S", 2100, "100.00", "5.00", "95.00", "19.95"),
+                group("S", 900, "50.00", "2.50", "47.50", "4.28"),
+                group("Z", 0, "10.00", "0.50", "9.50", "0.00"),
+            ],
+        });
+        assert_eq!(value["totals"], expected);
+        assert_eq!(
+            value["lines"][1],
+            json!({
+                "id": Uuid::from_u128(2).to_string(),
+                "position": 2,
+                "description": "Line 2",
+                "quantity": "2",
+                "unit": "piece",
+                "unit_price": "25",
+                "vat": { "category": "S", "basis_points": 900 },
+                "net": "50.00",
+            })
+        );
+        let mut head = value.clone();
+        let object = head.as_object_mut().unwrap();
+        object.remove("lines");
+        object.remove("totals");
+        let expected = json!({
+            "id": Uuid::from_u128(99).to_string(),
+            "kind": "quote",
+            "status": "draft",
+            "client_id": Uuid::from_u128(5).to_string(),
+            "locale": "en",
+            "currency": "EUR",
+            "discount_basis_points": 500,
+            "notes": "n",
+            "created_at": "c",
+            "updated_at": "u",
+            "version": 4,
+        });
+        assert_eq!(head, expected);
+        let lines = vec![line(1, "2500000", "0.0125", ("S", 2100))];
+        assert_eq!(payable(Some(500), &lines).unwrap(), "35921.88");
+    }
+
+    #[test]
+    fn an_empty_document_has_zero_totals() {
+        let document = build(row(None), Vec::new()).unwrap();
+        assert_eq!(document.discount_basis_points, None);
+        assert!(document.lines.is_empty());
+        let totals = &document.totals;
+        let amounts = [
+            &totals.lines_net,
+            &totals.allowance_total,
+            &totals.tax_exclusive,
+            &totals.vat_total,
+            &totals.payable,
+        ];
+        assert_eq!(amounts, ["0.00"; 5]);
+        assert!(totals.breakdown.is_empty());
+        assert_eq!(payable(None, &[]).unwrap(), "0.00");
+    }
+
+    #[test]
+    fn stored_values_outside_the_money_rules_are_refused() {
+        assert_eq!(vat_rate("X", 0), Err(MoneyError::InvalidRate));
+        assert_eq!(vat_rate("S", -1), Err(MoneyError::InvalidRate));
+        assert_eq!(vat_rate("Z", 900), Err(MoneyError::InvalidRate));
+        assert_eq!(
+            vat_rate("AE", 0),
+            VatRate::new(kernel::money::VatCategory::ReverseCharge, 0)
+        );
+        assert_eq!(discount(Some(-1)), Err(MoneyError::InvalidDiscount));
+        assert_eq!(
+            discount(Some(10_000)),
+            Ok(Some(Discount::Percent {
+                basis_points: 10_000
+            }))
+        );
+        assert_eq!(discount(None), Ok(None));
+        let bad = vec![line(1, "1", "1", ("S", 0))];
+        assert_eq!(build(row(None), bad).unwrap_err().code(), "invalid_rate");
+        let bad = vec![line(1, "0.00001", "1", ("S", 2100))];
+        assert_eq!(payable(None, &bad).unwrap_err().code(), "invalid_quantity");
+        let bad = vec![line(1, "1", "0.00001", ("S", 2100))];
+        assert_eq!(payable(None, &bad).unwrap_err().code(), "invalid_price");
+        let too_much = payable(Some(10_001), &[]).unwrap_err().code();
+        assert_eq!(too_much, "invalid_discount");
+        let negative = build(row(Some(-5)), Vec::new()).unwrap_err().code();
+        assert_eq!(negative, "invalid_discount");
+    }
+}
