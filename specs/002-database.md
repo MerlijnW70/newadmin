@@ -52,13 +52,14 @@ node tools/check-file-size.mjs
 R1: Local Postgres container.
 - **The container.** `infra/docker-compose.yml` defines one service, `postgres`, running image `postgres:17-alpine`, with:
   - user, password and database all set to `app`;
-  - the port bound to localhost only, as `127.0.0.1:55432:5432`;
+  - the port bound to localhost only, as `127.0.0.1:${APP_DB_HOST_PORT:-55432}:5432`. The host port is configurable, so switching to 5432 later only needs `APP_DB_HOST_PORT=5432` and matching URLs in `.env`;
   - a named volume for its data;
   - a `pg_isready` healthcheck, so that `docker compose up -d --wait` returns once Postgres is ready.
 - **Isolation from other projects.** The compose project name is neutral: set `name: app-dev` in the file.
 - **Example settings.** `.env.example` documents the variables only:
   - `APP_DATABASE_URL=postgres://app:app@127.0.0.1:55432/app`
   - `APP_TEST_DATABASE_URL=postgres://app:app@127.0.0.1:55432/postgres`
+  - `APP_DB_HOST_PORT=55432`
   - Add a comment that these are local development credentials only.
 
 R2: Settings.
