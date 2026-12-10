@@ -19,7 +19,7 @@ export interface RegisterFormView {
 
 const MIN_PASSWORD_CHARS = 12;
 const MAX_PASSWORD_CHARS = 128;
-const MAX_ORGANIZATION_NAME_CHARS = 120;
+const MAX_NAME_CHARS = 120;
 
 const INITIAL: Record<RegisterField, string> = { email: "", password: "", displayName: "", organizationName: "" };
 const FIELDS: readonly RegisterField[] = ["email", "password", "displayName", "organizationName"];
@@ -37,20 +37,20 @@ function codePoints(value: string): number {
 function passwordError(password: string): ErrorCode | undefined {
   if (password === "") return "required";
   const length = codePoints(password);
-  return length < MIN_PASSWORD_CHARS || length > MAX_PASSWORD_CHARS ? "invalid_length" : undefined;
+  return length < MIN_PASSWORD_CHARS || length > MAX_PASSWORD_CHARS ? "password_length" : undefined;
 }
 
-function organizationNameError(name: string): ErrorCode | undefined {
+function nameError(name: string): ErrorCode | undefined {
   if (name === "") return "required";
-  return codePoints(name.trim()) > MAX_ORGANIZATION_NAME_CHARS ? "invalid_length" : undefined;
+  return codePoints(name.trim()) > MAX_NAME_CHARS ? "invalid_length" : undefined;
 }
 
 function validate(values: Record<RegisterField, string>): FieldErrors<RegisterField> {
   const checks: Record<RegisterField, ErrorCode | undefined> = {
     email: emailError(values.email),
     password: passwordError(values.password),
-    displayName: values.displayName === "" ? "required" : undefined,
-    organizationName: organizationNameError(values.organizationName),
+    displayName: nameError(values.displayName),
+    organizationName: nameError(values.organizationName),
   };
   const errors: FieldErrors<RegisterField> = {};
   for (const field of FIELDS) {

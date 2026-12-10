@@ -47,7 +47,7 @@ describe("useRegisterForm checks", () => {
     const { result, server } = renderRegister(() => issuedResponse(201));
     fill(result.current, { ...valid, password: "a".repeat(11) });
     act(() => result.current.submit());
-    expect(result.current.fieldErrors).toStrictEqual({ password: ["invalid_length"] });
+    expect(result.current.fieldErrors).toStrictEqual({ password: ["password_length"] });
     expect(server.requests).toHaveLength(0);
   });
 
@@ -69,13 +69,25 @@ describe("useRegisterForm checks", () => {
   });
 
   it("counts password length in code points", () => {
-    expect(checkLocally({ ...valid, password: "a".repeat(10) + SMILE })).toStrictEqual({ password: ["invalid_length"] });
+    expect(checkLocally({ ...valid, password: "a".repeat(10) + SMILE })).toStrictEqual({ password: ["password_length"] });
     expect(checkLocally({ ...valid, password: "a".repeat(11) + SMILE })).toStrictEqual({});
     expect(checkLocally({ ...valid, password: "a".repeat(127) + SMILE })).toStrictEqual({});
-    expect(checkLocally({ ...valid, password: "a".repeat(128) + SMILE })).toStrictEqual({ password: ["invalid_length"] });
+    expect(checkLocally({ ...valid, password: "a".repeat(128) + SMILE })).toStrictEqual({ password: ["password_length"] });
     expect(checkLocally({ ...valid, password: "a".repeat(12) })).toStrictEqual({});
     expect(checkLocally({ ...valid, password: "a".repeat(128) })).toStrictEqual({});
-    expect(checkLocally({ ...valid, password: "a".repeat(129) })).toStrictEqual({ password: ["invalid_length"] });
+    expect(checkLocally({ ...valid, password: "a".repeat(129) })).toStrictEqual({ password: ["password_length"] });
+  });
+
+  it("limits the trimmed display name to 120 code points", () => {
+    const { result, server } = renderRegister(() => issuedResponse(201));
+    fill(result.current, { ...valid, displayName: "a".repeat(121) });
+    act(() => result.current.submit());
+    expect(result.current.fieldErrors).toStrictEqual({ displayName: ["invalid_length"] });
+    expect(server.requests).toHaveLength(0);
+    act(() => result.current.setDisplayName(`  ${"a".repeat(119)}${SMILE}  `));
+    act(() => result.current.setOrganizationName(""));
+    act(() => result.current.submit());
+    expect(result.current.fieldErrors).toStrictEqual({ organizationName: ["required"] });
   });
 
   it("limits the trimmed organization name to 120 code points", () => {
