@@ -1,0 +1,189 @@
+use std::any::Any;
+
+use axum::Json;
+use axum::extract::Request;
+use axum::http::StatusCode;
+use axum::middleware::Next;
+use axum::response::{IntoResponse, Response};
+use kernel::AppError;
+use serde_json::{Value, json};
+
+use crate::RequestId;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ApiError(pub AppError);
+
+impl From<AppError> for ApiError {
+    fn from(error: AppError) -> Self {
+        ApiError(error)
+    }
+}
+
+#[derive(Clone)]
+struct PendingError(AppError);
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        let mut response = status_of(&self.0).into_response();
+        response.extensions_mut().insert(PendingError(self.0));
+        response
+    }
+}
+
+pub fn status_of(error: &AppError) -> StatusCode {
+    StatusCode::from_u16(error.status_code()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR)
+}
+
+pub fn public_message(error: &AppError) -> String {
+    match error {
+        AppError::BadRequest { message, .. } | AppError::Conflict { message, .. } => {
+            message.clone()
+        }
+        AppError::Validation { .. } => "Validation failed".into(),
+        AppError::Unauthorized => "Authentication required".into(),
+        AppError::Forbidden => "Access denied".into(),
+        AppError::NotFound => "Resource not found".into(),
+        AppError::PayloadTooLarge => "Request body too large".into(),
+        AppError::RateLimited => "Too many requests".into(),
+        AppError::Timeout => "Request timed out".into(),
+        AppError::Internal(_) => "Internal server error".into(),
+    }
+}
+
+pub fn error_body(error: &AppError, request_id: &str) -> Value {
+    let mut body = json!({
+        "code": error.code(),
+        "message": public_message(error),
+        "request_id": request_id,
+    });
+    if let AppError::Validation { fields } = error {
+        body["fields"] = fields
+            .iter()
+            .map(|field| {
+                json!({
+                    "field": field.field,
+                    "code": field.code,
+                    "message": field.message,
+                })
+            })
+            .collect();
+    }
+    json!({ "error": body })
+}
+
+fn json_response(status: StatusCode, body: Value) -> Response {
+    (status, Json(body)).into_response()
+}
+
+pub fn render_error(error: &AppError, request_id: &str) -> Response {
+    if let AppError::Internal(detail) = error {
+        tracing::error!(request_id = %request_id, error = %detail, "internal error");
+    }
+    json_response(status_of(error), error_body(error, request_id))
+}
+
+pub fn method_not_allowed(request_id: &str) -> Response {
+    json_response(
+        StatusCode::METHOD_NOT_ALLOWED,
+        json!({ "error": {
+            "code": "method_not_allowed",
+            "message": "Method not allowed",
+            "request_id": request_id,
+        }}),
+    )
+}
+
+pub async fn render_errors(request: Request, next: Next) -> Response {
+    let request_id = request
+        .extensions()
+        .get::<RequestId>()
+        .map(|id| id.as_str().to_owned())
+        .unwrap_or_default();
+    let mut response = next.run(request).await;
+    if let Some(PendingError(error)) = response.extensions_mut().remove::<PendingError>() {
+        return render_error(&error, &request_id);
+    }
+    match response.status() {
+        StatusCode::NOT_FOUND => render_error(&AppError::NotFound, &request_id),
+        StatusCode::METHOD_NOT_ALLOWED => method_not_allowed(&request_id),
+        StatusCode::REQUEST_TIMEOUT => render_error(&AppError::Timeout, &request_id),
+        StatusCode::PAYLOAD_TOO_LARGE => render_error(&AppError::PayloadTooLarge, &request_id),
+        _ => response,
+    }
+}
+
+pub fn panic_response(_panic: Box<dyn Any + Send + 'static>) -> Response {
+    ApiError(AppError::Internal("handler panicked".into())).into_response()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use kernel::FieldError;
+
+    #[test]
+    fn every_variant_has_a_fixed_public_message() {
+        let cases = [
+            (
+                AppError::BadRequest {
+                    code: "bad_input",
+                    message: "Given text".into(),
+                },
+                "Given text",
+            ),
+            (AppError::Validation { fields: vec![] }, "Validation failed"),
+            (AppError::Unauthorized, "Authentication required"),
+            (AppError::Forbidden, "Access denied"),
+            (AppError::NotFound, "Resource not found"),
+            (
+                AppError::Conflict {
+                    code: "taken",
+                    message: "Already taken".into(),
+                },
+                "Already taken",
+            ),
+            (AppError::PayloadTooLarge, "Request body too large"),
+            (AppError::RateLimited, "Too many requests"),
+            (AppError::Timeout, "Request timed out"),
+            (AppError::Internal("secret".into()), "Internal server error"),
+        ];
+        for (error, message) in cases {
+            assert_eq!(public_message(&error), message, "{error:?}");
+            let body = error_body(&error, "rid-1");
+            assert_eq!(body["error"]["message"], message);
+            assert_eq!(body["error"]["code"], error.code());
+            assert_eq!(body["error"]["request_id"], "rid-1");
+            let has_fields = body["error"].get("fields").is_some();
+            assert_eq!(has_fields, matches!(error, AppError::Validation { .. }));
+            assert_eq!(status_of(&error).as_u16(), error.status_code());
+        }
+    }
+
+    #[test]
+    fn validation_errors_list_their_fields() {
+        let error = AppError::Validation {
+            fields: vec![FieldError {
+                field: "email".into(),
+                code: "required",
+                message: "Email is required".into(),
+            }],
+        };
+        assert_eq!(
+            error_body(&error, "rid-2"),
+            json!({ "error": {
+                "code": "validation_failed",
+                "message": "Validation failed",
+                "request_id": "rid-2",
+                "fields": [{ "field": "email", "code": "required", "message": "Email is required" }],
+            }})
+        );
+    }
+
+    #[test]
+    fn api_error_converts_from_app_error() {
+        assert_eq!(
+            ApiError::from(AppError::Forbidden),
+            ApiError(AppError::Forbidden)
+        );
+    }
+}

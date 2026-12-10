@@ -1,0 +1,34 @@
+[workspace]
+resolver = "3"
+members = ["crates/kernel", "crates/config", "crates/api", "crates/server"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+publish = false
+
+[workspace.dependencies]
+kernel = { path = "crates/kernel" }
+config = { path = "crates/config" }
+api = { path = "crates/api" }
+axum = "0.8"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "time"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["limit", "timeout", "trace", "set-header", "request-id", "catch-panic"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+uuid = { version = "1", features = ["v4"] }
+http-body-util = "0.1"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
