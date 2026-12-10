@@ -22,6 +22,9 @@ Ground rules, as before:
 backend/Cargo.toml
 backend/Cargo.lock
 backend/migrations/0012_issuing.sql
+backend/crates/commands/src/command.rs
+backend/crates/commands/src/execute.rs
+backend/crates/commands/tests/commands.rs
 backend/crates/documents/src/lib.rs
 backend/crates/documents/src/header.rs
 backend/crates/documents/src/model.rs
@@ -157,6 +160,12 @@ R5: Quotes (`invoicing/src/quote.rs`).
 `documents.accept_quote` and `documents.decline_quote`:
 - They use `claim_status(…, "sent")`.
 - Any other current status gives `invalid_transition`.
+
+R5b (v2): Recording outcomes in the audit log (`commands`).
+- The `Command` trait gains a default method `fn audit_output(&self, output: &Self::Output) -> Option<serde_json::Value> { None }`.
+- `execute` calls it after a successful `run`. When it returns `Some(out)`, the recorded audit value is `{ "input": <audit_input>, "output": <out> }`. When it returns `None`, the recorded value stays exactly `audit_input`, so every existing command and test is unchanged.
+- `documents.issue` and `documents.send_quote` implement it, returning `{ "number", "issue_date" }`.
+- `commands/tests/commands.rs` gets one test with a command that returns an output, and one showing that `None` keeps the old shape.
 
 R6: Crate `invoicing`.
 - Dependencies, all from the workspace: `kernel`, `db`, `commands`, `documents`, `numbering`, `org`, `sqlx`, `serde`, `serde_json` and `utoipa`.
