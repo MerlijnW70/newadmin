@@ -1,0 +1,46 @@
+use std::future::Future;
+
+use db::TenantTx;
+use kernel::{Actor, AppResult, Permission, TenantId};
+use serde::Serialize;
+use serde_json::{Map, Value};
+use sqlx::PgConnection;
+
+pub trait Command: Serialize + Send {
+    const NAME: &'static str;
+    const PERMISSION: Permission;
+    type Output: Send;
+
+    fn audit_input(&self) -> Value {
+        serde_json::to_value(self).unwrap_or_else(|_| Value::Object(Map::new()))
+    }
+
+    fn run(self, ctx: &mut CommandCtx<'_>) -> impl Future<Output = AppResult<Self::Output>> + Send;
+}
+
+pub struct CommandCtx<'a> {
+    actor: Actor,
+    tx: TenantTx<'a>,
+}
+
+impl<'a> CommandCtx<'a> {
+    pub(crate) fn new(actor: Actor, tx: TenantTx<'a>) -> CommandCtx<'a> {
+        CommandCtx { actor, tx }
+    }
+
+    pub(crate) fn into_tx(self) -> TenantTx<'a> {
+        self.tx
+    }
+
+    pub fn actor(&self) -> Actor {
+        self.actor
+    }
+
+    pub fn tenant(&self) -> TenantId {
+        self.tx.tenant()
+    }
+
+    pub fn conn(&mut self) -> &mut PgConnection {
+        self.tx.conn()
+    }
+}

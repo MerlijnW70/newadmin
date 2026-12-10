@@ -1,0 +1,15 @@
+[package]
+name = "org"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+kernel.workspace = true
+db.workspace = true
+commands.workspace = true
+sqlx.workspace = true
+serde.workspace = true
+
+[lints]
+workspace = true

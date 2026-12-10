@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/kernel", "crates/config", "crates/db", "crates/auth", "crates/api", "crates/server"]
+members = ["crates/kernel", "crates/config", "crates/db", "crates/auth", "crates/commands", "crates/org", "crates/api", "crates/server"]
 
 [workspace.package]
 edition = "2024"
@@ -12,6 +12,8 @@ kernel = { path = "crates/kernel" }
 config = { path = "crates/config" }
 db = { path = "crates/db" }
 auth = { path = "crates/auth" }
+commands = { path = "crates/commands" }
+org = { path = "crates/org" }
 api = { path = "crates/api" }
 axum = "0.8"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "time"] }

@@ -23,10 +23,12 @@ version = "0.1.0"
 dependencies = [
  "auth",
  "axum",
+ "commands",
  "config",
  "db",
  "http-body-util",
  "kernel",
+ "org",
  "serde",
  "serde_json",
  "sqlx",
@@ -211,6 +213,20 @@ name = "cfg-if"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
+
+[[package]]
+name = "commands"
+version = "0.1.0"
+dependencies = [
+ "db",
+ "kernel",
+ "org",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tokio",
+ "tracing",
+]
 
 [[package]]
 name = "config"
@@ -964,6 +980,17 @@ name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
+
+[[package]]
+name = "org"
+version = "0.1.0"
+dependencies = [
+ "commands",
+ "db",
+ "kernel",
+ "serde",
+ "sqlx",
+]
 
 [[package]]
 name = "parking"
