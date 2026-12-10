@@ -228,3 +228,8 @@ Not the code, but:
 - No official Anthropic Rust SDK, only community crates: [docs.rs anthropic-ai-sdk](https://docs.rs/crate/anthropic-ai-sdk), [docs.rs anthropic_rust](https://docs.rs/anthropic_rust)
 - Dutch B2B e-invoicing from 1 July 2030 (ViDA), Peppol not yet confirmed as mandatory: [KPMG](https://kpmg.com/us/en/taxnewsflash/news/2026/09/netherlands-mandatory-e-invoicing-digital-reporting-proposed-b2b-transactions.html), [Sovos](https://sovos.com/regulatory-updates/global-vat/netherlands-confirms-plans-for-mandatory-e-invoicing-from-july-2030/), [Edicom](https://edicomgroup.com/blog/netherlands-electronic-invoicing-digital-reporting)
 - Tokens and logic shared, rendering per platform; React Native has no CSS variables: [DEV: cross-platform tokens](https://dev.to/sophie_fa_6ed935b0601d76/cross-platform-design-tokens-getting-web-mobile-to-feel-like-one-product-2ibh), [zenn.dev theme package](https://zenn.dev/azuma317/articles/theme-package-cross-platform?locale=en), [Callstack pnpm monorepo](https://callstack.com/blog/react-native-monorepo-with-pnpm-workspaces)
+
+## 14. Database access rules
+
+- **Tenant data** is only read or written through `Db::tenant_tx(tenant)`. That transaction runs as the `app_tenant` role, with `app.tenant_id` set as a transaction-local setting, so Row-Level Security applies.
+- **`Db::system_tx()`** bypasses Row-Level Security. Only cross-tenant system operations may use it: sign-up, creating an organization, and background jobs. A request handler that takes user input must never reach it unless that handler is explicitly authorized for it.

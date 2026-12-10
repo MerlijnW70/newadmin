@@ -24,6 +24,7 @@ backend/crates/db/Cargo.toml
 backend/crates/db/src/lib.rs
 backend/crates/db/src/tenant.rs
 backend/crates/db/tests/tenancy.rs
+backend/crates/db/tests/db.rs
 ```
 
 ```lightjob-gate
@@ -66,13 +67,14 @@ R3: Tenant transactions (`db/src/tenant.rs`).
 R4: System transactions.
 - `Db::system_tx(&self) -> Result<SystemTx<'_>, DbError>` starts a plain transaction as the connection role. This path bypasses RLS, because the dev role is a superuser.
 - `SystemTx` exposes `conn()`, `commit()` and `rollback()`.
-- Its doc comment states that it is only for cross-tenant system operations (sign-up, creating an organization, background jobs) and must never be reachable from a request handler with user input unless that handler is explicitly authorized.
+- No code comment is added: the repo rules forbid comments. The rule that `system_tx` is only for cross-tenant system operations, never reachable from a user-input handler without explicit authorization, lives in `docs/ARCHITECTURE.md`.
 - No business functions are added in this job.
 
 R5: Tests (`db/tests/tenancy.rs`).
 - The tests use `TestDb` and cover E1–E8.
 - Setup data is inserted through `system_tx`.
 - Every test drops its database at the end.
+- In `db/tests/db.rs`, only the `_sqlx_migrations` count assertion in the idempotency test may change. It should compare against the number of `.sql` files in `backend/migrations`, counted at test time, so that future migrations do not break it.
 
 ## Edge cases
 
