@@ -1,3 +1,4 @@
+use kernel::Locale;
 use serde::{Deserialize, Serialize};
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
@@ -22,6 +23,7 @@ pub struct Client {
     pub address: Address,
     pub payment_term_days: i32,
     pub notes: Option<String>,
+    pub document_locale: Locale,
     #[schema(format = DateTime)]
     pub archived_at: Option<String>,
     #[schema(format = DateTime)]
@@ -51,6 +53,7 @@ pub struct ClientInput {
     pub address: AddressInput,
     pub payment_term_days: Option<i32>,
     pub notes: Option<String>,
+    pub document_locale: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -72,6 +75,7 @@ pub struct ValidClient {
     pub address: ValidAddress,
     pub payment_term_days: i32,
     pub notes: Option<String>,
+    pub document_locale: Option<Locale>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
@@ -95,6 +99,8 @@ pub(crate) struct ClientRow {
     pub(crate) country_code: String,
     pub(crate) payment_term_days: i32,
     pub(crate) notes: Option<String>,
+    #[sqlx(try_from = "String")]
+    pub(crate) document_locale: Locale,
     pub(crate) archived_at: Option<String>,
     pub(crate) created_at: String,
     pub(crate) updated_at: String,
@@ -104,6 +110,7 @@ pub(crate) struct ClientRow {
 
 pub(crate) const CLIENT_COLUMNS: &str = "id, kind, name, email::text AS email, phone, \
      vat_number, coc_number, street, postal_code, city, country_code, payment_term_days, notes, \
+     document_locale, \
      to_char(archived_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS archived_at, \
      to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at, \
      to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at, \
@@ -127,6 +134,7 @@ impl From<ClientRow> for Client {
             },
             payment_term_days: row.payment_term_days,
             notes: row.notes,
+            document_locale: row.document_locale,
             archived_at: row.archived_at,
             created_at: row.created_at,
             updated_at: row.updated_at,
@@ -155,6 +163,7 @@ mod tests {
             country_code: "NL".into(),
             payment_term_days: 14,
             notes: Some("n".into()),
+            document_locale: Locale::En,
             archived_at: Some("a".into()),
             created_at: "c".into(),
             updated_at: "u".into(),
@@ -184,6 +193,7 @@ mod tests {
                 },
                 "payment_term_days": 14,
                 "notes": "n",
+                "document_locale": "en",
                 "archived_at": "a",
                 "created_at": "c",
                 "updated_at": "u",
@@ -199,5 +209,6 @@ mod tests {
         assert_eq!(input.address, AddressInput::default());
         assert_eq!(input.payment_term_days, None);
         assert_eq!(input.email, None);
+        assert_eq!(input.document_locale, None);
     }
 }

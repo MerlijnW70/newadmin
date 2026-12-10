@@ -10,6 +10,7 @@ pub enum Permission {
     DocumentsWrite,
     InvoicesIssue,
     AuditRead,
+    AccountSelf,
 }
 
 impl Permission {
@@ -23,6 +24,7 @@ impl Permission {
             Permission::DocumentsWrite => "documents_write",
             Permission::InvoicesIssue => "invoices_issue",
             Permission::AuditRead => "audit_read",
+            Permission::AccountSelf => "account_self",
         }
     }
 }
@@ -31,6 +33,7 @@ pub fn role_allows(role: MembershipRole, permission: Permission) -> bool {
     use MembershipRole as R;
     use Permission as P;
     match (role, permission) {
+        (_, P::AccountSelf) => true,
         (
             R::Owner,
             P::OrgManage
@@ -101,7 +104,7 @@ pub struct Actor {
 mod tests {
     use super::*;
 
-    const PERMISSIONS: [(Permission, &str); 8] = [
+    const PERMISSIONS: [(Permission, &str); 9] = [
         (Permission::OrgManage, "org_manage"),
         (Permission::MembersManage, "members_manage"),
         (Permission::ClientsRead, "clients_read"),
@@ -110,15 +113,20 @@ mod tests {
         (Permission::DocumentsWrite, "documents_write"),
         (Permission::InvoicesIssue, "invoices_issue"),
         (Permission::AuditRead, "audit_read"),
+        (Permission::AccountSelf, "account_self"),
     ];
 
-    fn expected(role: MembershipRole) -> [bool; 8] {
+    fn expected(role: MembershipRole) -> [bool; 9] {
         match role {
-            MembershipRole::Owner => [true; 8],
-            MembershipRole::Admin => [true; 8],
-            MembershipRole::Member => [false, false, true, true, true, true, false, false],
-            MembershipRole::Bookkeeper => [false, false, true, false, true, false, true, true],
-            MembershipRole::ReadOnly => [false, false, true, false, true, false, false, false],
+            MembershipRole::Owner => [true; 9],
+            MembershipRole::Admin => [true; 9],
+            MembershipRole::Member => [false, false, true, true, true, true, false, false, true],
+            MembershipRole::Bookkeeper => {
+                [false, false, true, false, true, false, true, true, true]
+            }
+            MembershipRole::ReadOnly => {
+                [false, false, true, false, true, false, false, false, true]
+            }
         }
     }
 
@@ -138,7 +146,7 @@ mod tests {
     }
 
     #[test]
-    fn role_matrix_covers_all_forty_cells() {
+    fn role_matrix_covers_all_forty_five_cells() {
         let mut cells = 0;
         for role in ROLES {
             let allowed = expected(role);
@@ -151,7 +159,7 @@ mod tests {
                 cells += 1;
             }
         }
-        assert_eq!(cells, 40);
+        assert_eq!(cells, 45);
     }
 
     #[test]

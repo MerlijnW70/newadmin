@@ -163,6 +163,7 @@ async fn e9_owner_manages_a_client_over_http() {
     assert_eq!(body["address"]["postal_code"], "1234 AB");
     assert_eq!(body["address"]["country_code"], "NL");
     assert_eq!(body["payment_term_days"], 30);
+    assert_eq!(body["document_locale"], "nl");
     assert_eq!(body["archived_at"], NO);
     let uri = format!("{CLIENTS}/{}", body["id"].as_str().unwrap());
     assert_eq!(owner.go("GET", &uri, NO).await.is(200), &body);

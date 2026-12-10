@@ -17,7 +17,7 @@ use tower::ServiceExt;
 const REGENERATE: &str =
     "cargo run --manifest-path backend/Cargo.toml -p server -- openapi contract/openapi.json";
 
-const OPERATIONS: [(&str, &str); 23] = [
+const OPERATIONS: [(&str, &str); 25] = [
     ("get", "/health"),
     ("get", "/ready"),
     ("get", "/api/v1/meta"),
@@ -27,6 +27,8 @@ const OPERATIONS: [(&str, &str); 23] = [
     ("get", "/api/v1/auth/session"),
     ("post", "/api/v1/auth/switch-organization"),
     ("patch", "/api/v1/organization"),
+    ("put", "/api/v1/organization/default-locale"),
+    ("put", "/api/v1/account/locale"),
     ("get", "/api/v1/audit"),
     ("get", "/api/v1/members"),
     ("get", "/api/v1/members/invitations"),
@@ -105,7 +107,7 @@ fn json_is_pretty_with_one_trailing_newline() {
 }
 
 #[test]
-fn document_covers_exactly_the_twenty_three_operations() {
+fn document_covers_exactly_the_twenty_five_operations() {
     let found: BTreeSet<(String, String)> = operations(&document())
         .into_iter()
         .map(|(method, path, _)| (method, path))
@@ -165,6 +167,25 @@ fn role_enum_is_exactly_the_five_roles() {
             "enum": ["owner", "admin", "member", "bookkeeper", "readonly"],
         })
     );
+}
+
+#[test]
+fn locale_enum_is_exactly_the_two_codes() {
+    let schemas = &document()["components"]["schemas"];
+    assert_eq!(
+        schemas["Locale"],
+        json!({ "type": "string", "enum": ["nl", "en"] })
+    );
+    let locale = json!({ "$ref": "#/components/schemas/Locale" });
+    for (schema, field) in [
+        ("AccountUser", "locale"),
+        ("AccountOrganization", "default_locale"),
+        ("Client", "document_locale"),
+        ("UserLocale", "locale"),
+        ("OrganizationLocale", "default_locale"),
+    ] {
+        assert_eq!(schemas[schema]["properties"][field], locale, "{schema}");
+    }
 }
 
 #[test]

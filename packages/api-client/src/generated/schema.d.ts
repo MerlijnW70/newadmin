@@ -1,5 +1,21 @@
 // generated from contract/openapi.json by scripts/generate.mjs; do not edit
 export interface paths {
+    "/api/v1/account/locale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["set_locale"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit": {
         parameters: {
             query?: never;
@@ -272,6 +288,22 @@ export interface paths {
         patch: operations["rename"];
         trace?: never;
     };
+    "/api/v1/organization/default-locale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["set_default_locale"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -322,6 +354,7 @@ export interface components {
             user: components["schemas"]["AccountUser"];
         };
         AccountOrganization: {
+            default_locale: components["schemas"]["Locale"];
             id: components["schemas"]["TenantId"];
             name: string;
             role: components["schemas"]["MembershipRole"];
@@ -331,6 +364,7 @@ export interface components {
             display_name: string;
             email: string;
             id: components["schemas"]["UserId"];
+            locale: components["schemas"]["Locale"];
         };
         Address: {
             city?: string | null;
@@ -362,6 +396,7 @@ export interface components {
             archived_at?: string | null;
             coc_number?: string | null;
             created_at: string;
+            document_locale: components["schemas"]["Locale"];
             email?: string | null;
             id: string;
             kind: string;
@@ -376,6 +411,7 @@ export interface components {
         ClientInput: {
             address?: components["schemas"]["AddressInput"];
             coc_number?: string | null;
+            document_locale?: string | null;
             email?: string | null;
             kind: string;
             name: string;
@@ -426,6 +462,10 @@ export interface components {
             active_organization_id?: components["schemas"]["TenantId"] | null;
             csrf_token: string;
         };
+        Locale: "nl" | "en";
+        LocaleBody: {
+            locale: string;
+        };
         LoginBody: {
             email: string;
             password: string;
@@ -445,6 +485,9 @@ export interface components {
             name: string;
             slug: string;
             version: string;
+        };
+        OrganizationLocale: {
+            default_locale: components["schemas"]["Locale"];
         };
         RegisterBody: {
             display_name: string;
@@ -479,6 +522,9 @@ export interface components {
             version: number;
         };
         UserId: string;
+        UserLocale: {
+            locale: components["schemas"]["Locale"];
+        };
         VersionBody: {
             version: number;
         };
@@ -491,6 +537,37 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    set_locale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocaleBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserLocale"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list: {
         parameters: {
             query?: {
@@ -1105,6 +1182,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RenamedOrganization"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_default_locale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocaleBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationLocale"];
                 };
             };
             default: {

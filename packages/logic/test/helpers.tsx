@@ -10,10 +10,10 @@ type Account = components["schemas"]["Account"];
 type Respond = (request: Request) => Response | Promise<Response>;
 
 export const account: Account = {
-  user: { id: "u1", email: "owner@example.test", display_name: "Owner" },
+  user: { id: "u1", email: "owner@example.test", display_name: "Owner", locale: "nl" },
   organizations: [
-    { id: "o1", name: "First", slug: "first", role: "owner" },
-    { id: "o2", name: "Second", slug: "second", role: "member" },
+    { id: "o1", name: "First", slug: "first", role: "owner", default_locale: "nl" },
+    { id: "o2", name: "Second", slug: "second", role: "member", default_locale: "nl" },
   ],
 };
 

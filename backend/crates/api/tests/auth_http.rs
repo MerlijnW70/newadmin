@@ -196,10 +196,10 @@ async fn e1_register_sets_dev_cookies_and_returns_the_account() {
     reply.assert_issued("", "");
     let org = reply.body["active_organization_id"].clone();
     let user = reply.body["account"]["user"]["id"].clone();
-    let organization = json!({ "id": org, "name": "Acme", "slug": "acme", "role": "owner" });
     let account = json!({
-        "user": { "id": user, "email": "ann@example.com", "display_name": "Ann" },
-        "organizations": [organization],
+        "user": { "id": user, "email": "ann@example.com", "display_name": "Ann", "locale": "nl" },
+        "organizations": [{ "id": org, "name": "Acme", "slug": "acme", "role": "owner",
+            "default_locale": "nl" }],
     });
     let csrf = reply.cookie("csrf");
     let expected = json!({ "account": account, "active_organization_id": org, "csrf_token": csrf });
@@ -411,7 +411,8 @@ async fn e8_switch_organization_rotates_the_session() {
     assert_ne!(switched.cookie("csrf"), csrf);
     assert_eq!(switched.org(), second);
     let organizations = &switched.body["account"]["organizations"];
-    let admin = json!({ "id": second, "name": "second", "slug": "second", "role": "admin" });
+    let admin = json!({ "id": second, "name": "second", "slug": "second", "role": "admin",
+        "default_locale": "nl" });
     assert_eq!(organizations[0], admin);
     assert_eq!(organizations[1]["id"], json!(first));
     assert_eq!(organizations.as_array().unwrap().len(), 2);

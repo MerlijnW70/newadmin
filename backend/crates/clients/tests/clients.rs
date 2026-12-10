@@ -7,8 +7,8 @@ use clients::{
 use commands::{Command, execute};
 use db::{Db, TestDb};
 use kernel::{
-    Actor, ActorKind, AppError, AppResult, MembershipRole as R, Permission, TenantId, UserId,
-    role_allows,
+    Actor, ActorKind, AppError, AppResult, Locale, MembershipRole as R, Permission, TenantId,
+    UserId, role_allows,
 };
 use serde_json::{Value, json};
 use sqlx::types::Uuid;
@@ -87,6 +87,7 @@ fn input(name: &str) -> ClientInput {
         address: AddressInput::default(),
         payment_term_days: None,
         notes: None,
+        document_locale: None,
     }
 }
 
@@ -385,5 +386,106 @@ async fn e8_permissions_are_enforced_by_execute() {
     assert_eq!(outcomes, [("ok", None), denied, denied, ("ok", None)]);
     let input: Value = serde_json::from_str(&rows[1].2).unwrap();
     assert_eq!(input["input"]["name"], json!("X"));
+    w.drop().await;
+}
+
+fn localized(name: &str, locale: &str) -> ClientInput {
+    ClientInput {
+        document_locale: Some(locale.into()),
+        ..input(name)
+    }
+}
+
+fn found_fields(error: &AppError) -> Vec<(&str, &str)> {
+    let AppError::Validation { fields } = error else {
+        unreachable!("{error:?}")
+    };
+    fields.iter().map(|f| (f.field.as_str(), f.code)).collect()
+}
+
+#[tokio::test]
+async fn document_locale_follows_the_organization_default() {
+    let w = World::new().await;
+    let acme = w.create("Acme").await;
+    assert_eq!(acme.document_locale, Locale::Nl);
+    let sql = "UPDATE organizations SET default_locale = 'en' WHERE id = $1";
+    let query = sqlx::query(sql).bind(w.org.as_uuid());
+    query.execute(w.db().pool()).await.unwrap();
+    let stored = get_client(w.db(), w.org, acme.id).await.unwrap();
+    assert_eq!(stored.document_locale, Locale::Nl);
+    let later = w.create("Later").await;
+    assert_eq!(later.document_locale, Locale::En);
+    let theirs = w.run_in(w.other, R::Owner, CreateClient { input: input("T") });
+    assert_eq!(theirs.await.unwrap().document_locale, Locale::Nl);
+    let reset = w.run(update(&acme, 1, "Acme")).await.unwrap();
+    assert_eq!(reset.document_locale, Locale::En);
+    let pinned = UpdateClient {
+        input: localized("Acme", "nl"),
+        ..update(&acme, 2, "Acme")
+    };
+    assert_eq!(w.run(pinned).await.unwrap().document_locale, Locale::Nl);
+    let archive = ArchiveClient {
+        id: acme.id,
+        expected_version: 3,
+    };
+    assert_eq!(w.run(archive).await.unwrap().document_locale, Locale::Nl);
+    let restore = RestoreClient {
+        id: acme.id,
+        expected_version: 4,
+    };
+    assert_eq!(w.run(restore).await.unwrap().document_locale, Locale::Nl);
+    let page = list_clients(w.db(), w.org, ListQuery::default()).await;
+    let locales: Vec<_> = page
+        .unwrap()
+        .clients
+        .iter()
+        .map(|c| c.document_locale)
+        .collect();
+    assert_eq!(locales, [Locale::Nl, Locale::En]);
+    w.drop().await;
+}
+
+#[tokio::test]
+async fn document_locale_is_validated_with_the_other_fields() {
+    let w = World::new().await;
+    let english = w
+        .run(CreateClient {
+            input: localized("Acme", "en"),
+        })
+        .await;
+    let english = english.unwrap();
+    assert_eq!(english.document_locale, Locale::En);
+    let stored = get_client(w.db(), w.org, english.id).await.unwrap();
+    assert_eq!(stored.document_locale, Locale::En);
+    let error = w
+        .run(CreateClient {
+            input: localized("", "fr"),
+        })
+        .await
+        .unwrap_err();
+    let expected = [
+        ("name", "invalid_length"),
+        ("document_locale", "invalid_locale"),
+    ];
+    assert_eq!(found_fields(&error), expected);
+    assert_eq!(error.status_code(), 422);
+    for bad in ["NL", "en-GB", ""] {
+        let changed = UpdateClient {
+            input: localized("Acme", bad),
+            ..update(&english, 1, "Acme")
+        };
+        let error = w.run(changed).await.unwrap_err();
+        assert_eq!(
+            found_fields(&error),
+            [("document_locale", "invalid_locale")]
+        );
+    }
+    let sql = "SELECT input::text FROM audit_log WHERE command = 'clients.create'                AND outcome = 'ok'";
+    let audit: String = sqlx::query_scalar(sql)
+        .fetch_one(w.db().pool())
+        .await
+        .unwrap();
+    let audit: Value = serde_json::from_str(&audit).unwrap();
+    assert_eq!(audit["input"]["document_locale"], "en");
     w.drop().await;
 }

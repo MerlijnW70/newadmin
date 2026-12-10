@@ -11,6 +11,12 @@ describe("generated types", () => {
     >();
   });
 
+  it("types locales as the contract union", () => {
+    expectTypeOf<components["schemas"]["Locale"]>().toEqualTypeOf<"nl" | "en">();
+    expectTypeOf<components["schemas"]["AccountUser"]["locale"]>().toEqualTypeOf<"nl" | "en">();
+    expectTypeOf<components["schemas"]["AccountOrganization"]["default_locale"]>().toEqualTypeOf<"nl" | "en">();
+  });
+
   it("requires every register field", () => {
     type RegisterBody = paths["/api/v1/auth/register"]["post"]["requestBody"]["content"]["application/json"];
 

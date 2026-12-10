@@ -1,11 +1,13 @@
 pub mod email;
 pub mod error;
 pub mod ids;
+pub mod locale;
 pub mod money;
 pub mod permissions;
 
 pub use error::{AppError, FieldError};
 pub use ids::{MembershipRole, TenantId, UserId};
+pub use locale::Locale;
 pub use permissions::{Actor, ActorKind, Permission, role_allows};
 
 pub type AppResult<T> = Result<T, AppError>;

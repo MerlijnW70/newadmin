@@ -1,17 +1,19 @@
 use axum::extract::State;
-use axum::routing::patch;
+use axum::routing::{patch, put};
 use axum::{Json, Router};
 use commands::execute;
 use kernel::{Actor, ActorKind, AppError};
-use org::{RenameOrganization, RenamedOrganization};
+use org::{OrganizationLocale, RenameOrganization, RenamedOrganization, SetDefaultLocale};
 use serde::Deserialize;
 use utoipa::ToSchema;
 
 use crate::error_response::ErrorResponse;
+use crate::routes::account::LocaleBody;
 use crate::session::CurrentTenant;
 use crate::{ApiError, AppState};
 
 pub const ORGANIZATION_PATH: &str = "/api/v1/organization";
+pub const DEFAULT_LOCALE_PATH: &str = "/api/v1/organization/default-locale";
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct RenameBody {
@@ -19,7 +21,9 @@ pub struct RenameBody {
 }
 
 pub fn router() -> Router<AppState> {
-    Router::new().route(ORGANIZATION_PATH, patch(rename))
+    Router::new()
+        .route(ORGANIZATION_PATH, patch(rename))
+        .route(DEFAULT_LOCALE_PATH, put(set_default_locale))
 }
 
 #[utoipa::path(
@@ -44,6 +48,34 @@ async fn rename(
         kind: ActorKind::Human,
     };
     let command = RenameOrganization { name: body.name };
+    let output = execute(db, actor, current.tenant, current.role, command).await?;
+    Ok(Json(output))
+}
+
+#[utoipa::path(
+    put,
+    path = DEFAULT_LOCALE_PATH,
+    tag = "organization",
+    request_body = LocaleBody,
+    responses(
+        (status = 200, description = "Default language changed", body = OrganizationLocale),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [], "csrf_header" = [])),
+)]
+async fn set_default_locale(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+    Json(body): Json<LocaleBody>,
+) -> Result<Json<OrganizationLocale>, ApiError> {
+    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let actor = Actor {
+        user_id: current.user_id,
+        kind: ActorKind::Human,
+    };
+    let command = SetDefaultLocale {
+        locale: body.locale,
+    };
     let output = execute(db, actor, current.tenant, current.role, command).await?;
     Ok(Json(output))
 }

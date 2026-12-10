@@ -1,13 +1,13 @@
 use axum::http::header::CONTENT_TYPE;
 use axum::response::{IntoResponse, Response};
-use kernel::{AppError, MembershipRole, TenantId, UserId};
+use kernel::{AppError, Locale, MembershipRole, TenantId, UserId};
 use utoipa::openapi::security::{ApiKey, ApiKeyValue, SecurityScheme};
 use utoipa::openapi::{Info, InfoBuilder};
 use utoipa::{Modify, OpenApi};
 
 use crate::ApiError;
 use crate::error_response::{ErrorDetail, ErrorResponse, FieldErrorBody};
-use crate::routes::{audit, auth, clients, health, members, meta, organization};
+use crate::routes::{account, audit, auth, clients, health, members, meta, organization};
 use crate::session::csrf::CSRF_HEADER;
 
 pub const OPENAPI_PATH: &str = "/api/v1/openapi.json";
@@ -48,6 +48,8 @@ impl Modify for SecuritySchemes {
         auth::session,
         auth::switch_organization,
         organization::rename,
+        organization::set_default_locale,
+        account::set_locale,
         audit::list,
         members::members,
         members::invitations,
@@ -65,6 +67,7 @@ impl Modify for SecuritySchemes {
     ),
     components(schemas(
         MembershipRole,
+        Locale,
         TenantId,
         UserId,
         ErrorResponse,

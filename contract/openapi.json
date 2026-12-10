@@ -6,6 +6,52 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/v1/account/locale": {
+      "put": {
+        "tags": [
+          "account"
+        ],
+        "operationId": "set_locale",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocaleBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Language changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserLocale"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/audit": {
       "get": {
         "tags": [
@@ -954,6 +1000,52 @@
         ]
       }
     },
+    "/api/v1/organization/default-locale": {
+      "put": {
+        "tags": [
+          "organization"
+        ],
+        "operationId": "set_default_locale",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocaleBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Default language changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationLocale"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -1085,9 +1177,13 @@
           "id",
           "name",
           "slug",
-          "role"
+          "role",
+          "default_locale"
         ],
         "properties": {
+          "default_locale": {
+            "$ref": "#/components/schemas/Locale"
+          },
           "id": {
             "$ref": "#/components/schemas/TenantId"
           },
@@ -1107,7 +1203,8 @@
         "required": [
           "id",
           "email",
-          "display_name"
+          "display_name",
+          "locale"
         ],
         "properties": {
           "display_name": {
@@ -1118,6 +1215,9 @@
           },
           "id": {
             "$ref": "#/components/schemas/UserId"
+          },
+          "locale": {
+            "$ref": "#/components/schemas/Locale"
           }
         }
       },
@@ -1250,6 +1350,7 @@
           "name",
           "address",
           "payment_term_days",
+          "document_locale",
           "created_at",
           "updated_at",
           "version"
@@ -1274,6 +1375,9 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "document_locale": {
+            "$ref": "#/components/schemas/Locale"
           },
           "email": {
             "type": [
@@ -1334,6 +1438,12 @@
             "$ref": "#/components/schemas/AddressInput"
           },
           "coc_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "document_locale": {
             "type": [
               "string",
               "null"
@@ -1562,6 +1672,24 @@
           }
         }
       },
+      "Locale": {
+        "type": "string",
+        "enum": [
+          "nl",
+          "en"
+        ]
+      },
+      "LocaleBody": {
+        "type": "object",
+        "required": [
+          "locale"
+        ],
+        "properties": {
+          "locale": {
+            "type": "string"
+          }
+        }
+      },
       "LoginBody": {
         "type": "object",
         "required": [
@@ -1646,6 +1774,17 @@
           },
           "version": {
             "type": "string"
+          }
+        }
+      },
+      "OrganizationLocale": {
+        "type": "object",
+        "required": [
+          "default_locale"
+        ],
+        "properties": {
+          "default_locale": {
+            "$ref": "#/components/schemas/Locale"
           }
         }
       },
@@ -1780,6 +1919,17 @@
       "UserId": {
         "type": "string",
         "format": "uuid"
+      },
+      "UserLocale": {
+        "type": "object",
+        "required": [
+          "locale"
+        ],
+        "properties": {
+          "locale": {
+            "$ref": "#/components/schemas/Locale"
+          }
+        }
       },
       "VersionBody": {
         "type": "object",

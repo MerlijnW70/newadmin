@@ -1,3 +1,4 @@
+pub mod account;
 pub mod audit;
 pub mod auth;
 pub mod clients;
@@ -19,6 +20,7 @@ pub fn router(settings: &Settings) -> Router<AppState> {
         .route("/ready", get(health::ready))
         .route("/api/v1/meta", get(meta::meta))
         .merge(auth::router())
+        .merge(account::router())
         .merge(organization::router())
         .merge(audit::router())
         .merge(members::router())

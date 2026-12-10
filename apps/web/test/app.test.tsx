@@ -25,10 +25,10 @@ const LOGOUT = "POST /api/v1/auth/logout";
 const META_NAME = "Meta Name";
 
 const account: Account = {
-  user: { id: "u1", email: "owner@example.test", display_name: "Owner Person" },
+  user: { id: "u1", email: "owner@example.test", display_name: "Owner Person", locale: "nl" },
   organizations: [
-    { id: "o1", name: "First Org", slug: "first", role: "owner" },
-    { id: "o2", name: "Second Org", slug: "second", role: "member" },
+    { id: "o1", name: "First Org", slug: "first", role: "owner", default_locale: "nl" },
+    { id: "o2", name: "Second Org", slug: "second", role: "member", default_locale: "nl" },
   ],
 };
 

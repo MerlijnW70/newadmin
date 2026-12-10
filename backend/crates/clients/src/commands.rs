@@ -97,6 +97,7 @@ fn bind_valid<'q>(query: ClientQuery<'q>, valid: &'q ValidClient) -> ClientQuery
         .bind(&valid.address.country_code)
         .bind(valid.payment_term_days)
         .bind(&valid.notes)
+        .bind(valid.document_locale.map(|locale| locale.as_str()))
 }
 
 async fn settle(
@@ -155,8 +156,10 @@ impl Command for CreateClient {
         let valid = validate(&self.input)?;
         let sql = format!(
             "INSERT INTO clients (organization_id, kind, name, email, phone, vat_number, \
-             coc_number, street, postal_code, city, country_code, payment_term_days, notes) \
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) \
+             coc_number, street, postal_code, city, country_code, payment_term_days, notes, \
+             document_locale) \
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, \
+             COALESCE($14, (SELECT default_locale FROM organizations WHERE id = $1))) \
              RETURNING {CLIENT_COLUMNS}"
         );
         let tenant = ctx.tenant();
@@ -187,7 +190,9 @@ impl Command for UpdateClient {
         let sql = format!(
             "UPDATE clients SET kind = $3, name = $4, email = $5, phone = $6, vat_number = $7, \
              coc_number = $8, street = $9, postal_code = $10, city = $11, country_code = $12, \
-             payment_term_days = $13, notes = $14, version = version + 1, updated_at = now() \
+             payment_term_days = $13, notes = $14, document_locale = COALESCE($15, \
+             (SELECT default_locale FROM organizations WHERE id = clients.organization_id)), \
+             version = version + 1, updated_at = now() \
              WHERE id = $1 AND version = $2 RETURNING {CLIENT_COLUMNS}"
         );
         let query = sqlx::query_as(&sql)
@@ -237,6 +242,7 @@ mod tests {
             address: AddressInput::default(),
             payment_term_days: None,
             notes: None,
+            document_locale: None,
         }
     }
 
@@ -268,6 +274,7 @@ mod tests {
             "address": { "street": null, "postal_code": null, "city": null, "country_code": "NL" },
             "payment_term_days": 30,
             "notes": null,
+            "document_locale": null,
         });
         let create = CreateClient {
             input: input("nl123456789b01"),

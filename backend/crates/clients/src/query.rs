@@ -120,6 +120,7 @@ pub async fn list_clients(db: &Db, tenant: TenantId, query: ListQuery) -> AppRes
 #[cfg(test)]
 mod tests {
     use super::*;
+    use kernel::Locale;
 
     fn row(name: &str, id: u128) -> ClientRow {
         ClientRow {
@@ -136,6 +137,7 @@ mod tests {
             country_code: "NL".into(),
             payment_term_days: 30,
             notes: None,
+            document_locale: Locale::Nl,
             archived_at: None,
             created_at: "c".into(),
             updated_at: "u".into(),

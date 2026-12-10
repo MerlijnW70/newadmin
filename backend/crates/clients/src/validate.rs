@@ -1,5 +1,5 @@
 use kernel::email::normalize_email;
-use kernel::{AppError, AppResult, FieldError};
+use kernel::{AppError, AppResult, FieldError, Locale};
 
 use crate::model::{ClientInput, ValidAddress, ValidClient};
 
@@ -43,6 +43,11 @@ const TERM: Spec = (
     "Payment term must be 0 to 365 days",
 );
 const NOTES: Spec = ("notes", "invalid_length", "Notes are too long");
+const LOCALE: Spec = (
+    "document_locale",
+    "invalid_locale",
+    "Language must be nl or en",
+);
 
 struct Errors(Vec<FieldError>);
 
@@ -177,6 +182,10 @@ fn payment_term(value: Option<i32>) -> Option<i32> {
         .then_some(value)
 }
 
+fn document_locale(value: Option<&str>) -> Option<Option<Locale>> {
+    value.map_or(Some(None), |value| value.parse().ok().map(Some))
+}
+
 pub fn validate(input: &ClientInput) -> AppResult<ValidClient> {
     let mut errors = Errors(Vec::new());
     let address = &input.address;
@@ -204,6 +213,7 @@ pub fn validate(input: &ClientInput) -> AppResult<ValidClient> {
         },
         payment_term_days: errors.take(TERM, payment_term(input.payment_term_days)),
         notes: errors.take(NOTES, text(input.notes.as_deref(), MAX_NOTES_CHARS)),
+        document_locale: errors.take(LOCALE, document_locale(input.document_locale.as_deref())),
     };
     if errors.0.is_empty() {
         Ok(valid)
@@ -234,6 +244,7 @@ mod tests {
             address: AddressInput::default(),
             payment_term_days: None,
             notes: None,
+            document_locale: None,
         };
         edit(&mut input);
         input
@@ -284,6 +295,7 @@ mod tests {
             },
             payment_term_days: Some(0),
             notes: s(" note "),
+            document_locale: s("en"),
         };
         let expected = ValidClient {
             kind: "person".into(),
@@ -300,6 +312,7 @@ mod tests {
             },
             payment_term_days: 0,
             notes: s("note"),
+            document_locale: Some(Locale::En),
         };
         assert_eq!(validate(&input), Ok(expected));
     }
@@ -465,18 +478,19 @@ mod tests {
             },
             payment_term_days: Some(400),
             notes: s(&"x".repeat(2001)),
+            document_locale: s("fr"),
         };
         let Err(AppError::Validation { fields }) = validate(&input) else {
             unreachable!()
         };
         let found: Vec<_> = fields.iter().map(|f| (f.field.as_str(), f.code)).collect();
         let specs = [KIND, NAME, EMAIL, PHONE, VAT, COC, STREET, POSTAL, CITY];
-        let specs = specs.into_iter().chain([COUNTRY, TERM, NOTES]);
+        let specs = specs.into_iter().chain([COUNTRY, TERM, NOTES, LOCALE]);
         let expected: Vec<_> = specs.map(|(f, c, _)| (f, c)).collect();
         assert_eq!(found, expected);
         let codes = "invalid_kind invalid_length invalid_email invalid_phone invalid_vat_number \
              invalid_coc_number invalid_length invalid_postal_code invalid_length invalid_country \
-             invalid_range invalid_length";
+             invalid_range invalid_length invalid_locale";
         let codes: Vec<&str> = codes.split_whitespace().collect();
         assert_eq!(found.iter().map(|(_, c)| *c).collect::<Vec<_>>(), codes);
     }
