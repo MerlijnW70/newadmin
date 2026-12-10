@@ -1,0 +1,116 @@
+import { ApiError } from "@app/api-client";
+import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
+import { useWriteSession, type SessionSource } from "./session";
+
+export type ErrorCode = string;
+
+export type FieldErrors<K extends string> = Partial<Record<K, ErrorCode[]>>;
+
+const FORM_BUCKET = "form";
+
+const UNAUTHORIZED = 401;
+const FORBIDDEN = 403;
+const TOO_MANY_REQUESTS = 429;
+const FIRST_SERVER_ERROR_STATUS = 500;
+const UNKNOWN_ERROR = "unknown_error";
+const UNAVAILABLE = "unavailable";
+
+export function fieldErrorsFrom<K extends string>(
+  error: unknown,
+  fields: ReadonlyMap<string, K>,
+): FieldErrors<K | typeof FORM_BUCKET> {
+  const errors: FieldErrors<K | typeof FORM_BUCKET> = {};
+  if (!(error instanceof ApiError)) return errors;
+  for (const { field, code } of error.fields) {
+    const key = fields.get(field) ?? FORM_BUCKET;
+    errors[key] = [...(errors[key] ?? []), code];
+  }
+  return errors;
+}
+
+export function formErrorFrom(error: unknown): ErrorCode | undefined {
+  if (!(error instanceof ApiError)) return UNAVAILABLE;
+  if (error.status === UNAUTHORIZED) return "invalid_credentials";
+  if (error.status === TOO_MANY_REQUESTS) return "rate_limited";
+  if (error.status >= FIRST_SERVER_ERROR_STATUS || error.code === UNKNOWN_ERROR) return UNAVAILABLE;
+  if (error.status === FORBIDDEN) return error.code;
+  return undefined;
+}
+
+export function emailError(email: string): ErrorCode | undefined {
+  if (email === "") return "required";
+  return email.includes("@") ? undefined : "invalid_email";
+}
+
+export interface SessionFormOptions<K extends string> {
+  initial: Record<K, string>;
+  serverFields: ReadonlyMap<string, K>;
+  validate(values: Record<K, string>): FieldErrors<K>;
+  send(values: Record<K, string>): Promise<SessionSource>;
+  onSuccess: (() => void) | undefined;
+}
+
+export interface SessionForm<K extends string> {
+  values: Record<K, string>;
+  fieldErrors: FieldErrors<K>;
+  formError: ErrorCode | undefined;
+  submitting: boolean;
+  canSubmit: boolean;
+  setField(field: K, value: string): void;
+  submit(): void;
+}
+
+function withoutField<K extends string>(errors: FieldErrors<K>, field: K): FieldErrors<K> {
+  const next = { ...errors };
+  delete next[field];
+  return next;
+}
+
+function knownFieldErrors<K extends string>(errors: FieldErrors<K | typeof FORM_BUCKET>, known: readonly K[]) {
+  const result: FieldErrors<K> = {};
+  for (const field of known) {
+    const codes = errors[field];
+    if (codes !== undefined) result[field] = codes;
+  }
+  return result;
+}
+
+export function useSessionForm<K extends string>(options: SessionFormOptions<K>): SessionForm<K> {
+  const writeSession = useWriteSession();
+  const [values, setValues] = useState(options.initial);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors<K>>({});
+  const [formError, setFormError] = useState<ErrorCode | undefined>(undefined);
+  const mutation = useMutation({
+    mutationFn: options.send,
+    onSuccess: (source) => {
+      writeSession(source);
+      options.onSuccess?.();
+    },
+    onError: (error) => {
+      const errors = fieldErrorsFrom(error, options.serverFields);
+      setFieldErrors(knownFieldErrors(errors, [...options.serverFields.values()]));
+      setFormError(formErrorFrom(error) ?? errors[FORM_BUCKET]?.[0]);
+    },
+  });
+  const submitting = mutation.isPending;
+  return {
+    values,
+    fieldErrors,
+    formError,
+    submitting,
+    canSubmit: !submitting,
+    setField(field, value) {
+      setValues((current) => ({ ...current, [field]: value }));
+      setFieldErrors((current) => withoutField(current, field));
+      setFormError(undefined);
+    },
+    submit() {
+      const errors = options.validate(values);
+      setFieldErrors(errors);
+      setFormError(undefined);
+      if (Object.keys(errors).length > 0) return;
+      mutation.mutate(values);
+    },
+  };
+}

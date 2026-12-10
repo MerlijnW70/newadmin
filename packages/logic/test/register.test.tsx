@@ -1,0 +1,175 @@
+import { act, cleanup, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { SESSION_KEY, useRegisterForm, type RegisterFormView } from "../src/index";
+import { account, bodyOf, errorResponse, fakeServer, issuedResponse, renderWithApi } from "./helpers";
+
+afterEach(cleanup);
+
+const REGISTER = "POST /api/v1/auth/register";
+const SMILE = "\u{1F600}";
+
+type Values = RegisterFormView["values"];
+
+const valid: Values = {
+  email: "owner@example.test",
+  password: "correct horse battery",
+  displayName: "Owner",
+  organizationName: "First",
+};
+
+function renderRegister(respond: () => Response | Promise<Response>, onSuccess?: () => void) {
+  const server = fakeServer({ [REGISTER]: respond });
+  const options = onSuccess === undefined ? {} : { onSuccess };
+  return { server, ...renderWithApi(() => useRegisterForm(options), server) };
+}
+
+function fill(view: RegisterFormView, values: Values) {
+  act(() => {
+    view.setEmail(values.email);
+    view.setPassword(values.password);
+    view.setDisplayName(values.displayName);
+    view.setOrganizationName(values.organizationName);
+  });
+}
+
+function checkLocally(values: Values) {
+  const { result, server } = renderRegister(() => issuedResponse(201));
+  fill(result.current, { ...values, displayName: "" });
+  act(() => result.current.submit());
+  expect(server.requests).toHaveLength(0);
+  const { displayName, ...rest } = result.current.fieldErrors;
+  expect(displayName).toEqual(["required"]);
+  return rest;
+}
+
+describe("useRegisterForm checks", () => {
+  it("rejects an 11-character password without sending", () => {
+    const { result, server } = renderRegister(() => issuedResponse(201));
+    fill(result.current, { ...valid, password: "a".repeat(11) });
+    act(() => result.current.submit());
+    expect(result.current.fieldErrors).toStrictEqual({ password: ["invalid_length"] });
+    expect(server.requests).toHaveLength(0);
+  });
+
+  it("requires every field", () => {
+    const { result, server } = renderRegister(() => issuedResponse(201));
+    expect(result.current.values).toEqual({ email: "", password: "", displayName: "", organizationName: "" });
+    act(() => result.current.submit());
+    expect(result.current.fieldErrors).toStrictEqual({
+      email: ["required"],
+      password: ["required"],
+      displayName: ["required"],
+      organizationName: ["required"],
+    });
+    expect(server.requests).toHaveLength(0);
+  });
+
+  it("rejects an email without @", () => {
+    expect(checkLocally({ ...valid, email: "owner.example.test" })).toStrictEqual({ email: ["invalid_email"] });
+  });
+
+  it("counts password length in code points", () => {
+    expect(checkLocally({ ...valid, password: "a".repeat(10) + SMILE })).toStrictEqual({ password: ["invalid_length"] });
+    expect(checkLocally({ ...valid, password: "a".repeat(11) + SMILE })).toStrictEqual({});
+    expect(checkLocally({ ...valid, password: "a".repeat(127) + SMILE })).toStrictEqual({});
+    expect(checkLocally({ ...valid, password: "a".repeat(128) + SMILE })).toStrictEqual({ password: ["invalid_length"] });
+    expect(checkLocally({ ...valid, password: "a".repeat(12) })).toStrictEqual({});
+    expect(checkLocally({ ...valid, password: "a".repeat(128) })).toStrictEqual({});
+    expect(checkLocally({ ...valid, password: "a".repeat(129) })).toStrictEqual({ password: ["invalid_length"] });
+  });
+
+  it("limits the trimmed organization name to 120 code points", () => {
+    expect(checkLocally({ ...valid, organizationName: `  ${"a".repeat(120)}  ` })).toStrictEqual({});
+    expect(checkLocally({ ...valid, organizationName: "a".repeat(119) + SMILE })).toStrictEqual({});
+    expect(checkLocally({ ...valid, organizationName: "a".repeat(121) })).toStrictEqual({
+      organizationName: ["invalid_length"],
+    });
+  });
+
+  it("clears only the edited field", () => {
+    const { result } = renderRegister(() => issuedResponse(201));
+    act(() => result.current.submit());
+    act(() => result.current.setDisplayName("Owner"));
+    expect(result.current.fieldErrors).toStrictEqual({
+      email: ["required"],
+      password: ["required"],
+      organizationName: ["required"],
+    });
+    act(() => result.current.setOrganizationName("First"));
+    expect(result.current.fieldErrors).toStrictEqual({ email: ["required"], password: ["required"] });
+    act(() => result.current.setPassword("p"));
+    expect(result.current.fieldErrors).toStrictEqual({ email: ["required"] });
+    act(() => result.current.setEmail("e"));
+    expect(result.current.fieldErrors).toStrictEqual({});
+    expect(result.current.values).toEqual({ email: "e", password: "p", displayName: "Owner", organizationName: "First" });
+  });
+});
+
+describe("useRegisterForm server", () => {
+  it("sends the snake_case body, writes the session and calls onSuccess once", async () => {
+    const onSuccess = vi.fn();
+    const { result, server, queryClient } = renderRegister(() => issuedResponse(201), onSuccess);
+    fill(result.current, valid);
+    act(() => result.current.submit());
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
+    expect(server.paths()).toEqual([REGISTER]);
+    const body = await bodyOf(server.requests[0]);
+    expect(Object.keys(body as object).sort()).toEqual(["display_name", "email", "organization_name", "password"]);
+    expect(body).toEqual({
+      email: "owner@example.test",
+      password: "correct horse battery",
+      display_name: "Owner",
+      organization_name: "First",
+    });
+    expect(queryClient.getQueryData(SESSION_KEY)).toEqual({
+      status: "authenticated",
+      account,
+      activeOrganizationId: "o1",
+    });
+    expect(result.current.submitting).toBe(false);
+  });
+
+  it("maps server field names back to the view fields", async () => {
+    const { result } = renderRegister(() =>
+      errorResponse(422, "validation_failed", [
+        { field: "organization_name", code: "invalid_length", message: "m" },
+        { field: "display_name", code: "invalid_length", message: "m" },
+        { field: "email", code: "invalid_email", message: "m" },
+        { field: "password", code: "password_length", message: "m" },
+      ]),
+    );
+    fill(result.current, valid);
+    act(() => result.current.submit());
+    await waitFor(() => expect(result.current.submitting).toBe(false));
+    await waitFor(() =>
+      expect(result.current.fieldErrors).toStrictEqual({
+        organizationName: ["invalid_length"],
+        displayName: ["invalid_length"],
+        email: ["invalid_email"],
+        password: ["password_length"],
+      }),
+    );
+    expect(result.current.formError).toBeUndefined();
+  });
+
+  it("maps a 403 signup_disabled to the form error", async () => {
+    const { result } = renderRegister(() => errorResponse(403, "signup_disabled"));
+    fill(result.current, valid);
+    act(() => result.current.submit());
+    await waitFor(() => expect(result.current.formError).toBe("signup_disabled"));
+    expect(result.current.fieldErrors).toStrictEqual({});
+    expect(result.current.submitting).toBe(false);
+    expect(result.current.canSubmit).toBe(true);
+  });
+
+  it("cannot submit while registering", async () => {
+    let resolve: (response: Response) => void = () => undefined;
+    const { result } = renderRegister(() => new Promise<Response>((done) => (resolve = done)));
+    fill(result.current, valid);
+    act(() => result.current.submit());
+    await waitFor(() => expect(result.current.submitting).toBe(true));
+    expect(result.current.canSubmit).toBe(false);
+    resolve(errorResponse(503, "unavailable"));
+    await waitFor(() => expect(result.current.formError).toBe("unavailable"));
+  });
+});

@@ -1,0 +1,51 @@
+import { unwrap } from "@app/api-client";
+import { emailError, useSessionForm, type ErrorCode, type FieldErrors } from "./form";
+import { useApiClient } from "./provider";
+
+type LoginField = "email" | "password";
+
+export interface LoginFormView {
+  values: { email: string; password: string };
+  fieldErrors: FieldErrors<LoginField>;
+  formError: ErrorCode | undefined;
+  submitting: boolean;
+  canSubmit: boolean;
+  setEmail(value: string): void;
+  setPassword(value: string): void;
+  submit(): void;
+}
+
+const INITIAL: Record<LoginField, string> = { email: "", password: "" };
+const SERVER_FIELDS: ReadonlyMap<string, LoginField> = new Map([
+  ["email", "email"],
+  ["password", "password"],
+]);
+
+function validate(values: Record<LoginField, string>): FieldErrors<LoginField> {
+  const errors: FieldErrors<LoginField> = {};
+  const email = emailError(values.email);
+  if (email !== undefined) errors.email = [email];
+  if (values.password === "") errors.password = ["required"];
+  return errors;
+}
+
+export function useLoginForm(options: { onSuccess?: () => void } = {}): LoginFormView {
+  const client = useApiClient();
+  const form = useSessionForm<LoginField>({
+    initial: INITIAL,
+    serverFields: SERVER_FIELDS,
+    validate,
+    send: async (values) => unwrap(await client.POST("/api/v1/auth/login", { body: values })),
+    onSuccess: options.onSuccess,
+  });
+  return {
+    values: form.values,
+    fieldErrors: form.fieldErrors,
+    formError: form.formError,
+    submitting: form.submitting,
+    canSubmit: form.canSubmit,
+    setEmail: (value) => form.setField("email", value),
+    setPassword: (value) => form.setField("password", value),
+    submit: form.submit,
+  };
+}
