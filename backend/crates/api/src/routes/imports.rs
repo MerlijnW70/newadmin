@@ -20,7 +20,7 @@ pub fn router() -> Router<AppState> {
         .route(IMPORTS_PATH, get(list_imports).post(commit_import))
 }
 
-fn managing(current: &CurrentTenant) -> Result<(), ApiError> {
+pub(crate) fn managing(current: &CurrentTenant) -> Result<(), ApiError> {
     if role_allows(current.role, Permission::OrgManage) {
         Ok(())
     } else {

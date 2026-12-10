@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/kernel", "crates/config", "crates/db", "crates/auth", "crates/commands", "crates/org", "crates/members", "crates/clients", "crates/documents", "crates/numbering", "crates/invoicing", "crates/importer", "crates/api", "crates/server"]
+members = ["crates/kernel", "crates/config", "crates/db", "crates/auth", "crates/commands", "crates/org", "crates/members", "crates/clients", "crates/documents", "crates/numbering", "crates/invoicing", "crates/importer", "crates/rompslomp", "crates/api", "crates/server"]
 
 [workspace.package]
 edition = "2024"
@@ -20,6 +20,7 @@ documents = { path = "crates/documents" }
 numbering = { path = "crates/numbering" }
 invoicing = { path = "crates/invoicing" }
 importer = { path = "crates/importer" }
+rompslomp = { path = "crates/rompslomp" }
 api = { path = "crates/api" }
 axum = "0.8"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "time"] }
@@ -40,6 +41,7 @@ base64 = "0.22"
 subtle = "2"
 utoipa = { version = "6", features = ["macros", "uuid"] }
 rust_decimal = { version = "1", default-features = false, features = ["std"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-webpki", "postgres", "migrate", "macros", "uuid", "rust_decimal"] }
 
 [workspace.lints.rust]

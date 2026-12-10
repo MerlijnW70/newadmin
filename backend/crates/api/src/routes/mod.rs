@@ -10,6 +10,7 @@ pub mod members;
 pub mod meta;
 pub mod numbering;
 pub mod organization;
+pub mod rompslomp;
 
 use axum::Router;
 use axum::routing::get;

@@ -1580,6 +1580,98 @@
         ]
       }
     },
+    "/api/v1/imports/rompslomp": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "operationId": "commit_rompslomp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RompslompImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Rompslomp import committed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RompslompImportResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/imports/rompslomp/dry-run": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "operationId": "dry_run_rompslomp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RompslompImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "What a Rompslomp import would do; nothing is written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RompslompDryRun"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/invitations/accept": {
       "post": {
         "tags": [
@@ -2434,6 +2526,43 @@
             "minimum": 0
           },
           "link": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "AdapterSummary": {
+        "type": "object",
+        "required": [
+          "contacts",
+          "invoices",
+          "credit_notes",
+          "quotes",
+          "skipped_drafts",
+          "skipped_suppliers"
+        ],
+        "properties": {
+          "contacts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "credit_notes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "invoices": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "quotes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skipped_drafts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skipped_suppliers": {
             "type": "integer",
             "minimum": 0
           }
@@ -4514,6 +4643,58 @@
         "properties": {
           "role": {
             "type": "string"
+          }
+        }
+      },
+      "RompslompDryRun": {
+        "type": "object",
+        "required": [
+          "adapter",
+          "report"
+        ],
+        "properties": {
+          "adapter": {
+            "$ref": "#/components/schemas/AdapterSummary"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ImportReport"
+          }
+        }
+      },
+      "RompslompImportRequest": {
+        "type": "object",
+        "required": [
+          "token",
+          "company_id"
+        ],
+        "properties": {
+          "company_id": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string",
+            "format": "password",
+            "writeOnly": true
+          }
+        }
+      },
+      "RompslompImportResult": {
+        "type": "object",
+        "required": [
+          "adapter",
+          "run_id",
+          "report"
+        ],
+        "properties": {
+          "adapter": {
+            "$ref": "#/components/schemas/AdapterSummary"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ImportReport"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },

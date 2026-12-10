@@ -384,6 +384,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/rompslomp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["commit_rompslomp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/rompslomp/dry-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["dry_run_rompslomp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invitations/accept": {
         parameters: {
             query?: never;
@@ -644,6 +676,14 @@ export interface components {
             create: number;
             error: number;
             link: number;
+        };
+        AdapterSummary: {
+            contacts: number;
+            credit_notes: number;
+            invoices: number;
+            quotes: number;
+            skipped_drafts: number;
+            skipped_suppliers: number;
         };
         AddLineBody: {
             line: components["schemas"]["LineInput"];
@@ -1083,6 +1123,19 @@ export interface components {
         Reset: "yearly" | "monthly" | "never";
         RoleBody: {
             role: string;
+        };
+        RompslompDryRun: {
+            adapter: components["schemas"]["AdapterSummary"];
+            report: components["schemas"]["ImportReport"];
+        };
+        RompslompImportRequest: {
+            company_id: string;
+            token: string;
+        };
+        RompslompImportResult: {
+            adapter: components["schemas"]["AdapterSummary"];
+            report: components["schemas"]["ImportReport"];
+            run_id: string;
         };
         SellerSnapshot: {
             address: components["schemas"]["SnapshotAddress"];
@@ -2097,6 +2150,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportReport"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    commit_rompslomp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RompslompImportRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RompslompImportResult"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    dry_run_rompslomp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RompslompImportRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RompslompDryRun"];
                 };
             };
             default: {

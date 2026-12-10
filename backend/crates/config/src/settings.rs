@@ -5,6 +5,9 @@ use std::time::Duration;
 use crate::ConfigError;
 
 pub const DATABASE_URL_VAR: &str = "APP_DATABASE_URL";
+pub const ROMPSLOMP_URL_VAR: &str = "APP_ROMPSLOMP_BASE_URL";
+pub const DEFAULT_ROMPSLOMP_URL: &str = "https://api.rompslomp.nl";
+const LOCAL_URLS: [&str; 2] = ["http://127.0.0.1", "http://localhost"];
 const DATABASE_SCHEMES: [&str; 2] = ["postgres://", "postgresql://"];
 
 #[derive(Clone, PartialEq, Eq)]
@@ -66,6 +69,8 @@ pub struct Settings {
     pub database_url: Option<SecretUrl>,
     pub db_max_connections: u32,
     pub allow_signup: bool,
+    pub rompslomp_base_url: String,
+    pub import_timeout: Duration,
 }
 
 impl Settings {
@@ -92,6 +97,8 @@ impl Settings {
         };
         let body_limit_bytes = ranged(lookup, "APP_BODY_LIMIT_BYTES", 1_048_576, 1024, 10_485_760)?;
         let timeout_secs = ranged(lookup, "APP_REQUEST_TIMEOUT_SECS", 30, 1, 300)?;
+        let import_secs = ranged(lookup, "APP_IMPORT_TIMEOUT_SECS", 600, 30, 3600)?;
+        let rompslomp_base_url = rompslomp_url(lookup, env)?;
         let database_url = lookup(DATABASE_URL_VAR).map(SecretUrl::parse).transpose()?;
         let db_max_connections = ranged(lookup, "APP_DB_MAX_CONNECTIONS", 10, 1, 100)?;
         let allow_signup = match lookup("APP_ALLOW_SIGNUP").as_deref() {
@@ -115,12 +122,40 @@ impl Settings {
             database_url,
             db_max_connections: db_max_connections as u32,
             allow_signup,
+            rompslomp_base_url,
+            import_timeout: Duration::from_secs(import_secs),
         })
     }
 
     pub fn is_production(&self) -> bool {
         self.env == Environment::Production
     }
+}
+
+fn is_local(value: &str) -> bool {
+    LOCAL_URLS.iter().any(|prefix| {
+        value
+            .strip_prefix(prefix)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with([':', '/']))
+    })
+}
+
+fn rompslomp_url(
+    lookup: &dyn Fn(&str) -> Option<String>,
+    env: Environment,
+) -> Result<String, ConfigError> {
+    let value = lookup(ROMPSLOMP_URL_VAR).unwrap_or_else(|| DEFAULT_ROMPSLOMP_URL.to_string());
+    let secure = value.len() > "https://".len() && value.starts_with("https://");
+    if secure || (env != Environment::Production && is_local(&value)) {
+        return Ok(value);
+    }
+    Err(ConfigError::InvalidVar {
+        var: ROMPSLOMP_URL_VAR,
+        value,
+        reason:
+            "must start with https:// (http://127.0.0.1 or http://localhost outside production)"
+                .into(),
+    })
 }
 
 fn ranged(
@@ -183,6 +218,8 @@ mod tests {
                 database_url: None,
                 db_max_connections: 10,
                 allow_signup: true,
+                rompslomp_base_url: "https://api.rompslomp.nl".into(),
+                import_timeout: Duration::from_secs(600),
             }
         );
         assert!(!settings.is_production());
@@ -372,6 +409,54 @@ mod tests {
         ];
         for (url, expected) in cases {
             assert_eq!(redact(url), expected, "{url}");
+        }
+    }
+
+    #[test]
+    fn e8_rompslomp_url_is_https_or_local_outside_production() {
+        let url = |env: &str, value: &str| {
+            with(&[("APP_ENV", env), ("APP_ROMPSLOMP_BASE_URL", value)])
+                .map(|settings| settings.rompslomp_base_url)
+        };
+        for env in ["development", "test", "production"] {
+            let secure = url(env, "https://api.example.test").unwrap();
+            assert_eq!(secure, "https://api.example.test");
+            for value in ["http://evil.example", "https://", "ftp://127.0.0.1", ""] {
+                let error = url(env, value).unwrap_err();
+                assert!(error.to_string().contains("APP_ROMPSLOMP_BASE_URL"));
+            }
+            for value in [
+                "http://localhost.evil.example",
+                "http://127.0.0.1.evil.example",
+            ] {
+                assert!(url(env, value).is_err(), "{env} {value}");
+            }
+        }
+        for value in [
+            "http://127.0.0.1:1234",
+            "http://127.0.0.1",
+            "http://localhost/x",
+        ] {
+            assert_eq!(url("development", value).unwrap(), value);
+            assert_eq!(url("test", value).unwrap(), value);
+            assert_eq!(
+                rejected_var(&[("APP_ENV", "production"), ("APP_ROMPSLOMP_BASE_URL", value)]),
+                "APP_ROMPSLOMP_BASE_URL"
+            );
+        }
+    }
+
+    #[test]
+    fn import_timeout_is_thirty_to_thirty_six_hundred_seconds() {
+        for (value, secs) in [("30", 30), ("3600", 3600)] {
+            let settings = with(&[("APP_IMPORT_TIMEOUT_SECS", value)]).unwrap();
+            assert_eq!(settings.import_timeout, Duration::from_secs(secs));
+        }
+        for value in ["29", "3601", "x"] {
+            assert_eq!(
+                rejected_var(&[("APP_IMPORT_TIMEOUT_SECS", value)]),
+                "APP_IMPORT_TIMEOUT_SECS"
+            );
         }
     }
 }
