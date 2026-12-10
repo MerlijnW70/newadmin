@@ -1,9 +1,11 @@
 mod migrate;
 mod pool;
+mod tenant;
 #[cfg(feature = "testing")]
 pub mod testing;
 
 pub use pool::{ACQUIRE_TIMEOUT, Db, IDLE_TIMEOUT, PING_TIMEOUT};
+pub use tenant::{SystemTx, TenantTx};
 #[cfg(feature = "testing")]
 pub use testing::TestDb;
 

@@ -30,6 +30,16 @@ async fn database_exists(db: &Db, name: &str) -> bool {
         .unwrap()
 }
 
+fn migration_files() -> i64 {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../migrations");
+    let count = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "sql"))
+        .count();
+    i64::try_from(count).unwrap()
+}
+
 #[tokio::test]
 async fn e1_test_db_is_reachable_and_has_the_extensions() {
     let test_db = TestDb::create().await.unwrap();
@@ -64,7 +74,7 @@ async fn e2_migrate_twice_is_idempotent() {
         .fetch_one(test_db.db().pool())
         .await
         .unwrap();
-    assert_eq!(applied, 1);
+    assert_eq!(applied, migration_files());
     test_db.drop_db().await.unwrap();
 }
 
