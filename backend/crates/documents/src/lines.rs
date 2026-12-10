@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
 
+use crate::extras::validate_line_for;
 use crate::header::claim;
 use crate::model::ValidLine;
 use crate::model::{Document, LineInput};
@@ -69,6 +70,48 @@ pub(crate) fn move_position(position: u32, count: i64) -> i64 {
     i64::from(position).clamp(1, count)
 }
 
+async fn document_kind(conn: &mut PgConnection, id: Uuid) -> AppResult<Option<String>> {
+    let kind = sqlx::query_scalar("SELECT kind FROM documents WHERE id = $1")
+        .bind(id)
+        .fetch_optional(conn)
+        .await
+        .map_err(DbError::from)?;
+    Ok(kind)
+}
+
+async fn checked_line(
+    conn: &mut PgConnection,
+    id: Uuid,
+    input: &LineInput,
+) -> AppResult<ValidLine> {
+    let kind = document_kind(conn, id).await?;
+    validate_line_for(kind.as_deref(), input)
+}
+
+async fn replace_tiers(ctx: &mut CommandCtx<'_>, line_id: Uuid, line: &ValidLine) -> AppResult<()> {
+    sqlx::query("DELETE FROM document_line_tiers WHERE line_id = $1")
+        .bind(line_id)
+        .execute(ctx.conn())
+        .await
+        .map_err(DbError::from)?;
+    let quantities: Vec<_> = line.tiers.iter().map(|t| t.from_quantity.value()).collect();
+    let prices: Vec<_> = line.tiers.iter().map(|t| t.unit_price.amount()).collect();
+    let tenant = ctx.tenant();
+    sqlx::query(
+        "INSERT INTO document_line_tiers (line_id, organization_id, from_quantity, unit_price) \
+         SELECT $1, $2, tier.from_quantity, tier.unit_price \
+         FROM UNNEST($3::numeric[], $4::numeric[]) AS tier(from_quantity, unit_price)",
+    )
+    .bind(line_id)
+    .bind(tenant.as_uuid())
+    .bind(quantities)
+    .bind(prices)
+    .execute(ctx.conn())
+    .await
+    .map_err(DbError::from)?;
+    Ok(())
+}
+
 async fn count_lines(conn: &mut PgConnection, id: Uuid) -> AppResult<i64> {
     let count = sqlx::query_scalar("SELECT count(*) FROM document_lines WHERE document_id = $1")
         .bind(id)
@@ -106,10 +149,10 @@ async fn insert(
     .await
     .map_err(DbError::from)?;
     let tenant = ctx.tenant();
-    sqlx::query(
+    let line_id: Uuid = sqlx::query_scalar(
         "INSERT INTO document_lines (organization_id, document_id, position, description, \
-         quantity, unit, unit_price, vat_category, vat_basis_points) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+         quantity, unit, unit_price, vat_category, vat_basis_points, kind, optional) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id",
     )
     .bind(tenant.as_uuid())
     .bind(id)
@@ -120,10 +163,12 @@ async fn insert(
     .bind(line.unit_price.amount())
     .bind(line.vat.category().code())
     .bind(i64::from(line.vat.basis_points()))
-    .execute(ctx.conn())
+    .bind(line.kind.as_str())
+    .bind(line.optional)
+    .fetch_one(ctx.conn())
     .await
     .map_err(DbError::from)?;
-    Ok(())
+    replace_tiers(ctx, line_id, line).await
 }
 
 impl Command for AddLine {
@@ -141,7 +186,7 @@ impl Command for AddLine {
     }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Document> {
-        let line = validate_line(&self.line)?;
+        let line = checked_line(ctx.conn(), self.id, &self.line).await?;
         claim(ctx.conn(), self.id, self.expected_version).await?;
         let count = count_lines(ctx.conn(), self.id).await?;
         if count >= MAX_LINES {
@@ -168,12 +213,12 @@ impl Command for UpdateLine {
     }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Document> {
-        let line = validate_line(&self.line)?;
+        let line = checked_line(ctx.conn(), self.id, &self.line).await?;
         claim(ctx.conn(), self.id, self.expected_version).await?;
         let updated = sqlx::query(
             "UPDATE document_lines SET description = $3, quantity = $4, unit = $5, \
-             unit_price = $6, vat_category = $7, vat_basis_points = $8 \
-             WHERE id = $1 AND document_id = $2",
+             unit_price = $6, vat_category = $7, vat_basis_points = $8, kind = $9, \
+             optional = $10 WHERE id = $1 AND document_id = $2",
         )
         .bind(self.line_id)
         .bind(self.id)
@@ -183,12 +228,15 @@ impl Command for UpdateLine {
         .bind(line.unit_price.amount())
         .bind(line.vat.category().code())
         .bind(i64::from(line.vat.basis_points()))
+        .bind(line.kind.as_str())
+        .bind(line.optional)
         .execute(ctx.conn())
         .await
         .map_err(DbError::from)?;
         if updated.rows_affected() == 0 {
             return Err(AppError::NotFound);
         }
+        replace_tiers(ctx, self.line_id, &line).await?;
         load_document(ctx.conn(), self.id).await
     }
 }
@@ -260,6 +308,9 @@ mod tests {
                 category: "S".into(),
                 basis_points: 2100,
             },
+            kind: None,
+            optional: None,
+            tiers: None,
         }
     }
 
@@ -325,6 +376,9 @@ mod tests {
             "unit": "day",
             "unit_price": "500",
             "vat": { "category": "S", "basis_points": 2100 },
+            "kind": "item",
+            "optional": false,
+            "tiers": [],
         });
         let add = AddLine {
             id,

@@ -2039,6 +2039,7 @@
           "currency",
           "lines",
           "totals",
+          "optional_lines_net",
           "created_at",
           "updated_at",
           "version"
@@ -2085,6 +2086,9 @@
               "null"
             ]
           },
+          "optional_lines_net": {
+            "type": "string"
+          },
           "status": {
             "type": "string"
           },
@@ -2111,18 +2115,41 @@
           "unit",
           "unit_price",
           "vat",
-          "net"
+          "net",
+          "kind",
+          "optional",
+          "tiers",
+          "effective_unit_price"
         ],
         "properties": {
           "description": {
+            "type": "string"
+          },
+          "effective_unit_price": {
             "type": "string"
           },
           "id": {
             "type": "string",
             "format": "uuid"
           },
+          "kind": {
+            "type": "string"
+          },
           "net": {
             "type": "string"
+          },
+          "next_tier": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LineTier"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "optional": {
+            "type": "boolean"
           },
           "position": {
             "type": "integer",
@@ -2130,6 +2157,12 @@
           },
           "quantity": {
             "type": "string"
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineTier"
+            }
           },
           "unit": {
             "$ref": "#/components/schemas/Unit"
@@ -2484,8 +2517,29 @@
           "description": {
             "type": "string"
           },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "optional": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
           "quantity": {
             "type": "string"
+          },
+          "tiers": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/TierInput"
+            }
           },
           "unit": {
             "type": "string"
@@ -2495,6 +2549,21 @@
           },
           "vat": {
             "$ref": "#/components/schemas/LineVat"
+          }
+        }
+      },
+      "LineTier": {
+        "type": "object",
+        "required": [
+          "from_quantity",
+          "unit_price"
+        ],
+        "properties": {
+          "from_quantity": {
+            "type": "string"
+          },
+          "unit_price": {
+            "type": "string"
           }
         }
       },
@@ -2760,6 +2829,21 @@
       "TenantId": {
         "type": "string",
         "format": "uuid"
+      },
+      "TierInput": {
+        "type": "object",
+        "required": [
+          "from_quantity",
+          "unit_price"
+        ],
+        "properties": {
+          "from_quantity": {
+            "type": "string"
+          },
+          "unit_price": {
+            "type": "string"
+          }
+        }
       },
       "Unit": {
         "type": "string",

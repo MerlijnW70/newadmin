@@ -6,6 +6,8 @@ use serde_json::{Value, json};
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
+use crate::extras::LineKind;
+use crate::tiers::Tier;
 use crate::unit::Unit;
 use crate::view::plain;
 
@@ -16,12 +18,21 @@ pub struct LineVat {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct TierInput {
+    pub from_quantity: String,
+    pub unit_price: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct LineInput {
     pub description: String,
     pub quantity: String,
     pub unit: String,
     pub unit_price: String,
     pub vat: LineVat,
+    pub kind: Option<String>,
+    pub optional: Option<bool>,
+    pub tiers: Option<Vec<TierInput>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
@@ -42,6 +53,17 @@ pub struct DocumentLine {
     pub unit_price: String,
     pub vat: LineVat,
     pub net: String,
+    pub kind: String,
+    pub optional: bool,
+    pub tiers: Vec<LineTier>,
+    pub effective_unit_price: String,
+    pub next_tier: Option<LineTier>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
+pub struct LineTier {
+    pub from_quantity: String,
+    pub unit_price: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
@@ -76,6 +98,7 @@ pub struct Document {
     pub notes: Option<String>,
     pub lines: Vec<DocumentLine>,
     pub totals: DocumentTotals,
+    pub optional_lines_net: String,
     #[schema(format = DateTime)]
     pub created_at: String,
     #[schema(format = DateTime)]
@@ -132,6 +155,17 @@ pub(crate) struct LineRow {
     pub(crate) unit_price: Decimal,
     pub(crate) vat_category: String,
     pub(crate) vat_basis_points: i32,
+    pub(crate) kind: String,
+    pub(crate) optional: bool,
+    #[sqlx(skip)]
+    pub(crate) tiers: Vec<TierRow>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
+pub(crate) struct TierRow {
+    pub(crate) line_id: Uuid,
+    pub(crate) from_quantity: Decimal,
+    pub(crate) unit_price: Decimal,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
@@ -155,7 +189,7 @@ pub(crate) const DOCUMENT_COLUMNS: &str = "id, kind, status, client_id, locale, 
      version";
 
 pub(crate) const LINE_COLUMNS: &str = "id, document_id, position, description, quantity, unit, \
-     unit_price, vat_category, vat_basis_points";
+     unit_price, vat_category, vat_basis_points, kind, optional";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ValidLine {
@@ -164,6 +198,9 @@ pub struct ValidLine {
     pub unit: Unit,
     pub unit_price: UnitPrice,
     pub vat: VatRate,
+    pub kind: LineKind,
+    pub optional: bool,
+    pub tiers: Vec<Tier>,
 }
 
 impl ValidLine {
@@ -177,6 +214,9 @@ impl ValidLine {
                 "category": self.vat.category().code(),
                 "basis_points": self.vat.basis_points(),
             },
+            "kind": self.kind.as_str(),
+            "optional": self.optional,
+            "tiers": self.tiers.iter().map(Tier::audit).collect::<Vec<_>>(),
         })
     }
 }

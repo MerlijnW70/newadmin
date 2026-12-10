@@ -92,6 +92,9 @@ fn line(text: &str) -> LineInput {
             category: "S".into(),
             basis_points: 2100,
         },
+        kind: None,
+        optional: None,
+        tiers: None,
     }
 }
 

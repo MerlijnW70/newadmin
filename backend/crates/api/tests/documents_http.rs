@@ -330,3 +330,53 @@ async fn e9_permissions_csrf_and_bad_ids_over_http() {
     owner.go("GET", &missing, NO).await.fails(404, "not_found");
     test_db.drop_db().await.unwrap();
 }
+
+#[tokio::test]
+async fn e7_tiered_lines_over_http() {
+    let test_db = TestDb::create().await.unwrap();
+    let app = app(test_db.db());
+    let owner = User::register(&app, "tia@x.test").await;
+    let (uri, _) = setup(&owner).await;
+    let lines = format!("{uri}/lines");
+    let mut tiered = line("Bolts", "250", "1.00");
+    tiered["tiers"] = json!([
+        { "from_quantity": "100", "unit_price": "0.90" },
+        { "from_quantity": "1000", "unit_price": "0.75" },
+    ]);
+    let added = owner
+        .go("POST", &lines, json!({ "version": 1, "line": tiered }))
+        .await;
+    let body = added.is(201);
+    let first = &body["lines"][0];
+    assert_eq!(first["effective_unit_price"], "0.9");
+    assert_eq!(first["net"], "225.00");
+    let next = json!({ "from_quantity": "1000", "unit_price": "0.75" });
+    assert_eq!(first["next_tier"], next);
+    assert_eq!(first["kind"], "item");
+    assert_eq!(first["optional"], false);
+    assert_eq!(body["optional_lines_net"], "0.00");
+    let mut invalid = line("Bolts", "1", "1");
+    invalid["tiers"] = json!([
+        { "from_quantity": "100", "unit_price": "0.90" },
+        { "from_quantity": "100", "unit_price": "0.80" },
+        { "from_quantity": "0", "unit_price": "1" },
+        { "from_quantity": "x", "unit_price": "y" },
+    ]);
+    let refused = owner
+        .go("POST", &lines, json!({ "version": 2, "line": invalid }))
+        .await;
+    refused.fails(422, "validation_failed");
+    let fields = refused.body["error"]["fields"].as_array().unwrap();
+    let found: Vec<(&str, &str)> = fields
+        .iter()
+        .map(|f| (f["field"].as_str().unwrap(), f["code"].as_str().unwrap()))
+        .collect();
+    let expected = [
+        ("line.tiers[2].from_quantity", "invalid_quantity"),
+        ("line.tiers[3].from_quantity", "invalid_quantity"),
+        ("line.tiers[3].unit_price", "invalid_price"),
+        ("line.tiers", "tiers_not_ascending"),
+    ];
+    assert_eq!(found, expected, "{}", refused.text);
+    test_db.drop_db().await.unwrap();
+}

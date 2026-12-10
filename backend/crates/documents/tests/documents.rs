@@ -102,6 +102,9 @@ fn line(description: &str, quantity: &str, price: &str, vat: (&str, u32)) -> Lin
             category: vat.0.into(),
             basis_points: vat.1,
         },
+        kind: None,
+        optional: None,
+        tiers: None,
     }
 }
 

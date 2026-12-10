@@ -373,3 +373,16 @@ async fn production_does_not_serve_the_document() {
     assert_eq!(body["error"]["code"], "not_found");
     assert_eq!(body["error"]["message"], "Resource not found");
 }
+
+#[test]
+fn line_input_has_the_kind_optional_and_tiers_properties() {
+    let schemas = &document()["components"]["schemas"];
+    let properties = &schemas["LineInput"]["properties"];
+    for field in ["kind", "optional", "tiers"] {
+        assert!(properties.get(field).is_some(), "LineInput.{field}");
+    }
+    let required = schemas["LineInput"]["required"].as_array().unwrap();
+    for field in ["kind", "optional", "tiers"] {
+        assert!(!required.contains(&json!(field)), "LineInput.{field}");
+    }
+}

@@ -1,0 +1,295 @@
+use kernel::AppResult;
+use kernel::money::UnitPrice;
+use rust_decimal::Decimal;
+
+use crate::model::{LineInput, ValidLine};
+use crate::tiers::{Tier, validate_tiers};
+use crate::validate::{Errors, Spec, line_rules};
+
+pub const QUOTE: &str = "quote";
+
+const KIND: Spec = (
+    "line.kind",
+    "invalid_kind",
+    "Line kind must be item or discount",
+);
+const NEGATIVE: Spec = (
+    "line.unit_price",
+    "discount_must_be_negative",
+    "A discount line needs a negative unit price",
+);
+const OPTIONAL: Spec = (
+    "line.optional",
+    "optional_not_allowed",
+    "Only item lines on a quote can be optional",
+);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LineKind {
+    Item,
+    Discount,
+}
+
+impl LineKind {
+    pub fn parse(value: &str) -> Option<LineKind> {
+        match value {
+            "item" => Some(LineKind::Item),
+            "discount" => Some(LineKind::Discount),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            LineKind::Item => "item",
+            LineKind::Discount => "discount",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Extras {
+    pub(crate) kind: LineKind,
+    pub(crate) optional: bool,
+    pub(crate) tiers: Vec<Tier>,
+}
+
+fn priced_right(kind: Option<LineKind>, unit_price: Option<UnitPrice>) -> bool {
+    let positive = unit_price.is_some_and(|price| price.amount() >= Decimal::ZERO);
+    !(kind == Some(LineKind::Discount) && positive)
+}
+
+fn optional_allowed(kind: Option<LineKind>, document_kind: Option<&str>) -> bool {
+    kind != Some(LineKind::Discount) && document_kind.is_none_or(|kind| kind == QUOTE)
+}
+
+pub(crate) fn extras(
+    input: &LineInput,
+    unit_price: Option<UnitPrice>,
+    document_kind: Option<&str>,
+    errors: &mut Errors,
+) -> Option<Extras> {
+    let kind = LineKind::parse(input.kind.as_deref().unwrap_or("item"));
+    let kind = errors.check(KIND, kind);
+    let priced = errors.check(NEGATIVE, priced_right(kind, unit_price).then_some(()));
+    let optional = input.optional.unwrap_or(false);
+    let allowed = !optional || optional_allowed(kind, document_kind);
+    let optional = errors.check(OPTIONAL, allowed.then_some(optional));
+    let tiers = validate_tiers(input.tiers.as_deref().unwrap_or_default(), kind, errors);
+    priced?;
+    Some(Extras {
+        kind: kind?,
+        optional: optional?,
+        tiers: tiers?,
+    })
+}
+
+pub fn validate_line_for(document_kind: Option<&str>, input: &LineInput) -> AppResult<ValidLine> {
+    line_rules(input, document_kind)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::{LineVat, TierInput};
+    use crate::validate::validate_line;
+    use kernel::AppError;
+    use kernel::money::{Currency, Quantity};
+
+    type Found = Vec<(String, &'static str)>;
+
+    fn line(edit: impl Fn(&mut LineInput)) -> LineInput {
+        let mut input = LineInput {
+            description: "Work".into(),
+            quantity: "250".into(),
+            unit: "piece".into(),
+            unit_price: "1.00".into(),
+            vat: LineVat {
+                category: "S".into(),
+                basis_points: 2100,
+            },
+            kind: None,
+            optional: None,
+            tiers: None,
+        };
+        edit(&mut input);
+        input
+    }
+
+    fn tiers(pairs: &[(&str, &str)]) -> Option<Vec<TierInput>> {
+        let tier = |(quantity, price): &(&str, &str)| TierInput {
+            from_quantity: quantity.to_string(),
+            unit_price: price.to_string(),
+        };
+        Some(pairs.iter().map(tier).collect())
+    }
+
+    fn errors(kind: Option<&str>, input: LineInput) -> Found {
+        let AppError::Validation { fields } = validate_line_for(kind, &input).unwrap_err() else {
+            unreachable!()
+        };
+        fields.into_iter().map(|f| (f.field, f.code)).collect()
+    }
+
+    fn pairs(expected: &[(&str, &'static str)]) -> Found {
+        expected.iter().map(|(f, c)| (f.to_string(), *c)).collect()
+    }
+
+    fn discount(price: &str) -> LineInput {
+        line(|i| {
+            i.kind = Some("discount".into());
+            i.unit_price = price.into();
+        })
+    }
+
+    #[test]
+    fn line_kinds_parse_and_render() {
+        for kind in [LineKind::Item, LineKind::Discount] {
+            assert_eq!(LineKind::parse(kind.as_str()), Some(kind));
+        }
+        assert_eq!(LineKind::Item.as_str(), "item");
+        assert_eq!(LineKind::Discount.as_str(), "discount");
+        for bad in ["", "Item", "credit", " item"] {
+            assert_eq!(LineKind::parse(bad), None);
+        }
+        assert_eq!(QUOTE, "quote");
+    }
+
+    #[test]
+    fn omitted_extras_default_to_a_plain_item_line() {
+        let valid = validate_line_for(Some("invoice"), &line(|_| {})).unwrap();
+        assert_eq!(valid.kind, LineKind::Item);
+        assert!(!valid.optional);
+        assert!(valid.tiers.is_empty());
+        assert_eq!(validate_line(&line(|_| {})), Ok(valid));
+        let empty = line(|i| i.tiers = Some(Vec::new()));
+        assert!(
+            validate_line_for(Some("quote"), &empty)
+                .unwrap()
+                .tiers
+                .is_empty()
+        );
+        let bad = line(|i| i.kind = Some("credit".into()));
+        assert_eq!(errors(None, bad), pairs(&[("line.kind", "invalid_kind")]));
+    }
+
+    #[test]
+    fn discount_lines_need_a_negative_price() {
+        let valid = validate_line_for(Some("invoice"), &discount("-50.00")).unwrap();
+        assert_eq!(valid.kind, LineKind::Discount);
+        assert_eq!(valid.unit_price.amount().to_string(), "-50.00");
+        for bad in ["50.00", "0", "0.0001"] {
+            let expected = pairs(&[("line.unit_price", "discount_must_be_negative")]);
+            assert_eq!(errors(Some("invoice"), discount(bad)), expected, "{bad}");
+        }
+        let unparsed = errors(None, discount("x"));
+        assert_eq!(unparsed, pairs(&[("line.unit_price", "invalid_price")]));
+        let item = validate_line_for(None, &line(|i| i.unit_price = "-5".into()));
+        assert_eq!(item.unwrap().kind, LineKind::Item);
+    }
+
+    #[test]
+    fn only_item_lines_on_a_quote_are_optional() {
+        let optional = line(|i| i.optional = Some(true));
+        assert!(
+            validate_line_for(Some("quote"), &optional)
+                .unwrap()
+                .optional
+        );
+        assert!(validate_line_for(None, &optional).unwrap().optional);
+        let expected = pairs(&[("line.optional", "optional_not_allowed")]);
+        assert_eq!(errors(Some("invoice"), optional.clone()), expected);
+        let both = LineInput {
+            optional: Some(true),
+            ..discount("-5")
+        };
+        assert_eq!(errors(Some("quote"), both), expected);
+        let off = LineInput {
+            optional: Some(false),
+            ..discount("-5")
+        };
+        assert!(!validate_line_for(Some("invoice"), &off).unwrap().optional);
+        let unknown = line(|i| {
+            i.kind = Some("x".into());
+            i.optional = Some(true);
+        });
+        let found = errors(Some("quote"), unknown);
+        assert_eq!(found, pairs(&[("line.kind", "invalid_kind")]));
+    }
+
+    #[test]
+    fn tiers_are_parsed_in_input_order() {
+        let input = line(|i| i.tiers = tiers(&[("100", "0.90"), ("1000.5", "-0.75")]));
+        let valid = validate_line_for(Some("invoice"), &input).unwrap();
+        let found: Vec<_> = valid.tiers.iter().map(|t| t.audit()).collect();
+        let expected = [
+            serde_json::json!({ "from_quantity": "100", "unit_price": "0.9" }),
+            serde_json::json!({ "from_quantity": "1000.5", "unit_price": "-0.75" }),
+        ];
+        assert_eq!(found, expected);
+        assert_eq!(
+            valid.tiers[0].from_quantity,
+            Quantity::parse("100").unwrap()
+        );
+        assert_eq!(valid.tiers[1].unit_price.currency(), Currency::Eur);
+    }
+
+    #[test]
+    fn every_tier_error_is_collected_with_its_index() {
+        let input = line(|i| {
+            i.tiers = tiers(&[("100", "0.90"), ("100", "0.80"), ("0", "1"), ("x", "y")]);
+        });
+        let expected = pairs(&[
+            ("line.tiers[2].from_quantity", "invalid_quantity"),
+            ("line.tiers[3].from_quantity", "invalid_quantity"),
+            ("line.tiers[3].unit_price", "invalid_price"),
+            ("line.tiers", "tiers_not_ascending"),
+        ]);
+        assert_eq!(errors(None, input), expected);
+        for bad in ["-1", "0.0000", "1,5", "0.00001"] {
+            let input = line(|i| i.tiers = tiers(&[(bad, "1")]));
+            let expected = pairs(&[("line.tiers[0].from_quantity", "invalid_quantity")]);
+            assert_eq!(errors(None, input), expected, "{bad}");
+        }
+        let input = line(|i| i.tiers = tiers(&[("5", "1"), ("1", "1")]));
+        let expected = pairs(&[("line.tiers", "tiers_not_ascending")]);
+        assert_eq!(errors(None, input), expected);
+        let input = line(|i| i.tiers = tiers(&[("0.0001", "1"), ("1", "1")]));
+        assert_eq!(validate_line(&input).unwrap().tiers.len(), 2);
+    }
+
+    #[test]
+    fn at_most_twenty_tiers_and_only_on_item_lines() {
+        let quantities: Vec<String> = (1..=21).map(|n| n.to_string()).collect();
+        let many: Vec<(&str, &str)> = quantities.iter().map(|q| (q.as_str(), "1")).collect();
+        let twenty = line(|i| i.tiers = tiers(&many[..20]));
+        assert_eq!(validate_line(&twenty).unwrap().tiers.len(), 20);
+        let input = line(|i| i.tiers = tiers(&many));
+        let expected = pairs(&[("line.tiers", "too_many_tiers")]);
+        assert_eq!(errors(None, input), expected);
+        let input = LineInput {
+            tiers: tiers(&[("10", "-1")]),
+            ..discount("-5")
+        };
+        let expected = pairs(&[("line.tiers", "tiers_not_allowed")]);
+        assert_eq!(errors(None, input), expected);
+    }
+
+    #[test]
+    fn extra_errors_follow_the_line_errors_in_order() {
+        let input = line(|i| {
+            i.description = String::new();
+            i.kind = Some("discount".into());
+            i.unit_price = "5".into();
+            i.optional = Some(true);
+            i.tiers = tiers(&[("1", "1")]);
+        });
+        let expected = pairs(&[
+            ("line.description", "invalid_length"),
+            ("line.unit_price", "discount_must_be_negative"),
+            ("line.optional", "optional_not_allowed"),
+            ("line.tiers", "tiers_not_allowed"),
+        ]);
+        assert_eq!(errors(Some("invoice"), input), expected);
+    }
+}

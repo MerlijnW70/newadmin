@@ -523,6 +523,7 @@ export interface components {
             lines: components["schemas"]["DocumentLine"][];
             locale: components["schemas"]["Locale"];
             notes?: string | null;
+            optional_lines_net: string;
             status: string;
             totals: components["schemas"]["DocumentTotals"];
             updated_at: string;
@@ -530,10 +531,15 @@ export interface components {
         };
         DocumentLine: {
             description: string;
+            effective_unit_price: string;
             id: string;
+            kind: string;
             net: string;
+            next_tier?: components["schemas"]["LineTier"] | null;
+            optional: boolean;
             position: number;
             quantity: string;
+            tiers: components["schemas"]["LineTier"][];
             unit: components["schemas"]["Unit"];
             unit_price: string;
             vat: components["schemas"]["LineVat"];
@@ -615,10 +621,17 @@ export interface components {
         };
         LineInput: {
             description: string;
+            kind?: string | null;
+            optional?: boolean | null;
             quantity: string;
+            tiers?: components["schemas"]["TierInput"][] | null;
             unit: string;
             unit_price: string;
             vat: components["schemas"]["LineVat"];
+        };
+        LineTier: {
+            from_quantity: string;
+            unit_price: string;
         };
         LineVat: {
             basis_points: number;
@@ -683,6 +696,10 @@ export interface components {
             organization_id: components["schemas"]["TenantId"];
         };
         TenantId: string;
+        TierInput: {
+            from_quantity: string;
+            unit_price: string;
+        };
         Unit: "piece" | "hour" | "day" | "week" | "month" | "year" | "kilometre" | "metre" | "square_metre" | "cubic_metre" | "kilogram" | "litre" | "lump_sum";
         UpdateBody: {
             client: components["schemas"]["ClientInput"];

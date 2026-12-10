@@ -1,6 +1,8 @@
+use std::collections::HashMap;
+
 use db::DbError;
 use kernel::money::{
-    Currency, Discount, DocumentInput, LineAmount, MoneyError, Quantity, Totals, UnitPrice,
+    Currency, Discount, DocumentInput, LineAmount, Money, MoneyError, Quantity, Totals, UnitPrice,
     VatRate, compute_totals, line_net,
 };
 use kernel::{AppError, AppResult};
@@ -10,8 +12,9 @@ use sqlx::types::Uuid;
 
 use crate::model::{
     DOCUMENT_COLUMNS, Document, DocumentLine, DocumentRow, DocumentTotals, LINE_COLUMNS, LineRow,
-    LineVat, VatBreakdown,
+    LineVat, TierRow, VatBreakdown,
 };
+use crate::tiers::{Tier, effective_unit_price, next_tier};
 use crate::validate::vat_category;
 
 pub fn plain(value: Decimal) -> String {
@@ -34,30 +37,64 @@ fn discount(basis_points: Option<i32>) -> Result<Option<Discount>, MoneyError> {
         .transpose()
 }
 
-fn amount(row: &LineRow) -> Result<LineAmount, MoneyError> {
-    let quantity = Quantity::from_decimal(row.quantity)?;
-    let price = UnitPrice::from_decimal(row.unit_price, Currency::Eur)?;
-    Ok(LineAmount {
-        net: line_net(quantity, price)?,
-        vat: vat_rate(&row.vat_category, row.vat_basis_points)?,
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Priced {
+    amount: LineAmount,
+    optional: bool,
+    tiers: Vec<Tier>,
+    effective: UnitPrice,
+    next: Option<Tier>,
+}
+
+fn tier(row: &TierRow) -> Result<Tier, MoneyError> {
+    Ok(Tier {
+        from_quantity: Quantity::from_decimal(row.from_quantity)?,
+        unit_price: UnitPrice::from_decimal(row.unit_price, Currency::Eur)?,
     })
 }
 
-fn totals(discount_basis_points: Option<i32>, lines: &[LineAmount]) -> AppResult<Totals> {
+fn priced(row: &LineRow) -> Result<Priced, MoneyError> {
+    let quantity = Quantity::from_decimal(row.quantity)?;
+    let price = UnitPrice::from_decimal(row.unit_price, Currency::Eur)?;
+    let tiers = row.tiers.iter().map(tier).collect::<Result<Vec<_>, _>>()?;
+    let effective = effective_unit_price(quantity, price, &tiers);
+    Ok(Priced {
+        amount: LineAmount {
+            net: line_net(quantity, effective)?,
+            vat: vat_rate(&row.vat_category, row.vat_basis_points)?,
+        },
+        optional: row.optional,
+        next: next_tier(quantity, &tiers),
+        tiers,
+        effective,
+    })
+}
+
+fn amounts(lines: &[Priced], optional: bool) -> Vec<LineAmount> {
+    let chosen = lines.iter().filter(|line| line.optional == optional);
+    chosen.map(|line| line.amount).collect()
+}
+
+fn totals(discount_basis_points: Option<i32>, lines: &[Priced]) -> AppResult<Totals> {
     let input = DocumentInput {
         currency: Currency::Eur,
-        lines: lines.to_vec(),
+        lines: amounts(lines, false),
         discount: discount(discount_basis_points)?,
     };
     Ok(compute_totals(&input)?)
 }
 
-fn amounts(lines: &[LineRow]) -> AppResult<Vec<LineAmount>> {
-    Ok(lines.iter().map(amount).collect::<Result<Vec<_>, _>>()?)
+fn optional_net(lines: &[Priced]) -> AppResult<String> {
+    let nets = amounts(lines, true).into_iter().map(|amount| amount.net);
+    Ok(Money::sum(nets, Currency::Eur)?.to_plain_string())
+}
+
+fn price_all(lines: &[LineRow]) -> AppResult<Vec<Priced>> {
+    Ok(lines.iter().map(priced).collect::<Result<Vec<_>, _>>()?)
 }
 
 pub(crate) fn payable(discount_basis_points: Option<i32>, lines: &[LineRow]) -> AppResult<String> {
-    let totals = totals(discount_basis_points, &amounts(lines)?)?;
+    let totals = totals(discount_basis_points, &price_all(lines)?)?;
     Ok(totals.payable.to_plain_string())
 }
 
@@ -83,7 +120,8 @@ fn totals_view(totals: &Totals) -> DocumentTotals {
     }
 }
 
-fn line_view(row: LineRow, amount: &LineAmount) -> DocumentLine {
+fn line_view(row: LineRow, priced: &Priced) -> DocumentLine {
+    let amount = priced.amount;
     DocumentLine {
         id: row.id,
         position: row.position,
@@ -96,12 +134,17 @@ fn line_view(row: LineRow, amount: &LineAmount) -> DocumentLine {
         },
         net: amount.net.to_plain_string(),
         description: row.description,
+        kind: row.kind,
+        optional: row.optional,
+        tiers: priced.tiers.iter().map(Tier::view).collect(),
+        effective_unit_price: plain(priced.effective.amount()),
+        next_tier: priced.next.as_ref().map(Tier::view),
     }
 }
 
 pub(crate) fn build(row: DocumentRow, lines: Vec<LineRow>) -> AppResult<Document> {
-    let amounts = amounts(&lines)?;
-    let totals = totals(row.discount_basis_points, &amounts)?;
+    let priced = price_all(&lines)?;
+    let totals = totals(row.discount_basis_points, &priced)?;
     let discount_basis_points =
         discount(row.discount_basis_points)?.map(|Discount::Percent { basis_points }| basis_points);
     Ok(Document {
@@ -115,14 +158,25 @@ pub(crate) fn build(row: DocumentRow, lines: Vec<LineRow>) -> AppResult<Document
         notes: row.notes,
         lines: lines
             .into_iter()
-            .zip(&amounts)
-            .map(|(line, amount)| line_view(line, amount))
+            .zip(&priced)
+            .map(|(line, priced)| line_view(line, priced))
             .collect(),
         totals: totals_view(&totals),
+        optional_lines_net: optional_net(&priced)?,
         created_at: row.created_at,
         updated_at: row.updated_at,
         version: row.version,
     })
+}
+
+pub(crate) fn attach_tiers(lines: &mut [LineRow], tiers: Vec<TierRow>) {
+    let mut grouped: HashMap<Uuid, Vec<TierRow>> = HashMap::new();
+    for tier in tiers {
+        grouped.entry(tier.line_id).or_default().push(tier);
+    }
+    for line in lines {
+        line.tiers = grouped.remove(&line.id).unwrap_or_default();
+    }
 }
 
 pub(crate) async fn load_lines(conn: &mut PgConnection, ids: &[Uuid]) -> AppResult<Vec<LineRow>> {
@@ -130,11 +184,21 @@ pub(crate) async fn load_lines(conn: &mut PgConnection, ids: &[Uuid]) -> AppResu
         "SELECT {LINE_COLUMNS} FROM document_lines WHERE document_id = ANY($1) \
          ORDER BY document_id, position"
     );
-    let rows = sqlx::query_as(&sql)
+    let mut rows: Vec<LineRow> = sqlx::query_as(&sql)
         .bind(ids)
-        .fetch_all(conn)
+        .fetch_all(&mut *conn)
         .await
         .map_err(DbError::from)?;
+    let line_ids: Vec<Uuid> = rows.iter().map(|row| row.id).collect();
+    let tiers = sqlx::query_as(
+        "SELECT line_id, from_quantity, unit_price FROM document_line_tiers \
+         WHERE line_id = ANY($1) ORDER BY line_id, from_quantity",
+    )
+    .bind(line_ids)
+    .fetch_all(conn)
+    .await
+    .map_err(DbError::from)?;
+    attach_tiers(&mut rows, tiers);
     Ok(rows)
 }
 
@@ -173,6 +237,9 @@ mod tests {
             unit_price: dec(price),
             vat_category: vat.0.into(),
             vat_basis_points: vat.1,
+            kind: "item".into(),
+            optional: false,
+            tiers: Vec::new(),
         }
     }
 
@@ -246,6 +313,11 @@ mod tests {
                 "unit_price": "25",
                 "vat": { "category": "S", "basis_points": 900 },
                 "net": "50.00",
+                "kind": "item",
+                "optional": false,
+                "tiers": [],
+                "effective_unit_price": "25",
+                "next_tier": null,
             })
         );
         let mut head = value.clone();
@@ -261,6 +333,7 @@ mod tests {
             "currency": "EUR",
             "discount_basis_points": 500,
             "notes": "n",
+            "optional_lines_net": "0.00",
             "created_at": "c",
             "updated_at": "u",
             "version": 4,
@@ -286,6 +359,62 @@ mod tests {
         assert_eq!(amounts, ["0.00"; 5]);
         assert!(totals.breakdown.is_empty());
         assert_eq!(payable(None, &[]).unwrap(), "0.00");
+        assert_eq!(document.optional_lines_net, "0.00");
+    }
+
+    fn tier(line: u128, quantity: &str, price: &str) -> TierRow {
+        TierRow {
+            line_id: Uuid::from_u128(line),
+            from_quantity: dec(quantity),
+            unit_price: dec(price),
+        }
+    }
+
+    #[test]
+    fn tiers_price_the_line_and_optional_lines_stay_out_of_the_totals() {
+        let mut lines = vec![
+            line(1, "250", "1.00", ("S", 2100)),
+            line(2, "1", "50.00", ("S", 2100)),
+            line(3, "1", "40.00", ("S", 2100)),
+            line(4, "1", "-20.00", ("S", 2100)),
+        ];
+        lines[1].optional = true;
+        lines[2].optional = true;
+        lines[3].kind = "discount".into();
+        let tiers = vec![
+            tier(1, "100", "0.90"),
+            tier(1, "1000", "0.75"),
+            tier(9, "1", "0.01"),
+        ];
+        attach_tiers(&mut lines, tiers);
+        assert_eq!(lines[1].tiers, Vec::new());
+        let document = build(row(None), lines.clone()).unwrap();
+        let value = serde_json::to_value(&document).unwrap();
+        let first = &value["lines"][0];
+        let both = json!([
+            { "from_quantity": "100", "unit_price": "0.9" },
+            { "from_quantity": "1000", "unit_price": "0.75" },
+        ]);
+        assert_eq!(first["tiers"], both);
+        assert_eq!(first["effective_unit_price"], "0.9");
+        assert_eq!(first["unit_price"], "1");
+        assert_eq!(first["net"], "225.00");
+        assert_eq!(first["next_tier"], both[1]);
+        assert_eq!(value["lines"][1]["optional"], true);
+        assert_eq!(value["lines"][1]["net"], "50.00");
+        assert_eq!(value["lines"][3]["kind"], "discount");
+        assert_eq!(value["lines"][3]["net"], "-20.00");
+        assert_eq!(value["optional_lines_net"], "90.00");
+        assert_eq!(value["totals"]["lines_net"], "205.00");
+        assert_eq!(value["totals"]["payable"], "248.05");
+        assert_eq!(payable(None, &lines).unwrap(), "248.05");
+        lines[0].tiers.push(tier(1, "0.00001", "1"));
+        assert_eq!(
+            payable(None, &lines).unwrap_err().code(),
+            "invalid_quantity"
+        );
+        lines[0].tiers = vec![tier(1, "100", "0.00001")];
+        assert_eq!(build(row(None), lines).unwrap_err().code(), "invalid_price");
     }
 
     #[test]

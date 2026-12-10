@@ -177,6 +177,9 @@ mod tests {
             unit_price: Decimal::new(cents, 2),
             vat_category: "S".into(),
             vat_basis_points: 2100,
+            kind: "item".into(),
+            optional: false,
+            tiers: Vec::new(),
         }
     }
 
@@ -262,5 +265,15 @@ mod tests {
         };
         let bad = page(rows, vec![zero], 3);
         assert_eq!(bad.unwrap_err().code(), "invalid_rate");
+    }
+
+    #[test]
+    fn payable_in_a_page_leaves_optional_lines_out() {
+        let optional = LineRow {
+            optional: true,
+            ..line(1, 5_000)
+        };
+        let found = page(vec![row(1, None)], vec![line(1, 10_000), optional], 1);
+        assert_eq!(found.unwrap().documents[0].payable, "121.00");
     }
 }

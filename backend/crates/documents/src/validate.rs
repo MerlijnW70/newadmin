@@ -1,6 +1,7 @@
 use kernel::money::{Currency, Quantity, UnitPrice, VatCategory, VatRate};
 use kernel::{AppError, AppResult, FieldError, Locale};
 
+use crate::extras::extras;
 use crate::model::{
     ClientInfo, HeaderInput, LineInput, LineVat, ResolvedHeader, ValidHeader, ValidLine,
 };
@@ -11,7 +12,7 @@ pub const MAX_DESCRIPTION_CHARS: usize = 2000;
 pub const MAX_NOTES_CHARS: usize = 4000;
 pub const MAX_DISCOUNT_BASIS_POINTS: u32 = 10_000;
 
-type Spec = (&'static str, &'static str, &'static str);
+pub(crate) type Spec = (&'static str, &'static str, &'static str);
 
 const KIND: Spec = ("kind", "invalid_kind", "Kind must be quote or invoice");
 const DESCRIPTION: Spec = (
@@ -31,10 +32,10 @@ const DISCOUNT: Spec = (
 );
 const NOTES: Spec = ("notes", "invalid_length", "Notes are too long");
 
-struct Errors(Vec<FieldError>);
+pub(crate) struct Errors(pub(crate) Vec<FieldError>);
 
 impl Errors {
-    fn check<T>(&mut self, (field, code, message): Spec, value: Option<T>) -> Option<T> {
+    pub(crate) fn check<T>(&mut self, (field, code, message): Spec, value: Option<T>) -> Option<T> {
         if value.is_none() {
             self.0.push(FieldError {
                 field: field.into(),
@@ -92,7 +93,7 @@ fn vat(input: &LineVat) -> Option<VatRate> {
     VatRate::new(category, input.basis_points).ok()
 }
 
-pub fn validate_line(input: &LineInput) -> AppResult<ValidLine> {
+pub(crate) fn line_rules(input: &LineInput, document_kind: Option<&str>) -> AppResult<ValidLine> {
     let mut errors = Errors(Vec::new());
     let description = errors.check(DESCRIPTION, description(&input.description));
     let quantity = errors.check(QUANTITY, Quantity::parse(&input.quantity).ok());
@@ -100,19 +101,27 @@ pub fn validate_line(input: &LineInput) -> AppResult<ValidLine> {
     let price = UnitPrice::parse(&input.unit_price, Currency::Eur).ok();
     let unit_price = errors.check(PRICE, price);
     let vat = errors.check(VAT, vat(&input.vat));
-    let valid = match (description, quantity, unit, unit_price, vat) {
-        (Some(description), Some(quantity), Some(unit), Some(unit_price), Some(vat)) => {
+    let extras = extras(input, unit_price, document_kind, &mut errors);
+    let valid = match (description, quantity, unit, unit_price, vat, extras) {
+        (Some(description), Some(quantity), Some(unit), Some(unit_price), Some(vat), Some(e)) => {
             Some(ValidLine {
                 description,
                 quantity,
                 unit,
                 unit_price,
                 vat,
+                kind: e.kind,
+                optional: e.optional,
+                tiers: e.tiers,
             })
         }
         _ => None,
     };
     errors.finish(valid)
+}
+
+pub fn validate_line(input: &LineInput) -> AppResult<ValidLine> {
+    line_rules(input, None)
 }
 
 fn discount(value: Option<u32>) -> Option<Option<u32>> {
@@ -216,6 +225,9 @@ mod tests {
             unit: "hour".into(),
             unit_price: "80.00".into(),
             vat: vat("S", 2100),
+            kind: None,
+            optional: None,
+            tiers: None,
         }
     }
 
@@ -270,6 +282,7 @@ mod tests {
             "unit": "hour",
             "unit_price": "80",
             "vat": { "category": "S", "basis_points": 2100 },
+            "kind": "item", "optional": false, "tiers": [],
         });
         assert_eq!(valid.audit(), audit);
     }
