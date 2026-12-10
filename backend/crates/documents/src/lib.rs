@@ -9,13 +9,18 @@ pub mod validate;
 pub mod view;
 
 pub use extras::{LineKind, validate_line_for};
-pub use header::{CreateDocument, UpdateHeader};
+pub use header::{
+    CreateDocument, UpdateHeader, claim, claim_status, invalid_transition, not_editable,
+    stale_version,
+};
 pub use lines::{AddLine, MoveLine, RemoveLine, UpdateLine};
 pub use model::{
-    Document, DocumentLine, DocumentPage, DocumentSummary, DocumentTotals, HeaderInput, LineInput,
-    LineTier, LineVat, TierInput, VatBreakdown,
+    BuyerSnapshot, Document, DocumentLine, DocumentPage, DocumentSummary, DocumentTotals,
+    HeaderInput, LineInput, LineTier, LineVat, SellerSnapshot, SnapshotAddress, TierInput,
+    VatBreakdown,
 };
 pub use query::{DocumentQuery, get_document, list_documents};
 pub use tiers::{Tier, effective_unit_price, next_tier};
 pub use unit::Unit;
 pub use validate::{validate_header, validate_line};
+pub use view::load_document;

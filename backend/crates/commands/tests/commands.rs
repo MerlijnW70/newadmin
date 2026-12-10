@@ -69,6 +69,23 @@ impl Command for SecretProbe {
 }
 
 #[derive(Serialize)]
+struct OutputProbe {
+    label: String,
+}
+
+impl Command for OutputProbe {
+    const NAME: &'static str = "probe.output";
+    const PERMISSION: Permission = Permission::ClientsRead;
+    type Output = i32;
+    fn audit_output(output: &i32) -> Option<Value> {
+        Some(json!({ "seen": output }))
+    }
+    async fn run(self, _ctx: &mut CommandCtx<'_>) -> AppResult<i32> {
+        Ok(7)
+    }
+}
+
+#[derive(Serialize)]
 struct UnserializableProbe {
     pairs: BTreeMap<(u8, u8), u8>,
 }
@@ -120,6 +137,9 @@ async fn insert_probe(ctx: &mut CommandCtx<'_>, label: &str) -> AppResult<i32> {
     Ok(id)
 }
 
+type S = String;
+type AuditRow = (Uuid, Option<Uuid>, S, S, S, Option<S>, S);
+
 struct World {
     test_db: TestDb,
     tenant: TenantId,
@@ -144,31 +164,17 @@ impl World {
         commands::execute(self.db(), actor, self.tenant, role, cmd).await
     }
 
-    async fn audit_rows(
-        &self,
-    ) -> Vec<(
-        Uuid,
-        Option<Uuid>,
-        String,
-        String,
-        String,
-        Option<String>,
-        String,
-    )> {
+    async fn audit_rows(&self) -> Vec<AuditRow> {
         let sql = "SELECT organization_id, actor_user_id, actor_kind, command, outcome, \
                    error_code, input::text FROM audit_log ORDER BY id";
-        sqlx::query_as(sql)
-            .fetch_all(self.db().pool())
-            .await
-            .unwrap()
+        let query = sqlx::query_as(sql);
+        query.fetch_all(self.db().pool()).await.unwrap()
     }
 
     async fn probe_labels(&self) -> Vec<(Uuid, String)> {
         let sql = "SELECT organization_id, label FROM probes ORDER BY id";
-        sqlx::query_as(sql)
-            .fetch_all(self.db().pool())
-            .await
-            .unwrap()
+        let query = sqlx::query_as(sql);
+        query.fetch_all(self.db().pool()).await.unwrap()
     }
 
     async fn org_name(&self, org: TenantId) -> String {
@@ -345,6 +351,19 @@ async fn e3_overridden_audit_input_drops_the_secret() {
     assert_eq!(rows[0].6, "{\"label\": \"l\"}");
     assert!(!rows[0].6.contains("secret"));
     assert!(!rows[0].6.contains("hunter2"));
+    w.drop().await;
+}
+
+#[tokio::test]
+async fn audit_output_wraps_the_input_and_none_keeps_the_plain_input() {
+    let w = world().await;
+    let cmd = OutputProbe { label: "o".into() };
+    assert_eq!(w.run(MembershipRole::ReadOnly, cmd).await, Ok(7));
+    let cmd = WriteProbe { label: "p".into() };
+    w.run(MembershipRole::Member, cmd).await.unwrap();
+    let rows: Vec<S> = w.audit_rows().await.into_iter().map(|row| row.6).collect();
+    let wrapped = "{\"input\": {\"label\": \"o\"}, \"output\": {\"seen\": 7}}";
+    assert_eq!(rows, [wrapped, "{\"label\": \"p\"}"]);
     w.drop().await;
 }
 

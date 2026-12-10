@@ -1,6 +1,6 @@
 use db::Db;
 use kernel::{Actor, AppError, AppResult, MembershipRole, TenantId, role_allows};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::audit::{AuditRecord, Outcome, record};
 use crate::command::{Command, CommandCtx};
@@ -60,8 +60,12 @@ pub async fn execute<C: Command>(
     let mut ctx = CommandCtx::new(actor, role, db.tenant_tx(tenant).await?);
     match cmd.run(&mut ctx).await {
         Ok(output) => {
+            let recorded = match C::audit_output(&output) {
+                Some(out) => json!({ "input": input, "output": out }),
+                None => input,
+            };
             let mut tx = ctx.into_tx();
-            let entry = audit(tenant, actor, C::NAME, Outcome::Ok, &input);
+            let entry = audit(tenant, actor, C::NAME, Outcome::Ok, &recorded);
             record(tx.conn(), &entry).await?;
             tx.commit().await?;
             Ok(output)

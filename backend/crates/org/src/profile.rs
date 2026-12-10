@@ -161,6 +161,12 @@ pub fn missing_for_invoicing(profile: &ValidProfile) -> Vec<String> {
         .collect()
 }
 
+pub fn missing_for_quotes(profile: &ValidProfile) -> Vec<String> {
+    let mut missing = missing_for_invoicing(profile);
+    missing.retain(|field| field != "iban");
+    missing
+}
+
 impl OrganizationProfile {
     pub fn new(profile: ValidProfile, version: i32) -> OrganizationProfile {
         let missing_for_invoicing = missing_for_invoicing(&profile);
@@ -182,7 +188,14 @@ impl OrganizationProfile {
 
 impl From<ProfileRow> for OrganizationProfile {
     fn from(row: ProfileRow) -> OrganizationProfile {
-        let profile = ValidProfile {
+        let version = row.profile_version;
+        OrganizationProfile::new(row.into(), version)
+    }
+}
+
+impl From<ProfileRow> for ValidProfile {
+    fn from(row: ProfileRow) -> ValidProfile {
+        ValidProfile {
             legal_name: row.legal_name,
             address: ProfileAddress {
                 street: row.street,
@@ -197,8 +210,7 @@ impl From<ProfileRow> for OrganizationProfile {
             email: row.email,
             phone: row.phone,
             website: row.website,
-        };
-        OrganizationProfile::new(profile, row.profile_version)
+        }
     }
 }
 
@@ -389,14 +401,26 @@ impl Command for UpdateProfile {
     }
 }
 
-pub async fn get_profile(db: &Db, tenant: TenantId) -> AppResult<OrganizationProfile> {
-    let mut tx = db.tenant_tx(tenant).await?;
-    let sql = format!("SELECT {PROFILE_COLUMNS} FROM organizations WHERE id = $1");
-    let row: Option<ProfileRow> = sqlx::query_as(&sql)
-        .bind(tenant.as_uuid())
-        .fetch_optional(tx.conn())
+async fn select_profile(conn: &mut PgConnection) -> AppResult<Option<ProfileRow>> {
+    let sql = format!(
+        "SELECT {PROFILE_COLUMNS} FROM organizations \
+         WHERE id = NULLIF(current_setting('app.tenant_id', true), '')::uuid"
+    );
+    let row = sqlx::query_as(&sql)
+        .fetch_optional(conn)
         .await
         .map_err(DbError::from)?;
+    Ok(row)
+}
+
+pub async fn load_profile(conn: &mut PgConnection) -> AppResult<ValidProfile> {
+    let row = select_profile(conn).await?;
+    row.map(ValidProfile::from).ok_or(AppError::NotFound)
+}
+
+pub async fn get_profile(db: &Db, tenant: TenantId) -> AppResult<OrganizationProfile> {
+    let mut tx = db.tenant_tx(tenant).await?;
+    let row = select_profile(tx.conn()).await?;
     tx.commit().await?;
     row.map(OrganizationProfile::from).ok_or(AppError::NotFound)
 }

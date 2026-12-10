@@ -1,0 +1,92 @@
+use commands::{Command, CommandCtx};
+use db::DbError;
+use documents::{Document, claim_status, load_document};
+use kernel::{AppResult, Permission};
+use numbering::Kind;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use sqlx::PgConnection;
+use sqlx::types::Uuid;
+
+use crate::issue::{Issue, issue, issued_output};
+use crate::rules::valid_days;
+
+pub const SENT: &str = "sent";
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SendQuote {
+    pub id: Uuid,
+    pub expected_version: i32,
+    pub issue_date: Option<String>,
+    pub valid_days: Option<u16>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AcceptQuote {
+    pub id: Uuid,
+    pub expected_version: i32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DeclineQuote {
+    pub id: Uuid,
+    pub expected_version: i32,
+}
+
+impl Command for SendQuote {
+    const NAME: &'static str = "documents.send_quote";
+    const PERMISSION: Permission = Permission::DocumentsWrite;
+    type Output = Document;
+
+    fn audit_output(output: &Document) -> Option<Value> {
+        issued_output(output)
+    }
+
+    async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Document> {
+        let plan = Issue {
+            id: self.id,
+            expected_version: self.expected_version,
+            issue_date: self.issue_date.as_deref(),
+            kind: Kind::Quote,
+            status: SENT,
+            valid_days: Some(valid_days(self.valid_days)?),
+        };
+        issue(ctx, plan).await
+    }
+}
+
+async fn decide(
+    conn: &mut PgConnection,
+    id: Uuid,
+    expected_version: i32,
+    status: &str,
+) -> AppResult<Document> {
+    claim_status(&mut *conn, id, expected_version, SENT).await?;
+    sqlx::query("UPDATE documents SET status = $2 WHERE id = $1")
+        .bind(id)
+        .bind(status)
+        .execute(&mut *conn)
+        .await
+        .map_err(DbError::from)?;
+    load_document(conn, id).await
+}
+
+impl Command for AcceptQuote {
+    const NAME: &'static str = "documents.accept_quote";
+    const PERMISSION: Permission = Permission::DocumentsWrite;
+    type Output = Document;
+
+    async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Document> {
+        decide(ctx.conn(), self.id, self.expected_version, "accepted").await
+    }
+}
+
+impl Command for DeclineQuote {
+    const NAME: &'static str = "documents.decline_quote";
+    const PERMISSION: Permission = Permission::DocumentsWrite;
+    type Output = Document;
+
+    async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Document> {
+        decide(ctx.conn(), self.id, self.expected_version, "declined").await
+    }
+}

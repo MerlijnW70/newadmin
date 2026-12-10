@@ -848,6 +848,180 @@
         ]
       }
     },
+    "/api/v1/documents/{id}/accept": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "operationId": "accept_quote",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Document id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Quote accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Document"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/documents/{id}/decline": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "operationId": "decline_quote",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Document id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Quote declined",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Document"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/documents/{id}/issue": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "operationId": "issue_invoice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Document id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Invoice issued with its number",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Document"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/documents/{id}/lines": {
       "post": {
         "tags": [
@@ -1080,6 +1254,64 @@
         "responses": {
           "200": {
             "description": "Line moved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Document"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/documents/{id}/send": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "operationId": "send_quote",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Document id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Quote sent with its number",
             "content": {
               "application/json": {
                 "schema": {
@@ -2075,6 +2307,43 @@
           }
         }
       },
+      "BuyerSnapshot": {
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "address"
+        ],
+        "properties": {
+          "address": {
+            "$ref": "#/components/schemas/SnapshotAddress"
+          },
+          "coc_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "vat_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "Client": {
         "type": "object",
         "required": [
@@ -2256,6 +2525,18 @@
           }
         }
       },
+      "DecisionBody": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "Document": {
         "type": "object",
         "required": [
@@ -2273,6 +2554,16 @@
           "version"
         ],
         "properties": {
+          "buyer": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BuyerSnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "client_id": {
             "type": "string",
             "format": "uuid"
@@ -2292,9 +2583,30 @@
             "format": "int32",
             "minimum": 0
           },
+          "due_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "issue_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "issued_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           },
           "kind": {
             "type": "string"
@@ -2314,8 +2626,24 @@
               "null"
             ]
           },
+          "number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "optional_lines_net": {
             "type": "string"
+          },
+          "seller": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SellerSnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "status": {
             "type": "string"
@@ -2326,6 +2654,13 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "valid_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
           },
           "version": {
             "type": "integer",
@@ -2452,11 +2787,24 @@
             "type": "string",
             "format": "uuid"
           },
+          "issue_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
           "kind": {
             "type": "string"
           },
           "locale": {
             "$ref": "#/components/schemas/Locale"
+          },
+          "number": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "payable": {
             "type": "string"
@@ -2688,6 +3036,24 @@
           },
           "token": {
             "type": "string"
+          }
+        }
+      },
+      "IssueBody": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "issue_date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -3260,6 +3626,89 @@
           }
         }
       },
+      "SellerSnapshot": {
+        "type": "object",
+        "required": [
+          "legal_name",
+          "address"
+        ],
+        "properties": {
+          "address": {
+            "$ref": "#/components/schemas/SnapshotAddress"
+          },
+          "bic": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "coc_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "iban": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "legal_name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vat_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "website": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SendBody": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "issue_date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "valid_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "SeriesBody": {
         "type": "object",
         "required": [
@@ -3329,6 +3778,35 @@
               {
                 "type": "null"
               }
+            ]
+          }
+        }
+      },
+      "SnapshotAddress": {
+        "type": "object",
+        "required": [
+          "country_code"
+        ],
+        "properties": {
+          "city": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "country_code": {
+            "type": "string"
+          },
+          "postal_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "street": {
+            "type": [
+              "string",
+              "null"
             ]
           }
         }

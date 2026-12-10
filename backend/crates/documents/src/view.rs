@@ -7,6 +7,7 @@ use kernel::money::{
 };
 use kernel::{AppError, AppResult};
 use rust_decimal::Decimal;
+use serde::de::DeserializeOwned;
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
 
@@ -142,6 +143,12 @@ fn line_view(row: LineRow, priced: &Priced) -> DocumentLine {
     }
 }
 
+fn snapshot<T: DeserializeOwned>(text: Option<String>) -> AppResult<Option<T>> {
+    text.map(|text| serde_json::from_str(&text))
+        .transpose()
+        .map_err(|error| AppError::Internal(format!("stored snapshot is invalid: {error}")))
+}
+
 pub(crate) fn build(row: DocumentRow, lines: Vec<LineRow>) -> AppResult<Document> {
     let priced = price_all(&lines)?;
     let totals = totals(row.discount_basis_points, &priced)?;
@@ -163,6 +170,13 @@ pub(crate) fn build(row: DocumentRow, lines: Vec<LineRow>) -> AppResult<Document
             .collect(),
         totals: totals_view(&totals),
         optional_lines_net: optional_net(&priced)?,
+        number: row.number,
+        issue_date: row.issue_date,
+        due_date: row.due_date,
+        valid_until: row.valid_until,
+        issued_at: row.issued_at,
+        seller: snapshot(row.seller)?,
+        buyer: snapshot(row.buyer)?,
         created_at: row.created_at,
         updated_at: row.updated_at,
         version: row.version,
@@ -202,7 +216,7 @@ pub(crate) async fn load_lines(conn: &mut PgConnection, ids: &[Uuid]) -> AppResu
     Ok(rows)
 }
 
-pub(crate) async fn load_document(conn: &mut PgConnection, id: Uuid) -> AppResult<Document> {
+pub async fn load_document(conn: &mut PgConnection, id: Uuid) -> AppResult<Document> {
     let sql = format!("SELECT {DOCUMENT_COLUMNS} FROM documents WHERE id = $1");
     let row: Option<DocumentRow> = sqlx::query_as(&sql)
         .bind(id)
@@ -217,6 +231,7 @@ pub(crate) async fn load_document(conn: &mut PgConnection, id: Uuid) -> AppResul
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::BuyerSnapshot;
     use crate::unit::Unit;
     use kernel::Locale;
     use serde_json::json;
@@ -253,6 +268,13 @@ mod tests {
             currency: "EUR".into(),
             discount_basis_points: discount,
             notes: Some("n".into()),
+            number: None,
+            issue_date: None,
+            due_date: None,
+            valid_until: None,
+            issued_at: None,
+            seller: None,
+            buyer: None,
             created_at: "c".into(),
             updated_at: "u".into(),
             version: 4,
@@ -334,6 +356,13 @@ mod tests {
             "discount_basis_points": 500,
             "notes": "n",
             "optional_lines_net": "0.00",
+            "number": null,
+            "issue_date": null,
+            "due_date": null,
+            "valid_until": null,
+            "issued_at": null,
+            "seller": null,
+            "buyer": null,
             "created_at": "c",
             "updated_at": "u",
             "version": 4,
@@ -341,6 +370,18 @@ mod tests {
         assert_eq!(head, expected);
         let lines = vec![line(1, "2500000", "0.0125", ("S", 2100))];
         assert_eq!(payable(Some(500), &lines).unwrap(), "35921.88");
+    }
+
+    #[test]
+    fn snapshots_parse_or_fail_as_internal_errors() {
+        let buyer = json!({ "name": "B", "kind": "person", "address": { "street": null,
+            "postal_code": null, "city": null, "country_code": "NL" }, "vat_number": null,
+            "coc_number": null, "email": null });
+        let parsed: Option<BuyerSnapshot> = snapshot(Some(buyer.to_string())).unwrap();
+        assert_eq!(serde_json::to_value(parsed).unwrap(), buyer);
+        assert_eq!(snapshot::<BuyerSnapshot>(None), Ok(None));
+        let broken = snapshot::<BuyerSnapshot>(Some("{}".into())).unwrap_err();
+        assert_eq!(broken.code(), "internal");
     }
 
     #[test]

@@ -9,7 +9,8 @@ use utoipa::{Modify, OpenApi};
 use crate::ApiError;
 use crate::error_response::{ErrorDetail, ErrorResponse, FieldErrorBody};
 use crate::routes::{
-    account, audit, auth, clients, documents, health, members, meta, numbering, organization,
+    account, audit, auth, clients, documents, health, issuing, members, meta, numbering,
+    organization,
 };
 use crate::session::csrf::CSRF_HEADER;
 
@@ -77,6 +78,10 @@ impl Modify for SecuritySchemes {
         documents::update_line,
         documents::remove_line,
         documents::move_line,
+        issuing::issue_invoice,
+        issuing::send_quote,
+        issuing::accept_quote,
+        issuing::decline_quote,
         numbering::numbering,
         numbering::update_series,
         numbering::set_next,

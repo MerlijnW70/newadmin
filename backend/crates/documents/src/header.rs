@@ -47,22 +47,41 @@ pub(crate) fn normalized_header(input: &HeaderInput) -> Value {
     }
 }
 
-fn refusal(stored: Option<(i32, String)>, expected: i32) -> AppError {
+pub fn invalid_transition() -> AppError {
+    AppError::Conflict {
+        code: "invalid_transition",
+        message: "The document cannot make this change in its current status".into(),
+    }
+}
+
+fn refusal(
+    stored: Option<(i32, String)>,
+    expected: i32,
+    required: &str,
+    wrong_status: fn() -> AppError,
+) -> AppError {
     match stored {
         None => AppError::NotFound,
         Some((version, _)) if version != expected => stale_version(),
-        Some((_, status)) if status != DRAFT => not_editable(),
+        Some((_, status)) if status != required => wrong_status(),
         Some(_) => stale_version(),
     }
 }
 
-pub(crate) async fn claim(conn: &mut PgConnection, id: Uuid, expected: i32) -> AppResult<()> {
+async fn claim_in(
+    conn: &mut PgConnection,
+    id: Uuid,
+    expected: i32,
+    required: &str,
+    wrong_status: fn() -> AppError,
+) -> AppResult<()> {
     let claimed: Option<i32> = sqlx::query_scalar(
         "UPDATE documents SET version = version + 1, updated_at = now() \
-         WHERE id = $1 AND version = $2 AND status = 'draft' RETURNING version",
+         WHERE id = $1 AND version = $2 AND status = $3 RETURNING version",
     )
     .bind(id)
     .bind(expected)
+    .bind(required)
     .fetch_optional(&mut *conn)
     .await
     .map_err(DbError::from)?;
@@ -74,7 +93,20 @@ pub(crate) async fn claim(conn: &mut PgConnection, id: Uuid, expected: i32) -> A
         .fetch_optional(conn)
         .await
         .map_err(DbError::from)?;
-    Err(refusal(stored, expected))
+    Err(refusal(stored, expected, required, wrong_status))
+}
+
+pub async fn claim(conn: &mut PgConnection, id: Uuid, expected: i32) -> AppResult<()> {
+    claim_in(conn, id, expected, DRAFT, not_editable).await
+}
+
+pub async fn claim_status(
+    conn: &mut PgConnection,
+    id: Uuid,
+    expected: i32,
+    required: &str,
+) -> AppResult<()> {
+    claim_in(conn, id, expected, required, invalid_transition).await
 }
 
 async fn lookup_client(conn: &mut PgConnection, id: Uuid) -> AppResult<Option<ClientInfo>> {
@@ -220,7 +252,7 @@ mod tests {
 
     #[test]
     fn refusals_tell_missing_stale_and_not_editable_apart() {
-        assert_eq!(refusal(None, 1), AppError::NotFound);
+        assert_eq!(refusal(None, 1, DRAFT, not_editable), AppError::NotFound);
         let cases = [
             ((2, "draft"), "stale_version"),
             ((2, "issued"), "stale_version"),
@@ -228,10 +260,25 @@ mod tests {
             ((1, "draft"), "stale_version"),
         ];
         for ((version, status), code) in cases {
-            let error = refusal(Some((version, status.into())), 1);
+            let error = refusal(Some((version, status.into())), 1, DRAFT, not_editable);
             assert_eq!(error.code(), code, "{version} {status}");
             assert_eq!(error.status_code(), 409);
         }
+        let cases = [
+            ((2, "sent"), "stale_version"),
+            ((1, "accepted"), "invalid_transition"),
+            ((1, "sent"), "stale_version"),
+        ];
+        for ((version, status), code) in cases {
+            let error = refusal(
+                Some((version, status.into())),
+                1,
+                "sent",
+                invalid_transition,
+            );
+            assert_eq!(error.code(), code, "{version} {status}");
+        }
+        assert_eq!(invalid_transition().status_code(), 409);
     }
 
     #[test]

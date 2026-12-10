@@ -66,6 +66,8 @@ fn summary(row: SummaryRow, lines: &[LineRow]) -> AppResult<DocumentSummary> {
         client_id: row.client_id,
         client_name: row.client_name,
         locale: row.locale,
+        number: row.number,
+        issue_date: row.issue_date,
         created_at: row.created_at,
         updated_at: row.updated_at,
     })
@@ -102,7 +104,8 @@ pub async fn get_document(db: &Db, tenant: TenantId, id: Uuid) -> AppResult<Docu
 }
 
 const SUMMARY_SQL: &str = "SELECT d.id, d.kind, d.status, d.client_id, c.name AS client_name, \
-     d.locale, d.discount_basis_points, \
+     d.locale, d.discount_basis_points, d.number, \
+     to_char(d.issue_date, 'YYYY-MM-DD') AS issue_date, \
      to_char(d.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at, \
      to_char(d.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at \
      FROM documents d JOIN clients c ON c.id = d.client_id \
@@ -161,6 +164,8 @@ mod tests {
             client_name: "Acme".into(),
             locale: Locale::Nl,
             discount_basis_points: discount,
+            number: Some(format!("F-{id}")),
+            issue_date: Some(format!("d{id}")),
             created_at: format!("c{id}"),
             updated_at: format!("u{id}"),
         }
@@ -251,6 +256,8 @@ mod tests {
             client_name: "Acme".into(),
             locale: Locale::Nl,
             payable: "181.50".into(),
+            number: Some("F-1".into()),
+            issue_date: Some("d1".into()),
             created_at: "c1".into(),
             updated_at: "u1".into(),
         };

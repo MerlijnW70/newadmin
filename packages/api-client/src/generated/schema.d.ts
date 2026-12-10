@@ -208,6 +208,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["accept_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["decline_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{id}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["issue_invoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/{id}/lines": {
         parameters: {
             query?: never;
@@ -250,6 +298,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["move_line"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["send_quote"];
         delete?: never;
         options?: never;
         head?: never;
@@ -540,6 +604,14 @@ export interface components {
             input: Record<string, never>;
             outcome: string;
         };
+        BuyerSnapshot: {
+            address: components["schemas"]["SnapshotAddress"];
+            coc_number?: string | null;
+            email?: string | null;
+            kind: string;
+            name: string;
+            vat_number?: string | null;
+        };
         Client: {
             address: components["schemas"]["Address"];
             archived_at?: string | null;
@@ -577,20 +649,30 @@ export interface components {
             header: components["schemas"]["HeaderInput"];
             kind: string;
         };
+        DecisionBody: {
+            version: number;
+        };
         Document: {
+            buyer?: components["schemas"]["BuyerSnapshot"] | null;
             client_id: string;
             created_at: string;
             currency: string;
             discount_basis_points?: number | null;
+            due_date?: string | null;
             id: string;
+            issue_date?: string | null;
+            issued_at?: string | null;
             kind: string;
             lines: components["schemas"]["DocumentLine"][];
             locale: components["schemas"]["Locale"];
             notes?: string | null;
+            number?: string | null;
             optional_lines_net: string;
+            seller?: components["schemas"]["SellerSnapshot"] | null;
             status: string;
             totals: components["schemas"]["DocumentTotals"];
             updated_at: string;
+            valid_until?: string | null;
             version: number;
         };
         DocumentLine: {
@@ -617,8 +699,10 @@ export interface components {
             client_name: string;
             created_at: string;
             id: string;
+            issue_date?: string | null;
             kind: string;
             locale: components["schemas"]["Locale"];
+            number?: string | null;
             payable: string;
             status: string;
             updated_at: string;
@@ -673,6 +757,10 @@ export interface components {
         Invited: {
             invitation: components["schemas"]["Invitation"];
             token: string;
+        };
+        IssueBody: {
+            issue_date?: string | null;
+            version: number;
         };
         IssuedBody: {
             account: components["schemas"]["Account"];
@@ -798,6 +886,22 @@ export interface components {
         RoleBody: {
             role: string;
         };
+        SellerSnapshot: {
+            address: components["schemas"]["SnapshotAddress"];
+            bic?: string | null;
+            coc_number?: string | null;
+            email?: string | null;
+            iban?: string | null;
+            legal_name: string;
+            phone?: string | null;
+            vat_number?: string | null;
+            website?: string | null;
+        };
+        SendBody: {
+            issue_date?: string | null;
+            valid_days?: number | null;
+            version: number;
+        };
         SeriesBody: {
             reset: string;
             template: string;
@@ -814,6 +918,12 @@ export interface components {
         SessionBody: {
             account: components["schemas"]["Account"];
             active_organization_id?: components["schemas"]["TenantId"] | null;
+        };
+        SnapshotAddress: {
+            city?: string | null;
+            country_code: string;
+            postal_code?: string | null;
+            street?: string | null;
         };
         StatusBody: {
             status: string;
@@ -1376,6 +1486,105 @@ export interface operations {
             };
         };
     };
+    accept_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decline_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    issue_invoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     add_line: {
         parameters: {
             query?: never;
@@ -1488,6 +1697,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["MoveBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    send_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendBody"];
             };
         };
         responses: {

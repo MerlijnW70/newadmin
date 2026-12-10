@@ -86,6 +86,37 @@ pub struct DocumentTotals {
     pub breakdown: Vec<VatBreakdown>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct SnapshotAddress {
+    pub street: Option<String>,
+    pub postal_code: Option<String>,
+    pub city: Option<String>,
+    pub country_code: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct SellerSnapshot {
+    pub legal_name: String,
+    pub address: SnapshotAddress,
+    pub vat_number: Option<String>,
+    pub coc_number: Option<String>,
+    pub iban: Option<String>,
+    pub bic: Option<String>,
+    pub email: Option<String>,
+    pub phone: Option<String>,
+    pub website: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct BuyerSnapshot {
+    pub name: String,
+    pub kind: String,
+    pub address: SnapshotAddress,
+    pub vat_number: Option<String>,
+    pub coc_number: Option<String>,
+    pub email: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
 pub struct Document {
     pub id: Uuid,
@@ -99,6 +130,17 @@ pub struct Document {
     pub lines: Vec<DocumentLine>,
     pub totals: DocumentTotals,
     pub optional_lines_net: String,
+    pub number: Option<String>,
+    #[schema(format = Date)]
+    pub issue_date: Option<String>,
+    #[schema(format = Date)]
+    pub due_date: Option<String>,
+    #[schema(format = Date)]
+    pub valid_until: Option<String>,
+    #[schema(format = DateTime)]
+    pub issued_at: Option<String>,
+    pub seller: Option<SellerSnapshot>,
+    pub buyer: Option<BuyerSnapshot>,
     #[schema(format = DateTime)]
     pub created_at: String,
     #[schema(format = DateTime)]
@@ -115,6 +157,9 @@ pub struct DocumentSummary {
     pub client_name: String,
     pub locale: Locale,
     pub payable: String,
+    pub number: Option<String>,
+    #[schema(format = Date)]
+    pub issue_date: Option<String>,
     #[schema(format = DateTime)]
     pub created_at: String,
     #[schema(format = DateTime)]
@@ -138,6 +183,13 @@ pub(crate) struct DocumentRow {
     pub(crate) currency: String,
     pub(crate) discount_basis_points: Option<i32>,
     pub(crate) notes: Option<String>,
+    pub(crate) number: Option<String>,
+    pub(crate) issue_date: Option<String>,
+    pub(crate) due_date: Option<String>,
+    pub(crate) valid_until: Option<String>,
+    pub(crate) issued_at: Option<String>,
+    pub(crate) seller: Option<String>,
+    pub(crate) buyer: Option<String>,
     pub(crate) created_at: String,
     pub(crate) updated_at: String,
     pub(crate) version: i32,
@@ -178,12 +230,19 @@ pub(crate) struct SummaryRow {
     #[sqlx(try_from = "String")]
     pub(crate) locale: Locale,
     pub(crate) discount_basis_points: Option<i32>,
+    pub(crate) number: Option<String>,
+    pub(crate) issue_date: Option<String>,
     pub(crate) created_at: String,
     pub(crate) updated_at: String,
 }
 
 pub(crate) const DOCUMENT_COLUMNS: &str = "id, kind, status, client_id, locale, currency, \
-     discount_basis_points, notes, \
+     discount_basis_points, notes, number, \
+     to_char(issue_date, 'YYYY-MM-DD') AS issue_date, \
+     to_char(due_date, 'YYYY-MM-DD') AS due_date, \
+     to_char(valid_until, 'YYYY-MM-DD') AS valid_until, \
+     to_char(issued_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS issued_at, \
+     seller::text AS seller, buyer::text AS buyer, \
      to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at, \
      to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at, \
      version";

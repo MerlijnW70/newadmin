@@ -4,6 +4,7 @@ pub mod auth;
 pub mod clients;
 pub mod documents;
 pub mod health;
+pub mod issuing;
 pub mod members;
 pub mod meta;
 pub mod numbering;
@@ -28,6 +29,7 @@ pub fn router(settings: &Settings) -> Router<AppState> {
         .merge(members::router())
         .merge(clients::router())
         .merge(documents::router())
+        .merge(issuing::router())
         .merge(numbering::router());
     if settings.is_production() {
         router

@@ -29,6 +29,7 @@ dependencies = [
  "db",
  "documents",
  "http-body-util",
+ "invoicing",
  "kernel",
  "members",
  "numbering",
@@ -927,6 +928,23 @@ dependencies = [
  "hashbrown 0.17.2",
  "serde",
  "serde_core",
+]
+
+[[package]]
+name = "invoicing"
+version = "0.1.0"
+dependencies = [
+ "commands",
+ "db",
+ "documents",
+ "kernel",
+ "numbering",
+ "org",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tokio",
+ "utoipa",
 ]
 
 [[package]]

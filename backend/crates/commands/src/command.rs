@@ -15,6 +15,10 @@ pub trait Command: Serialize + Send {
         serde_json::to_value(self).unwrap_or_else(|_| Value::Object(Map::new()))
     }
 
+    fn audit_output(_output: &Self::Output) -> Option<Value> {
+        None
+    }
+
     fn run(self, ctx: &mut CommandCtx<'_>) -> impl Future<Output = AppResult<Self::Output>> + Send;
 }
 

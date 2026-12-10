@@ -17,7 +17,7 @@ use tower::ServiceExt;
 const REGENERATE: &str =
     "cargo run --manifest-path backend/Cargo.toml -p server -- openapi contract/openapi.json";
 
-const OPERATIONS: [(&str, &str); 38] = [
+const OPERATIONS: [(&str, &str); 42] = [
     ("get", "/health"),
     ("get", "/ready"),
     ("get", "/api/v1/meta"),
@@ -53,6 +53,10 @@ const OPERATIONS: [(&str, &str); 38] = [
     ("put", "/api/v1/documents/{id}/lines/{line_id}"),
     ("delete", "/api/v1/documents/{id}/lines/{line_id}"),
     ("post", "/api/v1/documents/{id}/lines/{line_id}/move"),
+    ("post", "/api/v1/documents/{id}/issue"),
+    ("post", "/api/v1/documents/{id}/send"),
+    ("post", "/api/v1/documents/{id}/accept"),
+    ("post", "/api/v1/documents/{id}/decline"),
     ("get", "/api/v1/numbering"),
     ("put", "/api/v1/numbering/{kind}"),
     ("put", "/api/v1/numbering/{kind}/next"),
@@ -120,7 +124,7 @@ fn json_is_pretty_with_one_trailing_newline() {
 }
 
 #[test]
-fn document_covers_exactly_the_thirty_eight_operations() {
+fn document_covers_exactly_the_forty_two_operations() {
     let found: BTreeSet<(String, String)> = operations(&document())
         .into_iter()
         .map(|(method, path, _)| (method, path))
@@ -310,6 +314,7 @@ fn contract_types_have_their_formats() {
         ("Document", "updated_at"),
         ("DocumentSummary", "created_at"),
         ("DocumentSummary", "updated_at"),
+        ("Document", "issued_at"),
     ] {
         assert_eq!(schemas[schema]["properties"][field]["format"], "date-time");
     }
@@ -407,4 +412,51 @@ fn numbering_enums_are_the_kinds_and_resets() {
         schemas["SeriesView"]["properties"]["reset"],
         json!({ "$ref": "#/components/schemas/Reset" })
     );
+}
+
+#[test]
+fn issued_documents_have_dates_and_named_snapshots() {
+    let schemas = &document()["components"]["schemas"];
+    for (schema, field) in [
+        ("Document", "issue_date"),
+        ("Document", "due_date"),
+        ("Document", "valid_until"),
+        ("DocumentSummary", "issue_date"),
+    ] {
+        assert_eq!(schemas[schema]["properties"][field]["format"], "date");
+    }
+    let properties = &schemas["Document"]["properties"];
+    for (field, name) in [("seller", "SellerSnapshot"), ("buyer", "BuyerSnapshot")] {
+        let reference = format!("#/components/schemas/{name}");
+        assert!(
+            properties[field].to_string().contains(&reference),
+            "{field}"
+        );
+    }
+    let seller = schemas["SellerSnapshot"]["properties"].as_object().unwrap();
+    let fields: BTreeSet<&str> = seller.keys().map(String::as_str).collect();
+    let expected = [
+        "legal_name",
+        "address",
+        "vat_number",
+        "coc_number",
+        "iban",
+        "bic",
+        "email",
+        "phone",
+        "website",
+    ];
+    assert_eq!(fields, expected.into_iter().collect());
+    let buyer = schemas["BuyerSnapshot"]["properties"].as_object().unwrap();
+    let fields: BTreeSet<&str> = buyer.keys().map(String::as_str).collect();
+    let expected = [
+        "name",
+        "kind",
+        "address",
+        "vat_number",
+        "coc_number",
+        "email",
+    ];
+    assert_eq!(fields, expected.into_iter().collect());
+    assert!(schemas["DocumentSummary"]["properties"]["number"].is_object());
 }
