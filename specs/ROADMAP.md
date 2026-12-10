@@ -28,6 +28,12 @@ Each line is one small Lightjob job. Specs are written just in time, one or two 
 - **012 Documents module.** Backend: quotes and invoices, lines, units, tiers, optional lines, discount lines, and totals via 009.
 - **013 Document editor UI.** *Deferred (owner design).* Document-centred editor: ghost line, tiers, details.
 - **014 Invoicing.** Numbering per organization, issuing, credit notes, quote-to-invoice conversion.
+- **014e Import (owner request, 2026-12-10).** Bring over **clients, existing invoices and existing quotes** from another bookkeeping package.
+  - **Flow:** upload, then **dry run with a preview and per-row errors**, then commit. Never a blind write.
+  - **Clients:** column mapping, normalization through the shared validators, and duplicate detection on VAT number, KvK number and email.
+  - **Historic documents:** kept with their **original numbers, dates, lines and totals**, as read-only status `imported`. They never pass through the numbering series. The counter is moved beyond the highest imported number of the current period, so a new number can never collide.
+  - **Repeatable:** each record carries an external id, so re-running an import never duplicates.
+  - **Sources:** CSV/Excel first, then package-specific mappings. The AI proposes the column mapping, and a human confirms it (AI-first with a manual path).
 - **015 Output.** PDF and UBL 2.1 generation.
 - **016 AI layer.** Tool registry generated from commands; proposal and approval flow; Claude gateway.
 - **017 AI in the editor.** *Deferred (owner design).* Proposal panel next to the document.
