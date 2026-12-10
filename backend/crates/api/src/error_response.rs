@@ -41,9 +41,10 @@ pub fn public_message(error: &AppError) -> String {
         }
         AppError::Validation { .. } => "Validation failed".into(),
         AppError::Unauthorized => "Authentication required".into(),
-        AppError::Forbidden => "Access denied".into(),
+        AppError::Forbidden | AppError::Denied { .. } => "Access denied".into(),
         AppError::NotFound => "Resource not found".into(),
         AppError::PayloadTooLarge => "Request body too large".into(),
+        AppError::UnsupportedMediaType => "Unsupported media type".into(),
         AppError::RateLimited => "Too many requests".into(),
         AppError::Timeout => "Request timed out".into(),
         AppError::Unavailable => "Service unavailable".into(),
@@ -109,6 +110,9 @@ pub async fn render_errors(request: Request, next: Next) -> Response {
         StatusCode::METHOD_NOT_ALLOWED => method_not_allowed(&request_id),
         StatusCode::REQUEST_TIMEOUT => render_error(&AppError::Timeout, &request_id),
         StatusCode::PAYLOAD_TOO_LARGE => render_error(&AppError::PayloadTooLarge, &request_id),
+        StatusCode::UNSUPPORTED_MEDIA_TYPE => {
+            render_error(&AppError::UnsupportedMediaType, &request_id)
+        }
         _ => response,
     }
 }
@@ -135,6 +139,12 @@ mod tests {
             (AppError::Validation { fields: vec![] }, "Validation failed"),
             (AppError::Unauthorized, "Authentication required"),
             (AppError::Forbidden, "Access denied"),
+            (
+                AppError::Denied {
+                    code: "csrf_failed",
+                },
+                "Access denied",
+            ),
             (AppError::NotFound, "Resource not found"),
             (
                 AppError::Conflict {
@@ -144,6 +154,7 @@ mod tests {
                 "Already taken",
             ),
             (AppError::PayloadTooLarge, "Request body too large"),
+            (AppError::UnsupportedMediaType, "Unsupported media type"),
             (AppError::RateLimited, "Too many requests"),
             (AppError::Timeout, "Request timed out"),
             (AppError::Unavailable, "Service unavailable"),

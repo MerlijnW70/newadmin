@@ -21,12 +21,15 @@ checksum = "57b212daf2e827b1ccdd778b7eb48ba433e58cb0e4f27b43cd6b7a608425a014"
 name = "api"
 version = "0.1.0"
 dependencies = [
+ "auth",
  "axum",
  "config",
  "db",
  "http-body-util",
  "kernel",
+ "serde",
  "serde_json",
+ "sqlx",
  "tokio",
  "tower",
  "tower-http",
@@ -70,6 +73,7 @@ dependencies = [
  "db",
  "kernel",
  "rand",
+ "serde",
  "sha2",
  "sqlx",
  "subtle",

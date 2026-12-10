@@ -8,10 +8,13 @@ publish.workspace = true
 kernel.workspace = true
 config.workspace = true
 db.workspace = true
+auth.workspace = true
 axum.workspace = true
 tower.workspace = true
 tower-http.workspace = true
+serde.workspace = true
 serde_json.workspace = true
+sqlx.workspace = true
 tracing.workspace = true
 uuid.workspace = true
 

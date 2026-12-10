@@ -65,6 +65,7 @@ pub struct Settings {
     pub log: String,
     pub database_url: Option<SecretUrl>,
     pub db_max_connections: u32,
+    pub allow_signup: bool,
 }
 
 impl Settings {
@@ -93,6 +94,18 @@ impl Settings {
         let timeout_secs = ranged(lookup, "APP_REQUEST_TIMEOUT_SECS", 30, 1, 300)?;
         let database_url = lookup(DATABASE_URL_VAR).map(SecretUrl::parse).transpose()?;
         let db_max_connections = ranged(lookup, "APP_DB_MAX_CONNECTIONS", 10, 1, 100)?;
+        let allow_signup = match lookup("APP_ALLOW_SIGNUP").as_deref() {
+            None => env != Environment::Production,
+            Some("true") => true,
+            Some("false") => false,
+            Some(other) => {
+                return Err(ConfigError::InvalidVar {
+                    var: "APP_ALLOW_SIGNUP",
+                    value: other.to_string(),
+                    reason: "must be true or false".into(),
+                });
+            }
+        };
         Ok(Settings {
             bind,
             env,
@@ -101,6 +114,7 @@ impl Settings {
             log: lookup("APP_LOG").unwrap_or_else(|| "info".to_string()),
             database_url,
             db_max_connections: db_max_connections as u32,
+            allow_signup,
         })
     }
 
@@ -168,6 +182,7 @@ mod tests {
                 log: "info".into(),
                 database_url: None,
                 db_max_connections: 10,
+                allow_signup: true,
             }
         );
         assert!(!settings.is_production());
@@ -200,6 +215,35 @@ mod tests {
         let test = with(&[("APP_ENV", "test")]).unwrap();
         assert_eq!(test.env, Environment::Test);
         assert!(!test.is_production());
+    }
+
+    #[test]
+    fn allow_signup_defaults_by_environment() {
+        for (env, expected) in [("development", true), ("test", true), ("production", false)] {
+            let settings = with(&[("APP_ENV", env)]).unwrap();
+            assert_eq!(settings.allow_signup, expected, "{env}");
+        }
+    }
+
+    #[test]
+    fn allow_signup_accepts_true_and_false() {
+        for env in ["development", "production"] {
+            for (value, expected) in [("true", true), ("false", false)] {
+                let settings = with(&[("APP_ENV", env), ("APP_ALLOW_SIGNUP", value)]).unwrap();
+                assert_eq!(settings.allow_signup, expected, "{env} {value}");
+            }
+        }
+    }
+
+    #[test]
+    fn invalid_allow_signup_names_the_variable() {
+        for value in ["yes", "True", "1", ""] {
+            assert_eq!(
+                rejected_var(&[("APP_ALLOW_SIGNUP", value)]),
+                "APP_ALLOW_SIGNUP",
+                "{value}"
+            );
+        }
     }
 
     #[test]

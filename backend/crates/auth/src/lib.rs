@@ -1,3 +1,4 @@
+pub mod account;
 pub mod login;
 pub mod password;
 pub mod session;
@@ -5,6 +6,7 @@ pub mod signup;
 pub mod throttle;
 pub mod token;
 
+pub use account::{Account, AccountOrganization, AccountUser, load_account};
 pub use login::{LoginResult, login};
 pub use password::{DUMMY_HASH, hash_password, validate_password, verify_password};
 pub use session::{

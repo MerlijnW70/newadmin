@@ -1,3 +1,4 @@
+use std::net::SocketAddr;
 use std::process::ExitCode;
 
 use config::settings::DATABASE_URL_VAR;
@@ -49,10 +50,13 @@ async fn run() -> Result<(), String> {
         .await
         .map_err(|error| format!("cannot bind APP_BIND={bind}: {error}"))?;
     tracing::info!(address = %bind, "listening");
-    axum::serve(listener, router)
-        .with_graceful_shutdown(shutdown_signal())
-        .await
-        .map_err(|error| format!("server error: {error}"))?;
+    axum::serve(
+        listener,
+        router.into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .with_graceful_shutdown(shutdown_signal())
+    .await
+    .map_err(|error| format!("server error: {error}"))?;
     tracing::info!("stopped");
     Ok(())
 }

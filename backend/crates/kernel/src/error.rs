@@ -15,12 +15,16 @@ pub enum AppError {
     Unauthorized,
     #[error("forbidden")]
     Forbidden,
+    #[error("denied: {code}")]
+    Denied { code: &'static str },
     #[error("not found")]
     NotFound,
     #[error("conflict: {message}")]
     Conflict { code: &'static str, message: String },
     #[error("payload too large")]
     PayloadTooLarge,
+    #[error("unsupported media type")]
+    UnsupportedMediaType,
     #[error("rate limited")]
     RateLimited,
     #[error("timeout")]
@@ -37,10 +41,11 @@ impl AppError {
             AppError::BadRequest { .. } => 400,
             AppError::Validation { .. } => 422,
             AppError::Unauthorized => 401,
-            AppError::Forbidden => 403,
+            AppError::Forbidden | AppError::Denied { .. } => 403,
             AppError::NotFound => 404,
             AppError::Conflict { .. } => 409,
             AppError::PayloadTooLarge => 413,
+            AppError::UnsupportedMediaType => 415,
             AppError::RateLimited => 429,
             AppError::Timeout => 408,
             AppError::Unavailable => 503,
@@ -50,12 +55,15 @@ impl AppError {
 
     pub fn code(&self) -> &'static str {
         match self {
-            AppError::BadRequest { code, .. } | AppError::Conflict { code, .. } => code,
+            AppError::BadRequest { code, .. }
+            | AppError::Conflict { code, .. }
+            | AppError::Denied { code } => code,
             AppError::Validation { .. } => "validation_failed",
             AppError::Unauthorized => "unauthorized",
             AppError::Forbidden => "forbidden",
             AppError::NotFound => "not_found",
             AppError::PayloadTooLarge => "payload_too_large",
+            AppError::UnsupportedMediaType => "unsupported_media_type",
             AppError::RateLimited => "rate_limited",
             AppError::Timeout => "timeout",
             AppError::Unavailable => "unavailable",
@@ -91,6 +99,13 @@ mod tests {
             ),
             (AppError::Unauthorized, 401, "unauthorized"),
             (AppError::Forbidden, 403, "forbidden"),
+            (
+                AppError::Denied {
+                    code: "csrf_failed",
+                },
+                403,
+                "csrf_failed",
+            ),
             (AppError::NotFound, 404, "not_found"),
             (
                 AppError::Conflict {
@@ -101,6 +116,11 @@ mod tests {
                 "email_taken",
             ),
             (AppError::PayloadTooLarge, 413, "payload_too_large"),
+            (
+                AppError::UnsupportedMediaType,
+                415,
+                "unsupported_media_type",
+            ),
             (AppError::RateLimited, 429, "rate_limited"),
             (AppError::Timeout, 408, "timeout"),
             (AppError::Unavailable, 503, "unavailable"),

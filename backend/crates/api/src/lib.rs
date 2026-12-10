@@ -2,6 +2,7 @@ pub mod error_response;
 pub mod request_id;
 pub mod routes;
 pub mod security;
+pub mod session;
 
 use std::time::Instant;
 
@@ -41,7 +42,12 @@ impl AppState {
 }
 
 pub fn build_router(state: AppState) -> Router {
-    let router = routes::router().with_state(state.clone());
+    let router = routes::router()
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            session::csrf::require_csrf,
+        ))
+        .with_state(state.clone());
     apply_layers(router, &state)
 }
 
