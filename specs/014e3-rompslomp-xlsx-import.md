@@ -36,6 +36,8 @@ backend/crates/importer/src/clients.rs
 backend/crates/importer/src/documents.rs
 backend/crates/importer/src/commit.rs
 backend/crates/importer/src/report.rs
+backend/crates/importer/src/plan.rs
+backend/crates/importer/tests/import_xlsx.rs
 backend/crates/importer/tests/import_clients.rs
 backend/crates/importer/tests/import_documents.rs
 backend/crates/documents/src/lib.rs
@@ -43,6 +45,8 @@ backend/crates/documents/src/model.rs
 backend/crates/documents/src/view.rs
 backend/crates/documents/src/source.rs
 backend/crates/documents/src/validate.rs
+backend/crates/documents/src/extras.rs
+backend/crates/documents/src/relation.rs
 backend/crates/rompslomp/Cargo.toml
 backend/crates/rompslomp/src/lib.rs
 backend/crates/rompslomp/src/xlsx.rs
@@ -82,7 +86,7 @@ R1: Dependencies and migration.
 - **Migration `0015_import_xlsx.sql`:**
   - The `import_refs.source` check allows `'rompslomp_xlsx'`.
   - `documents` gains `source_tax_exclusive numeric(14,2) NULL`, `source_vat_total numeric(14,2) NULL` and `source_payable numeric(14,2) NULL`. The three are either all null or all set, enforced by a CHECK.
-  - Any database check that requires a line description of at least one character allows an empty description when the line's document has status `imported`. If no such check exists, nothing changes there.
+  - The line description check from `0008` (`char_length BETWEEN 1 AND 2000`) cannot see the parent document. It becomes `char_length <= 2000`, and a trigger on line insert/update rejects an empty description unless the line's document has status `imported`, with the same `check_violation` behaviour (v2).
 
 R2: Header mapping (`xlsx.rs`).
 - `read_invoice_export(bytes) -> AppResult<Vec<ExportRow>>` reads the **first sheet**.
@@ -182,15 +186,15 @@ R4: Mapping (`xlsx_map.rs`, `countries.rs`). Pure functions.
 
 R5: Importer changes (`importer`).
 - `ImportSource` gains `RompslompXlsx` (`rompslomp_xlsx`).
-- **Lenient postal code:** a client postal code that fails the 010 validator for its country is **dropped**. The plan adds the warning `{ code: "dropped_invalid", external_id, field: "address.postal_code", ours: "", theirs: <original> }`. The client is otherwise valid. Every other client field keeps its existing error behaviour.
-- **Empty descriptions:** an imported line with an empty description is accepted. The minimum length applies only to non-imported documents, through a parameter of `validate_line_for` or an equivalent explicit option. It is never a silent default.
+- **Lenient postal code:** a client postal code that fails the 010 validator for its country is **dropped**, both in the plan and in the commit's client input (v2). `plan_clients` returns its warnings next to its plans and errors, and `plan.rs` merges client and document warnings into the report (v2). The plan adds the warning `{ code: "dropped_invalid", external_id, field: "address.postal_code", ours: "", theirs: <original> }`. The client is otherwise valid. Every other client field keeps its existing error behaviour.
+- **Empty descriptions:** an imported line with an empty description is accepted. This is an explicit option next to `validate_line_for` in `extras.rs`, `validate_line_with(kind, input, Descriptions::{Required, MayBeEmpty})`, with `validate_line_for` delegating with `Required`. It is never a silent default. Existing tests are not compacted to make room; when a file would exceed 500 lines, new code goes into a new module of the same crate (v2).
 - **Source totals:** on commit, `source_totals`, when present, are stored in the three new `documents` columns.
 
 R6: Document view (`documents`).
 - `DocumentView` gains `source_totals: Option<{ tax_exclusive, vat_total, payable }>` as plain decimal strings. It is set only when the stored columns are set.
 - The contract documents it as "Totals as issued by the source system; authoritative for imported documents".
 - `totals` stays the engine's computation, unchanged.
-- `view.rs` is near the file-size limit, so the new mapping lives in `source.rs`.
+- `view.rs` is near the file-size limit, so the new mapping lives in `source.rs`. The three columns are added to `DocumentRow` and its column list, which `relation.rs` (`load_document`, test literals) follows (v2).
 
 R7: HTTP (`routes/rompslomp_xlsx.rs`).
 
@@ -207,7 +211,7 @@ R7: HTTP (`routes/rompslomp_xlsx.rs`).
 
 R8: Tests. All fixtures are built in the test with `rust_xlsxwriter` from **fictional** data, with fixed dates.
 - **Unit tests** cover every R3 rule (normal line, quantity-less discount line, empty description, multi-segment description, `verlegd`, 9%, unknown unit, malformed line) and every R4 rule.
-- **Integration tests** cover the importer changes (R5) and the HTTP routes (R7).
+- **Integration tests** cover the importer changes (R5) and the HTTP routes (R7). Importer tests that do not fit `import_documents.rs` go in `importer/tests/import_xlsx.rs` (v2).
 
 ## Edge cases
 
