@@ -8,6 +8,7 @@ use serde::Deserialize;
 use sqlx::types::Uuid;
 
 use crate::model::{Document, DocumentPage, DocumentSummary, LineRow, SummaryRow};
+use crate::relation::CREDIT_NOTE;
 use crate::validate::is_kind;
 use crate::view::{load_document, load_lines, payable};
 
@@ -33,7 +34,7 @@ pub fn invalid_cursor() -> AppError {
 pub fn invalid_kind() -> AppError {
     AppError::BadRequest {
         code: "invalid_kind",
-        message: "Kind must be quote or invoice".into(),
+        message: "Kind must be quote, invoice or credit_note".into(),
     }
 }
 
@@ -52,7 +53,7 @@ pub fn decode_cursor(text: &str) -> AppResult<Uuid> {
 
 fn kind_filter(kind: Option<String>) -> AppResult<Option<String>> {
     match kind {
-        Some(kind) if !is_kind(&kind) => Err(invalid_kind()),
+        Some(kind) if !is_kind(&kind) && kind != CREDIT_NOTE => Err(invalid_kind()),
         kind => Ok(kind),
     }
 }
@@ -68,6 +69,7 @@ fn summary(row: SummaryRow, lines: &[LineRow]) -> AppResult<DocumentSummary> {
         locale: row.locale,
         number: row.number,
         issue_date: row.issue_date,
+        related_document_id: row.related_document_id,
         created_at: row.created_at,
         updated_at: row.updated_at,
     })
@@ -105,7 +107,7 @@ pub async fn get_document(db: &Db, tenant: TenantId, id: Uuid) -> AppResult<Docu
 
 const SUMMARY_SQL: &str = "SELECT d.id, d.kind, d.status, d.client_id, c.name AS client_name, \
      d.locale, d.discount_basis_points, d.number, \
-     to_char(d.issue_date, 'YYYY-MM-DD') AS issue_date, \
+     to_char(d.issue_date, 'YYYY-MM-DD') AS issue_date, d.related_document_id, \
      to_char(d.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at, \
      to_char(d.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at \
      FROM documents d JOIN clients c ON c.id = d.client_id \
@@ -166,6 +168,7 @@ mod tests {
             discount_basis_points: discount,
             number: Some(format!("F-{id}")),
             issue_date: Some(format!("d{id}")),
+            related_document_id: Some(Uuid::from_u128(id + 100)),
             created_at: format!("c{id}"),
             updated_at: format!("u{id}"),
         }
@@ -224,10 +227,10 @@ mod tests {
     #[test]
     fn kind_filters_must_be_known_kinds() {
         assert_eq!(kind_filter(None), Ok(None));
-        for kind in ["quote", "invoice"] {
+        for kind in ["quote", "invoice", "credit_note"] {
             assert_eq!(kind_filter(Some(kind.into())), Ok(Some(kind.into())));
         }
-        for bad in ["", "Quote", "credit"] {
+        for bad in ["", "Quote", "credit", "credit_notes"] {
             assert_eq!(kind_filter(Some(bad.into())), Err(invalid_kind()));
         }
         assert_eq!(invalid_kind().code(), "invalid_kind");
@@ -258,6 +261,7 @@ mod tests {
             payable: "181.50".into(),
             number: Some("F-1".into()),
             issue_date: Some("d1".into()),
+            related_document_id: Some(Uuid::from_u128(101)),
             created_at: "c1".into(),
             updated_at: "u1".into(),
         };

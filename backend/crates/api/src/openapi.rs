@@ -82,6 +82,8 @@ impl Modify for SecuritySchemes {
         issuing::send_quote,
         issuing::accept_quote,
         issuing::decline_quote,
+        issuing::credit_invoice,
+        issuing::convert_quote,
         numbering::numbering,
         numbering::update_series,
         numbering::set_next,

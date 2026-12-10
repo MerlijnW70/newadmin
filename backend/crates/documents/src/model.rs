@@ -7,6 +7,7 @@ use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
 use crate::extras::LineKind;
+use crate::relation::{ConvertedTo, CreditNoteEntry, RelatedDocument};
 use crate::tiers::Tier;
 use crate::unit::Unit;
 use crate::view::plain;
@@ -141,6 +142,11 @@ pub struct Document {
     pub issued_at: Option<String>,
     pub seller: Option<SellerSnapshot>,
     pub buyer: Option<BuyerSnapshot>,
+    pub related: Option<RelatedDocument>,
+    pub credit_notes: Vec<CreditNoteEntry>,
+    pub credited_total: Option<String>,
+    pub open_total: Option<String>,
+    pub converted_to: Option<ConvertedTo>,
     #[schema(format = DateTime)]
     pub created_at: String,
     #[schema(format = DateTime)]
@@ -160,6 +166,7 @@ pub struct DocumentSummary {
     pub number: Option<String>,
     #[schema(format = Date)]
     pub issue_date: Option<String>,
+    pub related_document_id: Option<Uuid>,
     #[schema(format = DateTime)]
     pub created_at: String,
     #[schema(format = DateTime)]
@@ -232,6 +239,7 @@ pub(crate) struct SummaryRow {
     pub(crate) discount_basis_points: Option<i32>,
     pub(crate) number: Option<String>,
     pub(crate) issue_date: Option<String>,
+    pub(crate) related_document_id: Option<Uuid>,
     pub(crate) created_at: String,
     pub(crate) updated_at: String,
 }

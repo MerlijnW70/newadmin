@@ -13,19 +13,21 @@ pub const INVALID_NEXT: &str = "invalid_next";
 pub const WOULD_REUSE_NUMBER: &str = "would_reuse_number";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "snake_case")]
 pub enum Kind {
     Invoice,
     Quote,
+    CreditNote,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 2] = [Kind::Invoice, Kind::Quote];
+    pub const ALL: [Kind; 3] = [Kind::Invoice, Kind::Quote, Kind::CreditNote];
 
     pub fn as_str(&self) -> &'static str {
         match self {
             Kind::Invoice => "invoice",
             Kind::Quote => "quote",
+            Kind::CreditNote => "credit_note",
         }
     }
 
@@ -33,6 +35,7 @@ impl Kind {
         match self {
             Kind::Invoice => "F-{YYYY}-{SEQ:4}",
             Kind::Quote => "O-{YYYY}-{SEQ:4}",
+            Kind::CreditNote => "C-{YYYY}-{SEQ:4}",
         }
     }
 
@@ -40,9 +43,10 @@ impl Kind {
         match text {
             "invoice" => Ok(Kind::Invoice),
             "quote" => Ok(Kind::Quote),
+            "credit_note" => Ok(Kind::CreditNote),
             _ => Err(AppError::BadRequest {
                 code: INVALID_KIND,
-                message: "Kind must be invoice or quote".into(),
+                message: "Kind must be invoice, quote or credit_note".into(),
             }),
         }
     }

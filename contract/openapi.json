@@ -906,6 +906,122 @@
         ]
       }
     },
+    "/api/v1/documents/{id}/convert": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "operationId": "convert_quote",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Quote id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConvertBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Draft invoice created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Document"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/documents/{id}/credit": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "operationId": "credit_invoice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Invoice id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Draft credit note created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Document"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/documents/{id}/decline": {
       "post": {
         "tags": [
@@ -2510,6 +2626,46 @@
           }
         }
       },
+      "ConvertBody": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "include_optional": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ConvertedTo": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "CreateDocumentBody": {
         "type": "object",
         "required": [
@@ -2521,6 +2677,32 @@
             "$ref": "#/components/schemas/HeaderInput"
           },
           "kind": {
+            "type": "string"
+          }
+        }
+      },
+      "CreditNoteEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "payable"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "payable": {
+            "type": "string"
+          },
+          "status": {
             "type": "string"
           }
         }
@@ -2549,6 +2731,7 @@
           "lines",
           "totals",
           "optional_lines_net",
+          "credit_notes",
           "created_at",
           "updated_at",
           "version"
@@ -2568,9 +2751,31 @@
             "type": "string",
             "format": "uuid"
           },
+          "converted_to": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConvertedTo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "credit_notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreditNoteEntry"
+            }
+          },
+          "credited_total": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "currency": {
             "type": "string"
@@ -2632,8 +2837,24 @@
               "null"
             ]
           },
+          "open_total": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "optional_lines_net": {
             "type": "string"
+          },
+          "related": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RelatedDocument"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "seller": {
             "oneOf": [
@@ -2808,6 +3029,13 @@
           },
           "payable": {
             "type": "string"
+          },
+          "related_document_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           },
           "status": {
             "type": "string"
@@ -3086,7 +3314,8 @@
         "type": "string",
         "enum": [
           "invoice",
-          "quote"
+          "quote",
+          "credit_note"
         ]
       },
       "LineBody": {
@@ -3574,6 +3803,32 @@
           "password": {
             "type": "string",
             "format": "password"
+          }
+        }
+      },
+      "RelatedDocument": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "relation"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "relation": {
+            "type": "string"
           }
         }
       },

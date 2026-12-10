@@ -224,6 +224,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/{id}/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["convert_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{id}/credit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["credit_invoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/{id}/decline": {
         parameters: {
             query?: never;
@@ -645,9 +677,23 @@ export interface components {
             clients: components["schemas"]["Client"][];
             next_cursor?: string | null;
         };
+        ConvertBody: {
+            include_optional?: string[] | null;
+            version: number;
+        };
+        ConvertedTo: {
+            id: string;
+            number?: string | null;
+        };
         CreateDocumentBody: {
             header: components["schemas"]["HeaderInput"];
             kind: string;
+        };
+        CreditNoteEntry: {
+            id: string;
+            number?: string | null;
+            payable: string;
+            status: string;
         };
         DecisionBody: {
             version: number;
@@ -655,7 +701,10 @@ export interface components {
         Document: {
             buyer?: components["schemas"]["BuyerSnapshot"] | null;
             client_id: string;
+            converted_to?: components["schemas"]["ConvertedTo"] | null;
             created_at: string;
+            credit_notes: components["schemas"]["CreditNoteEntry"][];
+            credited_total?: string | null;
             currency: string;
             discount_basis_points?: number | null;
             due_date?: string | null;
@@ -667,7 +716,9 @@ export interface components {
             locale: components["schemas"]["Locale"];
             notes?: string | null;
             number?: string | null;
+            open_total?: string | null;
             optional_lines_net: string;
+            related?: components["schemas"]["RelatedDocument"] | null;
             seller?: components["schemas"]["SellerSnapshot"] | null;
             status: string;
             totals: components["schemas"]["DocumentTotals"];
@@ -704,6 +755,7 @@ export interface components {
             locale: components["schemas"]["Locale"];
             number?: string | null;
             payable: string;
+            related_document_id?: string | null;
             status: string;
             updated_at: string;
         };
@@ -767,7 +819,7 @@ export interface components {
             active_organization_id?: components["schemas"]["TenantId"] | null;
             csrf_token: string;
         };
-        Kind: "invoice" | "quote";
+        Kind: "invoice" | "quote" | "credit_note";
         LineBody: {
             line: components["schemas"]["LineInput"];
             version: number;
@@ -873,6 +925,12 @@ export interface components {
             email: string;
             organization_name: string;
             password: string;
+        };
+        RelatedDocument: {
+            id: string;
+            kind: string;
+            number?: string | null;
+            relation: string;
         };
         RenameBody: {
             name: string;
@@ -1502,6 +1560,72 @@ export interface operations {
         };
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    convert_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConvertBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    credit_invoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionBody"];
+            };
+        };
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,7 +1,12 @@
+pub mod convert;
+pub mod copy;
+pub mod credit;
 pub mod issue;
 pub mod quote;
 pub mod rules;
 pub mod snapshot;
 
+pub use convert::ConvertQuote;
+pub use credit::CreditInvoice;
 pub use issue::IssueInvoice;
 pub use quote::{AcceptQuote, DeclineQuote, SendQuote};

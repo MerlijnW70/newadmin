@@ -1,5 +1,6 @@
 use db::DbError;
 use documents::Document;
+use kernel::money::Money;
 use kernel::{AppError, AppResult, FieldError, TenantId};
 use numbering::date::invalid_date;
 use numbering::{Date, Kind, parse_date};
@@ -8,6 +9,8 @@ use sqlx::PgConnection;
 pub const ISSUE_DATE: &str = "issue_date";
 pub const DEFAULT_VALID_DAYS: u16 = 30;
 pub const MAX_VALID_DAYS: u16 = 365;
+pub const PAYABLE: &str = "totals.payable";
+pub const ZERO: &str = "0.00";
 
 pub fn date_before_last_issued() -> AppError {
     AppError::Conflict {
@@ -100,7 +103,7 @@ pub fn problems(
     document: &Document,
     client_archived: bool,
     missing: &[String],
-    refuse_negative: bool,
+    kind: Kind,
 ) -> Vec<FieldError> {
     let mut found = Vec::new();
     if document.lines.is_empty() {
@@ -125,14 +128,40 @@ pub fn problems(
             "Required in the organization profile",
         ));
     }
-    if refuse_negative && document.totals.payable.starts_with('-') {
-        found.push(field(
-            "totals.payable",
+    found.extend(total_problem(kind, &document.totals.payable));
+    found
+}
+
+pub fn total_problem(kind: Kind, payable: &str) -> Option<FieldError> {
+    let negative = payable.starts_with('-');
+    match kind {
+        Kind::Invoice if negative => Some(field(
+            PAYABLE,
             "negative_total",
             "The total is negative; use a credit note",
-        ));
+        )),
+        Kind::CreditNote if !negative && payable != ZERO => Some(field(
+            PAYABLE,
+            "positive_total",
+            "The total of a credit note must not be positive",
+        )),
+        _ => None,
     }
-    found
+}
+
+pub fn exceeds_invoice() -> AppError {
+    AppError::Conflict {
+        code: "exceeds_invoice",
+        message: "The credit note exceeds the open amount of the invoice".into(),
+    }
+}
+
+pub fn ensure_within(credit: Money, open: Money) -> AppResult<()> {
+    if i128::from(credit.cents()).abs() > i128::from(open.cents()) {
+        Err(exceeds_invoice())
+    } else {
+        Ok(())
+    }
 }
 
 pub fn blocking(fields: Vec<FieldError>) -> AppResult<()> {
@@ -189,6 +218,41 @@ mod tests {
                 "{bad}"
             );
         }
+    }
+
+    #[test]
+    fn the_sign_of_the_total_depends_on_the_kind() {
+        let code = |kind, payable| total_problem(kind, payable).map(|f| (f.field, f.code));
+        let negative = Some((PAYABLE.to_string(), "negative_total"));
+        let positive = Some((PAYABLE.to_string(), "positive_total"));
+        assert_eq!(code(Kind::Invoice, "-0.01"), negative);
+        assert_eq!(code(Kind::Invoice, "0.00"), None);
+        assert_eq!(code(Kind::Invoice, "0.01"), None);
+        assert_eq!(code(Kind::CreditNote, "0.01"), positive);
+        assert_eq!(code(Kind::CreditNote, "10.00"), positive);
+        assert_eq!(code(Kind::CreditNote, "0.00"), None);
+        assert_eq!(code(Kind::CreditNote, "-0.01"), None);
+        assert_eq!(code(Kind::Quote, "-5.00"), None);
+        assert_eq!(code(Kind::Quote, "5.00"), None);
+        assert_eq!((PAYABLE, ZERO), ("totals.payable", "0.00"));
+    }
+
+    #[test]
+    fn a_credit_may_not_exceed_the_open_amount() {
+        let eur = |cents| Money::from_cents(cents, kernel::money::Currency::Eur);
+        assert_eq!(ensure_within(eur(-17_550), eur(17_550)), Ok(()));
+        assert_eq!(ensure_within(eur(0), eur(0)), Ok(()));
+        assert_eq!(
+            ensure_within(eur(-17_551), eur(17_550)),
+            Err(exceeds_invoice())
+        );
+        assert_eq!(ensure_within(eur(-1), eur(0)), Err(exceeds_invoice()));
+        assert_eq!(
+            ensure_within(eur(i64::MIN), eur(i64::MAX)),
+            Err(exceeds_invoice())
+        );
+        assert_eq!(exceeds_invoice().code(), "exceeds_invoice");
+        assert_eq!(exceeds_invoice().status_code(), 409);
     }
 
     #[test]

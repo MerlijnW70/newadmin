@@ -3,6 +3,7 @@ pub mod header;
 pub mod lines;
 pub mod model;
 pub mod query;
+pub mod relation;
 pub mod tiers;
 pub mod unit;
 pub mod validate;
@@ -20,6 +21,10 @@ pub use model::{
     VatBreakdown,
 };
 pub use query::{DocumentQuery, get_document, list_documents};
+pub use relation::{
+    CONVERTED_FROM, CREDIT_NOTE, CREDITS, ConvertedTo, CreditNoteEntry, INVOICE, ISSUED,
+    RelatedDocument, open_amount, payable_of,
+};
 pub use tiers::{Tier, effective_unit_price, next_tier};
 pub use unit::Unit;
 pub use validate::{validate_header, validate_line};

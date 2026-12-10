@@ -17,7 +17,7 @@ use tower::ServiceExt;
 const REGENERATE: &str =
     "cargo run --manifest-path backend/Cargo.toml -p server -- openapi contract/openapi.json";
 
-const OPERATIONS: [(&str, &str); 42] = [
+const OPERATIONS: [(&str, &str); 44] = [
     ("get", "/health"),
     ("get", "/ready"),
     ("get", "/api/v1/meta"),
@@ -57,6 +57,8 @@ const OPERATIONS: [(&str, &str); 42] = [
     ("post", "/api/v1/documents/{id}/send"),
     ("post", "/api/v1/documents/{id}/accept"),
     ("post", "/api/v1/documents/{id}/decline"),
+    ("post", "/api/v1/documents/{id}/credit"),
+    ("post", "/api/v1/documents/{id}/convert"),
     ("get", "/api/v1/numbering"),
     ("put", "/api/v1/numbering/{kind}"),
     ("put", "/api/v1/numbering/{kind}/next"),
@@ -124,7 +126,7 @@ fn json_is_pretty_with_one_trailing_newline() {
 }
 
 #[test]
-fn document_covers_exactly_the_forty_two_operations() {
+fn document_covers_exactly_the_forty_four_operations() {
     let found: BTreeSet<(String, String)> = operations(&document())
         .into_iter()
         .map(|(method, path, _)| (method, path))
@@ -402,7 +404,7 @@ fn numbering_enums_are_the_kinds_and_resets() {
     let schemas = &document()["components"]["schemas"];
     assert_eq!(
         schemas["Kind"],
-        json!({ "type": "string", "enum": ["invoice", "quote"] })
+        json!({ "type": "string", "enum": ["invoice", "quote", "credit_note"] })
     );
     assert_eq!(
         schemas["Reset"],

@@ -131,8 +131,12 @@ fn command_metadata_and_kinds_are_fixed() {
     assert_eq!(SetNext::NAME, "numbering.set_next");
     assert_eq!(UpdateSeries::PERMISSION, Permission::OrgManage);
     assert_eq!(SetNext::PERMISSION, Permission::OrgManage);
-    assert_eq!(Kind::ALL, [Kind::Invoice, Kind::Quote]);
-    for (kind, text) in [(Kind::Invoice, "invoice"), (Kind::Quote, "quote")] {
+    assert_eq!(Kind::ALL, [Kind::Invoice, Kind::Quote, Kind::CreditNote]);
+    for (kind, text) in [
+        (Kind::Invoice, "invoice"),
+        (Kind::Quote, "quote"),
+        (Kind::CreditNote, "credit_note"),
+    ] {
         assert_eq!(kind.as_str(), text);
         assert_eq!(Kind::parse(text), Ok(kind));
     }
@@ -169,10 +173,16 @@ async fn e1_a_new_organization_gets_the_default_series() {
         next_number: format!("O-{year}-0001"),
         ..invoice.clone()
     };
+    let credit_note = SeriesView {
+        kind: Kind::CreditNote,
+        template: "C-{YYYY}-{SEQ:4}".into(),
+        next_number: format!("C-{year}-0001"),
+        ..invoice.clone()
+    };
     assert_eq!(
         numbering,
         Numbering {
-            series: vec![invoice, quote]
+            series: vec![invoice, quote, credit_note]
         }
     );
     w.numbers(w.org, "invoice", &format!("{year}-01-01"), 3)

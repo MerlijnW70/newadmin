@@ -160,7 +160,7 @@ async fn e8_owner_reads_and_changes_numbering_over_http() {
     let series = &listed.is(200)["series"];
     assert_eq!(series[0], invoice);
     assert_eq!(series[1]["next_number"], format!("O-{year}-0001"));
-    assert_eq!(series.as_array().unwrap().len(), 2);
+    assert_eq!(series.as_array().unwrap().len(), 3);
     let uri = format!("{NUMBERING}/invoice");
     let change = json!({ "version": 0, "template": "F{YY}-{SEQ:3}", "reset": "yearly" });
     let saved = owner.go("PUT", &uri, change.clone()).await;

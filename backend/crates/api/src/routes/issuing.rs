@@ -1,12 +1,14 @@
 use axum::extract::{Path, State};
+use axum::http::StatusCode;
 use axum::routing::post;
 use axum::{Json, Router};
 use commands::{Command, execute};
 use documents::Document;
-use invoicing::{AcceptQuote, DeclineQuote, IssueInvoice, SendQuote};
+use invoicing::{AcceptQuote, ConvertQuote, CreditInvoice, DeclineQuote, IssueInvoice, SendQuote};
 use kernel::{Actor, ActorKind, AppError};
 use serde::Deserialize;
 use utoipa::ToSchema;
+use uuid::Uuid;
 
 use crate::error_response::ErrorResponse;
 use crate::routes::members::path_id;
@@ -17,6 +19,8 @@ pub const ISSUE_PATH: &str = "/api/v1/documents/{id}/issue";
 pub const SEND_PATH: &str = "/api/v1/documents/{id}/send";
 pub const ACCEPT_PATH: &str = "/api/v1/documents/{id}/accept";
 pub const DECLINE_PATH: &str = "/api/v1/documents/{id}/decline";
+pub const CREDIT_PATH: &str = "/api/v1/documents/{id}/credit";
+pub const CONVERT_PATH: &str = "/api/v1/documents/{id}/convert";
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct IssueBody {
@@ -36,12 +40,20 @@ pub struct DecisionBody {
     version: i32,
 }
 
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ConvertBody {
+    version: i32,
+    include_optional: Option<Vec<Uuid>>,
+}
+
 pub fn router() -> Router<AppState> {
     Router::new()
         .route(ISSUE_PATH, post(issue_invoice))
         .route(SEND_PATH, post(send_quote))
         .route(ACCEPT_PATH, post(accept_quote))
         .route(DECLINE_PATH, post(decline_quote))
+        .route(CREDIT_PATH, post(credit_invoice))
+        .route(CONVERT_PATH, post(convert_quote))
 }
 
 async fn run<C: Command>(
@@ -158,4 +170,57 @@ async fn decline_quote(
         expected_version: body.version,
     };
     Ok(Json(run(&state, current, command).await?))
+}
+
+#[utoipa::path(
+    post,
+    path = CREDIT_PATH,
+    tag = "documents",
+    params(("id" = Uuid, Path, description = "Invoice id")),
+    request_body = DecisionBody,
+    responses(
+        (status = 201, description = "Draft credit note created", body = Document),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [], "csrf_header" = [])),
+)]
+async fn credit_invoice(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+    Path(id): Path<String>,
+    Json(body): Json<DecisionBody>,
+) -> Result<(StatusCode, Json<Document>), ApiError> {
+    let command = CreditInvoice {
+        id: path_id(&id)?,
+        expected_version: body.version,
+    };
+    let document = run(&state, current, command).await?;
+    Ok((StatusCode::CREATED, Json(document)))
+}
+
+#[utoipa::path(
+    post,
+    path = CONVERT_PATH,
+    tag = "documents",
+    params(("id" = Uuid, Path, description = "Quote id")),
+    request_body = ConvertBody,
+    responses(
+        (status = 201, description = "Draft invoice created", body = Document),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [], "csrf_header" = [])),
+)]
+async fn convert_quote(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+    Path(id): Path<String>,
+    Json(body): Json<ConvertBody>,
+) -> Result<(StatusCode, Json<Document>), ApiError> {
+    let command = ConvertQuote {
+        id: path_id(&id)?,
+        expected_version: body.version,
+        include_optional: body.include_optional,
+    };
+    let document = run(&state, current, command).await?;
+    Ok((StatusCode::CREATED, Json(document)))
 }

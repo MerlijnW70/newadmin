@@ -12,8 +12,8 @@ use sqlx::PgConnection;
 use sqlx::types::Uuid;
 
 use crate::model::{
-    DOCUMENT_COLUMNS, Document, DocumentLine, DocumentRow, DocumentTotals, LINE_COLUMNS, LineRow,
-    LineVat, TierRow, VatBreakdown,
+    Document, DocumentLine, DocumentRow, DocumentTotals, LINE_COLUMNS, LineRow, LineVat, TierRow,
+    VatBreakdown,
 };
 use crate::tiers::{Tier, effective_unit_price, next_tier};
 use crate::validate::vat_category;
@@ -94,9 +94,12 @@ fn price_all(lines: &[LineRow]) -> AppResult<Vec<Priced>> {
     Ok(lines.iter().map(priced).collect::<Result<Vec<_>, _>>()?)
 }
 
+pub(crate) fn payable_amount(discount: Option<i32>, lines: &[LineRow]) -> AppResult<Money> {
+    Ok(totals(discount, &price_all(lines)?)?.payable)
+}
+
 pub(crate) fn payable(discount_basis_points: Option<i32>, lines: &[LineRow]) -> AppResult<String> {
-    let totals = totals(discount_basis_points, &price_all(lines)?)?;
-    Ok(totals.payable.to_plain_string())
+    Ok(payable_amount(discount_basis_points, lines)?.to_plain_string())
 }
 
 fn totals_view(totals: &Totals) -> DocumentTotals {
@@ -177,6 +180,11 @@ pub(crate) fn build(row: DocumentRow, lines: Vec<LineRow>) -> AppResult<Document
         issued_at: row.issued_at,
         seller: snapshot(row.seller)?,
         buyer: snapshot(row.buyer)?,
+        related: None,
+        credit_notes: Vec::new(),
+        credited_total: None,
+        open_total: None,
+        converted_to: None,
         created_at: row.created_at,
         updated_at: row.updated_at,
         version: row.version,
@@ -216,17 +224,7 @@ pub(crate) async fn load_lines(conn: &mut PgConnection, ids: &[Uuid]) -> AppResu
     Ok(rows)
 }
 
-pub async fn load_document(conn: &mut PgConnection, id: Uuid) -> AppResult<Document> {
-    let sql = format!("SELECT {DOCUMENT_COLUMNS} FROM documents WHERE id = $1");
-    let row: Option<DocumentRow> = sqlx::query_as(&sql)
-        .bind(id)
-        .fetch_optional(&mut *conn)
-        .await
-        .map_err(DbError::from)?;
-    let row = row.ok_or(AppError::NotFound)?;
-    let lines = load_lines(conn, &[id]).await?;
-    build(row, lines)
-}
+pub use crate::relation::load_document;
 
 #[cfg(test)]
 mod tests {
@@ -363,6 +361,8 @@ mod tests {
             "issued_at": null,
             "seller": null,
             "buyer": null,
+            "related": null, "credit_notes": [], "credited_total": null, "open_total": null,
+            "converted_to": null,
             "created_at": "c",
             "updated_at": "u",
             "version": 4,
