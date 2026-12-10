@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/kernel", "crates/config", "crates/db", "crates/auth", "crates/commands", "crates/org", "crates/members", "crates/clients", "crates/documents", "crates/numbering", "crates/invoicing", "crates/importer", "crates/rompslomp", "crates/api", "crates/server"]
+members = ["crates/kernel", "crates/config", "crates/db", "crates/auth", "crates/commands", "crates/org", "crates/members", "crates/clients", "crates/documents", "crates/numbering", "crates/invoicing", "crates/importer", "crates/rompslomp", "crates/einvoice", "crates/api", "crates/server"]
 
 [workspace.package]
 edition = "2024"
@@ -21,6 +21,7 @@ numbering = { path = "crates/numbering" }
 invoicing = { path = "crates/invoicing" }
 importer = { path = "crates/importer" }
 rompslomp = { path = "crates/rompslomp" }
+einvoice = { path = "crates/einvoice" }
 api = { path = "crates/api" }
 axum = "0.8"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "time"] }
@@ -44,6 +45,7 @@ rust_decimal = { version = "1", default-features = false, features = ["std"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 calamine = { version = "0.40", default-features = false }
 rust_xlsxwriter = { version = "0.105", default-features = false }
+quick-xml = "0.42"
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-webpki", "postgres", "migrate", "macros", "uuid", "rust_decimal"] }
 
 [workspace.lints.rust]

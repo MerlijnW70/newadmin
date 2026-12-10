@@ -3,6 +3,7 @@ pub mod audit;
 pub mod auth;
 pub mod clients;
 pub mod documents;
+pub mod einvoice;
 pub mod health;
 pub mod imports;
 pub mod issuing;
@@ -32,6 +33,7 @@ pub fn router(settings: &Settings) -> Router<AppState> {
         .merge(members::router())
         .merge(clients::router())
         .merge(documents::router())
+        .merge(einvoice::router())
         .merge(issuing::router())
         .merge(numbering::router());
     if settings.is_production() {

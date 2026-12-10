@@ -10,8 +10,8 @@ use utoipa::{Modify, OpenApi};
 use crate::ApiError;
 use crate::error_response::{ErrorDetail, ErrorResponse, FieldErrorBody};
 use crate::routes::{
-    account, audit, auth, clients, documents, health, imports, issuing, members, meta, numbering,
-    organization, rompslomp, rompslomp_xlsx,
+    account, audit, auth, clients, documents, einvoice, health, imports, issuing, members, meta,
+    numbering, organization, rompslomp, rompslomp_xlsx,
 };
 use crate::session::csrf::CSRF_HEADER;
 
@@ -85,6 +85,7 @@ impl Modify for SecuritySchemes {
         issuing::decline_quote,
         issuing::credit_invoice,
         issuing::convert_quote,
+        einvoice::export_ubl,
         numbering::numbering,
         numbering::update_series,
         numbering::set_next,

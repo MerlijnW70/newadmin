@@ -43,6 +43,7 @@ pub struct HeaderInput {
     pub locale: Option<String>,
     pub discount_basis_points: Option<u32>,
     pub notes: Option<String>,
+    pub buyer_reference: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
@@ -129,6 +130,7 @@ pub struct Document {
     pub currency: String,
     pub discount_basis_points: Option<u32>,
     pub notes: Option<String>,
+    pub buyer_reference: Option<String>,
     pub lines: Vec<DocumentLine>,
     pub totals: DocumentTotals,
     pub source_totals: Option<DocumentSourceTotals>,
@@ -192,6 +194,7 @@ pub(crate) struct DocumentRow {
     pub(crate) currency: String,
     pub(crate) discount_basis_points: Option<i32>,
     pub(crate) notes: Option<String>,
+    pub(crate) buyer_reference: Option<String>,
     pub(crate) number: Option<String>,
     pub(crate) issue_date: Option<String>,
     pub(crate) due_date: Option<String>,
@@ -250,7 +253,7 @@ pub(crate) struct SummaryRow {
 }
 
 pub(crate) const DOCUMENT_COLUMNS: &str = "id, kind, status, client_id, locale, currency, \
-     discount_basis_points, notes, number, \
+     discount_basis_points, notes, buyer_reference, number, \
      to_char(issue_date, 'YYYY-MM-DD') AS issue_date, \
      to_char(due_date, 'YYYY-MM-DD') AS due_date, \
      to_char(valid_until, 'YYYY-MM-DD') AS valid_until, \

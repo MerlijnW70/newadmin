@@ -352,6 +352,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/{id}/ubl": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export_ubl"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports": {
         parameters: {
             query?: never;
@@ -826,6 +842,7 @@ export interface components {
         };
         Document: {
             buyer?: components["schemas"]["BuyerSnapshot"] | null;
+            buyer_reference?: string | null;
             client_id: string;
             converted_to?: components["schemas"]["ConvertedTo"] | null;
             created_at: string;
@@ -925,6 +942,7 @@ export interface components {
             version: number;
         };
         HeaderInput: {
+            buyer_reference?: string | null;
             client_id: string;
             discount_basis_points?: number | null;
             locale?: string | null;
@@ -1146,6 +1164,7 @@ export interface components {
         };
         RelatedDocument: {
             id: string;
+            issue_date?: string | null;
             kind: string;
             number?: string | null;
             relation: string;
@@ -2099,6 +2118,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Document"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export_ubl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "content-disposition"?: string;
+                    "x-buyer-reference-fallback"?: string;
+                    "x-peppol-endpoint-missing"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/xml": string;
                 };
             };
             default: {

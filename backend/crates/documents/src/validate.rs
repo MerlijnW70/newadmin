@@ -241,6 +241,7 @@ mod tests {
             locale: None,
             discount_basis_points: None,
             notes: None,
+            buyer_reference: None,
         };
         edit(&mut input);
         input

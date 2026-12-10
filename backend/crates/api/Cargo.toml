@@ -18,6 +18,7 @@ numbering.workspace = true
 invoicing.workspace = true
 importer.workspace = true
 rompslomp.workspace = true
+einvoice.workspace = true
 axum.workspace = true
 tower.workspace = true
 tower-http.workspace = true

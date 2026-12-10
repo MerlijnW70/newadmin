@@ -157,6 +157,7 @@ pub(crate) fn check(
         locale: document.locale.clone(),
         discount_basis_points: None,
         notes: document.notes.clone(),
+        buyer_reference: None,
     };
     let header = normalize_header(&header)
         .map_err(|e| errors.extend(ImportError::from_fields(RecordKind::Document, id, e)))

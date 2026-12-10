@@ -1,6 +1,6 @@
 use commands::{Command, CommandCtx};
 use db::DbError;
-use kernel::{AppError, AppResult, Locale, Permission};
+use kernel::{AppError, AppResult, FieldError, Locale, Permission};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -12,6 +12,7 @@ use crate::validate::{normalize_header, validate_header};
 use crate::view::load_document;
 
 pub const DRAFT: &str = "draft";
+pub const MAX_BUYER_REFERENCE_CHARS: usize = 200;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CreateDocument {
@@ -40,10 +41,32 @@ pub fn not_editable() -> AppError {
     }
 }
 
+pub fn buyer_reference(value: Option<&str>) -> AppResult<Option<String>> {
+    match value.map(str::trim).filter(|value| !value.is_empty()) {
+        Some(value) if value.chars().count() > MAX_BUYER_REFERENCE_CHARS => {
+            Err(AppError::Validation {
+                fields: vec![FieldError {
+                    field: "buyer_reference".into(),
+                    code: "invalid_length",
+                    message: "Buyer reference is too long".into(),
+                }],
+            })
+        }
+        value => Ok(value.map(str::to_string)),
+    }
+}
+
 pub(crate) fn normalized_header(input: &HeaderInput) -> Value {
-    match normalize_header(input) {
-        Ok(valid) => json!(valid),
-        Err(_) => json!(input),
+    match (
+        normalize_header(input),
+        buyer_reference(input.buyer_reference.as_deref()),
+    ) {
+        (Ok(valid), Ok(reference)) => {
+            let mut value = json!(valid);
+            value["buyer_reference"] = json!(reference);
+            value
+        }
+        _ => json!(input),
     }
 }
 
@@ -130,9 +153,24 @@ async fn resolve(
     conn: &mut PgConnection,
     kind: Option<&str>,
     input: &HeaderInput,
-) -> AppResult<ResolvedHeader> {
+) -> AppResult<(ResolvedHeader, Option<String>)> {
     let client = lookup_client(conn, input.client_id).await?;
-    validate_header(kind, input, client)
+    let header = validate_header(kind, input, client);
+    combined(header, buyer_reference(input.buyer_reference.as_deref()))
+}
+
+fn combined(
+    header: AppResult<ResolvedHeader>,
+    reference: AppResult<Option<String>>,
+) -> AppResult<(ResolvedHeader, Option<String>)> {
+    match (header, reference) {
+        (Ok(header), Ok(reference)) => Ok((header, reference)),
+        (Err(AppError::Validation { mut fields }), Err(AppError::Validation { fields: more })) => {
+            fields.extend(more);
+            Err(AppError::Validation { fields })
+        }
+        (Err(error), _) | (_, Err(error)) => Err(error),
+    }
 }
 
 fn basis_points(header: &ResolvedHeader) -> Option<i64> {
@@ -149,11 +187,12 @@ impl Command for CreateDocument {
     }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Document> {
-        let header = resolve(ctx.conn(), Some(&self.kind), &self.header).await?;
+        let (header, reference) = resolve(ctx.conn(), Some(&self.kind), &self.header).await?;
         let tenant = ctx.tenant();
         let id: Uuid = sqlx::query_scalar(
             "INSERT INTO documents (organization_id, kind, client_id, locale, \
-             discount_basis_points, notes) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
+             discount_basis_points, notes, buyer_reference) \
+             VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id",
         )
         .bind(tenant.as_uuid())
         .bind(&self.kind)
@@ -161,6 +200,7 @@ impl Command for CreateDocument {
         .bind(header.locale.as_str())
         .bind(basis_points(&header))
         .bind(&header.notes)
+        .bind(reference)
         .fetch_one(ctx.conn())
         .await
         .map_err(DbError::from)?;
@@ -182,17 +222,18 @@ impl Command for UpdateHeader {
     }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Document> {
-        let header = resolve(ctx.conn(), None, &self.header).await?;
+        let (header, reference) = resolve(ctx.conn(), None, &self.header).await?;
         claim(ctx.conn(), self.id, self.expected_version).await?;
         sqlx::query(
             "UPDATE documents SET client_id = $2, locale = $3, discount_basis_points = $4, \
-             notes = $5 WHERE id = $1",
+             notes = $5, buyer_reference = $6 WHERE id = $1",
         )
         .bind(self.id)
         .bind(header.client_id)
         .bind(header.locale.as_str())
         .bind(basis_points(&header))
         .bind(&header.notes)
+        .bind(reference)
         .execute(ctx.conn())
         .await
         .map_err(DbError::from)?;
@@ -210,7 +251,67 @@ mod tests {
             locale: Some(locale.into()),
             discount_basis_points: Some(500),
             notes: Some(" Hi ".into()),
+            buyer_reference: Some(" PO-778 ".into()),
         }
+    }
+
+    fn too_long() -> AppError {
+        AppError::Validation {
+            fields: vec![FieldError {
+                field: "buyer_reference".into(),
+                code: "invalid_length",
+                message: "Buyer reference is too long".into(),
+            }],
+        }
+    }
+
+    #[test]
+    fn buyer_references_are_trimmed_blank_is_none_and_at_most_two_hundred() {
+        assert_eq!(MAX_BUYER_REFERENCE_CHARS, 200);
+        assert_eq!(buyer_reference(None), Ok(None));
+        assert_eq!(buyer_reference(Some("   ")), Ok(None));
+        assert_eq!(buyer_reference(Some(" PO-778 ")), Ok(Some("PO-778".into())));
+        let longest = "é".repeat(200);
+        let padded = format!(" {longest} ");
+        assert_eq!(buyer_reference(Some(&padded)), Ok(Some(longest)));
+        assert_eq!(buyer_reference(Some(&"r".repeat(201))), Err(too_long()));
+    }
+
+    #[test]
+    fn header_and_buyer_reference_errors_are_combined() {
+        let header = ResolvedHeader {
+            client_id: Uuid::from_u128(1),
+            locale: Locale::En,
+            discount_basis_points: None,
+            notes: None,
+        };
+        let reference = Some("PO-1".to_string());
+        let both = combined(Ok(header.clone()), Ok(reference.clone()));
+        assert_eq!(both, Ok((header.clone(), reference.clone())));
+        let first = FieldError {
+            field: "notes".into(),
+            code: "invalid_length",
+            message: "Notes are too long".into(),
+        };
+        let invalid = AppError::Validation {
+            fields: vec![first.clone()],
+        };
+        let AppError::Validation { fields: second } = too_long() else {
+            unreachable!()
+        };
+        let merged = AppError::Validation {
+            fields: vec![first, second[0].clone()],
+        };
+        assert_eq!(combined(Err(invalid.clone()), Err(too_long())), Err(merged));
+        assert_eq!(combined(Err(invalid.clone()), Ok(None)), Err(invalid));
+        assert_eq!(
+            combined(Ok(header.clone()), Err(too_long())),
+            Err(too_long())
+        );
+        let missing = combined(Err(AppError::NotFound), Err(too_long()));
+        assert_eq!(missing, Err(AppError::NotFound));
+        let missing = combined(Err(too_long()), Err(AppError::NotFound));
+        assert_eq!(missing, Err(too_long()));
     }
 
     #[test]
@@ -230,6 +331,7 @@ mod tests {
             "locale": "en",
             "discount_basis_points": 500,
             "notes": "Hi",
+            "buyer_reference": "PO-778",
         });
         let create = CreateDocument {
             kind: "quote".into(),
@@ -248,6 +350,16 @@ mod tests {
         let raw = input("xx");
         assert_eq!(normalized_header(&raw), json!(raw));
         assert_eq!(normalized_header(&raw)["notes"], " Hi ");
+        let mut long = input("en");
+        long.buyer_reference = Some("r".repeat(201));
+        assert_eq!(normalized_header(&long), json!(long));
+        let mut blank = input("en");
+        blank.buyer_reference = Some(" ".into());
+        assert_eq!(normalized_header(&blank)["notes"], "Hi");
+        assert_eq!(
+            normalized_header(&blank).get("buyer_reference"),
+            Some(&Value::Null)
+        );
     }
 
     #[test]

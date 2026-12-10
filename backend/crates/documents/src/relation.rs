@@ -23,6 +23,8 @@ pub struct RelatedDocument {
     pub id: Uuid,
     pub kind: String,
     pub number: Option<String>,
+    #[schema(format = Date)]
+    pub issue_date: Option<String>,
     pub relation: String,
 }
 
@@ -106,7 +108,8 @@ async fn load_credits(conn: &mut PgConnection, invoice: Uuid) -> AppResult<Credi
 
 async fn related(conn: &mut PgConnection, id: Uuid) -> AppResult<Option<RelatedDocument>> {
     let related = sqlx::query_as(
-        "SELECT source.id, source.kind, source.number, document.relation \
+        "SELECT source.id, source.kind, source.number, \
+         to_char(source.issue_date, 'YYYY-MM-DD') AS issue_date, document.relation \
          FROM documents document JOIN documents source \
          ON source.id = document.related_document_id WHERE document.id = $1",
     )
@@ -286,6 +289,7 @@ mod tests {
             currency: "EUR".into(),
             discount_basis_points: None,
             notes: None,
+            buyer_reference: None,
             number: None,
             issue_date: None,
             due_date: None,

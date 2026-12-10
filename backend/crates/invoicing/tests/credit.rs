@@ -172,6 +172,7 @@ impl World {
             locale: None,
             discount_basis_points: None,
             notes: None,
+            buyer_reference: None,
         }
     }
 
@@ -244,7 +245,7 @@ async fn e1_a_full_credit_reverses_the_invoice() {
     assert_eq!(draft.lines[1].vat, invoice.lines[1].vat);
     assert_eq!(draft.totals.payable, "-175.50");
     let related = serde_json::to_value(&draft.related).unwrap();
-    let expected = json!({ "id": invoice.id, "kind": "invoice", "number": "F-2026-0001",
+    let expected = json!({ "id": invoice.id, "kind": "invoice", "number": "F-2026-0001", "issue_date": "2026-03-02",
                            "relation": "credits" });
     assert_eq!(related, expected);
     assert_eq!(

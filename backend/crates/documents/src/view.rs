@@ -168,6 +168,7 @@ pub(crate) fn build(row: DocumentRow, lines: Vec<LineRow>) -> AppResult<Document
         currency: row.currency,
         discount_basis_points,
         notes: row.notes,
+        buyer_reference: row.buyer_reference,
         lines: lines
             .into_iter()
             .zip(&priced)
@@ -269,6 +270,7 @@ mod tests {
             currency: "EUR".into(),
             discount_basis_points: discount,
             notes: Some("n".into()),
+            buyer_reference: None,
             number: None,
             issue_date: None,
             due_date: None,
@@ -358,7 +360,7 @@ mod tests {
             "locale": "en",
             "currency": "EUR",
             "discount_basis_points": 500,
-            "notes": "n",
+            "notes": "n", "buyer_reference": null,
             "optional_lines_net": "0.00", "source_totals": null,
             "number": null,
             "issue_date": null,

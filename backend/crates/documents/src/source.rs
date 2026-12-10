@@ -55,6 +55,7 @@ mod tests {
             currency: "EUR".into(),
             discount_basis_points: None,
             notes: None,
+            buyer_reference: None,
             number: Some("2026010007".into()),
             issue_date: None,
             due_date: None,

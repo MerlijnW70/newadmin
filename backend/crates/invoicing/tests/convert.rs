@@ -141,6 +141,7 @@ impl World {
             locale: s("nl"),
             discount_basis_points: Some(0),
             notes: s("Quote notes"),
+            buyer_reference: None,
         };
         let create = CreateDocument {
             kind: kind.into(),
@@ -224,7 +225,7 @@ async fn e5_an_accepted_quote_becomes_a_draft_invoice() {
     assert_eq!(invoice.lines[0].tiers, quote.lines[0].tiers);
     assert_eq!(invoice.lines[0].tiers.len(), 1);
     let related = serde_json::to_value(&invoice.related).unwrap();
-    let expected = json!({ "id": quote.id, "kind": "quote", "number": "O-2026-0001",
+    let expected = json!({ "id": quote.id, "kind": "quote", "number": "O-2026-0001", "issue_date": "2026-03-02",
                            "relation": "converted_from" });
     assert_eq!(related, expected);
     assert_eq!(invoice.totals.payable, "145.20");

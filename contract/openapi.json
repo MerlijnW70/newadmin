@@ -1455,6 +1455,73 @@
         ]
       }
     },
+    "/api/v1/documents/{id}/ubl": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "operationId": "export_ubl",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Document id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The issued invoice or credit note as UBL 2.1 XML (EN 16931, Peppol BIS Billing 3.0)",
+            "headers": {
+              "content-disposition": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "attachment; filename=\"<number>.xml\""
+              },
+              "x-buyer-reference-fallback": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "true when the document number stands in for the buyer reference"
+              },
+              "x-peppol-endpoint-missing": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "true when the buyer has no KvK or VAT number"
+              }
+            },
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/imports": {
       "get": {
         "tags": [
@@ -3200,6 +3267,12 @@
               }
             ]
           },
+          "buyer_reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "client_id": {
             "type": "string",
             "format": "uuid"
@@ -3670,6 +3743,12 @@
           "client_id"
         ],
         "properties": {
+          "buyer_reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "client_id": {
             "type": "string",
             "format": "uuid"
@@ -4709,6 +4788,13 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "issue_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
           },
           "kind": {
             "type": "string"

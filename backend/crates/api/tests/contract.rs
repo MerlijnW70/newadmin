@@ -17,7 +17,7 @@ use tower::ServiceExt;
 const REGENERATE: &str =
     "cargo run --manifest-path backend/Cargo.toml -p server -- openapi contract/openapi.json";
 
-const OPERATIONS: [(&str, &str); 51] = [
+const OPERATIONS: [(&str, &str); 52] = [
     ("get", "/health"),
     ("get", "/ready"),
     ("get", "/api/v1/meta"),
@@ -59,6 +59,7 @@ const OPERATIONS: [(&str, &str); 51] = [
     ("post", "/api/v1/documents/{id}/decline"),
     ("post", "/api/v1/documents/{id}/credit"),
     ("post", "/api/v1/documents/{id}/convert"),
+    ("get", "/api/v1/documents/{id}/ubl"),
     ("get", "/api/v1/numbering"),
     ("put", "/api/v1/numbering/{kind}"),
     ("put", "/api/v1/numbering/{kind}/next"),

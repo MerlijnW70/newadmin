@@ -82,6 +82,7 @@ fn header(client_id: Uuid) -> HeaderInput {
         locale: None,
         discount_basis_points: None,
         notes: None,
+        buyer_reference: None,
     }
 }
 

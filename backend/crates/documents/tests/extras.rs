@@ -67,6 +67,7 @@ impl World {
             locale: None,
             discount_basis_points: None,
             notes: None,
+            buyer_reference: None,
         };
         let kind = kind.into();
         self.run(CreateDocument { kind, header }).await.unwrap()
