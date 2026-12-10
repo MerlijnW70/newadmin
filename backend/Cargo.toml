@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/kernel", "crates/config", "crates/db", "crates/api", "crates/server"]
+members = ["crates/kernel", "crates/config", "crates/db", "crates/auth", "crates/api", "crates/server"]
 
 [workspace.package]
 edition = "2024"
@@ -24,6 +24,11 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 uuid = { version = "1", features = ["v4"] }
 http-body-util = "0.1"
+argon2 = "0.5"
+rand = { version = "0.8", features = ["std_rng"] }
+sha2 = "0.10"
+base64 = "0.22"
+subtle = "2"
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-webpki", "postgres", "migrate", "macros", "uuid"] }
 
 [workspace.lints.rust]
