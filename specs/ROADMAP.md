@@ -6,7 +6,8 @@ Each line is one small Lightjob job. Specs are written just in time, one or two 
 - **001 Backend skeleton.** Cargo workspace; the `kernel` error type; `config` with the app identity from `app.toml`; `api` with health and meta endpoints, security headers, request IDs, a body limit, a timeout, and JSON errors; the `server` binary; the file-size gate.
 - **002 Database.** docker-compose Postgres; the `db` crate (pool, migrations, test harness); the readiness endpoint checks the database.
 - **003 Tenancy.** Tables for organizations, users and memberships; Row-Level Security policies; a tenant-scoped transaction helper.
-- **004 Auth.** Register, login and logout; argon2id hashes; server-side sessions (HttpOnly, Secure, SameSite cookies); CSRF protection; login rate limiting.
+- **004 Auth core.** Argon2id passwords, server-side sessions (hashed tokens), CSRF tokens, login throttling in Postgres, sign-up and login functions. No HTTP yet.
+- **004b Auth HTTP.** Register, login, logout, session and switch-organization endpoints; secure cookies; CSRF check; current-session extractors.
 - **005 Commands, roles and audit.** The `Command` trait; per-command permissions; roles (owner, admin, member, bookkeeper, read-only); an audit log with actor (human or AI).
 - **006 Members.** Invite a user to an organization, change roles, remove members.
 - **007 Contract.** OpenAPI generated from the Rust types (utoipa); a generated TypeScript `api-client`; a CI check that the two stay in sync.
