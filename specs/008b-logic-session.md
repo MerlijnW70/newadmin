@@ -63,6 +63,7 @@ R1: Package `@app/logic`.
   - `react` and `@types/react`;
   - `@testing-library/react`;
   - one DOM environment for tests only, either `happy-dom` or `jsdom`; the worker picks one and gives the reason;
+  - the peers that `@testing-library/react` requires: `react-dom`, `@types/react-dom` and `@testing-library/dom`;
   - the same `typescript`, `vitest` and `@types/node` versions as the other packages.
 - **No DOM in source.** `src` must not use the DOM: no `document` and no `window`. Only the test environment has one.
 - **Scripts.** `typecheck` runs `tsc --noEmit -p .`. `test` runs `vitest run --typecheck`.
@@ -131,8 +132,9 @@ R6: Register contract and hook (`register.ts`).
 - **Client-side checks:**
   - `required` on every field;
   - `invalid_email`;
-  - `invalid_length` when the password has fewer than 12 or more than 128 characters, counted by Unicode code points to match the server;
-  - `invalid_length` when the organization name has more than 120 characters after trimming.
+  - `password_length` when the password has fewer than 12 or more than 128 characters, counted by Unicode code points. This is the code the server returns (`backend/crates/auth/src/password.rs`);
+  - `invalid_length` when the display name or the organization name has more than 120 characters after trimming, as the server checks (`backend/crates/auth/src/signup.rs`).
+- **Same codes as the server.** For each field, every client-side code except `required` must be the code the server returns for the same field and condition. `required` is a client-only code for empty input.
 - **On submit.** The hook posts to `/api/v1/auth/register` with the snake_case body. On success it writes the session cache and calls `onSuccess`. On failure it maps errors as in R5. The server's field names `display_name` and `organization_name` map back to `displayName` and `organizationName`.
 
 R7: Public surface (`index.ts`). It exports:
@@ -156,7 +158,7 @@ E2: After `useLogout().mutate()`, `useSession()` reports `anonymous` without ref
 E3: Submitting with an empty email and an empty password sends no request. The field errors are `{ email: ["required"], password: ["required"] }`. Typing in the email field clears the email errors only.
 E4: A 401 response gives `formError` `invalid_credentials`. A 429 gives `rate_limited`. A 503 or a fetch rejection gives `unavailable`. `submitting` returns to false in every case.
 E5: A successful login calls `onSuccess` once, after which `useSession()` in the same tree is `authenticated` without an extra session request.
-E6: A register attempt with an 11-character password gives `password: ["invalid_length"]` and sends no request. A server 422 with `fields: [{field: "organization_name", code: "invalid_length"}]` maps to `organizationName`. A 403 `signup_disabled` maps to `formError` `signup_disabled`.
+E6: A register attempt with an 11-character password gives `password: ["password_length"]` and sends no request. A server 422 with `fields: [{field: "organization_name", code: "invalid_length"}]` maps to `organizationName`. A 403 `signup_disabled` maps to `formError` `signup_disabled`. A display name of 121 characters gives `displayName: ["invalid_length"]`.
 E7: The register request body uses snake_case keys exactly as the contract specifies.
 E8: Type-level checks:
 - `LoginFormView["fieldErrors"]` has no key other than `email` and `password`.
