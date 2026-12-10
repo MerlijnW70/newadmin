@@ -315,4 +315,11 @@ describe("app sources", () => {
     expect(sources.sort()).toEqual(["src/App.tsx", "src/AuthScreen.tsx", "src/env.ts", "src/main.tsx"]);
     for (const path of sources) expect(readFileSync(join(WEB_ROOT, path), "utf8"), path).not.toMatch(/\bstyle\s*=/);
   });
+
+  it("import the token stylesheet once and then the base stylesheet once (E3)", () => {
+    const lines = readFileSync(join(WEB_ROOT, "src", "main.tsx"), "utf8").split("\n");
+    const stylesheets = lines.filter((line) => /\.css["']/.test(line));
+    expect(stylesheets).toEqual(['import "@app/tokens/tokens.css";', 'import "@app/design-web/base.css";']);
+    expect(lines.slice(0, 2)).toEqual(stylesheets);
+  });
 });

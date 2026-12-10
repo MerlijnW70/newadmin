@@ -2,7 +2,7 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  min-height: 100%;
+  flex: 1;
   font-family: var(--font-family-sans);
   color: var(--color-text);
   background: var(--color-surface);

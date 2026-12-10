@@ -1,4 +1,5 @@
 import "@app/tokens/tokens.css";
+import "@app/design-web/base.css";
 import { createApiClient } from "@app/api-client";
 import { negotiateLocale } from "@app/i18n";
 import { ApiProvider } from "@app/logic";

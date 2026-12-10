@@ -27,9 +27,21 @@ function flatten(prefix: string, value: TokenValue): Array<[string, string]> {
   return Object.entries(value).flatMap(([key, inner]) => flatten(`${prefix}-${key}`, inner));
 }
 
-function block(selector: string, entries: Array<[string, string]>, indent: string): string {
+export function colorScheme(theme: string): "light" | "dark" {
+  return theme === "dark" ? "dark" : "light";
+}
+
+function themeBlock(
+  tokens: Source,
+  theme: keyof Themes,
+  selector: string,
+  extra: Array<[string, string]>,
+  indent: string,
+): string {
+  const entries = [...flatten("color", tokens.color[theme]), ...extra];
   const lines = entries.map(([name, value]) => `${indent}  --${name}: ${value};`);
-  return [`${indent}${selector} {`, ...lines, `${indent}}`].join("\n");
+  const scheme = `${indent}  color-scheme: ${colorScheme(theme)};`;
+  return [`${indent}${selector} {`, scheme, ...lines, `${indent}}`].join("\n");
 }
 
 function union(keys: string[]): string {
@@ -37,17 +49,15 @@ function union(keys: string[]): string {
 }
 
 function renderCss(tokens: Source): string {
-  const light = flatten("color", tokens.color.light);
-  const dark = flatten("color", tokens.color.dark);
   const shared = sharedGroups(tokens).flatMap(([group, values]) => flatten(group, values));
   return [
     `/* ${SOURCE} */`,
-    block(":root", [...light, ...shared], ""),
+    themeBlock(tokens, "light", ":root", shared, ""),
     "",
-    block(':root[data-theme="dark"]', dark, ""),
+    themeBlock(tokens, "dark", ':root[data-theme="dark"]', [], ""),
     "",
     "@media (prefers-color-scheme: dark) {",
-    block(':root:not([data-theme="light"])', dark, "  "),
+    themeBlock(tokens, "dark", ':root:not([data-theme="light"])', [], "  "),
     "}",
     "",
   ].join("\n");

@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, expectTypeOf, it } from "vitest";
-import { sharedGroups } from "../scripts/generate";
+import { colorScheme, render, sharedGroups } from "../scripts/generate";
 import { cssVar, tokens, type ColorToken, type ThemeName } from "../src/index";
 
 const COLOR_KEYS = [
@@ -170,5 +170,46 @@ describe("shared groups", () => {
     const groups = sharedGroups(tokens).map(([group]) => group);
     expect(groups).toEqual(["space", "radius", "font", "shadow", "size"]);
     for (const group of groups) expect(css).toMatch(new RegExp(`^  --${group}-`, "m"));
+  });
+});
+
+describe("color-scheme (E1)", async () => {
+  const css = await readFile(new URL("../src/generated/tokens.css", import.meta.url), "utf8");
+  const LIGHT = "  color-scheme: light;";
+  const DARK = "  color-scheme: dark;";
+  const MEDIA = "@media (prefers-color-scheme: dark) {";
+
+  function opening(selector: string, from = 0): string {
+    const start = css.indexOf(`${selector} {`, from);
+    expect(start, selector).toBeGreaterThanOrEqual(0);
+    return css.slice(start, css.indexOf("}", start)).split("\n")[1] ?? "";
+  }
+
+  it("derives the scheme from the theme name", () => {
+    expect(colorScheme("light")).toBe("light");
+    expect(colorScheme("dark")).toBe("dark");
+    expect(colorScheme("sepia")).toBe("light");
+    expect(colorScheme("Dark")).toBe("light");
+  });
+
+  it("declares light once and dark twice", () => {
+    expect(css.match(/color-scheme: light;/g)).toHaveLength(1);
+    expect(css.match(/color-scheme: dark;/g)).toHaveLength(2);
+  });
+
+  it("opens each theme block with its scheme", () => {
+    expect(opening(":root")).toBe(LIGHT);
+    expect(opening(':root[data-theme="dark"]')).toBe(DARK);
+    expect(opening(':root:not([data-theme="light"])', css.indexOf(MEDIA))).toBe(`  ${DARK}`);
+  });
+
+  it("makes the drift check fail when a declaration is removed", async () => {
+    const { css: rendered } = await render();
+    expect(rendered).toBe(css);
+    for (const line of [LIGHT, DARK, `  ${DARK}`]) {
+      const removed = css.replace(`${line}\n`, "");
+      expect(removed.length, line).toBeLessThan(css.length);
+      expect(removed).not.toBe(rendered);
+    }
   });
 });

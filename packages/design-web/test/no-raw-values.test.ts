@@ -59,10 +59,14 @@ function scan(file: string, text: string, tokens: ReadonlySet<string>): string[]
     .flatMap((line, index) => lineProblems(file, line, tokens).map((problem) => `${file}:${index + 1}: ${problem}`));
 }
 
+function scanned(path: string): boolean {
+  return path === "base.css" || path.endsWith(".module.css") || path.endsWith(".tsx");
+}
+
 function sourceFiles(): string[] {
   return readdirSync(SRC, { recursive: true, encoding: "utf8" })
     .map((path) => path.replaceAll("\\", "/"))
-    .filter((path) => path.endsWith(".module.css") || path.endsWith(".tsx"))
+    .filter(scanned)
     .sort();
 }
 
@@ -77,6 +81,7 @@ describe("no raw values", () => {
         "auth/Form.module.css",
         "auth/LoginForm.tsx",
         "auth/RegisterForm.tsx",
+        "base.css",
         "primitives/Button.module.css",
         "primitives/Button.tsx",
         "primitives/FormError.module.css",
@@ -89,7 +94,7 @@ describe("no raw values", () => {
         "shell/Splash.tsx",
       ]),
     );
-    expect(sourceFiles().every((path) => path.endsWith(".module.css") || path.endsWith(".tsx"))).toBe(true);
+    expect(sourceFiles().every(scanned)).toBe(true);
   });
 
   it("finds no raw values in the sources", () => {
@@ -110,6 +115,23 @@ describe("no raw values", () => {
     expect(readFileSync(join(SRC, "auth/AuthLayout.module.css"), "utf8")).toMatch(card);
     const main = /\.main \{[^}]*\bwidth: 100%;[^}]*max-width: var\(--size-content\);/;
     expect(readFileSync(join(SRC, "shell/SignedIn.module.css"), "utf8")).toMatch(main);
+  });
+
+  it("lets the screens fill #root without viewport units", () => {
+    const screens = [
+      ["auth/AuthLayout.module.css", "page"],
+      ["shell/Splash.module.css", "splash"],
+      ["shell/SignedIn.module.css", "shell"],
+    ];
+    for (const [path = "", name = ""] of screens) {
+      const css = readFileSync(join(SRC, path), "utf8");
+      const rule = /\{([^}]*)\}/.exec(css.slice(css.indexOf(`.${name} {`)))?.[1] ?? "";
+      expect(rule, path).toMatch(/^  flex: 1;$/m);
+      expect(rule, path).not.toMatch(/min-height/);
+    }
+    for (const path of sourceFiles()) {
+      expect(readFileSync(join(SRC, path), "utf8"), path).not.toMatch(/\d(?:vh|dvh|svh|lvh)\b/);
+    }
   });
 
   it("gives every interactive class a focus ring", () => {

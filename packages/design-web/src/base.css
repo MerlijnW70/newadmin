@@ -1,0 +1,18 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-family-sans);
+  line-height: var(--font-leading-normal);
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
