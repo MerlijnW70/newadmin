@@ -20,6 +20,7 @@ Ground rules, as before:
 - No product name.
 
 ```lightjob-scope
+backend/Cargo.lock
 backend/migrations/0010_organization_profile.sql
 backend/crates/kernel/src/lib.rs
 backend/crates/kernel/src/contact.rs
