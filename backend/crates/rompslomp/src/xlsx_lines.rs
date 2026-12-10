@@ -3,8 +3,8 @@ use std::str::FromStr;
 use documents::LineVat;
 use importer::ImportLine;
 use importer::batch::DEFAULT_UNIT;
-use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
+use rust_decimal::{Decimal, RoundingStrategy};
 
 pub const SEPARATOR: &str = " | ";
 pub const PIECE: &str = "p.st.";
@@ -12,6 +12,9 @@ pub const INVALID_LINE: &str = "invalid_line";
 pub const UNSUPPORTED_UNIT: &str = "unsupported_unit";
 pub const INVALID_RATE: &str = "invalid_rate";
 pub const REVERSE_CHARGE: &str = "verlegd";
+pub const UNDERIVABLE_QUANTITY: &str = "underivable_quantity";
+pub const LINE_MISMATCH: &str = "line_mismatch";
+const MAX_QUANTITY_SCALE: u32 = 4;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LineError {
@@ -31,11 +34,26 @@ fn integer_part(text: &str) -> bool {
     first_fits && groups.all(|group| group.len() == 3 && digits(group))
 }
 
-pub fn dutch_amount(text: &str) -> Option<String> {
-    let (sign, unsigned) = match text.strip_prefix('-') {
+fn sign(text: &str) -> (&str, &str) {
+    match text.strip_prefix('-') {
         Some(rest) => ("-", rest),
         None => ("", text),
+    }
+}
+
+pub fn dutch_amount(text: &str) -> Option<String> {
+    let (outer, rest) = sign(text);
+    let (inner, unsigned) = match rest.trim_start().strip_prefix('€') {
+        Some(after) => {
+            let (inner, number) = sign(after.trim_start());
+            (inner, number.trim_start())
+        }
+        None => ("", rest),
     };
+    let sign = [outer, inner].concat();
+    if sign.len() > 1 {
+        return None;
+    }
     let (whole, fraction) = match unsigned.split_once(',') {
         Some((whole, fraction)) => (whole, Some(fraction)),
         None => (unsigned, None),
@@ -50,8 +68,21 @@ pub fn dutch_amount(text: &str) -> Option<String> {
     })
 }
 
-fn euro<'a>(segment: &'a str, suffix: &str) -> Option<&'a str> {
-    segment.strip_prefix("€ ")?.strip_suffix(suffix)
+fn euro_amount(text: &str) -> Option<(String, Decimal)> {
+    let amount = dutch_amount(text).filter(|_| text.contains('€'))?;
+    let value = Decimal::from_str_exact(&amount).ok()?;
+    Some((amount, value))
+}
+
+fn euro(segment: &str, suffix: &str) -> Option<Decimal> {
+    euro_amount(segment.strip_suffix(suffix)?).map(|(_, value)| value)
+}
+
+fn split_price(segment: &str) -> Option<(&str, &str)> {
+    let digit = segment.find(|c: char| c.is_ascii_digit())?;
+    let (amount, number) = segment.split_at(digit);
+    let (number, unit) = number.split_once(' ')?;
+    Some((&segment[..amount.len() + number.len()], unit))
 }
 
 pub fn quantity(segment: &str) -> Option<&str> {
@@ -87,6 +118,27 @@ pub fn vat_label(segment: &str) -> Option<Option<LineVat>> {
     })
 }
 
+fn derived_quantity(net: Decimal, price: Decimal) -> Option<Decimal> {
+    if price.is_zero() && net.is_zero() {
+        return Some(Decimal::ONE);
+    }
+    let steps = net.checked_mul(Decimal::from(10_i64.pow(MAX_QUANTITY_SCALE)))?;
+    let exact = steps.checked_rem(price)?.is_zero();
+    exact
+        .then(|| net.checked_div(price))
+        .flatten()
+        .map(|q| q.normalize())
+}
+
+fn reconciles(quantity: &str, price: Decimal, net: Decimal) -> bool {
+    Decimal::from_str_exact(quantity)
+        .ok()
+        .and_then(|quantity| quantity.checked_mul(price))
+        .is_some_and(|total| {
+            total.round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero) == net
+        })
+}
+
 fn line_error(index: usize, field: &str, code: &'static str) -> LineError {
     let field = if field.is_empty() {
         format!("lines[{index}]")
@@ -104,21 +156,19 @@ fn parse_line(index: usize, text: &str) -> Result<ImportLine, Vec<LineError>> {
     let (Some((first, rest)), [price, net, vat, gross]) = (head.split_first(), tail) else {
         return Err(invalid());
     };
-    let priced = price
-        .strip_prefix("€ ")
-        .and_then(|rest| rest.split_once(' '));
-    let unit_price = priced.and_then(|(amount, _)| dutch_amount(amount));
-    let net = euro(net, " excl. btw").and_then(dutch_amount);
-    let gross = euro(gross, " incl. btw").and_then(dutch_amount);
+    let priced = split_price(price);
+    let unit_price = priced.and_then(|(amount, _)| euro_amount(amount));
+    let net = euro(net, " excl. btw");
+    let gross = euro(gross, " incl. btw");
     let vat = vat_label(vat);
-    let (Some(unit_price), Some((_, unit)), Some(_), Some(_), Some(vat)) =
+    let (Some((unit_price, price)), Some((_, unit)), Some(net), Some(_), Some(vat)) =
         (unit_price, priced, net, gross, vat)
     else {
         return Err(invalid());
     };
     let (quantity, description) = match quantity(first) {
-        Some(quantity) => (quantity, rest),
-        None => ("1", head),
+        Some(quantity) => (Some(quantity.to_string()), rest),
+        None => (derived_quantity(net, price).map(|q| q.to_string()), head),
     };
     let mut errors = Vec::new();
     if unit != PIECE {
@@ -127,10 +177,17 @@ fn parse_line(index: usize, text: &str) -> Result<ImportLine, Vec<LineError>> {
     if vat.is_none() {
         errors.push(line_error(index, "vat", INVALID_RATE));
     }
-    match vat {
-        Some(vat) if errors.is_empty() => Ok(ImportLine {
+    match &quantity {
+        None => errors.push(line_error(index, "quantity", UNDERIVABLE_QUANTITY)),
+        Some(quantity) if !reconciles(quantity, price, net) => {
+            errors.push(line_error(index, "", LINE_MISMATCH))
+        }
+        Some(_) => {}
+    }
+    match (vat, quantity) {
+        (Some(vat), Some(quantity)) if errors.is_empty() => Ok(ImportLine {
             description: description.join(SEPARATOR),
-            quantity: quantity.into(),
+            quantity,
             unit: Some(DEFAULT_UNIT.into()),
             unit_price,
             vat,
@@ -333,5 +390,90 @@ mod tests {
         for text in ["x", "1.x", "a1x", "1.2.3x", "30.0", "-x", ".5x", "1 x"] {
             assert_eq!(quantity(text), None, "{text}");
         }
+    }
+
+    fn priced(head: &str, price: &str, net: &str) -> String {
+        format!("{head} | {price} p.st. | {net} excl. btw | Btw: hoog (21%) | € 1,00 incl. btw")
+    }
+
+    #[test]
+    fn r1_the_minus_may_come_before_or_after_the_euro_sign() {
+        let good = "-€ 166,00;€ -166,00;- € 166,00;€ - 166,00;€-166,00;-€166,00;-  €  166,00";
+        for text in good.split(';') {
+            assert_eq!(dutch_amount(text).as_deref(), Some("-166.00"), "{text}");
+        }
+        assert_eq!(dutch_amount("€ 1.234,56").as_deref(), Some("1234.56"));
+        assert_eq!(dutch_amount("€1").as_deref(), Some("1"));
+        for bad in "-€ -1;€;- 1,00;€ € 1;1 €;--€ 1;€ 1 ;€ --1".split(';') {
+            assert_eq!(dutch_amount(bad), None, "{bad}");
+        }
+        let line = one(
+            "1.0x | Return | -€ 166,00 p.st. | -€ 166,00 excl. btw | Btw: hoog (21%) | -€ 200,86 incl. btw",
+        );
+        assert_eq!(
+            (line.quantity, line.unit_price),
+            ("1.0".into(), "-166.00".into())
+        );
+        let inner = one(&priced("1x | A", "€ -2,50", "- € 2,50"));
+        assert_eq!(inner.unit_price, "-2.50");
+        let huge = priced("1x | A", &format!("€ {}", "9".repeat(30)), "€ 1,00");
+        assert_eq!(errors(&huge), vec![pair("lines[0]", "invalid_line")]);
+    }
+
+    #[test]
+    fn r2_a_missing_quantity_is_derived_exactly() {
+        let derive = |head: &str, price: &str, net: &str| {
+            let line = one(&priced(head, price, net));
+            (line.description, line.quantity, line.unit_price)
+        };
+        let surcharge = derive("Repair surcharge", "-€ 50,00", "€ 50,00");
+        assert_eq!(
+            surcharge,
+            ("Repair surcharge".into(), "-1".into(), "-50.00".into())
+        );
+        let hours = derive("Hours", "€ 10,00", "€ 25,00");
+        assert_eq!(hours, ("Hours".into(), "2.5".into(), "10.00".into()));
+        assert_eq!(derive("Free", "€ 0,00", "€ 0,00").1, "1");
+        assert_eq!(derive("None", "€ 5,00", "€ 0,00").1, "0");
+        assert_eq!(derive("Fine", "€ 100,00", "€ 0,01").1, "0.0001");
+        assert_eq!(MAX_QUANTITY_SCALE, 4);
+    }
+
+    #[test]
+    fn r2_inexact_or_zero_priced_quantities_are_underivable() {
+        let underivable = vec![pair("lines[0].quantity", "underivable_quantity")];
+        let huge = "€ 1.000.000.000.000.000.000.000.000.000";
+        let cases = [
+            ("€ 3,00", "€ 10,00"),
+            ("€ 0,00", "€ 1,00"),
+            ("€ 1.000", "€ 0,01"),
+            ("€ 3", huge),
+        ];
+        for (price, net) in cases {
+            let line = priced("Hours", price, net);
+            assert_eq!(errors(&line), underivable, "{line}");
+        }
+        let both = "Hours | € 3,00 uur | € 10,00 excl. btw | Btw: hoog (21%) | € 1,00 incl. btw";
+        let unit = pair("lines[0].unit", "unsupported_unit");
+        assert_eq!(errors(both), vec![unit, underivable[0].clone()]);
+    }
+
+    #[test]
+    fn r3_every_line_must_reconcile_with_its_net() {
+        let mismatch = vec![pair("lines[0]", "line_mismatch")];
+        assert_eq!(errors(&priced("2.0x | Item", "€ 3,00", "€ 7,00")), mismatch);
+        assert_eq!(errors(&priced("Item", "€ 1,00", "€ 1,005")), mismatch);
+        let huge = format!("{}x | Item", "9".repeat(30));
+        assert_eq!(errors(&priced(&huge, "€ 1,00", "€ 1,00")), mismatch);
+        assert_eq!(one(&priced("0.5x | I", "€ 0,01", "€ 0,01")).quantity, "0.5");
+        assert_eq!(
+            one(&priced("0.3333x | I", "€ 3,00", "€ 1,00")).quantity,
+            "0.3333"
+        );
+        let both = priced("1x | Item", "€ 1,00", "€ 2,00").replace("hoog (21%)", "x");
+        let rate = pair("lines[0].vat", "invalid_rate");
+        assert_eq!(errors(&both), vec![rate, mismatch[0].clone()]);
+        let codes = (UNDERIVABLE_QUANTITY, LINE_MISMATCH);
+        assert_eq!(codes, ("underivable_quantity", "line_mismatch"));
     }
 }

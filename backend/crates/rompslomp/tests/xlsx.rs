@@ -1,11 +1,15 @@
 #![cfg(test)]
 
 use calamine::{CellErrorType, Data, ExcelDateTime as ReadDateTime, ExcelDateTimeType};
+use documents::{Descriptions, validate_line_with};
+use importer::batch::line_input;
 use kernel::AppError;
+use kernel::money::line_net;
 use rompslomp::xlsx::{
     ExportRow, PAID, REQUIRED, amount, cents, date, float_text, read_invoice_export, serial_date,
     text, text_amount,
 };
+use rompslomp::xlsx_lines::parse_lines;
 use rust_decimal::Decimal;
 use rust_xlsxwriter::{ExcelDateTime, Format, Workbook, Worksheet};
 
@@ -270,4 +274,40 @@ fn r2_cells_read_as_text() {
     assert_eq!(text(&Data::DateTimeIso("2026".into())), "2026");
     assert_eq!(text(&Data::Error(CellErrorType::Div0)), "");
     assert_eq!(text(&Data::Empty), "");
+}
+
+fn imported_net(text: &str) -> (String, String, String, i64) {
+    let line = parse_lines(text).unwrap().remove(0);
+    let valid = validate_line_with(
+        Some("invoice"),
+        &line_input(&line),
+        Descriptions::MayBeEmpty,
+    )
+    .unwrap();
+    let net = line_net(valid.quantity, valid.unit_price).unwrap();
+    (
+        line.description,
+        line.quantity,
+        line.unit_price,
+        net.cents(),
+    )
+}
+
+#[test]
+fn e1_a_minus_before_the_euro_sign_reconciles() {
+    let line = "1.0x | Return | -€ 166,00 p.st. | -€ 166,00 excl. btw | Btw: hoog (21%) | -€ 200,86 incl. btw";
+    let expected = ("Return".into(), "1.0".into(), "-166.00".into(), -16600);
+    assert_eq!(imported_net(line), expected);
+}
+
+#[test]
+fn e2_a_hidden_negative_quantity_gives_a_positive_net() {
+    let line = "Repair surcharge | -€ 50,00 p.st. | € 50,00 excl. btw | Btw: hoog (21%) | € 60,50 incl. btw";
+    let expected = (
+        "Repair surcharge".into(),
+        "-1".into(),
+        "-50.00".into(),
+        5000,
+    );
+    assert_eq!(imported_net(line), expected);
 }
