@@ -17,6 +17,8 @@ Each line is one small Lightjob job. Specs are written just in time, one or two 
 
 ## Phase 1: clients, quotes and invoices
 
+> **Owner requirement (2026-12-10): Dutch and English everywhere.** The backend returns stable codes only. Every code a user can see (errors, field errors, statuses, units, VAT categories) gets an `nl` and an `en` entry in `@app/i18n`, in the same job that adds the client-side handling. The existing key-parity test enforces that both languages are complete.
+
 > **Owner decision (2026-12-10): backend first.** The owner has their own design preference for the UI. Backend modules, the contract and the headless logic come first. UI jobs (011, 013, 017) are deferred until the owner gives a design direction. Until then, UI is built only where a flow must be verified, and kept minimal.
 
 - **009 Money and VAT.** In `kernel`: cents, quantities, VAT rates, rounding, line and document totals, with property tests.
