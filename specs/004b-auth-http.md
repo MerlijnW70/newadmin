@@ -36,6 +36,7 @@ backend/crates/api/src/session/csrf.rs
 backend/crates/api/tests/auth_http.rs
 backend/crates/api/tests/http.rs
 backend/crates/api/tests/ready.rs
+backend/crates/auth/tests/auth.rs
 backend/crates/server/src/main.rs
 ```
 
@@ -111,6 +112,7 @@ R8: Server. The server serves with `into_make_service_with_connect_info::<Socket
 R9: Tests (`api/tests/auth_http.rs`).
 - Use a `TestDb`-backed `AppState`, drive requests with `oneshot`, and carry cookies by hand between requests.
 - Cover E1–E10.
+- `auth/tests/auth.rs` is in scope only in case the new `AppError` variants require a mechanical change; do not change its assertions.
 - Existing test files (`http.rs`, `ready.rs`) may change only where `AppState` or `Settings` construction needs the new field.
 
 ## Edge cases
