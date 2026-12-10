@@ -78,7 +78,7 @@ R2: Migration `0005_invitations.sql`.
 R3: Rules (`members/src/rules.rs`). These are pure functions with unit tests.
 - **`OWNER_ONLY`** is `AppError::Denied { code: "owner_only" }`.
 - **`check_owner_rule(actor_role, target_current_role: Option<MembershipRole>, new_role: Option<MembershipRole>)`** returns `Err(OWNER_ONLY)` when the actor is not an owner and either the target is currently an owner or the new role is owner. Otherwise it returns `Ok`.
-- **`LAST_OWNER`** is `AppError::Conflict { code: "last_owner", message: "An organization needs at least one owner" }`.
+- **`LAST_OWNER`** (a `LazyLock<AppError>` static is fine, because the message is a `String`) is `AppError::Conflict { code: "last_owner", message: "An organization needs at least one owner" }`.
 - **`INVITATION_TTL_DAYS = 7`.**
 
 R4: Listing (`members/src/list.rs`). These are read functions, not commands. They take `&Db` and a `TenantId` and use `tenant_tx`.
@@ -95,6 +95,7 @@ R5: Commands. All four use `PERMISSION = MembersManage`.
 - **Conflicts.**
   - If the email belongs to an existing member of this tenant, return `Conflict { code: "already_member" }`.
   - If a pending invitation exists, return `Conflict { code: "invite_pending" }`. A unique violation on the partial index also maps to this.
+- **Lazy expiry.** Before the pending check, close any expired pending invitations for this tenant and email by setting `revoked_at = now()`, in the same transaction. The partial unique index cannot include expiry, because `now()` is not allowed in an index predicate. Without this step, an expired invitation would block that email forever. "Pending" means the R4 definition everywhere: not accepted, not revoked, not expired.
 - **Effect.** Generate an `auth::Token`, store only its hash, and set `expires_at = now() + 7 days`.
 - **Output.** `{ invitation: Invitation, token: String }`, where `token` is the encoded token.
 - **Audit.** Override `audit_input` so it records only `email` and `role`.
@@ -107,7 +108,7 @@ R5: Commands. All four use `PERMISSION = MembersManage`.
 **`members.change_role`** (`change.rs`), input `ChangeMemberRole { user_id, role: String }`:
 - **Errors.** An unknown role is a `Validation` error on field `role`. If the target is not a member of this tenant, return `NotFound`.
 - **Owner rule.** `check_owner_rule(ctx.role(), Some(current), Some(new))`.
-- **Last owner.** When an owner is demoted, first lock the owner rows (`SELECT … WHERE organization_id = tenant AND role = 'owner' FOR UPDATE`). If that owner is the only one, return `LAST_OWNER`.
+- **Last owner.** Always lock the owner rows first, in a fixed order (`SELECT … WHERE organization_id = tenant AND role = 'owner' ORDER BY user_id FOR UPDATE`), and then the target row. Locking in this order prevents deadlocks when two owners demote each other at the same time. If an owner is being demoted and is the only one, return `LAST_OWNER`.
 - **Output.** The updated `Member`. Setting the same role is a no-op and returns the `Member`.
 
 **`members.remove`**, input `RemoveMember { user_id }`:
@@ -152,7 +153,7 @@ R9: Tests.
 
 ## Edge cases
 
-E1: An owner invites `new@x.test` as `member`. The result has a 43-character token. The database stores a hash that differs from the token bytes. The audit `input` holds only `email` and `role`, with no token. A second invite to the same email returns `invite_pending`. Inviting an existing member's email returns `already_member`.
+E1: An invitation whose `expires_at` has passed does not block a new invite to the same email: the old one is closed and the new invite succeeds. An owner invites `new@x.test` as `member`. The result has a 43-character token. The database stores a hash that differs from the token bytes. The audit `input` holds only `email` and `role`, with no token. A second invite to the same email returns `invite_pending`. Inviting an existing member's email returns `already_member`.
 E2: An admin inviting someone as `owner` returns `owner_only`. An admin inviting a `bookkeeper` succeeds. A `member` inviting anyone returns `permission_denied`, through `execute`.
 E3: Accepting with the right user gives a membership with the invited role and sets `accepted_at`. Accepting the same token again returns `NotFound`. A revoked invitation and an expired one, the latter set up by updating `expires_at` through `system_tx`, both return `NotFound`. A garbage token returns `NotFound`.
 E4: Accepting while logged in as a user with a different email returns `invite_email_mismatch`, and no membership is created. A user who is already a member gets `already_member`.
