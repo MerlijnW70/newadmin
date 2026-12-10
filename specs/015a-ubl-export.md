@@ -22,7 +22,7 @@ So the XML always matches what was issued.
 - **Quotes:** UBL Billing has no quote profile.
 - **Imported documents (014e1):** their authoritative amounts come from another system, and recomputing them can differ.
 
-Any of these returns `not_exportable`.
+Any of these returns 409 `not_exportable_status` or `not_exportable_kind` (v3).
 
 Ground rules, as before:
 - Add only what is listed.
@@ -41,6 +41,16 @@ backend/crates/documents/src/model.rs
 backend/crates/documents/src/relation.rs
 backend/crates/documents/src/view.rs
 backend/crates/documents/src/source.rs
+backend/crates/documents/src/validate.rs
+backend/crates/documents/tests/documents.rs
+backend/crates/documents/tests/extras.rs
+backend/crates/documents/tests/lines.rs
+backend/crates/importer/src/documents.rs
+backend/crates/importer/tests/import_documents.rs
+backend/crates/invoicing/tests/convert.rs
+backend/crates/invoicing/tests/credit.rs
+backend/crates/invoicing/tests/issue.rs
+backend/crates/invoicing/tests/quote.rs
 backend/crates/einvoice/Cargo.toml
 backend/crates/einvoice/src/lib.rs
 backend/crates/einvoice/src/codes.rs
@@ -80,7 +90,7 @@ R1: Buyer reference.
 
 Peppol rule PEPPOL-EN16931-R003 requires a buyer reference (BT-10) or an order reference.
 - **Migration `0016_buyer_reference.sql`:** `documents` gains `buyer_reference text NULL CHECK (char_length(buyer_reference) BETWEEN 1 AND 200)`.
-- **Editing:** it is part of the header update (012a `update_header`) and is editable only on drafts, like the other header fields.
+- **Editing:** it is a field of `documents::HeaderInput`, so it is part of create and the header update (012a `update_header`), stored by both and included in the audit input. It is editable only on drafts, like the other header fields. It is validated in `header.rs`: trimmed, blank becomes null, 1 to 200 characters, otherwise 422 `buyer_reference` / `invalid_length`. Every existing place that constructs a `HeaderInput` (in `validate.rs`, the importer and the listed tests) only gains `buyer_reference: None` (v3).
 - **View:** it is returned in the document view.
 - **Fallback:** when it is empty at export, the UBL `cbc:BuyerReference` is the document number.
 - **No silent fallback:** the export response carries the header `x-buyer-reference-fallback: true` in that case, so the UI can tell the user.
@@ -111,7 +121,7 @@ R4: Parties (`parties.rs`).
 - **`cbc:EndpointID`:**
   - with `schemeID="0106"` and the KvK number when present;
   - otherwise with `schemeID="9944"` and the VAT number;
-  - with neither, the result is `not_exportable` / `seller_identifier_missing`.
+  - with neither, the result is 409 `seller_identifier_missing`.
 - **`cac:PartyName`**
 - **`cac:PostalAddress`:**
   - `StreetName`, `CityName`, `PostalZone`;
@@ -139,7 +149,7 @@ R5: Payment (`writer.rs`). This applies to invoices only.
 | `cac:FinancialInstitutionBranch/cbc:ID` | BIC, when present |
 | `cac:PaymentTerms/cbc:Note` | the payment term in the document's locale, e.g. `Betaling binnen 30 dagen` or `Payment within 30 days`, from the due date minus the issue date, via i18n keys |
 
-- An invoice whose seller snapshot has no IBAN is `not_exportable` / `seller_iban_missing`.
+- An invoice whose seller snapshot has no IBAN is 409 `seller_iban_missing`.
 
 R6: Lines (`lines.rs`, `codes.rs`).
 - **Each `item` line** becomes one `cac:InvoiceLine` (or `cac:CreditNoteLine`):
@@ -218,7 +228,7 @@ R9: HTTP (`routes/einvoice.rs`).
   - The number is restricted to `[A-Za-z0-9._-]`; other characters become `_`.
   - The R1 and R4 headers are added when they apply.
 - **Errors:**
-  - a document that cannot be exported returns 409 `not_exportable`, with the reason as field;
+  - a document that cannot be exported returns 409 `Conflict` with a code that names the reason: `not_exportable_status`, `not_exportable_kind`, `seller_iban_missing` or `seller_identifier_missing`. It uses the existing `AppError::Conflict` and standard error body; no error is re-mapped in the route (v3).
   - an unknown or other-tenant document returns 404.
 - **Contract:** regenerated, with 52 operations after 014e3's 51.
 - **i18n (v2):** the backend has no i18n module, so the nl/en texts for payment terms (with a singular form, `1 dag` / `1 day`) and the discount reason (`Korting 5%` with a decimal comma in nl, `Discount 5%` in en) are a static table in `einvoice/src/codes.rs`.
@@ -235,9 +245,9 @@ E1: Golden invoice. A fictional issued invoice with 3 item lines (21%, 21% tiere
 E2: Golden credit note. A credit note for that invoice produces exactly `fixtures/credit_note.xml`, with the `BillingReference`, positive amounts and no `PaymentMeans` (v2).
 
 E3: Not exportable:
-- a draft returns `not_exportable` / `status`;
-- a quote returns `not_exportable` / `kind`;
-- an imported invoice returns `not_exportable` / `status`;
+- a draft returns 409 `not_exportable_status`;
+- a quote returns 409 `not_exportable_kind`;
+- an imported invoice returns 409 `not_exportable_status`;
 - a seller without IBAN returns `seller_iban_missing`;
 - a seller without KvK and without VAT number returns `seller_identifier_missing`.
 
