@@ -1435,6 +1435,155 @@
         }
       }
     },
+    "/api/v1/numbering": {
+      "get": {
+        "tags": [
+          "numbering"
+        ],
+        "operationId": "numbering",
+        "responses": {
+          "200": {
+            "description": "Numbering series with their next numbers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Numbering"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/numbering/{kind}": {
+      "put": {
+        "tags": [
+          "numbering"
+        ],
+        "operationId": "update_series",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "description": "Document kind",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Kind"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeriesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Numbering series saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/numbering/{kind}/next": {
+      "put": {
+        "tags": [
+          "numbering"
+        ],
+        "operationId": "set_next",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "description": "Document kind",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Kind"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NextBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Next number set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/organization": {
       "patch": {
         "tags": [
@@ -2567,6 +2716,13 @@
           }
         }
       },
+      "Kind": {
+        "type": "string",
+        "enum": [
+          "invoice",
+          "quote"
+        ]
+      },
       "LineBody": {
         "type": "object",
         "required": [
@@ -2783,6 +2939,39 @@
           "version": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "NextBody": {
+        "type": "object",
+        "required": [
+          "next"
+        ],
+        "properties": {
+          "next": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "period_date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Numbering": {
+        "type": "object",
+        "required": [
+          "series"
+        ],
+        "properties": {
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeriesView"
+            }
           }
         }
       },
@@ -3052,6 +3241,14 @@
           }
         }
       },
+      "Reset": {
+        "type": "string",
+        "enum": [
+          "yearly",
+          "monthly",
+          "never"
+        ]
+      },
       "RoleBody": {
         "type": "object",
         "required": [
@@ -3060,6 +3257,58 @@
         "properties": {
           "role": {
             "type": "string"
+          }
+        }
+      },
+      "SeriesBody": {
+        "type": "object",
+        "required": [
+          "version",
+          "template",
+          "reset"
+        ],
+        "properties": {
+          "reset": {
+            "type": "string"
+          },
+          "template": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "SeriesView": {
+        "type": "object",
+        "required": [
+          "kind",
+          "template",
+          "reset",
+          "version",
+          "next_number",
+          "period"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "next_number": {
+            "type": "string"
+          },
+          "period": {
+            "type": "string"
+          },
+          "reset": {
+            "$ref": "#/components/schemas/Reset"
+          },
+          "template": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

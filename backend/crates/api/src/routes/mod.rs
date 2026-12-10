@@ -6,6 +6,7 @@ pub mod documents;
 pub mod health;
 pub mod members;
 pub mod meta;
+pub mod numbering;
 pub mod organization;
 
 use axum::Router;
@@ -26,7 +27,8 @@ pub fn router(settings: &Settings) -> Router<AppState> {
         .merge(audit::router())
         .merge(members::router())
         .merge(clients::router())
-        .merge(documents::router());
+        .merge(documents::router())
+        .merge(numbering::router());
     if settings.is_production() {
         router
     } else {

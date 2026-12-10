@@ -14,6 +14,7 @@ org.workspace = true
 members.workspace = true
 clients.workspace = true
 documents.workspace = true
+numbering.workspace = true
 axum.workspace = true
 tower.workspace = true
 tower-http.workspace = true

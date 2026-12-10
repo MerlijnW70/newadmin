@@ -17,7 +17,7 @@ use tower::ServiceExt;
 const REGENERATE: &str =
     "cargo run --manifest-path backend/Cargo.toml -p server -- openapi contract/openapi.json";
 
-const OPERATIONS: [(&str, &str); 35] = [
+const OPERATIONS: [(&str, &str); 38] = [
     ("get", "/health"),
     ("get", "/ready"),
     ("get", "/api/v1/meta"),
@@ -53,6 +53,9 @@ const OPERATIONS: [(&str, &str); 35] = [
     ("put", "/api/v1/documents/{id}/lines/{line_id}"),
     ("delete", "/api/v1/documents/{id}/lines/{line_id}"),
     ("post", "/api/v1/documents/{id}/lines/{line_id}/move"),
+    ("get", "/api/v1/numbering"),
+    ("put", "/api/v1/numbering/{kind}"),
+    ("put", "/api/v1/numbering/{kind}/next"),
 ];
 
 const PUBLIC_PATHS: [&str; 5] = [
@@ -117,7 +120,7 @@ fn json_is_pretty_with_one_trailing_newline() {
 }
 
 #[test]
-fn document_covers_exactly_the_thirty_five_operations() {
+fn document_covers_exactly_the_thirty_eight_operations() {
     let found: BTreeSet<(String, String)> = operations(&document())
         .into_iter()
         .map(|(method, path, _)| (method, path))
@@ -387,4 +390,21 @@ fn line_input_has_the_kind_optional_and_tiers_properties() {
     for field in ["kind", "optional", "tiers"] {
         assert!(!required.contains(&json!(field)), "LineInput.{field}");
     }
+}
+
+#[test]
+fn numbering_enums_are_the_kinds_and_resets() {
+    let schemas = &document()["components"]["schemas"];
+    assert_eq!(
+        schemas["Kind"],
+        json!({ "type": "string", "enum": ["invoice", "quote"] })
+    );
+    assert_eq!(
+        schemas["Reset"],
+        json!({ "type": "string", "enum": ["yearly", "monthly", "never"] })
+    );
+    assert_eq!(
+        schemas["SeriesView"]["properties"]["reset"],
+        json!({ "$ref": "#/components/schemas/Reset" })
+    );
 }
