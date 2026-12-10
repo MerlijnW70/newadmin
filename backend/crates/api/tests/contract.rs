@@ -17,7 +17,7 @@ use tower::ServiceExt;
 const REGENERATE: &str =
     "cargo run --manifest-path backend/Cargo.toml -p server -- openapi contract/openapi.json";
 
-const OPERATIONS: [(&str, &str); 52] = [
+const OPERATIONS: [(&str, &str); 53] = [
     ("get", "/health"),
     ("get", "/ready"),
     ("get", "/api/v1/meta"),
@@ -60,6 +60,7 @@ const OPERATIONS: [(&str, &str); 52] = [
     ("post", "/api/v1/documents/{id}/credit"),
     ("post", "/api/v1/documents/{id}/convert"),
     ("get", "/api/v1/documents/{id}/ubl"),
+    ("get", "/api/v1/documents/{id}/pdf"),
     ("get", "/api/v1/numbering"),
     ("put", "/api/v1/numbering/{kind}"),
     ("put", "/api/v1/numbering/{kind}/next"),
@@ -488,6 +489,8 @@ fn the_import_batch_is_named_in_the_contract() {
     let media = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     let binary = json!({ "type": "string", "format": "binary" });
     assert_eq!(xlsx["content"][media]["schema"], binary);
+    let pdf = &document()["paths"]["/api/v1/documents/{id}/pdf"]["get"]["responses"]["200"];
+    assert_eq!(pdf["content"]["application/pdf"]["schema"], binary);
     let totals = &schemas["DocumentSourceTotals"]["description"];
     let authoritative =
         "Totals as issued by the source system; authoritative for imported documents";

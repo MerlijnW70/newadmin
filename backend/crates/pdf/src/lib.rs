@@ -1,0 +1,67 @@
+pub mod build;
+pub mod format;
+pub mod labels;
+pub mod layout;
+pub mod model;
+pub mod render;
+pub mod table;
+pub mod text;
+pub mod theme;
+
+use documents::Document;
+use documents::header::DRAFT;
+use kernel::{AppResult, Locale};
+
+pub use crate::build::build;
+pub use crate::layout::layout;
+pub use crate::model::{Parties, PdfModel};
+pub use crate::render::render;
+pub use crate::theme::PdfTheme;
+
+pub const SHORT_ID: usize = 8;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PdfFile {
+    pub bytes: Vec<u8>,
+    pub file_name: String,
+    pub text_substituted: bool,
+}
+
+pub fn safe_name(name: &str) -> String {
+    let safe = |c: char| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-');
+    name.chars()
+        .map(|c| if safe(c) { c } else { '_' })
+        .collect()
+}
+
+pub fn file_name(document: &Document, locale: Locale) -> String {
+    let number = document.number.as_deref();
+    let name = match number.filter(|_| document.status != DRAFT) {
+        Some(number) => number.to_string(),
+        None => {
+            let id = document.id.simple().to_string();
+            let short: String = id.chars().take(SHORT_ID).collect();
+            let prefix = match locale {
+                Locale::Nl => "concept",
+                Locale::En => "draft",
+            };
+            format!("{prefix}-{short}")
+        }
+    };
+    format!("{}.pdf", safe_name(&name))
+}
+
+pub fn document_pdf(
+    document: &Document,
+    parties: &Parties,
+    locale: Locale,
+    theme: &PdfTheme,
+) -> AppResult<PdfFile> {
+    let model = build(document, parties, locale)?;
+    let laid = layout(&model, theme);
+    Ok(PdfFile {
+        bytes: render(&laid, theme),
+        file_name: file_name(document, locale),
+        text_substituted: laid.substituted,
+    })
+}

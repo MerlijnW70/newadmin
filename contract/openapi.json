@@ -1397,6 +1397,68 @@
         ]
       }
     },
+    "/api/v1/documents/{id}/pdf": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "operationId": "export_pdf",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Document id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The invoice, credit note or quote as a PDF in the document's language; drafts carry a draft mark",
+            "headers": {
+              "content-disposition": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "attachment; filename=\"<number>.pdf\", or concept-<id8>.pdf / draft-<id8>.pdf for drafts"
+              },
+              "x-pdf-text-substituted": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "true when characters outside WinAnsi were replaced"
+              }
+            },
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/documents/{id}/send": {
       "post": {
         "tags": [

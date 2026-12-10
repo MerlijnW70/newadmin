@@ -11,7 +11,7 @@ use crate::ApiError;
 use crate::error_response::{ErrorDetail, ErrorResponse, FieldErrorBody};
 use crate::routes::{
     account, audit, auth, clients, documents, einvoice, health, imports, issuing, members, meta,
-    numbering, organization, rompslomp, rompslomp_xlsx,
+    numbering, organization, pdf, rompslomp, rompslomp_xlsx,
 };
 use crate::session::csrf::CSRF_HEADER;
 
@@ -86,6 +86,7 @@ impl Modify for SecuritySchemes {
         issuing::credit_invoice,
         issuing::convert_quote,
         einvoice::export_ubl,
+        pdf::export_pdf,
         numbering::numbering,
         numbering::update_series,
         numbering::set_next,

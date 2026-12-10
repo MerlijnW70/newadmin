@@ -11,6 +11,7 @@ pub mod members;
 pub mod meta;
 pub mod numbering;
 pub mod organization;
+pub mod pdf;
 pub mod rompslomp;
 pub mod rompslomp_xlsx;
 
@@ -34,6 +35,7 @@ pub fn router(settings: &Settings) -> Router<AppState> {
         .merge(clients::router())
         .merge(documents::router())
         .merge(einvoice::router())
+        .merge(pdf::router())
         .merge(issuing::router())
         .merge(numbering::router());
     if settings.is_production() {
