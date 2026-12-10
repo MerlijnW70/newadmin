@@ -23,6 +23,8 @@ Ground rules, as before:
 ```lightjob-scope
 pnpm-lock.yaml
 packages/tokens/tokens.json
+packages/tokens/scripts/generate.ts
+packages/tokens/src/index.ts
 packages/tokens/src/generated/tokens.css
 packages/tokens/src/generated/tokens.ts
 packages/tokens/test/tokens.test.ts
@@ -72,8 +74,10 @@ R1: Size tokens.
 - `tokens.json` gains a shared group `size` with:
   - `content-narrow`: `"26rem"`, for auth cards and dialogs;
   - `content`: `"72rem"`, for the main content.
-- The generator already handles shared groups. Regenerate `tokens.css` and `tokens.ts` with `pnpm --filter @app/tokens generate`.
-- `tokens.test.ts` E3 coverage extends to the `size` variables.
+- **Shared groups come from the source.** Today the generator has a hard-coded `SHARED_GROUPS` list, so a new group silently gets no CSS variables. Fix this at the root: every top-level group in `tokens.json` other than `color` is a shared group, in source order. Derive the `Source` type from that rule too, so a group with no CSS variables can no longer exist.
+- **`cssVar` follows the same rule.** Its key map is derived from `tokens` for every shared group, and nested groups such as `font` are flattened as they are today. `size` therefore works with no special case, and so will any future group.
+- Regenerate `tokens.css` and `tokens.ts` with `pnpm --filter @app/tokens generate`. Apart from the new `size` variables, the output must be byte-identical to before.
+- `tokens.test.ts` E3 coverage extends to the `size` variables, and a test asserts `cssVar("size", "content-narrow")`.
 - `AuthLayout.module.css` gives the card `width: 100%` and `max-width: var(--size-content-narrow)`.
 - The design-web no-raw-values scanner accepts `var(--size-*)` as a token. That is the only change to the scanner.
 
