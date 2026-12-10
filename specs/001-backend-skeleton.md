@@ -43,7 +43,7 @@ node tools/check-file-size.mjs
 
 ## Requirements
 
-### R1: Workspace
+R1: Workspace.
 - **Layout.** `backend/Cargo.toml` is a virtual workspace (resolver 3, edition 2024) with four members: `crates/kernel`, `crates/config`, `crates/api` and `crates/server`. Commit `backend/Cargo.lock`.
 - **Shared dependencies.** Declare them in `[workspace.dependencies]`. Only these are allowed:
   - runtime: `axum` 0.8, `tokio` (features `macros`, `rt-multi-thread`, `net`, `signal`, `time`), `tower` 0.5, `tower-http` (features `limit`, `timeout`, `trace`, `set-header`, `request-id`), `serde` (with `derive`), `serde_json`, `toml`, `thiserror` 2, `tracing`, `tracing-subscriber` (features `env-filter`, `json`), `uuid` (feature `v4`);
@@ -57,7 +57,7 @@ node tools/check-file-size.mjs
 - **Test allowances.** `backend/clippy.toml` sets `allow-unwrap-in-tests = true` and `allow-expect-in-tests = true`.
 - **Formatting.** `backend/rustfmt.toml` sets only `edition = "2024"`.
 
-### R2: `kernel` crate, errors
+R2: kernel crate, errors.
 - **The error type.** `kernel::error::AppError` is a `thiserror` enum with these variants:
   - `BadRequest { code: &'static str, message: String }`
   - `Validation { fields: Vec<FieldError> }`, where `FieldError { field: String, code: &'static str, message: String }`
@@ -73,7 +73,7 @@ node tools/check-file-size.mjs
 - **Error codes.** `AppError::code() -> &'static str` returns a stable snake_case code: the given `code` for `BadRequest` and `Conflict`; `"validation_failed"`, `"unauthorized"`, `"forbidden"`, `"not_found"`, `"payload_too_large"`, `"rate_limited"`, `"timeout"` and `"internal"` for the others.
 - **Result alias.** `kernel::AppResult<T> = Result<T, AppError>`. `kernel` has no HTTP or axum dependency.
 
-### R3: `config` crate, identity and settings
+R3: config crate, identity and settings.
 - **Identity file.** `config::identity::AppIdentity { name: String, slug: String }` is loaded from `app.toml`, from the `[app]` table with `name` and `slug`.
 - **Where the file comes from.** The path is `APP_IDENTITY_FILE` if set. Otherwise the loader searches for `app.toml` in the current directory and up to 3 parent directories.
 - **Identity validation:**
@@ -89,7 +89,7 @@ node tools/check-file-size.mjs
 - **Testability.** The settings loader takes the variables as an injectable `&dyn Fn(&str) -> Option<String>` lookup, so tests never change the process environment.
 - **`config::load()`** returns `(AppIdentity, Settings)`.
 
-### R4: `api` crate, router and HTTP shell
+R4: api crate, router and HTTP shell.
 - **Router.** `api::build_router(state: AppState) -> axum::Router`. `AppState` is `Clone` and holds the `AppIdentity`, the `Settings` and the start `Instant`.
 - **Routes:**
   - `GET /health` returns 200 with `{"status":"ok"}`.
@@ -103,7 +103,7 @@ node tools/check-file-size.mjs
   4. Timeout from settings. A timeout returns the JSON `Timeout` error.
   5. Body limit from settings. An oversized body returns the JSON `PayloadTooLarge` error.
 
-### R5: JSON errors
+R5: JSON errors.
 - **`IntoResponse` for `AppError`** (in `error_response.rs`, through a newtype or a local trait). The body is `{"error":{"code":..., "message":..., "request_id":..., "fields":[...]}}`.
   - `fields` is present only for `Validation`.
   - `message` is a fixed, human-readable English text per variant. For `BadRequest` and `Conflict` it is the given message.
@@ -111,12 +111,12 @@ node tools/check-file-size.mjs
 - **Every error is JSON.** All error responses from the router (404, 405, 408, 413, 500) use this JSON shape with `content-type: application/json`.
 - **Panics in handlers.** A panic inside a handler becomes a JSON 500 `internal` response. Use `tower-http`'s catch-panic behaviour, or an equivalent within the allowed features; if a feature has to be added to `tower-http` for this, the only one allowed is `catch-panic`. The server process keeps running.
 
-### R6: Request ID
+R6: Request ID.
 - **Accepting an incoming ID.** An incoming `x-request-id` is kept if it is 1–64 characters of `[A-Za-z0-9-]`.
 - **Generating one.** Otherwise a UUID v4 is generated.
 - **Where it appears.** The ID is returned in the response `x-request-id` header and appears in error bodies and log lines.
 
-### R7: Security headers
+R7: Security headers.
 Every response, including errors, carries:
 - `x-content-type-options: nosniff`
 - `x-frame-options: DENY`
@@ -127,17 +127,17 @@ Every response, including errors, carries:
 
 When `APP_ENV=production`, responses also carry `strict-transport-security: max-age=63072000; includeSubDomains`.
 
-### R8: `server` binary
+R8: server binary.
 - **Startup.** The binary is named `server`. Its `main` loads the config, initializes tracing (JSON logs in production, readable logs otherwise, using the filter from `APP_LOG`), builds the router, binds `APP_BIND`, and serves with graceful shutdown on Ctrl+C or SIGTERM.
 - **Startup failure.** A config or bind error is logged and printed to stderr, the process exits with code 1, and there is no panic or backtrace.
 - **Product name.** `main.rs` contains no product name. It logs the name from the identity at startup.
 
-### R9: File-size gate
+R9: File-size gate.
 `tools/check-file-size.mjs` (Node, no dependencies):
 - **Scope.** It scans `backend/**/*.rs`, skipping `target/`.
 - **Check.** It counts lines. Any file over 500 lines is printed with its count and makes the script exit 1. Otherwise it prints the number of checked files and exits 0.
 
-### R10: Tests
+R10: Tests.
 - **Unit tests in `kernel`.** Every variant's status and code.
 - **Unit tests in `config`:**
   - identity parse, both valid and invalid name and slug;
