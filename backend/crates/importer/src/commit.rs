@@ -15,6 +15,7 @@ use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
 use crate::batch::{ImportBatch, ImportDocument, ImportSource, client_input};
+use crate::clients::lenient;
 use crate::counters::apply;
 use crate::documents::ValidDocument;
 use crate::plan::prepare;
@@ -132,10 +133,11 @@ async fn insert_document(
 ) -> AppResult<Uuid> {
     let id: Uuid = sqlx::query_scalar(
         "INSERT INTO documents (organization_id, kind, status, client_id, locale, notes, \
-         number, issue_date, due_date, valid_until, seller, buyer, source_status) \
+         number, issue_date, due_date, valid_until, seller, buyer, source_status, \
+         source_tax_exclusive, source_vat_total, source_payable) \
          VALUES ($1, $2, 'imported', $3, \
          COALESCE($4, (SELECT document_locale FROM clients WHERE id = $3)), $5, $6, \
-         $7::date, $8::date, $9::date, $10::jsonb, $11::jsonb, $12) RETURNING id",
+         $7::date, $8::date, $9::date, $10::jsonb, $11::jsonb, $12, $13, $14, $15) RETURNING id",
     )
     .bind(tenant.as_uuid())
     .bind(document.kind.as_str())
@@ -149,6 +151,9 @@ async fn insert_document(
     .bind(parties.seller)
     .bind(parties.buyer)
     .bind(&document.source_status)
+    .bind(valid.source_totals.map(|amounts| amounts[0]))
+    .bind(valid.source_totals.map(|amounts| amounts[1]))
+    .bind(valid.source_totals.map(|amounts| amounts[2]))
     .fetch_one(&mut *conn)
     .await
     .map_err(DbError::from)?;
@@ -197,7 +202,7 @@ impl Command for CommitImport {
         let mut client_ids = prepared.client_refs;
         for (client, plan) in self.batch.clients.iter().zip(report.clients.iter_mut()) {
             if plan.action == Action::Create {
-                let input = client_input(client);
+                let input = client_input(&lenient(client).0);
                 plan.target_id = Some(CreateClient { input }.run(ctx).await?.id);
             }
             let target_id = plan.target_id.ok_or_else(unplanned)?;

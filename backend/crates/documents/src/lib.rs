@@ -4,12 +4,13 @@ pub mod lines;
 pub mod model;
 pub mod query;
 pub mod relation;
+pub mod source;
 pub mod tiers;
 pub mod unit;
 pub mod validate;
 pub mod view;
 
-pub use extras::{LineKind, validate_line_for};
+pub use extras::{Descriptions, LineKind, validate_line_for, validate_line_with};
 pub use header::{
     CreateDocument, UpdateHeader, claim, claim_status, invalid_transition, not_editable,
     stale_version,
@@ -25,6 +26,7 @@ pub use relation::{
     CONVERTED_FROM, CREDIT_NOTE, CREDITS, ConvertedTo, CreditNoteEntry, INVOICE, ISSUED,
     RelatedDocument, open_amount, payable_of,
 };
+pub use source::DocumentSourceTotals;
 pub use tiers::{Tier, effective_unit_price, next_tier};
 pub use unit::Unit;
 pub use validate::{validate_header, validate_line};

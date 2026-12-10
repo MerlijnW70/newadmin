@@ -9,6 +9,7 @@ use utoipa::ToSchema;
 use crate::batch::ImportSource;
 
 pub const TOTALS_MISMATCH: &str = "totals_mismatch";
+pub const DROPPED_INVALID: &str = "dropped_invalid";
 pub const MAX_RUNS: i64 = 50;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]

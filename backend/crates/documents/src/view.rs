@@ -15,6 +15,7 @@ use crate::model::{
     Document, DocumentLine, DocumentRow, DocumentTotals, LINE_COLUMNS, LineRow, LineVat, TierRow,
     VatBreakdown,
 };
+use crate::source::source_totals;
 use crate::tiers::{Tier, effective_unit_price, next_tier};
 use crate::validate::vat_category;
 
@@ -157,6 +158,7 @@ pub(crate) fn build(row: DocumentRow, lines: Vec<LineRow>) -> AppResult<Document
     let totals = totals(row.discount_basis_points, &priced)?;
     let discount_basis_points =
         discount(row.discount_basis_points)?.map(|Discount::Percent { basis_points }| basis_points);
+    let source_totals = source_totals(&row);
     Ok(Document {
         id: row.id,
         kind: row.kind,
@@ -172,6 +174,7 @@ pub(crate) fn build(row: DocumentRow, lines: Vec<LineRow>) -> AppResult<Document
             .map(|(line, priced)| line_view(line, priced))
             .collect(),
         totals: totals_view(&totals),
+        source_totals,
         optional_lines_net: optional_net(&priced)?,
         number: row.number,
         issue_date: row.issue_date,
@@ -273,6 +276,9 @@ mod tests {
             issued_at: None,
             seller: None,
             buyer: None,
+            source_tax_exclusive: None,
+            source_vat_total: None,
+            source_payable: None,
             created_at: "c".into(),
             updated_at: "u".into(),
             version: 4,
@@ -353,7 +359,7 @@ mod tests {
             "currency": "EUR",
             "discount_basis_points": 500,
             "notes": "n",
-            "optional_lines_net": "0.00",
+            "optional_lines_net": "0.00", "source_totals": null,
             "number": null,
             "issue_date": null,
             "due_date": null,

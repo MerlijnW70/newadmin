@@ -1,7 +1,7 @@
 use kernel::money::{Currency, Quantity, UnitPrice, VatCategory, VatRate};
 use kernel::{AppError, AppResult, FieldError, Locale};
 
-use crate::extras::extras;
+use crate::extras::{Descriptions, extras};
 use crate::model::{
     ClientInfo, HeaderInput, LineInput, LineVat, ResolvedHeader, ValidHeader, ValidLine,
 };
@@ -80,10 +80,10 @@ pub fn vat_category(code: &str) -> Option<VatCategory> {
     }
 }
 
-fn description(value: &str) -> Option<String> {
+fn description(value: &str, descriptions: Descriptions) -> Option<String> {
     let value = value.trim();
     let length = value.chars().count();
-    (1..=MAX_DESCRIPTION_CHARS)
+    (descriptions.minimum()..=MAX_DESCRIPTION_CHARS)
         .contains(&length)
         .then(|| value.to_string())
 }
@@ -93,9 +93,13 @@ fn vat(input: &LineVat) -> Option<VatRate> {
     VatRate::new(category, input.basis_points).ok()
 }
 
-pub(crate) fn line_rules(input: &LineInput, document_kind: Option<&str>) -> AppResult<ValidLine> {
+pub(crate) fn line_rules(
+    input: &LineInput,
+    document_kind: Option<&str>,
+    descriptions: Descriptions,
+) -> AppResult<ValidLine> {
     let mut errors = Errors(Vec::new());
-    let description = errors.check(DESCRIPTION, description(&input.description));
+    let description = errors.check(DESCRIPTION, description(&input.description, descriptions));
     let quantity = errors.check(QUANTITY, Quantity::parse(&input.quantity).ok());
     let unit = errors.absorb(Unit::parse_field(&input.unit, "line.unit"));
     let price = UnitPrice::parse(&input.unit_price, Currency::Eur).ok();
@@ -121,7 +125,7 @@ pub(crate) fn line_rules(input: &LineInput, document_kind: Option<&str>) -> AppR
 }
 
 pub fn validate_line(input: &LineInput) -> AppResult<ValidLine> {
-    line_rules(input, None)
+    line_rules(input, None, Descriptions::Required)
 }
 
 fn discount(value: Option<u32>) -> Option<Option<u32>> {

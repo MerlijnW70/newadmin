@@ -8,6 +8,7 @@ use utoipa::ToSchema;
 
 use crate::extras::LineKind;
 use crate::relation::{ConvertedTo, CreditNoteEntry, RelatedDocument};
+use crate::source::DocumentSourceTotals;
 use crate::tiers::Tier;
 use crate::unit::Unit;
 use crate::view::plain;
@@ -130,6 +131,7 @@ pub struct Document {
     pub notes: Option<String>,
     pub lines: Vec<DocumentLine>,
     pub totals: DocumentTotals,
+    pub source_totals: Option<DocumentSourceTotals>,
     pub optional_lines_net: String,
     pub number: Option<String>,
     #[schema(format = Date)]
@@ -197,6 +199,9 @@ pub(crate) struct DocumentRow {
     pub(crate) issued_at: Option<String>,
     pub(crate) seller: Option<String>,
     pub(crate) buyer: Option<String>,
+    pub(crate) source_tax_exclusive: Option<Decimal>,
+    pub(crate) source_vat_total: Option<Decimal>,
+    pub(crate) source_payable: Option<Decimal>,
     pub(crate) created_at: String,
     pub(crate) updated_at: String,
     pub(crate) version: i32,
@@ -251,6 +256,7 @@ pub(crate) const DOCUMENT_COLUMNS: &str = "id, kind, status, client_id, locale, 
      to_char(valid_until, 'YYYY-MM-DD') AS valid_until, \
      to_char(issued_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS issued_at, \
      seller::text AS seller, buyer::text AS buyer, \
+     source_tax_exclusive, source_vat_total, source_payable, \
      to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at, \
      to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at, \
      version";

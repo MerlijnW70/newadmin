@@ -4,7 +4,7 @@ use std::str::FromStr;
 use db::DbError;
 use documents::model::ValidLine;
 use documents::validate::normalize_header;
-use documents::{HeaderInput, validate_line_for};
+use documents::{Descriptions, HeaderInput, validate_line_with};
 use kernel::money::{Currency, DocumentInput, LineAmount, Money, Totals, compute_totals, line_net};
 use kernel::{AppResult, Locale};
 use numbering::parse_date;
@@ -27,12 +27,15 @@ pub const UNKNOWN_CLIENT: &str = "unknown_client";
 pub const DUPLICATE_NUMBER: &str = "duplicate_number";
 pub const NUMBER_TAKEN: &str = "number_taken";
 pub const INVALID_LENGTH: &str = "invalid_length";
+pub const INVALID_AMOUNT: &str = "invalid_amount";
+pub const MAX_SOURCE_AMOUNT: i64 = 1_000_000_000_000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ValidDocument {
     pub(crate) lines: Vec<ValidLine>,
     pub(crate) locale: Option<Locale>,
     pub(crate) notes: Option<String>,
+    pub(crate) source_totals: Option<[Decimal; 3]>,
 }
 
 pub(crate) struct PlannedDocuments {
@@ -72,6 +75,33 @@ fn number_errors(document: &ImportDocument, known: &Known<'_>) -> Vec<&'static s
         codes.push(NUMBER_TAKEN);
     }
     codes
+}
+
+pub(crate) fn amount(text: &str) -> Option<Decimal> {
+    let value = Decimal::from_str(text.trim()).ok()?.normalize();
+    let fits = value.abs() < Decimal::from(MAX_SOURCE_AMOUNT);
+    (value.scale() <= 2 && fits).then_some(value)
+}
+
+pub(crate) fn source_amounts(theirs: &SourceTotals) -> Result<[Decimal; 3], Vec<&'static str>> {
+    let fields = [
+        ("source_totals.tax_exclusive", &theirs.tax_exclusive),
+        ("source_totals.vat_total", &theirs.vat_total),
+        ("source_totals.payable", &theirs.payable),
+    ];
+    let parsed = fields.map(|(field, text)| (field, amount(text)));
+    match parsed {
+        [
+            (_, Some(tax_exclusive)),
+            (_, Some(vat_total)),
+            (_, Some(payable)),
+        ] => Ok([tax_exclusive, vat_total, payable]),
+        _ => Err(parsed
+            .iter()
+            .filter(|(_, value)| value.is_none())
+            .map(|(field, _)| *field)
+            .collect()),
+    }
 }
 
 fn date_errors(document: &ImportDocument) -> Vec<&'static str> {
@@ -114,6 +144,14 @@ pub(crate) fn check(
     if status_length > MAX_SOURCE_STATUS_CHARS {
         errors.push(error("source_status", INVALID_LENGTH));
     }
+    let source_totals = match document.source_totals.as_ref().map(source_amounts) {
+        None => None,
+        Some(Ok(amounts)) => Some(amounts),
+        Some(Err(fields)) => {
+            errors.extend(fields.into_iter().map(|field| error(field, INVALID_AMOUNT)));
+            None
+        }
+    };
     let header = HeaderInput {
         client_id: Uuid::nil(),
         locale: document.locale.clone(),
@@ -125,7 +163,8 @@ pub(crate) fn check(
         .ok();
     let mut lines = Vec::new();
     for (index, line) in document.lines.iter().enumerate() {
-        match validate_line_for(Some(document.kind.as_str()), &line_input(line)) {
+        let kind = Some(document.kind.as_str());
+        match validate_line_with(kind, &line_input(line), Descriptions::MayBeEmpty) {
             Ok(valid) => lines.push(valid),
             Err(e) => errors.extend(
                 ImportError::from_fields(RecordKind::Document, id, e)
@@ -139,6 +178,7 @@ pub(crate) fn check(
             lines,
             locale: header.locale,
             notes: header.notes,
+            source_totals,
         }),
         _ => Err(errors),
     }
@@ -310,6 +350,24 @@ mod tests {
                 .iter()
                 .all(|w| w.code == TOTALS_MISMATCH && w.external_id == "d")
         );
+    }
+
+    #[test]
+    fn source_amounts_fit_two_decimals_and_fourteen_digits() {
+        let parsed = source_amounts(&theirs(" 3000.00 ", "630.5", "-3630")).unwrap();
+        assert_eq!(parsed.map(|v| v.to_string()), ["3000", "630.5", "-3630"]);
+        assert_eq!(amount("121.010"), amount("121.01"));
+        let largest = amount("-999999999999.99").map(|v| v.to_string());
+        assert_eq!(largest.as_deref(), Some("-999999999999.99"));
+        for bad in ["x", "", "1.001", "1000000000000", "-1000000000000"] {
+            assert_eq!(amount(bad), None, "{bad}");
+        }
+        let found = source_amounts(&theirs("x", "1.00", "1.001")).unwrap_err();
+        let expected = vec!["source_totals.tax_exclusive", "source_totals.payable"];
+        assert_eq!(found, expected);
+        let found = source_amounts(&theirs("1", "y", "1")).unwrap_err();
+        assert_eq!(found, vec!["source_totals.vat_total"]);
+        assert_eq!(MAX_SOURCE_AMOUNT, 1_000_000_000_000);
     }
 
     #[test]

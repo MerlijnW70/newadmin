@@ -25,6 +25,21 @@ const OPTIONAL: Spec = (
 );
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Descriptions {
+    Required,
+    MayBeEmpty,
+}
+
+impl Descriptions {
+    pub fn minimum(self) -> usize {
+        match self {
+            Descriptions::Required => 1,
+            Descriptions::MayBeEmpty => 0,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LineKind {
     Item,
     Discount,
@@ -85,7 +100,15 @@ pub(crate) fn extras(
 }
 
 pub fn validate_line_for(document_kind: Option<&str>, input: &LineInput) -> AppResult<ValidLine> {
-    line_rules(input, document_kind)
+    validate_line_with(document_kind, input, Descriptions::Required)
+}
+
+pub fn validate_line_with(
+    document_kind: Option<&str>,
+    input: &LineInput,
+    descriptions: Descriptions,
+) -> AppResult<ValidLine> {
+    line_rules(input, document_kind, descriptions)
 }
 
 #[cfg(test)]
@@ -140,6 +163,27 @@ mod tests {
             i.kind = Some("discount".into());
             i.unit_price = price.into();
         })
+    }
+
+    #[test]
+    fn empty_descriptions_are_an_explicit_option() {
+        assert_eq!(Descriptions::Required.minimum(), 1);
+        assert_eq!(Descriptions::MayBeEmpty.minimum(), 0);
+        for text in ["", "   "] {
+            let empty = line(|i| i.description = text.into());
+            let valid = validate_line_with(Some("invoice"), &empty, Descriptions::MayBeEmpty);
+            assert_eq!(valid.unwrap().description, "");
+            let required = errors(Some("invoice"), empty.clone());
+            assert_eq!(required, pairs(&[("line.description", "invalid_length")]));
+            let found = validate_line_with(Some("invoice"), &empty, Descriptions::Required);
+            assert_eq!(found, validate_line_for(Some("invoice"), &empty));
+        }
+        let long = line(|i| i.description = "x".repeat(2001));
+        let found = validate_line_with(None, &long, Descriptions::MayBeEmpty).unwrap_err();
+        assert_eq!(found.code(), "validation_failed");
+        let optional = line(|i| i.optional = Some(true));
+        assert!(validate_line_with(Some("invoice"), &optional, Descriptions::MayBeEmpty).is_err());
+        assert!(validate_line_with(Some("quote"), &optional, Descriptions::MayBeEmpty).is_ok());
     }
 
     #[test]

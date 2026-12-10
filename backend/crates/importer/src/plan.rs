@@ -55,7 +55,7 @@ pub(crate) async fn prepare(
         )
         .collect();
     let client_refs = load_refs(&mut *conn, source, RecordKind::Client, client_ids).await?;
-    let (clients, mut errors) = plan_clients(&mut *conn, batch, &client_refs).await?;
+    let (clients, mut errors, mut warnings) = plan_clients(&mut *conn, batch, &client_refs).await?;
     let known: HashSet<&str> = batch
         .clients
         .iter()
@@ -73,6 +73,7 @@ pub(crate) async fn prepare(
     let documents = plan_documents(&mut *conn, batch, &refs, &known).await?;
     let counters = raises(&mut *conn, tenant, batch, &documents.plans).await?;
     errors.extend(documents.errors);
+    warnings.extend(documents.warnings);
     let counts = ImportCounts {
         clients: ActionCounts::of(clients.iter().map(|plan| plan.action)),
         documents: ActionCounts::of(documents.plans.iter().map(|plan| plan.action)),
@@ -82,7 +83,7 @@ pub(crate) async fn prepare(
         clients,
         documents: documents.plans,
         errors,
-        warnings: documents.warnings,
+        warnings,
         counters,
         counts,
     };

@@ -11,6 +11,7 @@ pub mod meta;
 pub mod numbering;
 pub mod organization;
 pub mod rompslomp;
+pub mod rompslomp_xlsx;
 
 use axum::Router;
 use axum::routing::get;

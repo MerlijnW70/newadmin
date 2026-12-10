@@ -18,6 +18,7 @@ pub const DEFAULT_UNIT: &str = "piece";
 pub enum ImportSource {
     Manual,
     Rompslomp,
+    RompslompXlsx,
 }
 
 impl ImportSource {
@@ -25,6 +26,7 @@ impl ImportSource {
         match self {
             ImportSource::Manual => "manual",
             ImportSource::Rompslomp => "rompslomp",
+            ImportSource::RompslompXlsx => "rompslomp_xlsx",
         }
     }
 }
@@ -206,6 +208,9 @@ mod tests {
         assert_eq!(ImportSource::Rompslomp.as_str(), "rompslomp");
         let parsed: ImportSource = serde_json::from_str("\"rompslomp\"").unwrap();
         assert_eq!(parsed, ImportSource::Rompslomp);
+        assert_eq!(ImportSource::RompslompXlsx.as_str(), "rompslomp_xlsx");
+        let parsed: ImportSource = serde_json::from_str("\"rompslomp_xlsx\"").unwrap();
+        assert_eq!(parsed, ImportSource::RompslompXlsx);
     }
 
     #[test]

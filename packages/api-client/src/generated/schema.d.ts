@@ -400,6 +400,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/rompslomp-xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["commit_xlsx"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/rompslomp-xlsx/dry-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["dry_run_xlsx"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports/rompslomp/dry-run": {
         parameters: {
             query?: never;
@@ -814,6 +846,7 @@ export interface components {
             optional_lines_net: string;
             related?: components["schemas"]["RelatedDocument"] | null;
             seller?: components["schemas"]["SellerSnapshot"] | null;
+            source_totals?: components["schemas"]["DocumentSourceTotals"] | null;
             status: string;
             totals: components["schemas"]["DocumentTotals"];
             updated_at: string;
@@ -845,6 +878,11 @@ export interface components {
             kind: components["schemas"]["Kind"];
             number: string;
             target_id?: string | null;
+        };
+        DocumentSourceTotals: {
+            payable: string;
+            tax_exclusive: string;
+            vat_total: string;
         };
         DocumentSummary: {
             client_id: string;
@@ -961,7 +999,7 @@ export interface components {
         ImportRuns: {
             runs: components["schemas"]["ImportRun"][];
         };
-        ImportSource: "manual" | "rompslomp";
+        ImportSource: "manual" | "rompslomp" | "rompslomp_xlsx";
         ImportWarning: {
             code: string;
             external_id: string;
@@ -2181,6 +2219,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RompslompImportResult"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    commit_xlsx: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    dry_run_xlsx: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportReport"];
                 };
             };
             default: {

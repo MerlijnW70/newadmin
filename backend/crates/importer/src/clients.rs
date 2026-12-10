@@ -2,15 +2,36 @@ use std::collections::{HashMap, HashSet};
 
 use clients::{ValidClient, validate};
 use db::DbError;
-use kernel::AppResult;
+use kernel::{AppError, AppResult};
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
 
-use crate::batch::{ImportBatch, client_input, external_id_fits};
-use crate::report::{Action, ClientPlan, ImportError, MatchField, RecordKind};
+use crate::batch::{ImportBatch, ImportClient, client_input, external_id_fits};
+use crate::report::{
+    Action, ClientPlan, DROPPED_INVALID, ImportError, ImportWarning, MatchField, RecordKind,
+};
 
 pub const INVALID_EXTERNAL_ID: &str = "invalid_external_id";
 pub const DUPLICATE_EXTERNAL_ID: &str = "duplicate_external_id";
+pub const POSTAL_CODE_FIELD: &str = "address.postal_code";
+
+pub(crate) fn lenient(client: &ImportClient) -> (ImportClient, Option<ImportWarning>) {
+    let mut kept = client.clone();
+    let Err(AppError::Validation { fields }) = validate(&client_input(client)) else {
+        return (kept, None);
+    };
+    if !fields.iter().any(|found| found.field == POSTAL_CODE_FIELD) {
+        return (kept, None);
+    }
+    let warning = ImportWarning {
+        code: DROPPED_INVALID.into(),
+        external_id: client.external_id.clone(),
+        field: POSTAL_CODE_FIELD.into(),
+        ours: String::new(),
+        theirs: kept.address.postal_code.take().unwrap_or_default(),
+    };
+    (kept, Some(warning))
+}
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct Existing {
@@ -114,9 +135,10 @@ pub(crate) async fn plan_clients(
     conn: &mut PgConnection,
     batch: &ImportBatch,
     refs: &HashMap<String, Uuid>,
-) -> AppResult<(Vec<ClientPlan>, Vec<ImportError>)> {
+) -> AppResult<(Vec<ClientPlan>, Vec<ImportError>, Vec<ImportWarning>)> {
     let repeated = repeated(batch.clients.iter().map(|c| c.external_id.as_str()));
     let mut errors = Vec::new();
+    let mut warnings = Vec::new();
     let mut checked = Vec::new();
     for client in &batch.clients {
         let id = client.external_id.as_str();
@@ -125,7 +147,9 @@ pub(crate) async fn plan_clients(
             continue;
         }
         let mut found = id_errors(RecordKind::Client, id, &repeated);
-        let valid = match validate(&client_input(client)) {
+        let (client, warning) = lenient(client);
+        warnings.extend(warning);
+        let valid = match validate(&client_input(&client)) {
             Ok(valid) => Some(valid),
             Err(error) => {
                 found.extend(ImportError::from_fields(RecordKind::Client, id, error));
@@ -149,12 +173,63 @@ pub(crate) async fn plan_clients(
             },
         }
     });
-    Ok((plans.collect(), errors))
+    Ok((plans.collect(), errors, warnings))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use clients::AddressInput;
+
+    fn import_client(postal: Option<&str>, country: Option<&str>, email: &str) -> ImportClient {
+        ImportClient {
+            external_id: "k1".into(),
+            kind: "company".into(),
+            name: "Testbedrijf".into(),
+            email: Some(email.into()),
+            phone: None,
+            vat_number: None,
+            coc_number: None,
+            address: AddressInput {
+                postal_code: postal.map(String::from),
+                country_code: country.map(String::from),
+                ..AddressInput::default()
+            },
+            payment_term_days: None,
+            document_locale: None,
+        }
+    }
+
+    #[test]
+    fn invalid_postal_codes_are_dropped_with_a_warning() {
+        let (kept, warning) = lenient(&import_client(Some("9723"), Some("NL"), "a@example.test"));
+        assert_eq!(kept.address.postal_code, None);
+        assert_eq!(kept.address.country_code.as_deref(), Some("NL"));
+        let expected = ImportWarning {
+            code: "dropped_invalid".into(),
+            external_id: "k1".into(),
+            field: "address.postal_code".into(),
+            ours: String::new(),
+            theirs: "9723".into(),
+        };
+        assert_eq!(warning, Some(expected));
+        let kept_as_is = [
+            (Some("9723 AB"), Some("NL")),
+            (Some("9723"), Some("BE")),
+            (None, Some("NL")),
+        ];
+        for (postal, country) in kept_as_is {
+            let client = import_client(postal, country, "a@example.test");
+            assert_eq!(lenient(&client), (client.clone(), None));
+        }
+        let other = import_client(Some("9723 AB"), Some("NL"), "not-an-email");
+        assert_eq!(lenient(&other), (other.clone(), None));
+        let both = import_client(Some("9723"), Some("NL"), "not-an-email");
+        let (kept, warning) = lenient(&both);
+        assert_eq!(kept.address.postal_code, None);
+        assert_eq!(kept.email, both.email);
+        assert_eq!(warning.map(|w| w.theirs), Some("9723".into()));
+    }
 
     fn id(n: u128) -> Uuid {
         Uuid::from_u128(n)

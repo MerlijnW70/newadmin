@@ -17,7 +17,7 @@ use tower::ServiceExt;
 const REGENERATE: &str =
     "cargo run --manifest-path backend/Cargo.toml -p server -- openapi contract/openapi.json";
 
-const OPERATIONS: [(&str, &str); 49] = [
+const OPERATIONS: [(&str, &str); 51] = [
     ("get", "/health"),
     ("get", "/ready"),
     ("get", "/api/v1/meta"),
@@ -67,6 +67,8 @@ const OPERATIONS: [(&str, &str); 49] = [
     ("get", "/api/v1/imports"),
     ("post", "/api/v1/imports/rompslomp/dry-run"),
     ("post", "/api/v1/imports/rompslomp"),
+    ("post", "/api/v1/imports/rompslomp-xlsx/dry-run"),
+    ("post", "/api/v1/imports/rompslomp-xlsx"),
 ];
 
 const PUBLIC_PATHS: [&str; 5] = [
@@ -476,10 +478,19 @@ fn the_import_batch_is_named_in_the_contract() {
         let reference = format!("#/components/schemas/{name}");
         assert_eq!(batch[field]["items"]["$ref"], reference.as_str(), "{field}");
     }
+    let sources = json!(["manual", "rompslomp", "rompslomp_xlsx"]);
     assert_eq!(
         schemas["ImportSource"],
-        json!({ "type": "string", "enum": ["manual", "rompslomp"] })
+        json!({ "type": "string", "enum": sources })
     );
+    let xlsx = &document()["paths"]["/api/v1/imports/rompslomp-xlsx"]["post"]["requestBody"];
+    let media = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    let binary = json!({ "type": "string", "format": "binary" });
+    assert_eq!(xlsx["content"][media]["schema"], binary);
+    let totals = &schemas["DocumentSourceTotals"]["description"];
+    let authoritative =
+        "Totals as issued by the source system; authoritative for imported documents";
+    assert_eq!(totals, authoritative);
     let commit = &schemas["CommitImport"]["properties"]["batch"];
     assert_eq!(commit["$ref"], "#/components/schemas/ImportBatch");
 }

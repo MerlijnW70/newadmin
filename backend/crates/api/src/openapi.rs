@@ -11,7 +11,7 @@ use crate::ApiError;
 use crate::error_response::{ErrorDetail, ErrorResponse, FieldErrorBody};
 use crate::routes::{
     account, audit, auth, clients, documents, health, imports, issuing, members, meta, numbering,
-    organization, rompslomp,
+    organization, rompslomp, rompslomp_xlsx,
 };
 use crate::session::csrf::CSRF_HEADER;
 
@@ -93,6 +93,8 @@ impl Modify for SecuritySchemes {
         imports::list_imports,
         rompslomp::dry_run_rompslomp,
         rompslomp::commit_rompslomp,
+        rompslomp_xlsx::dry_run_xlsx,
+        rompslomp_xlsx::commit_xlsx,
     ),
     components(schemas(
         MembershipRole,

@@ -51,9 +51,15 @@ pub fn build_router(state: AppState) -> Router {
     let general = group(routes::router(settings), limit, timeout);
     let imports = group(routes::imports::router(), IMPORT_BODY_LIMIT_BYTES, timeout);
     let rompslomp = group(routes::rompslomp::router(), limit, settings.import_timeout);
+    let xlsx = group(
+        routes::rompslomp_xlsx::router(),
+        IMPORT_BODY_LIMIT_BYTES,
+        settings.import_timeout,
+    );
     let router = general
         .merge(imports)
         .merge(rompslomp)
+        .merge(xlsx)
         .layer(middleware::from_fn_with_state(
             state.clone(),
             session::csrf::require_csrf,
