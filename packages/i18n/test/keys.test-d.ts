@@ -1,5 +1,6 @@
 import { describe, expectTypeOf, it } from "vitest";
 import { errorMessage, messages, negotiateLocale, t, type Locale, type MessageKey } from "../src/index";
+import { LOCALE_REGISTRY, type LocaleEntry } from "../src/registry";
 
 describe("message keys", () => {
   it("gives Dutch exactly the keys of English", () => {
@@ -26,5 +27,17 @@ describe("message keys", () => {
     expectTypeOf(errorMessage).parameter(1).toEqualTypeOf<string>();
     expectTypeOf(negotiateLocale).returns.toEqualTypeOf<Locale>();
     expectTypeOf(negotiateLocale).parameter(0).toEqualTypeOf<readonly string[]>();
+  });
+
+  it("derives the locale type from the registry", () => {
+    expectTypeOf<Locale>().toEqualTypeOf<keyof typeof LOCALE_REGISTRY>();
+    expectTypeOf(t).parameter(0).toEqualTypeOf<Locale>();
+  });
+
+  it("rejects a registry entry with a missing message key", () => {
+    const { "auth.login.title": _title, ...missing } = messages.en;
+    // @ts-expect-error
+    const incomplete = { xx: { messages: missing, name: "Xx", intl: "xx" } } satisfies Record<string, LocaleEntry>;
+    expectTypeOf(incomplete.xx.name).toEqualTypeOf<string>();
   });
 });

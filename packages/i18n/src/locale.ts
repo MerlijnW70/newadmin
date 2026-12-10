@@ -1,11 +1,13 @@
-export type Locale = "nl" | "en";
+import { LOCALE_REGISTRY } from "./registry";
+
+export type Locale = keyof typeof LOCALE_REGISTRY;
+
+export const LOCALES: readonly Locale[] = Object.keys(LOCALE_REGISTRY) as Locale[];
 
 export const DEFAULT_LOCALE: Locale = "nl";
 
-const SUPPORTED: readonly Locale[] = ["nl", "en"];
-
 function isLocale(language: string): language is Locale {
-  return SUPPORTED.some((locale) => locale === language);
+  return LOCALES.some((locale) => locale === language);
 }
 
 export function negotiateLocale(preferred: readonly string[]): Locale {

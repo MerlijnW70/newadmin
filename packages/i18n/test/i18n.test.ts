@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_LOCALE, errorMessage, messages, negotiateLocale, t, type Locale, type MessageKey } from "../src/index";
+import { DEFAULT_LOCALE, errorMessage, LOCALES, localeName, messages, negotiateLocale, t, type MessageKey } from "../src/index";
+import { LOCALE_REGISTRY } from "../src/registry";
 
 const ERROR_CODES = [
   "required",
@@ -13,7 +14,6 @@ const ERROR_CODES = [
   "unavailable",
   "unknown_error",
 ];
-const LOCALES: Locale[] = ["nl", "en"];
 const SHELL_KEYS = [
   "shell.loading",
   "shell.signed_in",
@@ -42,6 +42,34 @@ describe("negotiateLocale", () => {
   });
 });
 
+describe("locale registry", () => {
+  it("derives the locales from the registry", () => {
+    expect(LOCALES).toEqual(Object.keys(LOCALE_REGISTRY));
+    expect(LOCALES).toContain(DEFAULT_LOCALE);
+    expect(new Set(LOCALES).size).toBe(LOCALES.length);
+    expect(LOCALES).toEqual(["nl", "en"]);
+  });
+
+  it("gives every locale a name and a canonical Intl tag", () => {
+    for (const locale of LOCALES) {
+      const entry = LOCALE_REGISTRY[locale];
+      expect(entry.name.trim()).not.toBe("");
+      expect(localeName(locale)).toBe(entry.name);
+      expect(Intl.getCanonicalLocales(entry.intl)).toEqual([entry.intl]);
+    }
+  });
+
+  it("names each language in its own language", () => {
+    expect(localeName("nl")).toBe("Nederlands");
+    expect(localeName("en")).toBe("English");
+  });
+
+  it("maps every locale to its registered messages", () => {
+    expect(Object.keys(messages)).toEqual(LOCALES);
+    for (const locale of LOCALES) expect(messages[locale]).toBe(LOCALE_REGISTRY[locale].messages);
+  });
+});
+
 describe("t", () => {
   it("returns the message of the locale", () => {
     expect(t("en", "auth.login.title")).toBe("Sign in");
@@ -56,16 +84,16 @@ describe("t", () => {
     }
   });
 
-  it("has a non-empty text for every key in both locales", () => {
+  it("has a non-empty text for every key in every locale", () => {
     for (const locale of LOCALES) {
       for (const text of Object.values(messages[locale])) expect(text.trim()).not.toBe("");
+      expect(Object.keys(messages[locale])).toEqual(Object.keys(messages.en));
     }
-    expect(Object.keys(messages.nl)).toEqual(Object.keys(messages.en));
   });
 });
 
 describe("shell keys", () => {
-  it("are present in both locales with distinct texts", () => {
+  it("are present in every locale with distinct texts", () => {
     for (const locale of LOCALES) {
       const texts = SHELL_KEYS.map((key) => t(locale, key));
       for (const text of texts) expect(text.trim()).not.toBe("");
@@ -101,7 +129,7 @@ describe("errorMessage", () => {
     expect(errorMessage("en", "rate_limited")).not.toBe(messages.en["error.unknown_error"]);
   });
 
-  it("gives a real message for every error code in both locales", () => {
+  it("gives a real message for every error code in every locale", () => {
     for (const locale of LOCALES) {
       for (const code of ERROR_CODES) {
         const message = errorMessage(locale, code);
