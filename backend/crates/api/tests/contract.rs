@@ -17,7 +17,7 @@ use tower::ServiceExt;
 const REGENERATE: &str =
     "cargo run --manifest-path backend/Cargo.toml -p server -- openapi contract/openapi.json";
 
-const OPERATIONS: [(&str, &str); 33] = [
+const OPERATIONS: [(&str, &str); 35] = [
     ("get", "/health"),
     ("get", "/ready"),
     ("get", "/api/v1/meta"),
@@ -28,6 +28,8 @@ const OPERATIONS: [(&str, &str); 33] = [
     ("post", "/api/v1/auth/switch-organization"),
     ("patch", "/api/v1/organization"),
     ("put", "/api/v1/organization/default-locale"),
+    ("get", "/api/v1/organization/profile"),
+    ("put", "/api/v1/organization/profile"),
     ("put", "/api/v1/account/locale"),
     ("get", "/api/v1/audit"),
     ("get", "/api/v1/members"),
@@ -115,7 +117,7 @@ fn json_is_pretty_with_one_trailing_newline() {
 }
 
 #[test]
-fn document_covers_exactly_the_thirty_three_operations() {
+fn document_covers_exactly_the_thirty_five_operations() {
     let found: BTreeSet<(String, String)> = operations(&document())
         .into_iter()
         .map(|(method, path, _)| (method, path))

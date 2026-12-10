@@ -1,5 +1,7 @@
+pub mod contact;
 pub mod email;
 pub mod error;
+pub mod iban;
 pub mod ids;
 pub mod locale;
 pub mod money;

@@ -1,21 +1,21 @@
+use kernel::contact::{
+    VAT_SEPARATORS, normalize_coc_number, normalize_country, normalize_phone,
+    normalize_postal_code, normalize_vat_number,
+};
 use kernel::email::normalize_email;
 use kernel::{AppError, AppResult, FieldError, Locale};
 
 use crate::model::{ClientInput, ValidAddress, ValidClient};
 
+pub use kernel::contact::{DEFAULT_COUNTRY, MAX_COC_CHARS, MAX_PHONE_CHARS, MAX_POSTAL_CODE_CHARS};
+
 pub const KINDS: [&str; 2] = ["company", "person"];
 pub const MAX_NAME_CHARS: usize = 200;
-pub const MAX_PHONE_CHARS: usize = 40;
 pub const MAX_STREET_CHARS: usize = 200;
-pub const MAX_POSTAL_CODE_CHARS: usize = 20;
 pub const MAX_CITY_CHARS: usize = 100;
 pub const MAX_NOTES_CHARS: usize = 2000;
-pub const MAX_COC_CHARS: usize = 20;
-pub const DEFAULT_COUNTRY: &str = "NL";
 pub const DEFAULT_PAYMENT_TERM_DAYS: i32 = 30;
 pub const MAX_PAYMENT_TERM_DAYS: i32 = 365;
-const PHONE_SYMBOLS: [char; 6] = [' ', '+', '-', '(', ')', '.'];
-const VAT_SEPARATORS: [char; 3] = [' ', '.', '-'];
 
 type Spec = (&'static str, &'static str, &'static str);
 
@@ -102,77 +102,12 @@ fn kind(value: &str) -> Option<String> {
     KINDS.contains(&value).then(|| value.to_string())
 }
 
-fn phone(value: String) -> Option<String> {
-    let allowed = value
-        .chars()
-        .all(|c| c.is_ascii_digit() || PHONE_SYMBOLS.contains(&c));
-    (allowed && value.chars().count() <= MAX_PHONE_CHARS).then_some(value)
+fn without_separators(value: &str) -> String {
+    value.trim_matches(VAT_SEPARATORS).to_string()
 }
 
-fn vat_clean(value: &str) -> String {
-    value
-        .to_uppercase()
-        .chars()
-        .filter(|c| !VAT_SEPARATORS.contains(c))
-        .collect()
-}
-
-fn digits(chars: &[char]) -> bool {
-    chars.iter().all(char::is_ascii_digit)
-}
-
-fn vat(value: String) -> Option<String> {
-    let chars: Vec<char> = value.chars().collect();
-    let general = (4..=15).contains(&chars.len())
-        && chars[..2].iter().all(char::is_ascii_uppercase)
-        && chars[2..]
-            .iter()
-            .all(|c| c.is_ascii_digit() || c.is_ascii_uppercase());
-    let dutch = !value.starts_with("NL")
-        || (chars.len() == 14 && digits(&chars[2..11]) && chars[11] == 'B' && digits(&chars[12..]));
-    (general && dutch).then_some(value)
-}
-
-fn without_spaces(value: &str) -> String {
-    value.chars().filter(|c| *c != ' ').collect()
-}
-
-fn coc(dutch: bool) -> impl Fn(String) -> Option<String> {
-    move |value| {
-        let chars: Vec<char> = value.chars().collect();
-        let valid = if dutch {
-            chars.len() == 8 && digits(&chars)
-        } else {
-            chars.len() <= MAX_COC_CHARS && chars.iter().all(char::is_ascii_alphanumeric)
-        };
-        valid.then_some(value)
-    }
-}
-
-fn postal_code(dutch: bool) -> impl Fn(String) -> Option<String> {
-    move |value| {
-        if !dutch {
-            return at_most(MAX_POSTAL_CODE_CHARS)(value);
-        }
-        let chars: Vec<char> = without_spaces(&value).to_uppercase().chars().collect();
-        let valid = chars.len() == 6
-            && digits(&chars[..4])
-            && chars[4..].iter().all(char::is_ascii_uppercase);
-        valid.then(|| {
-            let (number, letters) = chars.split_at(4);
-            format!(
-                "{} {}",
-                number.iter().collect::<String>(),
-                letters.iter().collect::<String>()
-            )
-        })
-    }
-}
-
-fn country(value: Option<&str>) -> Option<String> {
-    let value = value.map_or(DEFAULT_COUNTRY.to_string(), str::to_uppercase);
-    let valid = value.chars().count() == 2 && value.chars().all(|c| c.is_ascii_uppercase());
-    valid.then_some(value)
+fn without_outer_spaces(value: &str) -> String {
+    value.trim_matches(' ').to_string()
 }
 
 fn payment_term(value: Option<i32>) -> Option<i32> {
@@ -189,24 +124,36 @@ fn document_locale(value: Option<&str>) -> Option<Option<Locale>> {
 pub fn validate(input: &ClientInput) -> AppResult<ValidClient> {
     let mut errors = Errors(Vec::new());
     let address = &input.address;
-    let country_code = country(address.country_code.as_deref());
+    let country_code = normalize_country(address.country_code.as_deref());
     let dutch = country_code.as_deref() == Some(DEFAULT_COUNTRY);
     let email = optional(input.email.as_deref(), trimmed, |v| normalize_email(&v));
     let valid = ValidClient {
         kind: errors.take(KIND, kind(&input.kind)),
         name: errors.take(NAME, name(&input.name)),
         email: errors.take(EMAIL, email),
-        phone: errors.take(PHONE, optional(input.phone.as_deref(), trimmed, phone)),
-        vat_number: errors.take(VAT, optional(input.vat_number.as_deref(), vat_clean, vat)),
+        phone: errors.take(
+            PHONE,
+            optional(input.phone.as_deref(), trimmed, |v| normalize_phone(&v)),
+        ),
+        vat_number: errors.take(
+            VAT,
+            optional(input.vat_number.as_deref(), without_separators, |v| {
+                normalize_vat_number(&v)
+            }),
+        ),
         coc_number: errors.take(
             COC,
-            optional(input.coc_number.as_deref(), without_spaces, coc(dutch)),
+            optional(input.coc_number.as_deref(), without_outer_spaces, |v| {
+                normalize_coc_number(&v, dutch)
+            }),
         ),
         address: ValidAddress {
             street: errors.take(STREET, text(address.street.as_deref(), MAX_STREET_CHARS)),
             postal_code: errors.take(
                 POSTAL,
-                optional(address.postal_code.as_deref(), trimmed, postal_code(dutch)),
+                optional(address.postal_code.as_deref(), trimmed, |v| {
+                    normalize_postal_code(&v, dutch)
+                }),
             ),
             city: errors.take(CITY, text(address.city.as_deref(), MAX_CITY_CHARS)),
             country_code: errors.take(COUNTRY, country_code),

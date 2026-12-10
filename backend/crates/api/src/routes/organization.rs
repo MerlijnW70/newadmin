@@ -1,9 +1,12 @@
 use axum::extract::State;
-use axum::routing::{patch, put};
+use axum::routing::{get, patch, put};
 use axum::{Json, Router};
-use commands::execute;
-use kernel::{Actor, ActorKind, AppError};
-use org::{OrganizationLocale, RenameOrganization, RenamedOrganization, SetDefaultLocale};
+use commands::{PERMISSION_DENIED, execute};
+use kernel::{Actor, ActorKind, AppError, Permission, role_allows};
+use org::{
+    OrganizationLocale, OrganizationProfile, ProfileInput, RenameOrganization, RenamedOrganization,
+    SetDefaultLocale, UpdateProfile, get_profile,
+};
 use serde::Deserialize;
 use utoipa::ToSchema;
 
@@ -14,16 +17,24 @@ use crate::{ApiError, AppState};
 
 pub const ORGANIZATION_PATH: &str = "/api/v1/organization";
 pub const DEFAULT_LOCALE_PATH: &str = "/api/v1/organization/default-locale";
+pub const PROFILE_PATH: &str = "/api/v1/organization/profile";
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct RenameBody {
     name: String,
 }
 
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ProfileBody {
+    version: i32,
+    profile: ProfileInput,
+}
+
 pub fn router() -> Router<AppState> {
     Router::new()
         .route(ORGANIZATION_PATH, patch(rename))
         .route(DEFAULT_LOCALE_PATH, put(set_default_locale))
+        .route(PROFILE_PATH, get(profile).put(update_profile))
 }
 
 #[utoipa::path(
@@ -75,6 +86,59 @@ async fn set_default_locale(
     };
     let command = SetDefaultLocale {
         locale: body.locale,
+    };
+    let output = execute(db, actor, current.tenant, current.role, command).await?;
+    Ok(Json(output))
+}
+
+#[utoipa::path(
+    get,
+    path = PROFILE_PATH,
+    tag = "organization",
+    responses(
+        (status = 200, description = "Business profile of the organization", body = OrganizationProfile),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [])),
+)]
+async fn profile(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+) -> Result<Json<OrganizationProfile>, ApiError> {
+    if !role_allows(current.role, Permission::DocumentsRead) {
+        return Err(AppError::Denied {
+            code: PERMISSION_DENIED,
+        }
+        .into());
+    }
+    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    Ok(Json(get_profile(db, current.tenant).await?))
+}
+
+#[utoipa::path(
+    put,
+    path = PROFILE_PATH,
+    tag = "organization",
+    request_body = ProfileBody,
+    responses(
+        (status = 200, description = "Business profile replaced", body = OrganizationProfile),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [], "csrf_header" = [])),
+)]
+async fn update_profile(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+    Json(body): Json<ProfileBody>,
+) -> Result<Json<OrganizationProfile>, ApiError> {
+    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let actor = Actor {
+        user_id: current.user_id,
+        kind: ActorKind::Human,
+    };
+    let command = UpdateProfile {
+        expected_version: body.version,
+        profile: body.profile,
     };
     let output = execute(db, actor, current.tenant, current.role, command).await?;
     Ok(Json(output))

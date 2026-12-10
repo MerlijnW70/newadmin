@@ -384,6 +384,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organization/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["profile"];
+        put: operations["update_profile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -667,6 +683,46 @@ export interface components {
         };
         OrganizationLocale: {
             default_locale: components["schemas"]["Locale"];
+        };
+        OrganizationProfile: {
+            address: components["schemas"]["ProfileAddress"];
+            bic?: string | null;
+            coc_number?: string | null;
+            email?: string | null;
+            iban?: string | null;
+            legal_name?: string | null;
+            missing_for_invoicing: string[];
+            phone?: string | null;
+            vat_number?: string | null;
+            version: number;
+            website?: string | null;
+        };
+        ProfileAddress: {
+            city?: string | null;
+            country_code: string;
+            postal_code?: string | null;
+            street?: string | null;
+        };
+        ProfileAddressInput: {
+            city?: string | null;
+            country_code?: string | null;
+            postal_code?: string | null;
+            street?: string | null;
+        };
+        ProfileBody: {
+            profile: components["schemas"]["ProfileInput"];
+            version: number;
+        };
+        ProfileInput: {
+            address?: components["schemas"]["ProfileAddressInput"];
+            bic?: string | null;
+            coc_number?: string | null;
+            email?: string | null;
+            iban?: string | null;
+            legal_name?: string | null;
+            phone?: string | null;
+            vat_number?: string | null;
+            website?: string | null;
         };
         RegisterBody: {
             display_name: string;
@@ -1663,6 +1719,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrganizationLocale"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationProfile"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationProfile"];
                 };
             };
             default: {

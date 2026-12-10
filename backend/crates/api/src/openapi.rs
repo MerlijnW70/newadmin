@@ -52,6 +52,8 @@ impl Modify for SecuritySchemes {
         auth::switch_organization,
         organization::rename,
         organization::set_default_locale,
+        organization::profile,
+        organization::update_profile,
         account::set_locale,
         audit::list,
         members::members,
