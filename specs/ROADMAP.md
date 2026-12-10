@@ -23,7 +23,7 @@ Each line is one small Lightjob job. Specs are written just in time, one or two 
 
 - **009 Money and VAT.** In `kernel`: cents, quantities, VAT rates, rounding, line and document totals, with property tests.
 - **010 Clients module.** Backend: CRUD, contacts, VAT and KvK fields, tenant-scoped.
-- **010b Language preferences (backend).** A per-user UI language, a per-organization default language, and a per-client **document language**, so a quote or invoice to a German client can be in German while the user works in Dutch. Values are validated against the supported locale list, which is shared with `@app/i18n`.
+- **010b Language preferences (backend).** A per-user UI language, a per-organization default language, and a per-client **document language**, so a quote or invoice to an English-speaking client is in English while the user works in Dutch. The owner has English-speaking clients, so this comes **before 012**. Values are validated against the supported locale list, which is shared with `@app/i18n`.
 - **011 Clients UI.** *Deferred (owner design).* Logic hooks first; the screens follow the owner's design.
 - **012 Documents module.** Backend: quotes and invoices, lines, units, tiers, optional lines, discount lines, and totals via 009.
 - **013 Document editor UI.** *Deferred (owner design).* Document-centred editor: ghost line, tiers, details.
