@@ -46,6 +46,8 @@ backend/Cargo.lock
 backend/migrations/0014_import.sql
 backend/crates/numbering/src/lib.rs
 backend/crates/numbering/src/template.rs
+backend/crates/numbering/src/series.rs
+backend/crates/api/src/lib.rs
 backend/crates/invoicing/src/rules.rs
 backend/crates/importer/Cargo.toml
 backend/crates/importer/src/lib.rs
@@ -143,7 +145,7 @@ ImportBatch {
   - `issue_date`, `due_date` and `valid_until` are parsed with 014b `parse_date`, otherwise `invalid_date`.
   - `client_external_id` must match a client in the batch or an existing import ref, otherwise `unknown_client`.
   - Within the batch, the pair `(kind, number)` must be unique, otherwise `duplicate_number`.
-  - A number already used by a non-imported document of the same kind in the organization returns `number_taken`.
+  - A number already used by **any** document of the same kind in the organization (imported or not) returns `number_taken`. The only exception is the document that this record's own import ref points to, which is `already_imported` (v2).
 
 R3: Plan (`plan.rs`, `clients.rs`, `documents.rs`). A pure, read-only planning step: `plan(conn, source, &batch) -> ImportReport`.
 
@@ -189,10 +191,11 @@ R4: Commit (`commit.rs`). The command `imports.commit` requires permission `OrgM
 8. Store an `import_runs` row holding the report.
 
 **Audit**
-- The audit input is a **summary only**: the source plus counts per action, never the full batch.
-- The audit output (014c hook) is `{ run_id }`.
+- The audit input is a **summary only**, never the full batch: `{ source, clients: <count>, documents: <count> }`, counted from the batch (v2).
+- The audit output (014c hook) is `{ run_id, counts }`. `counts` holds the per-action numbers from the committed plan (v2).
 
 R5: Counter raise (`counters.rs`, `numbering/src/template.rs`).
+- `numbering::series::load_series` (the current template and reset, with the default fallback) becomes public and is re-exported from `numbering`. The importer reuses it rather than querying `number_series` itself (v2).
 - Add `template::parse(&Template, number) -> Option<(Date-like period parts, seq)>`. It is the exact inverse of `render`.
 - When an imported number parses against the organization's **current** template for its kind, the counter for that period is raised. It uses `GREATEST`, so it is never lowered: `last_value = GREATEST(last_value, seq)`.
 - Numbers that do not fit the template are left alone, because they cannot collide with numbers the template renders.
@@ -200,7 +203,7 @@ R5: Counter raise (`counters.rs`, `numbering/src/template.rs`).
 R6: Chronology (`invoicing/src/rules.rs`). The date check in 014c/014d compares only against documents whose status is **not** `draft` and **not** `imported`. Historic imports must not block today's issuing.
 
 R7: Crate `importer`.
-- Dependencies, all from the workspace: `kernel`, `db`, `commands`, `documents`, `clients`, `numbering`, `org`, `sqlx`, `serde`, `serde_json`, `utoipa`, `rust_decimal`.
+- Dependencies, all from the workspace: `kernel`, `db`, `commands`, `documents`, `clients`, `numbering`, `org`, `invoicing` (to reuse its seller and buyer snapshot helpers instead of duplicating them, v2), `sqlx`, `serde`, `serde_json`, `utoipa`, `rust_decimal`.
 - It is a workspace member and an `api` dependency.
 - No new external crates.
 
@@ -213,7 +216,7 @@ R8: HTTP (`routes/imports.rs`).
 | GET | `/api/v1/imports` | `OrgManage` | none | 200 `{ runs: [{ id, source, created_at, summary }] }`, newest first, at most 50 |
 
 - Both POST routes are protected by CSRF and declare `session_cookie` and `csrf_header`.
-- The JSON body limit for these routes is **25 MB**.
+- The JSON body limit for these routes is **25 MB** (v2). `api/src/lib.rs` currently applies one global body limit, so it is restructured to apply the limit per route group: the import routes get 25 MB, and every other route keeps the configured limit unchanged.
 - The contract is regenerated. `contract.rs` lists 47 operations.
 
 R9: Test data.
