@@ -90,7 +90,7 @@ R1: Buyer reference.
 
 Peppol rule PEPPOL-EN16931-R003 requires a buyer reference (BT-10) or an order reference.
 - **Migration `0016_buyer_reference.sql`:** `documents` gains `buyer_reference text NULL CHECK (char_length(buyer_reference) BETWEEN 1 AND 200)`.
-- **Editing:** it is a field of `documents::HeaderInput`, so it is part of create and the header update (012a `update_header`), stored by both and included in the audit input. It is editable only on drafts, like the other header fields. It is validated in `header.rs`: trimmed, blank becomes null, 1 to 200 characters, otherwise 422 `buyer_reference` / `invalid_length`. Every existing place that constructs a `HeaderInput` (in `validate.rs`, the importer and the listed tests) only gains `buyer_reference: None` (v3).
+- **Editing:** it is a field of `documents::HeaderInput`, so it is part of create and the header update (012a `update_header`), stored by both and included in the audit input. It is editable only on drafts, like the other header fields. It is validated in `header.rs`: trimmed, blank becomes null, 1 to 200 characters, otherwise 422 `buyer_reference` / `invalid_length`. Every existing place that constructs a `HeaderInput` (in `validate.rs`, the importer and the listed tests) gains `buyer_reference: None` (v3). The audit input always carries `buyer_reference`, as `null` when absent, like every other optional header field; tests that assert the audit header follow (v4). The `related` JSON gains `issue_date`, and tests that assert it follow (v4).
 - **View:** it is returned in the document view.
 - **Fallback:** when it is empty at export, the UBL `cbc:BuyerReference` is the document number.
 - **No silent fallback:** the export response carries the header `x-buyer-reference-fallback: true` in that case, so the UI can tell the user.
@@ -240,7 +240,7 @@ R10: Tests.
 
 ## Edge cases
 
-E1: Golden invoice. A fictional issued invoice with 3 item lines (21%, 21% tiered, 9%), 1 discount line and a 5% document discount produces exactly `fixtures/invoice.xml`. A constructed document with an optional line gives `ubl_inconsistent` (v2).
+E1: Golden invoice. A fictional issued invoice with 4 item lines (21%, 21% tiered, 9%, AE 0%), 1 discount line and a 5% document discount (v4) produces exactly `fixtures/invoice.xml`. A constructed document with an optional line gives `ubl_inconsistent` (v2).
 
 E2: Golden credit note. A credit note for that invoice produces exactly `fixtures/credit_note.xml`, with the `BillingReference`, positive amounts and no `PaymentMeans` (v2).
 
