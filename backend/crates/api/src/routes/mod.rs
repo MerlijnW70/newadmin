@@ -1,6 +1,7 @@
 pub mod audit;
 pub mod auth;
 pub mod health;
+pub mod members;
 pub mod meta;
 pub mod organization;
 
@@ -17,4 +18,5 @@ pub fn router() -> Router<AppState> {
         .merge(auth::router())
         .merge(organization::router())
         .merge(audit::router())
+        .merge(members::router())
 }

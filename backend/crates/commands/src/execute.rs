@@ -57,7 +57,7 @@ pub async fn execute<C: Command>(
             code: PERMISSION_DENIED,
         });
     }
-    let mut ctx = CommandCtx::new(actor, db.tenant_tx(tenant).await?);
+    let mut ctx = CommandCtx::new(actor, role, db.tenant_tx(tenant).await?);
     match cmd.run(&mut ctx).await {
         Ok(output) => {
             let mut tx = ctx.into_tx();

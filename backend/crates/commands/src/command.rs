@@ -1,7 +1,7 @@
 use std::future::Future;
 
 use db::TenantTx;
-use kernel::{Actor, AppResult, Permission, TenantId};
+use kernel::{Actor, AppResult, MembershipRole, Permission, TenantId};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use sqlx::PgConnection;
@@ -20,12 +20,13 @@ pub trait Command: Serialize + Send {
 
 pub struct CommandCtx<'a> {
     actor: Actor,
+    role: MembershipRole,
     tx: TenantTx<'a>,
 }
 
 impl<'a> CommandCtx<'a> {
-    pub(crate) fn new(actor: Actor, tx: TenantTx<'a>) -> CommandCtx<'a> {
-        CommandCtx { actor, tx }
+    pub(crate) fn new(actor: Actor, role: MembershipRole, tx: TenantTx<'a>) -> CommandCtx<'a> {
+        CommandCtx { actor, role, tx }
     }
 
     pub(crate) fn into_tx(self) -> TenantTx<'a> {
@@ -34,6 +35,10 @@ impl<'a> CommandCtx<'a> {
 
     pub fn actor(&self) -> Actor {
         self.actor
+    }
+
+    pub fn role(&self) -> MembershipRole {
+        self.role
     }
 
     pub fn tenant(&self) -> TenantId {

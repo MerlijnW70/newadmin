@@ -18,11 +18,14 @@ struct WriteProbe {
 impl Command for WriteProbe {
     const NAME: &'static str = "probe.write";
     const PERMISSION: Permission = Permission::ClientsWrite;
-    type Output = (i32, Actor, TenantId);
+    type Output = (i32, Actor, TenantId, MembershipRole);
 
-    async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<(i32, Actor, TenantId)> {
+    async fn run(
+        self,
+        ctx: &mut CommandCtx<'_>,
+    ) -> AppResult<(i32, Actor, TenantId, MembershipRole)> {
         let id = insert_probe(ctx, &self.label).await?;
-        Ok((id, ctx.actor(), ctx.tenant()))
+        Ok((id, ctx.actor(), ctx.tenant(), ctx.role()))
     }
 }
 
@@ -259,9 +262,10 @@ async fn e2_ok_commands_keep_their_row_and_one_ok_audit_row() {
     let cmd = WriteProbe {
         label: "kept".into(),
     };
-    let (id, actor, tenant) = w.run(MembershipRole::Member, cmd).await.unwrap();
+    let (id, actor, tenant, role) = w.run(MembershipRole::Member, cmd).await.unwrap();
     assert!(id > 0);
     assert_eq!((actor, tenant), (w.actor(ActorKind::Human), w.tenant));
+    assert_eq!(role, MembershipRole::Member);
     assert_eq!(
         w.probe_labels().await,
         vec![(w.tenant.as_uuid(), "kept".to_string())]

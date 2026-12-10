@@ -28,6 +28,7 @@ dependencies = [
  "db",
  "http-body-util",
  "kernel",
+ "members",
  "org",
  "serde",
  "serde_json",
@@ -896,6 +897,21 @@ checksum = "d89e7ee0cfbedfc4da3340218492196241d89eefb6dab27de5df917a6d2e78cf"
 dependencies = [
  "cfg-if",
  "digest",
+]
+
+[[package]]
+name = "members"
+version = "0.1.0"
+dependencies = [
+ "auth",
+ "commands",
+ "db",
+ "kernel",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]

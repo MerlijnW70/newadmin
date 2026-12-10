@@ -1,0 +1,152 @@
+use axum::extract::{Path, State};
+use axum::http::StatusCode;
+use axum::routing::{delete, get, patch, post};
+use axum::{Json, Router};
+use commands::{Command, PERMISSION_DENIED, execute};
+use db::Db;
+use kernel::{Actor, ActorKind, AppError, Permission, UserId, role_allows};
+use members::{
+    Accepted, ChangeMemberRole, Invitation, InviteMember, Invited, Member, RemoveMember,
+    RevokeInvitation, accept_invitation, list_invitations, list_members,
+};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use crate::session::{CurrentTenant, CurrentUser};
+use crate::{ApiError, AppState};
+
+pub const MEMBERS_PATH: &str = "/api/v1/members";
+pub const MEMBER_PATH: &str = "/api/v1/members/{user_id}";
+pub const INVITATIONS_PATH: &str = "/api/v1/members/invitations";
+pub const INVITATION_PATH: &str = "/api/v1/members/invitations/{id}";
+pub const ACCEPT_PATH: &str = "/api/v1/invitations/accept";
+
+#[derive(Debug, Serialize)]
+pub struct MembersBody {
+    members: Vec<Member>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct InvitationsBody {
+    invitations: Vec<Invitation>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RoleBody {
+    role: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct AcceptBody {
+    token: String,
+}
+
+pub fn router() -> Router<AppState> {
+    Router::new()
+        .route(MEMBERS_PATH, get(members))
+        .route(INVITATIONS_PATH, get(invitations).post(invite))
+        .route(INVITATION_PATH, delete(revoke))
+        .route(MEMBER_PATH, patch(change_role).delete(remove))
+        .route(ACCEPT_PATH, post(accept))
+}
+
+fn db_of(state: &AppState) -> Result<&Db, AppError> {
+    state.db.as_ref().ok_or(AppError::Unavailable)
+}
+
+pub fn path_id(text: &str) -> Result<Uuid, AppError> {
+    Uuid::parse_str(text).map_err(|_| AppError::BadRequest {
+        code: "invalid_id",
+        message: "The id in the path must be a UUID".into(),
+    })
+}
+
+async fn run<C: Command>(
+    state: &AppState,
+    current: CurrentTenant,
+    command: C,
+) -> Result<C::Output, ApiError> {
+    let actor = Actor {
+        user_id: current.user_id,
+        kind: ActorKind::Human,
+    };
+    let db = db_of(state)?;
+    Ok(execute(db, actor, current.tenant, current.role, command).await?)
+}
+
+async fn members(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+) -> Result<Json<MembersBody>, ApiError> {
+    let members = list_members(db_of(&state)?, current.tenant).await?;
+    Ok(Json(MembersBody { members }))
+}
+
+async fn invitations(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+) -> Result<Json<InvitationsBody>, ApiError> {
+    if !role_allows(current.role, Permission::MembersManage) {
+        return Err(AppError::Denied {
+            code: PERMISSION_DENIED,
+        }
+        .into());
+    }
+    let invitations = list_invitations(db_of(&state)?, current.tenant).await?;
+    Ok(Json(InvitationsBody { invitations }))
+}
+
+async fn invite(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+    Json(body): Json<InviteMember>,
+) -> Result<(StatusCode, Json<Invited>), ApiError> {
+    let invited = run(&state, current, body).await?;
+    Ok((StatusCode::CREATED, Json(invited)))
+}
+
+async fn revoke(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+    Path(id): Path<String>,
+) -> Result<StatusCode, ApiError> {
+    let command = RevokeInvitation {
+        invitation_id: path_id(&id)?,
+    };
+    run(&state, current, command).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn change_role(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+    Path(user_id): Path<String>,
+    Json(body): Json<RoleBody>,
+) -> Result<Json<Member>, ApiError> {
+    let command = ChangeMemberRole {
+        user_id: UserId::from_uuid(path_id(&user_id)?),
+        role: body.role,
+    };
+    Ok(Json(run(&state, current, command).await?))
+}
+
+async fn remove(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+    Path(user_id): Path<String>,
+) -> Result<StatusCode, ApiError> {
+    let command = RemoveMember {
+        user_id: UserId::from_uuid(path_id(&user_id)?),
+    };
+    run(&state, current, command).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn accept(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Json(body): Json<AcceptBody>,
+) -> Result<Json<Accepted>, ApiError> {
+    let accepted = accept_invitation(db_of(&state)?, user.user_id, &body.token).await?;
+    Ok(Json(accepted))
+}
