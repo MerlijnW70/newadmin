@@ -10,7 +10,6 @@ use crate::AppError;
 #[serde(transparent)]
 pub struct TenantId(Uuid);
 
-#[allow(clippy::new_without_default)]
 impl TenantId {
     pub fn new() -> TenantId {
         TenantId(Uuid::new_v4())
@@ -25,6 +24,12 @@ impl TenantId {
     }
 }
 
+impl Default for TenantId {
+    fn default() -> TenantId {
+        TenantId::new()
+    }
+}
+
 impl fmt::Display for TenantId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.0.fmt(f)
@@ -35,7 +40,6 @@ impl fmt::Display for TenantId {
 #[serde(transparent)]
 pub struct UserId(Uuid);
 
-#[allow(clippy::new_without_default)]
 impl UserId {
     pub fn new() -> UserId {
         UserId(Uuid::new_v4())
@@ -47,6 +51,12 @@ impl UserId {
 
     pub fn as_uuid(&self) -> Uuid {
         self.0
+    }
+}
+
+impl Default for UserId {
+    fn default() -> UserId {
+        UserId::new()
     }
 }
 
@@ -131,6 +141,13 @@ mod tests {
     }
 
     #[test]
+    fn tenant_id_default_is_a_fresh_v4_uuid() {
+        let first = TenantId::default();
+        assert_ne!(first, TenantId::default());
+        assert_eq!(first.as_uuid().get_version_num(), 4);
+    }
+
+    #[test]
     fn tenant_id_deserializes_from_a_plain_string() {
         let id = TenantId::deserialize(deserializer(TEXT)).unwrap();
         assert_eq!(id, TenantId::from_uuid(uuid()));
@@ -153,6 +170,13 @@ mod tests {
         assert_ne!(first, second);
         assert_eq!(first.as_uuid().get_version_num(), 4);
         assert!(!first.as_uuid().is_nil());
+    }
+
+    #[test]
+    fn user_id_default_is_a_fresh_v4_uuid() {
+        let first = UserId::default();
+        assert_ne!(first, UserId::default());
+        assert_eq!(first.as_uuid().get_version_num(), 4);
     }
 
     #[test]
