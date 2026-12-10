@@ -80,7 +80,7 @@ node tools/check-file-size.mjs
 ## Requirements
 
 R1: Dependencies and configuration.
-- Add `reqwest` at its current major version as a workspace dependency with `default-features = false` and the features `json` and `rustls-tls`. It is the only new external crate.
+- Add `reqwest` **0.12** as a workspace dependency with `default-features = false` and the features `json` and `rustls-tls`, so TLS uses ring like sqlx already does. It is the only new external crate (v2).
 - `Settings` gains `rompslomp_base_url`:
   - It is read from `APP_ROMPSLOMP_BASE_URL`, with the default `https://api.rompslomp.nl`.
   - It must start with `https://`. In the `development` and `test` environments, `http://127.0.0.1` and `http://localhost` are also accepted, for the mock server.
@@ -100,7 +100,7 @@ R2: HTTP client (`client.rs`).
   - It stops when it has collected `X-Total` items, or when a page is empty.
   - It never requests more than 1000 pages; reaching that cap is the error `source_too_large`.
 - On a 429 response it waits `Retry-After` seconds, capped at 60, and retries. After 5 retries for the same page it fails with `source_rate_limited`.
-- Errors map to `AppError` with stable codes:
+- Errors map to `AppError` with stable codes. `source_too_large` is a 409 Conflict; every other `source_*` code is a 400 BadRequest, so a source failure never looks like a failure of the user's own session (v2):
 
   | Status | Code |
   |---|---|
@@ -120,7 +120,9 @@ R3: Source model (`model.rs`).
 - **Quotation:** the same line shape, plus `invoice_number`, `date`, `contact_id` and `status`. Confirm against Swagger which list path and which validity or expiry field exist.
 - **VAT type:** `id`, `name` and `value`.
 - **Nullable fields:** every string that is not an id is `Option<String>`.
-- **Missing lines:** if list responses do not include `invoice_lines` (confirm in Swagger), the adapter fetches each document's detail endpoint for its lines.
+- **Lines:** Swagger confirms `invoice_lines` are part of both list responses, so no detail fetches are made (v2).
+- **Quotations:** list path `/companies/{company_id}/quotations`. They have no expiry, currency or totals fields, so `valid_until` and `source_totals` stay empty and quotes are treated as EUR (v2).
+- **Paging:** `X-Total` is used when the response carries it; otherwise paging stops at the first empty page (v2).
 
 R4: VAT mapping (`vat.rs`). A pure function maps `(vat type name, value)` to a 009 `VatRate`.
 
@@ -175,7 +177,8 @@ Suppliers are skipped.
 - `source_status` is the quote `status`, for example `approved`, `denied` or `invoiced`.
 
 R6: Fetch (`fetch.rs`).
-- `fetch_batch(client) -> AppResult<(ImportBatch, AdapterSummary)>`.
+- `fetch_batch(client) -> AppResult<(ImportBatch, AdapterSummary, Vec<ImportError>)>` (v2). Documents with an adapter-level error (`line.vat` / `invalid_rate`, `currency` / `unsupported_currency`) are left out of the batch, and their errors are returned in the third element using the 014e1 error shape.
+- The routes merge these adapter errors into the 014e1 report as `error` document plans and recompute the counts. On commit, any adapter error returns 409 `import_has_errors` before `imports.commit` runs, so the import stays all or nothing (v2).
 - Order of calls:
   1. VAT types;
   2. contacts with `selection=customers`;
@@ -193,9 +196,9 @@ R7: HTTP (`routes/rompslomp.rs`).
 
 - **Body schema:** the request body is `RompslompImportRequest`. In the contract, `token` is `writeOnly` with `format: password`.
 - **CSRF:** both routes are CSRF-protected.
-- **Timeout:** both routes use the route-group pattern from 014e1 in `api/src/lib.rs` to get `import_timeout` instead of the global request timeout.
+- **Timeout:** the global timeout layer moves onto each route group in `api/src/lib.rs`. The Rompslomp routes get `import_timeout`, and every other route keeps the configured request timeout (v2).
 - **Token stays out of the audit:** the audit input of the commit stays the 014e1 summary. It never includes the token.
-- **Contract:** regenerated. `contract.rs` lists 49 operations and asserts that `token` is `writeOnly`.
+- **Contract:** regenerated. `contract.rs` lists 49 operations. The `token` `writeOnly` assertion lives in `api/tests/rompslomp_http.rs`, because `contract.rs` is close to the file-size limit (v2).
 
 R8: Tests.
 - **Mock server.** `tests/mock.rs` is an axum mock of the Rompslomp endpoints on a random local port. It serves:
@@ -205,6 +208,7 @@ R8: Tests.
   - invoices including one credit invoice and one concept;
   - quotes;
   - VAT types.
+- **Sharing the mock:** `api/tests/rompslomp_http.rs` includes the same mock through `#[path]` rather than copying it (v2).
 - **Fault injection.** The mock can be told to return 429 with `Retry-After: 0` once, or to return 401.
 - **Unit tests** cover every R4 row and every R5 rule.
 - **Test data.** No real names, tokens, VAT numbers, KvK numbers or IBANs. The test token is a fixed fake string such as `test-token-not-real`.
