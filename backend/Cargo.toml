@@ -34,6 +34,7 @@ sha2 = "0.10"
 base64 = "0.22"
 subtle = "2"
 utoipa = { version = "6", features = ["macros", "uuid"] }
+rust_decimal = { version = "1", default-features = false, features = ["std"] }
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-webpki", "postgres", "migrate", "macros", "uuid"] }
 
 [workspace.lints.rust]

@@ -9,9 +9,11 @@ thiserror.workspace = true
 serde.workspace = true
 utoipa.workspace = true
 uuid = { workspace = true, features = ["v4", "serde"] }
+rust_decimal.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
+proptest = "1"
 
 [lints]
 workspace = true
