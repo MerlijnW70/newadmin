@@ -132,12 +132,12 @@ R6: Operations. Every route below gets a `#[utoipa::path]` with the following:
 
 R7: Document (`api/src/openapi.rs`).
 - **Function.** `pub fn openapi() -> utoipa::openapi::OpenApi` gathers all R6 operations and all schemas.
-- **Info.** `info.title = "api"`. `info.version` is the api crate version.
+- **Info.** `info` is built explicitly with `title = "api"`, the api crate version as `version`, and the description. It has no license or contact entries, so nothing comes from empty Cargo metadata.
 - **Security schemes:**
   - `session_cookie`: `apiKey`, in `cookie`, name `session`.
   - `csrf_header`: `apiKey`, in `header`, name `x-csrf-token`.
 - **Description.** The document explains that in production the cookie is called `__Host-session`.
-- **Output.** `pub fn openapi_json() -> String` returns pretty-printed JSON with a trailing newline.
+- **Output.** `pub fn openapi_json() -> Result<String, serde_json::Error>` returns pretty-printed JSON with a trailing newline. Serialization can fail, and that error is propagated, not hidden. `server openapi` reports it on stderr and exits 1. The serving route renders it as the standard 500 internal error.
 
 R8: Serving.
 - `GET /api/v1/openapi.json` returns the document with `content-type: application/json`, but only when the environment is not `production`. In production the route does not exist, so the request gets the standard JSON 404.
