@@ -1,0 +1,20 @@
+{
+  "name": "@app/tokens",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens.css": "./src/generated/tokens.css"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run --typecheck"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}
