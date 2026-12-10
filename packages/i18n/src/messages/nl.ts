@@ -22,4 +22,10 @@ export const nl: Messages = {
   "error.email_taken": "Er bestaat al een account met dit e-mailadres.",
   "error.unavailable": "De dienst is niet beschikbaar. Probeer het later opnieuw.",
   "error.unknown_error": "Er ging iets mis. Probeer het opnieuw.",
+  "shell.loading": "Laden…",
+  "shell.signed_in": "Je bent ingelogd.",
+  "shell.sign_out": "Uitloggen",
+  "shell.organization": "Organisatie",
+  "shell.user": "Gebruiker",
+  "shell.app_name_fallback": "Administratie",
 };

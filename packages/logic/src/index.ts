@@ -3,3 +3,4 @@ export { SESSION_KEY, useLogout, useSession, useSwitchOrganization, type Session
 export { fieldErrorsFrom, formErrorFrom, type ErrorCode, type FieldErrors } from "./form";
 export { useLoginForm, type LoginFormView } from "./login";
 export { useRegisterForm, type RegisterFormView } from "./register";
+export { useAppMeta, type AppMeta } from "./meta";

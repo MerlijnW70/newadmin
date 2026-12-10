@@ -20,6 +20,12 @@ export const en = {
   "error.email_taken": "An account with this email address already exists.",
   "error.unavailable": "The service is unavailable. Please try again later.",
   "error.unknown_error": "Something went wrong. Please try again.",
+  "shell.loading": "Loading…",
+  "shell.signed_in": "You are signed in.",
+  "shell.sign_out": "Sign out",
+  "shell.organization": "Organization",
+  "shell.user": "User",
+  "shell.app_name_fallback": "Admin",
 };
 
 export type MessageKey = keyof typeof en;

@@ -83,6 +83,10 @@ describe("no raw values", () => {
         "primitives/FormError.tsx",
         "primitives/TextField.module.css",
         "primitives/TextField.tsx",
+        "shell/SignedIn.module.css",
+        "shell/SignedIn.tsx",
+        "shell/Splash.module.css",
+        "shell/Splash.tsx",
       ]),
     );
     expect(sourceFiles().every((path) => path.endsWith(".module.css") || path.endsWith(".tsx"))).toBe(true);
@@ -97,6 +101,15 @@ describe("no raw values", () => {
     expect(tokens.has("color-focus")).toBe(true);
     expect(tokens.has("space-4")).toBe(true);
     expect(tokens.has("shadow-md")).toBe(true);
+    expect(tokens.has("size-content-narrow")).toBe(true);
+    expect(tokens.has("size-content")).toBe(true);
+  });
+
+  it("limits the auth card and the signed-in content to the size tokens", () => {
+    const card = /\.card \{[^}]*\bwidth: 100%;[^}]*max-width: var\(--size-content-narrow\);/;
+    expect(readFileSync(join(SRC, "auth/AuthLayout.module.css"), "utf8")).toMatch(card);
+    const main = /\.main \{[^}]*\bwidth: 100%;[^}]*max-width: var\(--size-content\);/;
+    expect(readFileSync(join(SRC, "shell/SignedIn.module.css"), "utf8")).toMatch(main);
   });
 
   it("gives every interactive class a focus ring", () => {
@@ -160,6 +173,8 @@ describe("scanner", () => {
   it("rejects variables that are not tokens", () => {
     expect(css("  color: var(--color-nope);")).toEqual(["x.module.css:2: unknown token --color-nope"]);
     expect(css("  padding: var(--space-4) var(--gap);")).toEqual(["x.module.css:2: unknown token --gap"]);
+    expect(css("  max-width: var(--size-wide);")).toEqual(["x.module.css:2: unknown token --size-wide"]);
+    expect(css("  max-width: 26rem;")).toEqual(["x.module.css:2: raw length 26rem"]);
   });
 
   it("accepts tokens and the allowances", () => {
@@ -181,6 +196,8 @@ describe("scanner", () => {
       "  box-sizing: border-box;",
       "  padding: var(--space-2) var(--space-3);",
       "  font-family: var(--font-family-sans);",
+      "  max-width: var(--size-content-narrow);",
+      "  max-width: var(--size-content);",
       ".item:focus-visible {",
     ];
     for (const line of allowed) expect(css(line), line).toEqual([]);

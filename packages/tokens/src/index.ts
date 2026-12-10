@@ -5,15 +5,9 @@ export type { ColorToken, ThemeName } from "./generated/tokens";
 
 type Tokens = typeof tokens;
 type KeyOf<T> = Extract<keyof T, string>;
-type FontKey = { [G in KeyOf<Tokens["font"]>]: `${G}-${KeyOf<Tokens["font"][G]>}` }[KeyOf<Tokens["font"]>];
+type FlatKey<T> = { [K in KeyOf<T>]: T[K] extends string | number ? K : `${K}-${FlatKey<T[K]>}` }[KeyOf<T>];
 
-type CssVarKeys = {
-  color: ColorToken;
-  space: KeyOf<Tokens["space"]>;
-  radius: KeyOf<Tokens["radius"]>;
-  font: FontKey;
-  shadow: KeyOf<Tokens["shadow"]>;
-};
+type CssVarKeys = { [G in KeyOf<Tokens>]: G extends "color" ? ColorToken : FlatKey<Tokens[G]> };
 
 export function cssVar<G extends keyof CssVarKeys, K extends CssVarKeys[G]>(group: G, key: K): `var(--${G}-${K})` {
   return `var(--${group}-${key})`;

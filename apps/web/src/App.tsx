@@ -1,0 +1,41 @@
+import { SignedIn, Splash } from "@app/design-web";
+import { t, type Locale } from "@app/i18n";
+import { useAppMeta, useLogout, useSession } from "@app/logic";
+import { useEffect } from "react";
+import { AuthScreen } from "./AuthScreen";
+
+export interface AppProps {
+  locale: Locale;
+}
+
+export function App({ locale }: AppProps) {
+  const session = useSession();
+  const meta = useAppMeta();
+  const logout = useLogout();
+  useEffect(() => {
+    if (meta.name !== undefined) document.title = meta.name;
+  }, [meta.name]);
+  const appName = meta.name ?? t(locale, "shell.app_name_fallback");
+  switch (session.status) {
+    case "loading":
+      return <Splash label={t(locale, "shell.loading")} />;
+    case "anonymous":
+      return <AuthScreen locale={locale} appName={appName} unavailable={false} />;
+    case "error":
+      return <AuthScreen locale={locale} appName={appName} unavailable />;
+    case "authenticated":
+      return (
+        <SignedIn
+          appName={appName}
+          userName={session.account.user.display_name}
+          organizationName={
+            session.account.organizations.find((organization) => organization.id === session.activeOrganizationId)
+              ?.name
+          }
+          locale={locale}
+          onLogout={() => logout.mutate()}
+          loggingOut={logout.isPending}
+        />
+      );
+  }
+}

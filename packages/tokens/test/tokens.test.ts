@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, expectTypeOf, it } from "vitest";
+import { sharedGroups } from "../scripts/generate";
 import { cssVar, tokens, type ColorToken, type ThemeName } from "../src/index";
 
 const COLOR_KEYS = [
@@ -50,6 +51,7 @@ function sharedDeclarations(): string[] {
     ["font-weight", tokens.font.weight],
     ["font-leading", tokens.font.leading],
     ["shadow", tokens.shadow],
+    ["size", tokens.size],
   ] as const;
   return groups.flatMap(([prefix, group]) =>
     Object.entries(group).map(([key, value]) => `--${prefix}-${key}: ${value};`),
@@ -104,8 +106,11 @@ describe("tokens.css", async () => {
         "--font-size-sm: 0.875rem;",
         "--font-weight-bold: 650;",
         `--font-family-sans: ${tokens.font.family.sans};`,
+        "--size-content-narrow: 26rem;",
+        "--size-content: 72rem;",
       ]),
     );
+    expect(tokens.size).toEqual({ "content-narrow": "26rem", content: "72rem" });
     expect(Object.keys(tokens.space)).toEqual(["0", "1", "2", "3", "4", "5", "6", "8", "10", "12", "16"]);
   });
 });
@@ -123,6 +128,12 @@ describe("cssVar", () => {
     expect(cssVar("shadow", "sm")).toBe("var(--shadow-sm)");
   });
 
+  it("returns references for the size group", () => {
+    expect(cssVar("size", "content-narrow")).toBe("var(--size-content-narrow)");
+    expect(cssVar("size", "content")).toBe("var(--size-content)");
+    expectTypeOf(cssVar("size", "content-narrow")).toEqualTypeOf<"var(--size-content-narrow)">();
+  });
+
   it("types the result as the exact reference", () => {
     expectTypeOf(cssVar("color", "text-muted")).toEqualTypeOf<"var(--color-text-muted)">();
   });
@@ -134,5 +145,30 @@ describe("cssVar", () => {
     cssVar("font", "size-huge");
     // @ts-expect-error
     cssVar("spacing", "4");
+    // @ts-expect-error
+    cssVar("size", "wide");
+    // @ts-expect-error
+    cssVar("font", "size");
+  });
+});
+
+describe("shared groups", () => {
+  it("are every top-level group except color, in source order", () => {
+    const source = {
+      zeta: { a: "1" },
+      color: { light: { text: "#000000" }, dark: { text: "#ffffff" } },
+      alpha: { b: { c: "2" } },
+    };
+    expect(sharedGroups(source)).toEqual([
+      ["zeta", { a: "1" }],
+      ["alpha", { b: { c: "2" } }],
+    ]);
+  });
+
+  it("each get CSS variables in tokens.css", async () => {
+    const css = await readFile(new URL("../src/generated/tokens.css", import.meta.url), "utf8");
+    const groups = sharedGroups(tokens).map(([group]) => group);
+    expect(groups).toEqual(["space", "radius", "font", "shadow", "size"]);
+    for (const group of groups) expect(css).toMatch(new RegExp(`^  --${group}-`, "m"));
   });
 });

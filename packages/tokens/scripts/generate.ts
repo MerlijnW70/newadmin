@@ -4,19 +4,23 @@ import { fileURLToPath } from "node:url";
 type TokenValue = string | number | { readonly [key: string]: TokenValue };
 type Group = { readonly [key: string]: TokenValue };
 
+type Themes = { readonly light: Record<string, string>; readonly dark: Record<string, string> };
+
+const THEMED_GROUP = "color";
+
 interface Source {
-  color: { light: Record<string, string>; dark: Record<string, string> };
-  space: Group;
-  radius: Group;
-  font: Group;
-  shadow: Group;
+  readonly [THEMED_GROUP]: Themes;
+  readonly [group: string]: Group;
 }
 
 const SOURCE = "generated from tokens.json by scripts/generate.ts; do not edit";
 const sourceUrl = new URL("../tokens.json", import.meta.url);
 const cssUrl = new URL("../src/generated/tokens.css", import.meta.url);
 const tsUrl = new URL("../src/generated/tokens.ts", import.meta.url);
-const SHARED_GROUPS = ["space", "radius", "font", "shadow"] as const;
+
+export function sharedGroups(tokens: Source): Array<[string, Group]> {
+  return Object.entries(tokens).filter(([group]) => group !== THEMED_GROUP);
+}
 
 function flatten(prefix: string, value: TokenValue): Array<[string, string]> {
   if (typeof value !== "object") return [[prefix, String(value)]];
@@ -35,7 +39,7 @@ function union(keys: string[]): string {
 function renderCss(tokens: Source): string {
   const light = flatten("color", tokens.color.light);
   const dark = flatten("color", tokens.color.dark);
-  const shared = SHARED_GROUPS.flatMap((group) => flatten(group, tokens[group]));
+  const shared = sharedGroups(tokens).flatMap(([group, values]) => flatten(group, values));
   return [
     `/* ${SOURCE} */`,
     block(":root", [...light, ...shared], ""),

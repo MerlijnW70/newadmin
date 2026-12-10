@@ -89,6 +89,10 @@ export const tokens = {
   "shadow": {
     "sm": "0 1px 2px 0 rgb(15 23 42 / 0.08)",
     "md": "0 4px 8px -2px rgb(15 23 42 / 0.12), 0 2px 4px -2px rgb(15 23 42 / 0.08)"
+  },
+  "size": {
+    "content-narrow": "26rem",
+    "content": "72rem"
   }
 } as const;
 

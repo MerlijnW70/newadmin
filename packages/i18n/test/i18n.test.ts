@@ -14,6 +14,14 @@ const ERROR_CODES = [
   "unknown_error",
 ];
 const LOCALES: Locale[] = ["nl", "en"];
+const SHELL_KEYS = [
+  "shell.loading",
+  "shell.signed_in",
+  "shell.sign_out",
+  "shell.organization",
+  "shell.user",
+  "shell.app_name_fallback",
+] as const satisfies readonly MessageKey[];
 
 describe("negotiateLocale", () => {
   it("defaults to Dutch", () => {
@@ -53,6 +61,29 @@ describe("t", () => {
       for (const text of Object.values(messages[locale])) expect(text.trim()).not.toBe("");
     }
     expect(Object.keys(messages.nl)).toEqual(Object.keys(messages.en));
+  });
+});
+
+describe("shell keys", () => {
+  it("are present in both locales with distinct texts", () => {
+    for (const locale of LOCALES) {
+      const texts = SHELL_KEYS.map((key) => t(locale, key));
+      for (const text of texts) expect(text.trim()).not.toBe("");
+      expect(new Set(texts).size).toBe(SHELL_KEYS.length);
+    }
+  });
+
+  it("are translated", () => {
+    expect(t("en", "shell.sign_out")).toBe("Sign out");
+    expect(t("nl", "shell.sign_out")).toBe("Uitloggen");
+    expect(t("en", "shell.signed_in")).toBe("You are signed in.");
+    expect(t("nl", "shell.signed_in")).toBe("Je bent ingelogd.");
+    for (const key of SHELL_KEYS) expect(t("nl", key)).not.toBe(t("en", key));
+  });
+
+  it("use a neutral app name fallback", () => {
+    expect(t("en", "shell.app_name_fallback")).toBe("Admin");
+    expect(t("nl", "shell.app_name_fallback")).toBe("Administratie");
   });
 });
 
