@@ -161,12 +161,6 @@ R5: Quotes (`invoicing/src/quote.rs`).
 - They use `claim_status(…, "sent")`.
 - Any other current status gives `invalid_transition`.
 
-R5b (v2): Recording outcomes in the audit log (`commands`).
-- The `Command` trait gains a default method `fn audit_output(&self, output: &Self::Output) -> Option<serde_json::Value> { None }`.
-- `execute` calls it after a successful `run`. When it returns `Some(out)`, the recorded audit value is `{ "input": <audit_input>, "output": <out> }`. When it returns `None`, the recorded value stays exactly `audit_input`, so every existing command and test is unchanged.
-- `documents.issue` and `documents.send_quote` implement it, returning `{ "number", "issue_date" }`.
-- `commands/tests/commands.rs` gets one test with a command that returns an output, and one showing that `None` keeps the old shape.
-
 R6: Crate `invoicing`.
 - Dependencies, all from the workspace: `kernel`, `db`, `commands`, `documents`, `numbering`, `org`, `sqlx`, `serde`, `serde_json` and `utoipa`.
 - Add it as a workspace member and as a dependency of `api`.
@@ -184,10 +178,16 @@ R7: HTTP (`routes/issuing.rs`).
 - A malformed id gives `invalid_id`.
 - Regenerate the contract and `schema.d.ts`. `contract.rs` lists 42 operations.
 
-R8: Test data.
+R9: Test data.
 - Profiles in tests use an IBAN **built at runtime** with check digits, using the same approach as 014a's iban tests (add a small helper in the test file).
 - No full IBAN literal may appear in any file.
 - Tests use **explicit past issue dates**, such as `2026-03-02`. They never depend on today's date, except E3's "future date" case, which uses `2999-01-01`.
+
+R8: Recording outcomes in the audit log (`commands`, v3).
+- The `Command` trait gains a default method default **associated function** `fn audit_output(output: &Self::Output) -> Option<serde_json::Value> { None }`, called as `C::audit_output(&output)`. It takes no `self`, because `run(self)` consumes the command.
+- `execute` calls it after a successful `run`. When it returns `Some(out)`, the recorded audit value is `{ "input": <audit_input>, "output": <out> }`. When it returns `None`, the recorded value stays exactly `audit_input`, so every existing command and test is unchanged.
+- `documents.issue` and `documents.send_quote` implement it, returning `{ "number", "issue_date" }`.
+- `commands/tests/commands.rs` gets tests showing that an output gives `{input, output}` and that `None` keeps the old shape. One combined test is fine.
 
 ## Edge cases
 
