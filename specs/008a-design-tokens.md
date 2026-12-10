@@ -23,7 +23,7 @@ pnpm-lock.yaml
 packages/tokens/package.json
 packages/tokens/tsconfig.json
 packages/tokens/tokens.json
-packages/tokens/scripts/generate.mjs
+packages/tokens/scripts/generate.ts
 packages/tokens/src/generated/tokens.css
 packages/tokens/src/generated/tokens.ts
 packages/tokens/src/index.ts
@@ -50,10 +50,10 @@ R1: Package `@app/tokens`.
 - **Manifest.** `type: module` and `private: true`. The `exports` map has `"."` pointing to `src/index.ts` and `"./tokens.css"` pointing to `src/generated/tokens.css`.
 - **Dependencies.** None at runtime. As dev dependencies, use the same exact versions of `typescript`, `vitest` and `@types/node` that `@app/api-client` uses.
 - **Scripts.**
-  - `generate`: `node scripts/generate.mjs`
+  - `generate`: `node scripts/generate.ts`. Node 24 runs TypeScript natively through type stripping, so the generator is plain TypeScript and is fully type-checked by `tsc` with strict settings. No JSDoc, and `checkJs` is not turned off. Use only erasable TypeScript syntax: no enums and no namespaces.
   - `typecheck`: `tsc --noEmit -p .`
   - `test`: `vitest run --typecheck`
-- **`tsconfig.json`** extends `../../tsconfig.base.json`, like api-client.
+- **`tsconfig.json`** extends `../../tsconfig.base.json` and includes `src`, `test` and `scripts`. Tests import the generator without a file extension, which Bundler resolution supports.
 
 R2: Source (`tokens.json`). This is the only place where design values live.
 - **`color`.** Two themes, `light` and `dark`. Each theme defines exactly these semantic keys:
@@ -78,7 +78,7 @@ R2: Source (`tokens.json`). This is the only place where design values live.
 
   The `space`, `radius`, `font` and `shadow` groups are shared by both themes.
 
-R3: Generator (`scripts/generate.mjs`).
+R3: Generator (`scripts/generate.ts`).
 - **`render()`.** It exports `async function render(): Promise<{ css: string; ts: string }>`. It writes the files only when run directly. The output is LF-only and ends with a newline.
 - **Header.** Each generated file starts with one header line naming the source and the script. This is the only comment allowed.
 - **`tokens.css`.**
