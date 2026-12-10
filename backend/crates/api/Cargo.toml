@@ -12,6 +12,7 @@ auth.workspace = true
 commands.workspace = true
 org.workspace = true
 members.workspace = true
+clients.workspace = true
 axum.workspace = true
 tower.workspace = true
 tower-http.workspace = true

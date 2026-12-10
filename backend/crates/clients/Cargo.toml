@@ -1,0 +1,22 @@
+[package]
+name = "clients"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+kernel.workspace = true
+db.workspace = true
+commands.workspace = true
+sqlx.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+utoipa.workspace = true
+base64.workspace = true
+
+[dev-dependencies]
+db = { workspace = true, features = ["testing"] }
+tokio.workspace = true
+
+[lints]
+workspace = true

@@ -23,6 +23,7 @@ version = "0.1.0"
 dependencies = [
  "auth",
  "axum",
+ "clients",
  "commands",
  "config",
  "db",
@@ -281,6 +282,21 @@ dependencies = [
  "cfg-if",
  "cpufeatures 0.3.2",
  "rand_core 0.10.1",
+]
+
+[[package]]
+name = "clients"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "commands",
+ "db",
+ "kernel",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tokio",
+ "utoipa",
 ]
 
 [[package]]

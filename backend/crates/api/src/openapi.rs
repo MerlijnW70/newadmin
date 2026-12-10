@@ -7,7 +7,7 @@ use utoipa::{Modify, OpenApi};
 
 use crate::ApiError;
 use crate::error_response::{ErrorDetail, ErrorResponse, FieldErrorBody};
-use crate::routes::{audit, auth, health, members, meta, organization};
+use crate::routes::{audit, auth, clients, health, members, meta, organization};
 use crate::session::csrf::CSRF_HEADER;
 
 pub const OPENAPI_PATH: &str = "/api/v1/openapi.json";
@@ -56,6 +56,12 @@ impl Modify for SecuritySchemes {
         members::change_role,
         members::remove,
         members::accept,
+        clients::list_clients,
+        clients::create_client,
+        clients::get_client,
+        clients::update_client,
+        clients::archive_client,
+        clients::restore_client,
     ),
     components(schemas(
         MembershipRole,

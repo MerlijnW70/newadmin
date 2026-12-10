@@ -17,7 +17,7 @@ use tower::ServiceExt;
 const REGENERATE: &str =
     "cargo run --manifest-path backend/Cargo.toml -p server -- openapi contract/openapi.json";
 
-const OPERATIONS: [(&str, &str); 17] = [
+const OPERATIONS: [(&str, &str); 23] = [
     ("get", "/health"),
     ("get", "/ready"),
     ("get", "/api/v1/meta"),
@@ -35,6 +35,12 @@ const OPERATIONS: [(&str, &str); 17] = [
     ("patch", "/api/v1/members/{user_id}"),
     ("delete", "/api/v1/members/{user_id}"),
     ("post", "/api/v1/invitations/accept"),
+    ("get", "/api/v1/clients"),
+    ("post", "/api/v1/clients"),
+    ("get", "/api/v1/clients/{id}"),
+    ("put", "/api/v1/clients/{id}"),
+    ("post", "/api/v1/clients/{id}/archive"),
+    ("post", "/api/v1/clients/{id}/restore"),
 ];
 
 const PUBLIC_PATHS: [&str; 5] = [
@@ -99,7 +105,7 @@ fn json_is_pretty_with_one_trailing_newline() {
 }
 
 #[test]
-fn document_covers_exactly_the_seventeen_operations() {
+fn document_covers_exactly_the_twenty_three_operations() {
     let found: BTreeSet<(String, String)> = operations(&document())
         .into_iter()
         .map(|(method, path, _)| (method, path))
@@ -231,6 +237,9 @@ fn contract_types_have_their_formats() {
         ("Invitation", "created_at"),
         ("Invitation", "expires_at"),
         ("AuditEntry", "created_at"),
+        ("Client", "archived_at"),
+        ("Client", "created_at"),
+        ("Client", "updated_at"),
     ] {
         assert_eq!(schemas[schema]["properties"][field]["format"], "date-time");
     }

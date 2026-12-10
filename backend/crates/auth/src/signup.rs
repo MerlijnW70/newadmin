@@ -8,7 +8,8 @@ use uuid::Uuid;
 use crate::password::{hash_password, password_error};
 use crate::session::{NewSession, insert_session};
 
-pub const MAX_EMAIL_CHARS: usize = 254;
+pub use kernel::email::normalize_email;
+
 pub const MAX_NAME_CHARS: usize = 120;
 pub const MIN_SLUG_CHARS: usize = 2;
 pub const MAX_SLUG_CHARS: usize = 50;
@@ -35,18 +36,6 @@ struct Valid {
     email: String,
     display_name: String,
     organization_name: String,
-}
-
-pub fn normalize_email(email: &str) -> Option<String> {
-    let email = email.trim().to_lowercase();
-    if email.chars().count() > MAX_EMAIL_CHARS {
-        return None;
-    }
-    let (local, domain) = email.split_once('@')?;
-    if local.is_empty() || domain.is_empty() || domain.contains('@') {
-        return None;
-    }
-    Some(email)
 }
 
 fn name(value: &str) -> Option<String> {

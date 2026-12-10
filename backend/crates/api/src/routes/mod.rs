@@ -1,5 +1,6 @@
 pub mod audit;
 pub mod auth;
+pub mod clients;
 pub mod health;
 pub mod members;
 pub mod meta;
@@ -20,7 +21,8 @@ pub fn router(settings: &Settings) -> Router<AppState> {
         .merge(auth::router())
         .merge(organization::router())
         .merge(audit::router())
-        .merge(members::router());
+        .merge(members::router())
+        .merge(clients::router());
     if settings.is_production() {
         router
     } else {
