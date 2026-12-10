@@ -5,9 +5,10 @@ use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole, TenantId, Us
 use serde::Serialize;
 use serde_json::json;
 use sqlx::types::Uuid;
+use utoipa::ToSchema;
 
 use crate::invite::already_member;
-use crate::list::{PENDING, role_name};
+use crate::list::PENDING;
 
 pub const ACCEPT_COMMAND: &str = "members.accept";
 
@@ -15,12 +16,11 @@ pub const INVITE_EMAIL_MISMATCH: AppError = AppError::Denied {
     code: "invite_email_mismatch",
 };
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
 pub struct Accepted {
     pub organization_id: TenantId,
     pub name: String,
     pub slug: String,
-    #[serde(serialize_with = "role_name")]
     pub role: MembershipRole,
 }
 

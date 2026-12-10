@@ -3,6 +3,7 @@ use db::DbError;
 use kernel::{AppError, AppResult, FieldError, Permission, TenantId};
 use serde::{Deserialize, Serialize};
 use sqlx::types::Uuid;
+use utoipa::ToSchema;
 
 pub const MAX_NAME_CHARS: usize = 120;
 
@@ -11,7 +12,7 @@ pub struct RenameOrganization {
     pub name: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
 pub struct RenamedOrganization {
     pub id: TenantId,
     pub name: String,

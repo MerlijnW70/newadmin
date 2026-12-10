@@ -7,16 +7,23 @@ pub mod organization;
 
 use axum::Router;
 use axum::routing::get;
+use config::Settings;
 
 use crate::AppState;
+use crate::openapi::{OPENAPI_PATH, serve};
 
-pub fn router() -> Router<AppState> {
-    Router::new()
+pub fn router(settings: &Settings) -> Router<AppState> {
+    let router = Router::new()
         .route("/health", get(health::health))
         .route("/ready", get(health::ready))
         .route("/api/v1/meta", get(meta::meta))
         .merge(auth::router())
         .merge(organization::router())
         .merge(audit::router())
-        .merge(members::router())
+        .merge(members::router());
+    if settings.is_production() {
+        router
+    } else {
+        router.route(OPENAPI_PATH, get(serve))
+    }
 }

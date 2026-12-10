@@ -1,32 +1,28 @@
 use db::{Db, DbError};
 use kernel::{AppError, MembershipRole, TenantId, UserId};
-use serde::{Serialize, Serializer};
+use serde::Serialize;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
 pub struct AccountUser {
     pub id: UserId,
     pub email: String,
     pub display_name: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
 pub struct AccountOrganization {
     pub id: TenantId,
     pub name: String,
     pub slug: String,
-    #[serde(serialize_with = "role_as_str")]
     pub role: MembershipRole,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
 pub struct Account {
     pub user: AccountUser,
     pub organizations: Vec<AccountOrganization>,
-}
-
-fn role_as_str<S: Serializer>(role: &MembershipRole, serializer: S) -> Result<S::Ok, S::Error> {
-    serializer.serialize_str(role.as_str())
 }
 
 type OrganizationRow = (Uuid, String, String, String);

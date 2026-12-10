@@ -1,13 +1,31 @@
 use axum::Json;
 use axum::extract::State;
-use serde_json::{Value, json};
+use serde::Serialize;
+use utoipa::ToSchema;
 
 use crate::AppState;
+use crate::error_response::ErrorResponse;
 
-pub async fn meta(State(state): State<AppState>) -> Json<Value> {
-    Json(json!({
-        "name": state.identity.name,
-        "slug": state.identity.slug,
-        "version": env!("CARGO_PKG_VERSION"),
-    }))
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
+pub struct MetaBody {
+    pub name: String,
+    pub slug: String,
+    pub version: String,
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/meta",
+    tag = "system",
+    responses(
+        (status = 200, description = "Application identity and version", body = MetaBody),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+)]
+pub async fn meta(State(state): State<AppState>) -> Json<MetaBody> {
+    Json(MetaBody {
+        name: state.identity.name,
+        slug: state.identity.slug,
+        version: env!("CARGO_PKG_VERSION").to_string(),
+    })
 }

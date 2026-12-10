@@ -4,6 +4,7 @@ use serde::Serialize;
 use serde_json::Value;
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
+use utoipa::ToSchema;
 
 pub const MIN_LIMIT: i64 = 1;
 pub const MAX_LIMIT: i64 = 200;
@@ -35,7 +36,7 @@ pub struct AuditRecord<'a> {
     pub input: &'a Value,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, ToSchema)]
 pub struct AuditEntry {
     pub id: i64,
     pub actor_user_id: Option<UserId>,
@@ -43,7 +44,9 @@ pub struct AuditEntry {
     pub command: String,
     pub outcome: String,
     pub error_code: Option<String>,
+    #[schema(value_type = Object)]
     pub input: Value,
+    #[schema(format = DateTime)]
     pub created_at: String,
 }
 

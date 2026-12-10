@@ -5,8 +5,9 @@ use axum::extract::Request;
 use axum::http::StatusCode;
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
-use kernel::AppError;
-use serde_json::{Value, json};
+use kernel::{AppError, FieldError};
+use serde::Serialize;
+use utoipa::ToSchema;
 
 use crate::RequestId;
 
@@ -16,6 +17,38 @@ pub struct ApiError(pub AppError);
 impl From<AppError> for ApiError {
     fn from(error: AppError) -> Self {
         ApiError(error)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
+pub struct ErrorResponse {
+    pub error: ErrorDetail,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
+pub struct ErrorDetail {
+    pub code: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub fields: Option<Vec<FieldErrorBody>>,
+    pub message: String,
+    pub request_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
+pub struct FieldErrorBody {
+    pub code: String,
+    pub field: String,
+    pub message: String,
+}
+
+impl From<&FieldError> for FieldErrorBody {
+    fn from(field: &FieldError) -> Self {
+        FieldErrorBody {
+            code: field.code.to_string(),
+            field: field.field.clone(),
+            message: field.message.clone(),
+        }
     }
 }
 
@@ -52,28 +85,22 @@ pub fn public_message(error: &AppError) -> String {
     }
 }
 
-pub fn error_body(error: &AppError, request_id: &str) -> Value {
-    let mut body = json!({
-        "code": error.code(),
-        "message": public_message(error),
-        "request_id": request_id,
-    });
-    if let AppError::Validation { fields } = error {
-        body["fields"] = fields
-            .iter()
-            .map(|field| {
-                json!({
-                    "field": field.field,
-                    "code": field.code,
-                    "message": field.message,
-                })
-            })
-            .collect();
+pub fn error_body(error: &AppError, request_id: &str) -> ErrorResponse {
+    let fields = match error {
+        AppError::Validation { fields } => Some(fields.iter().map(FieldErrorBody::from).collect()),
+        _ => None,
+    };
+    ErrorResponse {
+        error: ErrorDetail {
+            code: error.code().to_string(),
+            fields,
+            message: public_message(error),
+            request_id: request_id.to_string(),
+        },
     }
-    json!({ "error": body })
 }
 
-fn json_response(status: StatusCode, body: Value) -> Response {
+fn json_response(status: StatusCode, body: ErrorResponse) -> Response {
     (status, Json(body)).into_response()
 }
 
@@ -84,14 +111,21 @@ pub fn render_error(error: &AppError, request_id: &str) -> Response {
     json_response(status_of(error), error_body(error, request_id))
 }
 
+pub fn method_not_allowed_body(request_id: &str) -> ErrorResponse {
+    ErrorResponse {
+        error: ErrorDetail {
+            code: "method_not_allowed".to_string(),
+            fields: None,
+            message: "Method not allowed".to_string(),
+            request_id: request_id.to_string(),
+        },
+    }
+}
+
 pub fn method_not_allowed(request_id: &str) -> Response {
     json_response(
         StatusCode::METHOD_NOT_ALLOWED,
-        json!({ "error": {
-            "code": "method_not_allowed",
-            "message": "Method not allowed",
-            "request_id": request_id,
-        }}),
+        method_not_allowed_body(request_id),
     )
 }
 
@@ -124,7 +158,11 @@ pub fn panic_response(_panic: Box<dyn Any + Send + 'static>) -> Response {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kernel::FieldError;
+    use serde_json::{Value, json};
+
+    fn value_of(body: &ErrorResponse) -> Value {
+        serde_json::to_value(body).unwrap()
+    }
 
     #[test]
     fn every_variant_has_a_fixed_public_message() {
@@ -162,7 +200,7 @@ mod tests {
         ];
         for (error, message) in cases {
             assert_eq!(public_message(&error), message, "{error:?}");
-            let body = error_body(&error, "rid-1");
+            let body = value_of(&error_body(&error, "rid-1"));
             assert_eq!(body["error"]["message"], message);
             assert_eq!(body["error"]["code"], error.code());
             assert_eq!(body["error"]["request_id"], "rid-1");
@@ -182,13 +220,36 @@ mod tests {
             }],
         };
         assert_eq!(
-            error_body(&error, "rid-2"),
+            value_of(&error_body(&error, "rid-2")),
             json!({ "error": {
                 "code": "validation_failed",
                 "message": "Validation failed",
                 "request_id": "rid-2",
                 "fields": [{ "field": "email", "code": "required", "message": "Email is required" }],
             }})
+        );
+    }
+
+    #[test]
+    fn error_bodies_keep_their_exact_bytes() {
+        let error = AppError::Validation {
+            fields: vec![FieldError {
+                field: "email".into(),
+                code: "required",
+                message: "Email is required".into(),
+            }],
+        };
+        assert_eq!(
+            serde_json::to_string(&error_body(&error, "rid-3")).unwrap(),
+            r#"{"error":{"code":"validation_failed","fields":[{"code":"required","field":"email","message":"Email is required"}],"message":"Validation failed","request_id":"rid-3"}}"#
+        );
+        assert_eq!(
+            serde_json::to_string(&error_body(&AppError::NotFound, "rid-4")).unwrap(),
+            r#"{"error":{"code":"not_found","message":"Resource not found","request_id":"rid-4"}}"#
+        );
+        assert_eq!(
+            serde_json::to_string(&method_not_allowed_body("rid-5")).unwrap(),
+            r#"{"error":{"code":"method_not_allowed","message":"Method not allowed","request_id":"rid-5"}}"#
         );
     }
 

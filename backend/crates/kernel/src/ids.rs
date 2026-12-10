@@ -2,11 +2,12 @@ use std::fmt;
 use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::AppError;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, ToSchema)]
 #[serde(transparent)]
 pub struct TenantId(Uuid);
 
@@ -36,7 +37,7 @@ impl fmt::Display for TenantId {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, ToSchema)]
 #[serde(transparent)]
 pub struct UserId(Uuid);
 
@@ -66,7 +67,8 @@ impl fmt::Display for UserId {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
 pub enum MembershipRole {
     Owner,
     Admin,
@@ -208,6 +210,66 @@ mod tests {
         for (role, text) in roles() {
             assert_eq!(text.parse::<MembershipRole>(), Ok(role));
         }
+    }
+
+    #[test]
+    fn roles_serialize_as_their_strings() {
+        for (role, text) in roles() {
+            let value = serde_json::to_value(role).unwrap();
+            assert_eq!(value, serde_json::Value::String(text.to_string()));
+            assert_eq!(value, role.as_str());
+        }
+    }
+
+    #[test]
+    fn roles_round_trip_through_serde() {
+        for (role, text) in roles() {
+            let json = serde_json::to_string(&role).unwrap();
+            assert_eq!(json, format!("\"{text}\""));
+            assert_eq!(serde_json::from_str::<MembershipRole>(&json).unwrap(), role);
+        }
+        for text in ["\"Owner\"", "\"read_only\"", "\"ReadOnly\""] {
+            assert!(
+                serde_json::from_str::<MembershipRole>(text).is_err(),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn ids_serialize_as_plain_uuid_strings() {
+        let text = serde_json::Value::String(TEXT.to_string());
+        assert_eq!(
+            serde_json::to_value(TenantId::from_uuid(uuid())).unwrap(),
+            text
+        );
+        assert_eq!(
+            serde_json::to_value(UserId::from_uuid(uuid())).unwrap(),
+            text
+        );
+    }
+
+    fn schema_of<T: utoipa::PartialSchema>() -> serde_json::Value {
+        serde_json::to_value(T::schema()).unwrap()
+    }
+
+    #[test]
+    fn ids_have_uuid_string_schemas() {
+        let expected = serde_json::json!({ "type": "string", "format": "uuid" });
+        assert_eq!(schema_of::<TenantId>(), expected);
+        assert_eq!(schema_of::<UserId>(), expected);
+        assert_eq!(<TenantId as ToSchema>::name(), "TenantId");
+        assert_eq!(<UserId as ToSchema>::name(), "UserId");
+    }
+
+    #[test]
+    fn role_schema_is_a_string_enum_of_the_five_roles() {
+        let expected = serde_json::json!({
+            "type": "string",
+            "enum": ["owner", "admin", "member", "bookkeeper", "readonly"],
+        });
+        assert_eq!(schema_of::<MembershipRole>(), expected);
+        assert_eq!(<MembershipRole as ToSchema>::name(), "MembershipRole");
     }
 
     #[test]

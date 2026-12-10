@@ -1,8 +1,9 @@
 use db::{Db, DbError};
 use kernel::{AppResult, MembershipRole, TenantId, UserId};
-use serde::{Serialize, Serializer};
+use serde::Serialize;
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
+use utoipa::ToSchema;
 
 pub(crate) const MEMBER_SELECT: &str = "SELECT m.user_id, u.email::text, u.display_name, m.role, \
      to_char(m.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') \
@@ -15,36 +16,33 @@ pub(crate) const INVITATION_COLUMNS: &str = "id, email::text, role, invited_by, 
 pub(crate) const PENDING: &str =
     "accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now()";
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
 pub struct Member {
     pub user_id: UserId,
     pub email: String,
     pub display_name: String,
-    #[serde(serialize_with = "role_name")]
     pub role: MembershipRole,
+    #[schema(format = DateTime)]
     pub joined_at: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
 pub struct Invitation {
     pub id: Uuid,
     pub email: String,
-    #[serde(serialize_with = "role_name")]
     pub role: MembershipRole,
     pub invited_by: Option<UserId>,
+    #[schema(format = DateTime)]
     pub created_at: String,
+    #[schema(format = DateTime)]
     pub expires_at: String,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
 pub struct Done {}
 
 pub(crate) type MemberRow = (Uuid, String, String, String, String);
 pub(crate) type InvitationRow = (Uuid, String, String, Option<Uuid>, String, String);
-
-pub(crate) fn role_name<S: Serializer>(role: &MembershipRole, s: S) -> Result<S::Ok, S::Error> {
-    s.serialize_str(role.as_str())
-}
 
 pub(crate) fn member(row: MemberRow) -> AppResult<Member> {
     let (user_id, email, display_name, role, joined_at) = row;

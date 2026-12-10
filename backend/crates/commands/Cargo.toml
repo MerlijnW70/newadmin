@@ -9,6 +9,7 @@ kernel.workspace = true
 db.workspace = true
 sqlx.workspace = true
 serde.workspace = true
+utoipa.workspace = true
 serde_json.workspace = true
 tracing.workspace = true
 tokio.workspace = true

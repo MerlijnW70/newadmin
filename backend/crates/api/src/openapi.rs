@@ -1,0 +1,93 @@
+use axum::http::header::CONTENT_TYPE;
+use axum::response::{IntoResponse, Response};
+use kernel::{AppError, MembershipRole, TenantId, UserId};
+use utoipa::openapi::security::{ApiKey, ApiKeyValue, SecurityScheme};
+use utoipa::openapi::{Info, InfoBuilder};
+use utoipa::{Modify, OpenApi};
+
+use crate::ApiError;
+use crate::error_response::{ErrorDetail, ErrorResponse, FieldErrorBody};
+use crate::routes::{audit, auth, health, members, meta, organization};
+use crate::session::csrf::CSRF_HEADER;
+
+pub const OPENAPI_PATH: &str = "/api/v1/openapi.json";
+pub const SESSION_COOKIE_SCHEME: &str = "session_cookie";
+pub const CSRF_HEADER_SCHEME: &str = "csrf_header";
+pub const SESSION_COOKIE: &str = "session";
+pub const TITLE: &str = "api";
+
+const DESCRIPTION: &str = "Session requests carry the `session` cookie. In production the cookie \
+     is called `__Host-session`. State-changing requests that need a session also send the CSRF \
+     token in the `x-csrf-token` header.";
+
+struct SecuritySchemes;
+
+impl Modify for SecuritySchemes {
+    fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
+        let components = openapi.components.get_or_insert_with(Default::default);
+        components.add_security_scheme(
+            SESSION_COOKIE_SCHEME,
+            SecurityScheme::ApiKey(ApiKey::Cookie(ApiKeyValue::new(SESSION_COOKIE))),
+        );
+        components.add_security_scheme(
+            CSRF_HEADER_SCHEME,
+            SecurityScheme::ApiKey(ApiKey::Header(ApiKeyValue::new(CSRF_HEADER))),
+        );
+    }
+}
+
+#[derive(OpenApi)]
+#[openapi(
+    paths(
+        health::health,
+        health::ready,
+        meta::meta,
+        auth::register,
+        auth::login,
+        auth::logout,
+        auth::session,
+        auth::switch_organization,
+        organization::rename,
+        audit::list,
+        members::members,
+        members::invitations,
+        members::invite,
+        members::revoke,
+        members::change_role,
+        members::remove,
+        members::accept,
+    ),
+    components(schemas(
+        MembershipRole,
+        TenantId,
+        UserId,
+        ErrorResponse,
+        ErrorDetail,
+        FieldErrorBody,
+    )),
+    modifiers(&SecuritySchemes),
+)]
+struct ApiDoc;
+
+fn info() -> Info {
+    InfoBuilder::new()
+        .title(TITLE)
+        .version(env!("CARGO_PKG_VERSION"))
+        .description(Some(DESCRIPTION))
+        .build()
+}
+
+pub fn openapi() -> utoipa::openapi::OpenApi {
+    let mut document = ApiDoc::openapi();
+    document.info = info();
+    document
+}
+
+pub fn openapi_json() -> Result<String, serde_json::Error> {
+    Ok(format!("{}\n", openapi().to_pretty_json()?))
+}
+
+pub async fn serve() -> Result<Response, ApiError> {
+    let json = openapi_json().map_err(|error| AppError::Internal(error.to_string()))?;
+    Ok(([(CONTENT_TYPE, "application/json")], json).into_response())
+}

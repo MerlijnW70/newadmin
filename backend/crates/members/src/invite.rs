@@ -7,19 +7,20 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
+use utoipa::ToSchema;
 
 use crate::list::{Done, INVITATION_COLUMNS, Invitation, InvitationRow, PENDING, invitation};
 use crate::rules::{INVITATION_TTL_DAYS, check_owner_rule, parse_role};
 
 pub const PENDING_INDEX: &str = "invitations_pending_email_idx";
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct InviteMember {
     pub email: String,
     pub role: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
 pub struct Invited {
     pub invitation: Invitation,
     pub token: String,

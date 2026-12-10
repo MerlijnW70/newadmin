@@ -4,7 +4,9 @@ use axum::{Json, Router};
 use commands::{AuditEntry, PERMISSION_DENIED, list_recent};
 use kernel::{AppError, Permission, role_allows};
 use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 
+use crate::error_response::ErrorResponse;
 use crate::session::CurrentTenant;
 use crate::{ApiError, AppState};
 
@@ -16,7 +18,7 @@ pub struct AuditQuery {
     limit: Option<i64>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct AuditBody {
     entries: Vec<AuditEntry>,
 }
@@ -25,6 +27,17 @@ pub fn router() -> Router<AppState> {
     Router::new().route(AUDIT_PATH, get(list))
 }
 
+#[utoipa::path(
+    get,
+    path = AUDIT_PATH,
+    tag = "audit",
+    params(("limit" = Option<i64>, Query, description = "Maximum number of entries, clamped to 1..=200, default 50")),
+    responses(
+        (status = 200, description = "Most recent audit entries first", body = AuditBody),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [])),
+)]
 async fn list(
     State(state): State<AppState>,
     current: CurrentTenant,

@@ -5,13 +5,15 @@ use commands::execute;
 use kernel::{Actor, ActorKind, AppError};
 use org::{RenameOrganization, RenamedOrganization};
 use serde::Deserialize;
+use utoipa::ToSchema;
 
+use crate::error_response::ErrorResponse;
 use crate::session::CurrentTenant;
 use crate::{ApiError, AppState};
 
 pub const ORGANIZATION_PATH: &str = "/api/v1/organization";
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct RenameBody {
     name: String,
 }
@@ -20,6 +22,17 @@ pub fn router() -> Router<AppState> {
     Router::new().route(ORGANIZATION_PATH, patch(rename))
 }
 
+#[utoipa::path(
+    patch,
+    path = ORGANIZATION_PATH,
+    tag = "organization",
+    request_body = RenameBody,
+    responses(
+        (status = 200, description = "Organization renamed", body = RenamedOrganization),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [], "csrf_header" = [])),
+)]
 async fn rename(
     State(state): State<AppState>,
     current: CurrentTenant,

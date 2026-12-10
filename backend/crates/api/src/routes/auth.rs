@@ -10,7 +10,9 @@ use axum::{Extension, Json, Router};
 use db::Db;
 use kernel::{AppError, TenantId, UserId};
 use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 
+use crate::error_response::ErrorResponse;
 use crate::session::CurrentSession;
 use crate::session::cookies::{
     clear_csrf_cookie, clear_session_cookie, csrf_cookie, session_cookie,
@@ -24,32 +26,34 @@ pub const LOGOUT_PATH: &str = "/api/v1/auth/logout";
 pub const SESSION_PATH: &str = "/api/v1/auth/session";
 pub const SWITCH_PATH: &str = "/api/v1/auth/switch-organization";
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct RegisterBody {
     email: String,
+    #[schema(format = Password)]
     password: String,
     display_name: String,
     organization_name: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct LoginBody {
     email: String,
+    #[schema(format = Password)]
     password: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct SwitchBody {
     organization_id: TenantId,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct SessionBody {
     account: Account,
     active_organization_id: Option<TenantId>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct IssuedBody {
     account: Account,
     active_organization_id: Option<TenantId>,
@@ -108,6 +112,16 @@ async fn issued(
     Ok((status, cookies, Json(body)).into_response())
 }
 
+#[utoipa::path(
+    post,
+    path = REGISTER_PATH,
+    tag = "auth",
+    request_body = RegisterBody,
+    responses(
+        (status = 201, description = "Account created and signed in", body = IssuedBody),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+)]
 async fn register(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -140,6 +154,16 @@ async fn register(
     .await
 }
 
+#[utoipa::path(
+    post,
+    path = LOGIN_PATH,
+    tag = "auth",
+    request_body = LoginBody,
+    responses(
+        (status = 200, description = "Signed in", body = IssuedBody),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+)]
 async fn login(
     State(state): State<AppState>,
     connect: Option<Extension<ConnectInfo<SocketAddr>>>,
@@ -162,6 +186,16 @@ async fn login(
     .await
 }
 
+#[utoipa::path(
+    post,
+    path = LOGOUT_PATH,
+    tag = "auth",
+    responses(
+        (status = 204, description = "Signed out"),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [], "csrf_header" = [])),
+)]
 async fn logout(
     State(state): State<AppState>,
     current: CurrentSession,
@@ -174,6 +208,16 @@ async fn logout(
     Ok((StatusCode::NO_CONTENT, cookies).into_response())
 }
 
+#[utoipa::path(
+    get,
+    path = SESSION_PATH,
+    tag = "auth",
+    responses(
+        (status = 200, description = "The current session", body = SessionBody),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [])),
+)]
 async fn session(
     State(state): State<AppState>,
     current: CurrentSession,
@@ -185,6 +229,17 @@ async fn session(
     }))
 }
 
+#[utoipa::path(
+    post,
+    path = SWITCH_PATH,
+    tag = "auth",
+    request_body = SwitchBody,
+    responses(
+        (status = 200, description = "Active organization switched", body = IssuedBody),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [], "csrf_header" = [])),
+)]
 async fn switch_organization(
     State(state): State<AppState>,
     current: CurrentSession,

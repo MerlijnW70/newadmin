@@ -10,8 +10,10 @@ use members::{
     RevokeInvitation, accept_invitation, list_invitations, list_members,
 };
 use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 use uuid::Uuid;
 
+use crate::error_response::ErrorResponse;
 use crate::session::{CurrentTenant, CurrentUser};
 use crate::{ApiError, AppState};
 
@@ -21,22 +23,22 @@ pub const INVITATIONS_PATH: &str = "/api/v1/members/invitations";
 pub const INVITATION_PATH: &str = "/api/v1/members/invitations/{id}";
 pub const ACCEPT_PATH: &str = "/api/v1/invitations/accept";
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct MembersBody {
     members: Vec<Member>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct InvitationsBody {
     invitations: Vec<Invitation>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct RoleBody {
     role: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct AcceptBody {
     token: String,
 }
@@ -74,6 +76,16 @@ async fn run<C: Command>(
     Ok(execute(db, actor, current.tenant, current.role, command).await?)
 }
 
+#[utoipa::path(
+    get,
+    path = MEMBERS_PATH,
+    tag = "members",
+    responses(
+        (status = 200, description = "Members of the active organization", body = MembersBody),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [])),
+)]
 async fn members(
     State(state): State<AppState>,
     current: CurrentTenant,
@@ -82,6 +94,16 @@ async fn members(
     Ok(Json(MembersBody { members }))
 }
 
+#[utoipa::path(
+    get,
+    path = INVITATIONS_PATH,
+    tag = "members",
+    responses(
+        (status = 200, description = "Pending invitations", body = InvitationsBody),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [])),
+)]
 async fn invitations(
     State(state): State<AppState>,
     current: CurrentTenant,
@@ -96,6 +118,17 @@ async fn invitations(
     Ok(Json(InvitationsBody { invitations }))
 }
 
+#[utoipa::path(
+    post,
+    path = INVITATIONS_PATH,
+    tag = "members",
+    request_body = InviteMember,
+    responses(
+        (status = 201, description = "Invitation created", body = Invited),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [], "csrf_header" = [])),
+)]
 async fn invite(
     State(state): State<AppState>,
     current: CurrentTenant,
@@ -105,6 +138,17 @@ async fn invite(
     Ok((StatusCode::CREATED, Json(invited)))
 }
 
+#[utoipa::path(
+    delete,
+    path = INVITATION_PATH,
+    tag = "members",
+    params(("id" = Uuid, Path, description = "Invitation id")),
+    responses(
+        (status = 204, description = "Invitation revoked"),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [], "csrf_header" = [])),
+)]
 async fn revoke(
     State(state): State<AppState>,
     current: CurrentTenant,
@@ -117,6 +161,18 @@ async fn revoke(
     Ok(StatusCode::NO_CONTENT)
 }
 
+#[utoipa::path(
+    patch,
+    path = MEMBER_PATH,
+    tag = "members",
+    params(("user_id" = Uuid, Path, description = "Member user id")),
+    request_body = RoleBody,
+    responses(
+        (status = 200, description = "Role changed", body = Member),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [], "csrf_header" = [])),
+)]
 async fn change_role(
     State(state): State<AppState>,
     current: CurrentTenant,
@@ -130,6 +186,17 @@ async fn change_role(
     Ok(Json(run(&state, current, command).await?))
 }
 
+#[utoipa::path(
+    delete,
+    path = MEMBER_PATH,
+    tag = "members",
+    params(("user_id" = Uuid, Path, description = "Member user id")),
+    responses(
+        (status = 204, description = "Member removed"),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [], "csrf_header" = [])),
+)]
 async fn remove(
     State(state): State<AppState>,
     current: CurrentTenant,
@@ -142,6 +209,17 @@ async fn remove(
     Ok(StatusCode::NO_CONTENT)
 }
 
+#[utoipa::path(
+    post,
+    path = ACCEPT_PATH,
+    tag = "members",
+    request_body = AcceptBody,
+    responses(
+        (status = 200, description = "Invitation accepted", body = Accepted),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [], "csrf_header" = [])),
+)]
 async fn accept(
     State(state): State<AppState>,
     user: CurrentUser,

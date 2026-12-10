@@ -10,6 +10,7 @@ db.workspace = true
 commands.workspace = true
 sqlx.workspace = true
 serde.workspace = true
+utoipa.workspace = true
 
 [lints]
 workspace = true

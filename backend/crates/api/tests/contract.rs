@@ -1,0 +1,301 @@
+#![cfg(test)]
+
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+
+use api::openapi::{OPENAPI_PATH, openapi, openapi_json};
+use api::{AppState, build_router};
+use axum::Router;
+use axum::body::Body;
+use axum::http::{Request, StatusCode, header};
+use config::identity::parse_identity;
+use config::{AppIdentity, Settings};
+use http_body_util::BodyExt;
+use serde_json::{Value, json};
+use tower::ServiceExt;
+
+const REGENERATE: &str =
+    "cargo run --manifest-path backend/Cargo.toml -p server -- openapi contract/openapi.json";
+
+const OPERATIONS: [(&str, &str); 17] = [
+    ("get", "/health"),
+    ("get", "/ready"),
+    ("get", "/api/v1/meta"),
+    ("post", "/api/v1/auth/register"),
+    ("post", "/api/v1/auth/login"),
+    ("post", "/api/v1/auth/logout"),
+    ("get", "/api/v1/auth/session"),
+    ("post", "/api/v1/auth/switch-organization"),
+    ("patch", "/api/v1/organization"),
+    ("get", "/api/v1/audit"),
+    ("get", "/api/v1/members"),
+    ("get", "/api/v1/members/invitations"),
+    ("post", "/api/v1/members/invitations"),
+    ("delete", "/api/v1/members/invitations/{id}"),
+    ("patch", "/api/v1/members/{user_id}"),
+    ("delete", "/api/v1/members/{user_id}"),
+    ("post", "/api/v1/invitations/accept"),
+];
+
+const PUBLIC_PATHS: [&str; 5] = [
+    "/health",
+    "/ready",
+    "/api/v1/meta",
+    "/api/v1/auth/register",
+    "/api/v1/auth/login",
+];
+
+fn repo_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
+}
+
+fn document() -> Value {
+    serde_json::to_value(openapi()).unwrap()
+}
+
+fn operations(document: &Value) -> Vec<(String, String, Value)> {
+    let mut found = Vec::new();
+    for (path, item) in document["paths"].as_object().unwrap() {
+        for (method, operation) in item.as_object().unwrap() {
+            found.push((method.clone(), path.clone(), operation.clone()));
+        }
+    }
+    found
+}
+
+fn security_names(operation: &Value) -> BTreeSet<String> {
+    operation
+        .get("security")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .flat_map(|requirement| requirement.as_object().unwrap().keys().cloned())
+        .collect()
+}
+
+#[test]
+fn checked_in_contract_matches_the_code() {
+    let path = repo_root().join("contract/openapi.json");
+    let text = std::fs::read_to_string(&path).unwrap();
+    let checked_in: Value = serde_json::from_str(&text).unwrap();
+    assert!(
+        checked_in == document(),
+        "contract/openapi.json is out of date; regenerate it with `{REGENERATE}`"
+    );
+    assert_eq!(
+        text,
+        openapi_json().unwrap(),
+        "regenerate with `{REGENERATE}`"
+    );
+}
+
+#[test]
+fn json_is_pretty_with_one_trailing_newline() {
+    let json = openapi_json().unwrap();
+    assert!(json.starts_with("{\n  \"openapi\": \"3.1.0\",\n"));
+    assert!(json.ends_with("}\n"));
+    assert!(!json.ends_with("\n\n"));
+    assert_eq!(serde_json::from_str::<Value>(&json).unwrap(), document());
+}
+
+#[test]
+fn document_covers_exactly_the_seventeen_operations() {
+    let found: BTreeSet<(String, String)> = operations(&document())
+        .into_iter()
+        .map(|(method, path, _)| (method, path))
+        .collect();
+    let expected: BTreeSet<(String, String)> = OPERATIONS
+        .iter()
+        .map(|(method, path)| (method.to_string(), path.to_string()))
+        .collect();
+    assert_eq!(found, expected);
+    assert!(document()["paths"].get(OPENAPI_PATH).is_none());
+}
+
+#[test]
+fn every_operation_has_a_tag_and_a_default_error_response() {
+    for (method, path, operation) in operations(&document()) {
+        assert!(operation["tags"][0].is_string(), "{method} {path}");
+        assert_eq!(
+            operation["responses"]["default"]["content"]["application/json"]["schema"]["$ref"],
+            "#/components/schemas/ErrorResponse",
+            "{method} {path}"
+        );
+    }
+}
+
+#[test]
+fn session_routes_declare_the_cookie_and_writes_the_csrf_header() {
+    for (method, path, operation) in operations(&document()) {
+        let names = security_names(&operation);
+        let expected: BTreeSet<String> = if PUBLIC_PATHS.contains(&path.as_str()) {
+            BTreeSet::new()
+        } else if method == "get" {
+            ["session_cookie".to_string()].into()
+        } else {
+            ["csrf_header".to_string(), "session_cookie".to_string()].into()
+        };
+        assert_eq!(names, expected, "{method} {path}");
+    }
+}
+
+#[test]
+fn security_schemes_are_the_session_cookie_and_csrf_header() {
+    assert_eq!(
+        document()["components"]["securitySchemes"],
+        json!({
+            "session_cookie": { "type": "apiKey", "in": "cookie", "name": "session" },
+            "csrf_header": { "type": "apiKey", "in": "header", "name": "x-csrf-token" },
+        })
+    );
+}
+
+#[test]
+fn role_enum_is_exactly_the_five_roles() {
+    assert_eq!(
+        document()["components"]["schemas"]["MembershipRole"],
+        json!({
+            "type": "string",
+            "enum": ["owner", "admin", "member", "bookkeeper", "readonly"],
+        })
+    );
+}
+
+#[test]
+fn info_is_neutral_and_names_the_production_cookie() {
+    let document = document();
+    assert_eq!(
+        document["info"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .collect::<Vec<_>>(),
+        ["description", "title", "version"]
+    );
+    assert_eq!(document["info"]["title"], "api");
+    assert_eq!(document["info"]["version"], env!("CARGO_PKG_VERSION"));
+    let description = document["info"]["description"].as_str().unwrap();
+    assert!(description.contains("`__Host-session`"));
+    assert!(description.contains("`x-csrf-token`"));
+}
+
+#[test]
+fn document_contains_no_product_name() {
+    let path = repo_root().join("app.toml");
+    let identity = parse_identity(&std::fs::read_to_string(&path).unwrap(), &path).unwrap();
+    let json = openapi_json().unwrap();
+    assert!(!json.contains(&identity.name), "{}", identity.name);
+    assert!(!json.to_lowercase().contains(&identity.name.to_lowercase()));
+}
+
+fn assert_no_examples(value: &Value) {
+    match value {
+        Value::Object(map) => {
+            for (key, inner) in map {
+                assert!(
+                    !["example", "examples", "default"].contains(&key.as_str()),
+                    "{key}"
+                );
+                assert_no_examples(inner);
+            }
+        }
+        Value::Array(items) => items.iter().for_each(assert_no_examples),
+        _ => {}
+    }
+}
+
+#[test]
+fn document_contains_no_example_secrets() {
+    let document = document();
+    assert_no_examples(&document["components"]);
+    for (_, _, operation) in operations(&document) {
+        let mut operation = operation;
+        if let Some(responses) = operation
+            .get_mut("responses")
+            .and_then(Value::as_object_mut)
+        {
+            responses.remove("default");
+        }
+        assert_no_examples(&operation);
+    }
+    let json = openapi_json().unwrap();
+    assert!(!json.contains("__Host-session="));
+    assert!(!json.contains("session="));
+}
+
+#[test]
+fn contract_types_have_their_formats() {
+    let schemas = &document()["components"]["schemas"];
+    for (schema, field) in [
+        ("Member", "joined_at"),
+        ("Invitation", "created_at"),
+        ("Invitation", "expires_at"),
+        ("AuditEntry", "created_at"),
+    ] {
+        assert_eq!(schemas[schema]["properties"][field]["format"], "date-time");
+    }
+    for schema in ["RegisterBody", "LoginBody"] {
+        assert_eq!(
+            schemas[schema]["properties"]["password"]["format"],
+            "password"
+        );
+    }
+    assert_eq!(
+        schemas["AuditEntry"]["properties"]["input"],
+        json!({ "type": "object" })
+    );
+    for id in ["TenantId", "UserId"] {
+        assert_eq!(schemas[id], json!({ "type": "string", "format": "uuid" }));
+    }
+    assert_eq!(
+        schemas["ErrorDetail"]["required"],
+        json!(["code", "message", "request_id"])
+    );
+}
+
+fn app(env: &str) -> Router {
+    let env = env.to_string();
+    let settings =
+        Settings::from_lookup(&move |name: &str| (name == "APP_ENV").then(|| env.clone())).unwrap();
+    let identity = AppIdentity {
+        name: "Test App".into(),
+        slug: "test-app".into(),
+    };
+    build_router(AppState::new(identity, settings, None))
+}
+
+async fn get(app: Router, uri: &str) -> (StatusCode, Option<String>, String) {
+    let request = Request::builder().uri(uri).body(Body::empty()).unwrap();
+    let response = app.oneshot(request).await.unwrap();
+    let status = response.status();
+    let content_type = response
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .map(|value| value.to_str().unwrap().to_string());
+    let bytes = response.into_body().collect().await.unwrap().to_bytes();
+    (
+        status,
+        content_type,
+        String::from_utf8(bytes.to_vec()).unwrap(),
+    )
+}
+
+#[tokio::test]
+async fn development_serves_the_document() {
+    for env in ["development", "test"] {
+        let (status, content_type, body) = get(app(env), OPENAPI_PATH).await;
+        assert_eq!(status, StatusCode::OK, "{env}");
+        assert_eq!(content_type.as_deref(), Some("application/json"), "{env}");
+        assert_eq!(body, openapi_json().unwrap(), "{env}");
+    }
+}
+
+#[tokio::test]
+async fn production_does_not_serve_the_document() {
+    let (status, content_type, body) = get(app("production"), OPENAPI_PATH).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(content_type.as_deref(), Some("application/json"));
+    let body: Value = serde_json::from_str(&body).unwrap();
+    assert_eq!(body["error"]["code"], "not_found");
+    assert_eq!(body["error"]["message"], "Resource not found");
+}

@@ -1,4 +1,5 @@
 pub mod error_response;
+pub mod openapi;
 pub mod request_id;
 pub mod routes;
 pub mod security;
@@ -42,7 +43,7 @@ impl AppState {
 }
 
 pub fn build_router(state: AppState) -> Router {
-    let router = routes::router()
+    let router = routes::router(&state.settings)
         .layer(middleware::from_fn_with_state(
             state.clone(),
             session::csrf::require_csrf,

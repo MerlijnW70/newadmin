@@ -6,9 +6,17 @@ use config::{Environment, SecretUrl, Settings};
 use db::Db;
 use tracing_subscriber::EnvFilter;
 
+const OPENAPI_USAGE: &str = "usage: server openapi <path>";
+
 #[tokio::main]
 async fn main() -> ExitCode {
-    match run().await {
+    let args: Vec<String> = std::env::args().collect();
+    let result = if is_openapi_command(args.get(1).map(String::as_str)) {
+        write_openapi(args.get(2).map(String::as_str))
+    } else {
+        run().await
+    };
+    match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(message) => {
             tracing::error!("{message}");
@@ -16,6 +24,17 @@ async fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+fn is_openapi_command(first_arg: Option<&str>) -> bool {
+    first_arg == Some("openapi")
+}
+
+fn write_openapi(path: Option<&str>) -> Result<(), String> {
+    let path = path.ok_or(OPENAPI_USAGE)?;
+    let json = api::openapi::openapi_json()
+        .map_err(|error| format!("cannot render the OpenAPI document: {error}"))?;
+    std::fs::write(path, json).map_err(|error| format!("cannot write {path}: {error}"))
 }
 
 async fn run() -> Result<(), String> {
@@ -128,5 +147,42 @@ mod tests {
         assert!(migrates_on_start(Environment::Development));
         assert!(migrates_on_start(Environment::Test));
         assert!(!migrates_on_start(Environment::Production));
+    }
+
+    #[test]
+    fn only_a_first_argument_of_openapi_selects_generation() {
+        assert!(is_openapi_command(Some("openapi")));
+        for arg in [None, Some("migrate"), Some("OpenApi"), Some("")] {
+            assert!(!is_openapi_command(arg), "{arg:?}");
+        }
+    }
+
+    #[test]
+    fn openapi_writes_the_document_byte_for_byte() {
+        let path = std::env::temp_dir().join(format!("openapi-{}.json", std::process::id()));
+        let text = path.to_str().unwrap().to_string();
+        assert_eq!(write_openapi(Some(&text)), Ok(()));
+        let written = std::fs::read(&path).unwrap();
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(written, api::openapi::openapi_json().unwrap().into_bytes());
+        assert!(!written.contains(&b'\r'));
+    }
+
+    #[test]
+    fn openapi_without_a_path_reports_the_usage() {
+        assert_eq!(write_openapi(None), Err(OPENAPI_USAGE.to_string()));
+        assert_eq!(OPENAPI_USAGE, "usage: server openapi <path>");
+    }
+
+    #[test]
+    fn openapi_write_errors_are_reported() {
+        let dir = std::env::temp_dir().join(format!("missing-{}", std::process::id()));
+        let path = dir.join("openapi.json");
+        let text = path.to_str().unwrap().to_string();
+        let error = write_openapi(Some(&text)).unwrap_err();
+        assert!(
+            error.starts_with(&format!("cannot write {text}: ")),
+            "{error}"
+        );
     }
 }
