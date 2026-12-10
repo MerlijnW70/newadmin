@@ -20,6 +20,8 @@ use tower_http::timeout::TimeoutLayer;
 use tower_http::trace::TraceLayer;
 use tracing::Span;
 
+use crate::routes::imports::IMPORT_BODY_LIMIT_BYTES;
+
 pub use error_response::ApiError;
 pub use request_id::RequestId;
 
@@ -43,20 +45,31 @@ impl AppState {
 }
 
 pub fn build_router(state: AppState) -> Router {
-    let router = routes::router(&state.settings)
+    let limit = state.settings.body_limit_bytes;
+    let general = limit_body(routes::router(&state.settings), limit);
+    let imports = limit_body(routes::imports::router(), IMPORT_BODY_LIMIT_BYTES);
+    let router = general
+        .merge(imports)
         .layer(middleware::from_fn_with_state(
             state.clone(),
             session::csrf::require_csrf,
         ))
         .with_state(state.clone());
-    apply_layers(router, &state)
+    shared_layers(router, &state)
+}
+
+fn limit_body<S: Clone + Send + Sync + 'static>(router: Router<S>, limit: usize) -> Router<S> {
+    router.layer(RequestBodyLimitLayer::new(limit))
 }
 
 pub fn apply_layers(router: Router, state: &AppState) -> Router {
+    shared_layers(limit_body(router, state.settings.body_limit_bytes), state)
+}
+
+fn shared_layers(router: Router, state: &AppState) -> Router {
     let router = router
         .layer(DefaultBodyLimit::disable())
         .layer(CatchPanicLayer::custom(error_response::panic_response))
-        .layer(RequestBodyLimitLayer::new(state.settings.body_limit_bytes))
         .layer(TimeoutLayer::with_status_code(
             StatusCode::REQUEST_TIMEOUT,
             state.settings.request_timeout,

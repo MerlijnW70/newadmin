@@ -2,7 +2,7 @@ use kernel::{AppError, AppResult, FieldError};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-use crate::date::Date;
+use crate::date::{Date, MAX_YEAR, MIN_YEAR};
 
 pub const MAX_TEMPLATE_CHARS: usize = 60;
 pub const MAX_RENDERED_CHARS: usize = 40;
@@ -170,6 +170,73 @@ pub fn render(template: &Template, date: Date, seq: i64) -> String {
         .collect()
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Period {
+    pub year: Option<i32>,
+    pub short_year: Option<i32>,
+    pub month: Option<u32>,
+}
+
+fn number_field<T: std::str::FromStr>(text: &str) -> Option<T> {
+    text.bytes()
+        .all(|byte| byte.is_ascii_digit())
+        .then(|| text.parse().ok())
+        .flatten()
+}
+
+fn read_part(part: Part, text: &str, period: &mut Period) -> Option<Option<i64>> {
+    match part {
+        Part::Literal(c) => (text.chars().eq([c])).then_some(None),
+        Part::Year => {
+            let year = number_field(text).filter(|y| (MIN_YEAR..=MAX_YEAR).contains(y))?;
+            period.year = Some(year);
+            Some(None)
+        }
+        Part::ShortYear => {
+            period.short_year = Some(number_field(text)?);
+            Some(None)
+        }
+        Part::Month => {
+            let month = number_field(text).filter(|m| (1..=12).contains(m))?;
+            period.month = Some(month);
+            Some(None)
+        }
+        Part::Seq(digits) => {
+            let padded = text.len() == digits || !text.starts_with('0');
+            padded.then(|| number_field(text)).flatten().map(Some)
+        }
+    }
+}
+
+pub fn parse(template: &Template, number: &str) -> Option<(Period, i64)> {
+    let fixed: usize = template
+        .parts
+        .iter()
+        .filter(|part| !matches!(part, Part::Seq(_)))
+        .map(Part::width)
+        .sum();
+    let seq_width = number.len().checked_sub(fixed)?;
+    let mut period = Period::default();
+    let mut seq = None;
+    let mut rest = number;
+    for part in &template.parts {
+        let width = match part {
+            Part::Seq(digits) if seq_width < *digits => return None,
+            Part::Seq(_) => seq_width,
+            other => other.width(),
+        };
+        let (text, tail) = (rest.get(..width)?, rest.get(width..)?);
+        seq = read_part(*part, text, &mut period)?.or(seq);
+        rest = tail;
+    }
+    let seq = seq?;
+    let year = period
+        .year
+        .or(period.short_year.map(|short| MIN_YEAR + short));
+    let date = (year.unwrap_or(MIN_YEAR), period.month.unwrap_or(1), 1);
+    (render(template, date, seq) == number).then_some((period, seq))
+}
+
 pub fn period_key(reset: Reset, date: Date) -> String {
     let (year, month, _) = date;
     match reset {
@@ -328,5 +395,87 @@ mod tests {
         assert_eq!(period_key(Reset::Yearly, (2026, 3, 1)), "2026");
         assert_eq!(period_key(Reset::Monthly, (2026, 3, 1)), "2026-03");
         assert_eq!(period_key(Reset::Never, (2026, 3, 1)), "all");
+    }
+
+    fn parsed(template: &str, number: &str) -> Option<(Period, i64)> {
+        parse(&Template::parse(template).unwrap(), number)
+    }
+
+    fn period(year: Option<i32>, short_year: Option<i32>, month: Option<u32>) -> Period {
+        Period {
+            year,
+            short_year,
+            month,
+        }
+    }
+
+    #[test]
+    fn parse_is_the_inverse_of_render() {
+        let yearly = period(Some(2026), None, None);
+        assert_eq!(
+            parsed("F-{YYYY}-{SEQ:4}", "F-2026-0042"),
+            Some((yearly, 42))
+        );
+        assert_eq!(
+            parsed("F-{YYYY}-{SEQ:4}", "F-2026-12345"),
+            Some((yearly, 12_345))
+        );
+        assert_eq!(parsed("F-{YYYY}-{SEQ:4}", "F-2026-0000"), Some((yearly, 0)));
+        let monthly = period(Some(2026), None, Some(12));
+        assert_eq!(
+            parsed("INV-{YYYY}{MM}-{SEQ:4}", "INV-202612-0042"),
+            Some((monthly, 42))
+        );
+        let short = period(None, Some(3), Some(4));
+        assert_eq!(
+            parsed("a_b/c.{YY}{MM}{SEQ:1}", "a_b/c.03047"),
+            Some((short, 7))
+        );
+        assert_eq!(parsed("{SEQ:2}", "123"), Some((Period::default(), 123)));
+        assert_eq!(
+            parsed("{SEQ:2}{YY}", "12326"),
+            Some((period(None, Some(26), None), 123))
+        );
+        let both = period(Some(2026), Some(26), None);
+        assert_eq!(parsed("{YYYY}-{YY}-{SEQ:1}", "2026-26-9"), Some((both, 9)));
+        let seq = parsed("{SEQ:8}", "12345678901").map(|(_, seq)| seq);
+        assert_eq!(seq, Some(12_345_678_901));
+    }
+
+    #[test]
+    fn numbers_the_template_cannot_render_do_not_parse() {
+        for (template, number) in [
+            ("F-{YYYY}-{SEQ:4}", "2025-118"),
+            ("F-{YYYY}-{SEQ:4}", "F-2026-042"),
+            ("F-{YYYY}-{SEQ:4}", "F-2026-00042"),
+            ("F-{YYYY}-{SEQ:4}", "G-2026-0042"),
+            ("F-{YYYY}-{SEQ:4}", "F-1999-0042"),
+            ("F-{YYYY}-{SEQ:4}", "F-3000-0042"),
+            ("F-{YYYY}-{SEQ:4}", "F-20x6-0042"),
+            ("F-{YYYY}-{SEQ:4}", "F-2026-00a2"),
+            ("F-{YYYY}-{SEQ:4}", "F-2026-+042"),
+            ("F-{YYYY}-{SEQ:4}", "F-2026_0042"),
+            ("F-{YYYY}-{SEQ:4}", "F-é026-0042"),
+            ("F-{YYYY}-{SEQ:4}", "F-2026-"),
+            ("F-{YYYY}-{SEQ:4}", ""),
+            ("{YYYY}{MM}-{SEQ:4}", "202613-0001"),
+            ("{YYYY}{MM}-{SEQ:4}", "202600-0001"),
+            ("{YYYY}-{YY}-{SEQ:1}", "2026-25-9"),
+            ("{SEQ:2}", "99999999999999999999"),
+        ] {
+            assert_eq!(parsed(template, number), None, "{template} {number}");
+        }
+        assert_eq!(
+            parsed("{YYYY}{MM}-{SEQ:4}", "200001-0001").map(|(p, _)| p.year),
+            Some(Some(2000))
+        );
+        assert_eq!(
+            parsed("{YYYY}{MM}-{SEQ:4}", "299901-0001").map(|(p, _)| p.year),
+            Some(Some(2999))
+        );
+        assert_eq!(
+            parsed("{MM}-{SEQ:1}", "01-1").map(|(p, _)| p.month),
+            Some(Some(1))
+        );
     }
 }

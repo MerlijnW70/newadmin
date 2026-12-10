@@ -84,7 +84,7 @@ pub async fn ensure_chronological(
 ) -> AppResult<()> {
     let later: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM documents WHERE organization_id = $1 AND kind = $2 \
-         AND status <> 'draft' AND issue_date > $3::date)",
+         AND status NOT IN ('draft', 'imported') AND issue_date > $3::date)",
     )
     .bind(tenant.as_uuid())
     .bind(kind.as_str())

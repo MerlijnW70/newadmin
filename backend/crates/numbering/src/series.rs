@@ -82,11 +82,11 @@ pub struct SetNext {
     pub next: u32,
 }
 
-pub(crate) struct Series {
-    pub(crate) template: Template,
-    pub(crate) text: String,
-    pub(crate) reset: Reset,
-    pub(crate) version: i32,
+pub struct Series {
+    pub template: Template,
+    pub text: String,
+    pub reset: Reset,
+    pub version: i32,
 }
 
 pub fn stale_version() -> AppError {
@@ -124,7 +124,7 @@ fn series(text: String, reset: &str, version: i32) -> AppResult<Series> {
     })
 }
 
-pub(crate) async fn load_series(
+pub async fn load_series(
     conn: &mut PgConnection,
     tenant: TenantId,
     kind: Kind,

@@ -1,6 +1,7 @@
 use ::documents::Unit;
 use axum::http::header::CONTENT_TYPE;
 use axum::response::{IntoResponse, Response};
+use importer::ImportBatch;
 use kernel::{AppError, Locale, MembershipRole, TenantId, UserId};
 use utoipa::openapi::security::{ApiKey, ApiKeyValue, SecurityScheme};
 use utoipa::openapi::{Info, InfoBuilder};
@@ -9,7 +10,7 @@ use utoipa::{Modify, OpenApi};
 use crate::ApiError;
 use crate::error_response::{ErrorDetail, ErrorResponse, FieldErrorBody};
 use crate::routes::{
-    account, audit, auth, clients, documents, health, issuing, members, meta, numbering,
+    account, audit, auth, clients, documents, health, imports, issuing, members, meta, numbering,
     organization,
 };
 use crate::session::csrf::CSRF_HEADER;
@@ -87,11 +88,15 @@ impl Modify for SecuritySchemes {
         numbering::numbering,
         numbering::update_series,
         numbering::set_next,
+        imports::dry_run_import,
+        imports::commit_import,
+        imports::list_imports,
     ),
     components(schemas(
         MembershipRole,
         Locale,
         Unit,
+        ImportBatch,
         TenantId,
         UserId,
         ErrorResponse,

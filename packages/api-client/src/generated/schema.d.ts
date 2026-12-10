@@ -352,6 +352,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_imports"];
+        put?: never;
+        post: operations["commit_import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/dry-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["dry_run_import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invitations/accept": {
         parameters: {
             query?: never;
@@ -606,6 +638,13 @@ export interface components {
             id: components["schemas"]["UserId"];
             locale: components["schemas"]["Locale"];
         };
+        Action: "create" | "link" | "already_imported" | "error";
+        ActionCounts: {
+            already_imported: number;
+            create: number;
+            error: number;
+            link: number;
+        };
         AddLineBody: {
             line: components["schemas"]["LineInput"];
             position?: number | null;
@@ -677,6 +716,16 @@ export interface components {
             clients: components["schemas"]["Client"][];
             next_cursor?: string | null;
         };
+        ClientPlan: {
+            action: components["schemas"]["Action"];
+            external_id: string;
+            matched_on?: components["schemas"]["MatchField"] | null;
+            target_id?: string | null;
+        };
+        CommitImport: {
+            batch: components["schemas"]["ImportBatch"];
+            source: components["schemas"]["ImportSource"];
+        };
         ConvertBody: {
             include_optional?: string[] | null;
             version: number;
@@ -684,6 +733,11 @@ export interface components {
         ConvertedTo: {
             id: string;
             number?: string | null;
+        };
+        CounterRaise: {
+            kind: components["schemas"]["Kind"];
+            next: number;
+            period: string;
         };
         CreateDocumentBody: {
             header: components["schemas"]["HeaderInput"];
@@ -745,6 +799,13 @@ export interface components {
             documents: components["schemas"]["DocumentSummary"][];
             next_cursor?: string | null;
         };
+        DocumentPlan: {
+            action: components["schemas"]["Action"];
+            external_id: string;
+            kind: components["schemas"]["Kind"];
+            number: string;
+            target_id?: string | null;
+        };
         DocumentSummary: {
             client_id: string;
             client_name: string;
@@ -790,6 +851,83 @@ export interface components {
             discount_basis_points?: number | null;
             locale?: string | null;
             notes?: string | null;
+        };
+        ImportBatch: {
+            clients: components["schemas"]["ImportClient"][];
+            documents: components["schemas"]["ImportDocument"][];
+        };
+        ImportClient: {
+            address?: components["schemas"]["AddressInput"];
+            coc_number?: string | null;
+            document_locale?: string | null;
+            email?: string | null;
+            external_id: string;
+            kind: string;
+            name: string;
+            payment_term_days?: number | null;
+            phone?: string | null;
+            vat_number?: string | null;
+        };
+        ImportCounts: {
+            clients: components["schemas"]["ActionCounts"];
+            documents: components["schemas"]["ActionCounts"];
+        };
+        ImportDocument: {
+            client_external_id: string;
+            due_date?: string | null;
+            external_id: string;
+            issue_date: string;
+            kind: components["schemas"]["Kind"];
+            lines: components["schemas"]["ImportLine"][];
+            locale?: string | null;
+            notes?: string | null;
+            number: string;
+            source_status?: string | null;
+            source_totals?: components["schemas"]["SourceTotals"] | null;
+            valid_until?: string | null;
+        };
+        ImportError: {
+            code: string;
+            external_id: string;
+            field: string;
+            record_kind: components["schemas"]["RecordKind"];
+        };
+        ImportLine: {
+            description: string;
+            quantity: string;
+            unit?: string | null;
+            unit_price: string;
+            vat: components["schemas"]["LineVat"];
+        };
+        ImportReport: {
+            clients: components["schemas"]["ClientPlan"][];
+            counters: components["schemas"]["CounterRaise"][];
+            counts: components["schemas"]["ImportCounts"];
+            documents: components["schemas"]["DocumentPlan"][];
+            errors: components["schemas"]["ImportError"][];
+            source: components["schemas"]["ImportSource"];
+            warnings: components["schemas"]["ImportWarning"][];
+        };
+        ImportResult: {
+            report: components["schemas"]["ImportReport"];
+            run_id: string;
+        };
+        ImportRun: {
+            created_at: string;
+            id: string;
+            source: components["schemas"]["ImportSource"];
+            summary: components["schemas"]["ImportCounts"];
+        };
+        ImportRuns: {
+            runs: components["schemas"]["ImportRun"][];
+        };
+        ImportSource: "manual" | "rompslomp";
+        ImportWarning: {
+            code: string;
+            external_id: string;
+            field: string;
+            ours: string;
+            theirs: string;
         };
         Invitation: {
             created_at: string;
@@ -850,6 +988,7 @@ export interface components {
             email: string;
             password: string;
         };
+        MatchField: "vat_number" | "coc_number" | "email";
         Member: {
             display_name: string;
             email: string;
@@ -920,6 +1059,7 @@ export interface components {
             vat_number?: string | null;
             website?: string | null;
         };
+        RecordKind: "client" | "document";
         RegisterBody: {
             display_name: string;
             email: string;
@@ -982,6 +1122,11 @@ export interface components {
             country_code: string;
             postal_code?: string | null;
             street?: string | null;
+        };
+        SourceTotals: {
+            payable: string;
+            tax_exclusive: string;
+            vat_total: string;
         };
         StatusBody: {
             status: string;
@@ -1863,6 +2008,95 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Document"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_imports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRuns"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    commit_import: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitImport"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    dry_run_import: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitImport"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportReport"];
                 };
             };
             default: {

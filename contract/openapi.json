@@ -1455,6 +1455,131 @@
         ]
       }
     },
+    "/api/v1/imports": {
+      "get": {
+        "tags": [
+          "imports"
+        ],
+        "operationId": "list_imports",
+        "responses": {
+          "200": {
+            "description": "The latest import runs, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportRuns"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "operationId": "commit_import",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Import committed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/imports/dry-run": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "operationId": "dry_run_import",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "What the import would do; nothing is written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportReport"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/invitations/accept": {
       "post": {
         "tags": [
@@ -2278,6 +2403,42 @@
           }
         }
       },
+      "Action": {
+        "type": "string",
+        "enum": [
+          "create",
+          "link",
+          "already_imported",
+          "error"
+        ]
+      },
+      "ActionCounts": {
+        "type": "object",
+        "required": [
+          "create",
+          "link",
+          "already_imported",
+          "error"
+        ],
+        "properties": {
+          "already_imported": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "create": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "error": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "link": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
       "AddLineBody": {
         "type": "object",
         "required": [
@@ -2626,6 +2787,53 @@
           }
         }
       },
+      "ClientPlan": {
+        "type": "object",
+        "required": [
+          "external_id",
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/Action"
+          },
+          "external_id": {
+            "type": "string"
+          },
+          "matched_on": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MatchField"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "CommitImport": {
+        "type": "object",
+        "required": [
+          "source",
+          "batch"
+        ],
+        "properties": {
+          "batch": {
+            "$ref": "#/components/schemas/ImportBatch"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ImportSource"
+          }
+        }
+      },
       "ConvertBody": {
         "type": "object",
         "required": [
@@ -2663,6 +2871,26 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "CounterRaise": {
+        "type": "object",
+        "required": [
+          "kind",
+          "period",
+          "next"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "next": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "period": {
+            "type": "string"
           }
         }
       },
@@ -2979,6 +3207,36 @@
           }
         }
       },
+      "DocumentPlan": {
+        "type": "object",
+        "required": [
+          "external_id",
+          "kind",
+          "number",
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/Action"
+          },
+          "external_id": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "number": {
+            "type": "string"
+          },
+          "target_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
       "DocumentSummary": {
         "type": "object",
         "required": [
@@ -3180,6 +3438,369 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "ImportBatch": {
+        "type": "object",
+        "required": [
+          "clients",
+          "documents"
+        ],
+        "properties": {
+          "clients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportClient"
+            }
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportDocument"
+            }
+          }
+        }
+      },
+      "ImportClient": {
+        "type": "object",
+        "required": [
+          "external_id",
+          "kind",
+          "name"
+        ],
+        "properties": {
+          "address": {
+            "$ref": "#/components/schemas/AddressInput"
+          },
+          "coc_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "document_locale": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "external_id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "payment_term_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vat_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ImportCounts": {
+        "type": "object",
+        "required": [
+          "clients",
+          "documents"
+        ],
+        "properties": {
+          "clients": {
+            "$ref": "#/components/schemas/ActionCounts"
+          },
+          "documents": {
+            "$ref": "#/components/schemas/ActionCounts"
+          }
+        }
+      },
+      "ImportDocument": {
+        "type": "object",
+        "required": [
+          "external_id",
+          "kind",
+          "number",
+          "client_external_id",
+          "issue_date",
+          "lines"
+        ],
+        "properties": {
+          "client_external_id": {
+            "type": "string"
+          },
+          "due_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "external_id": {
+            "type": "string"
+          },
+          "issue_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportLine"
+            }
+          },
+          "locale": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "number": {
+            "type": "string"
+          },
+          "source_status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source_totals": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SourceTotals"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "valid_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "ImportError": {
+        "type": "object",
+        "required": [
+          "record_kind",
+          "external_id",
+          "field",
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "external_id": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "record_kind": {
+            "$ref": "#/components/schemas/RecordKind"
+          }
+        }
+      },
+      "ImportLine": {
+        "type": "object",
+        "required": [
+          "description",
+          "quantity",
+          "unit_price",
+          "vat"
+        ],
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit_price": {
+            "type": "string"
+          },
+          "vat": {
+            "$ref": "#/components/schemas/LineVat"
+          }
+        }
+      },
+      "ImportReport": {
+        "type": "object",
+        "required": [
+          "source",
+          "clients",
+          "documents",
+          "errors",
+          "warnings",
+          "counters",
+          "counts"
+        ],
+        "properties": {
+          "clients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientPlan"
+            }
+          },
+          "counters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CounterRaise"
+            }
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ImportCounts"
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentPlan"
+            }
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportError"
+            }
+          },
+          "source": {
+            "$ref": "#/components/schemas/ImportSource"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportWarning"
+            }
+          }
+        }
+      },
+      "ImportResult": {
+        "type": "object",
+        "required": [
+          "run_id",
+          "report"
+        ],
+        "properties": {
+          "report": {
+            "$ref": "#/components/schemas/ImportReport"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ImportRun": {
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "created_at",
+          "summary"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ImportSource"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ImportCounts"
+          }
+        }
+      },
+      "ImportRuns": {
+        "type": "object",
+        "required": [
+          "runs"
+        ],
+        "properties": {
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportRun"
+            }
+          }
+        }
+      },
+      "ImportSource": {
+        "type": "string",
+        "enum": [
+          "manual",
+          "rompslomp"
+        ]
+      },
+      "ImportWarning": {
+        "type": "object",
+        "required": [
+          "code",
+          "external_id",
+          "field",
+          "ours",
+          "theirs"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "external_id": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "ours": {
+            "type": "string"
+          },
+          "theirs": {
+            "type": "string"
           }
         }
       },
@@ -3447,6 +4068,14 @@
             "format": "password"
           }
         }
+      },
+      "MatchField": {
+        "type": "string",
+        "enum": [
+          "vat_number",
+          "coc_number",
+          "email"
+        ]
       },
       "Member": {
         "type": "object",
@@ -3782,6 +4411,13 @@
           }
         }
       },
+      "RecordKind": {
+        "type": "string",
+        "enum": [
+          "client",
+          "document"
+        ]
+      },
       "RegisterBody": {
         "type": "object",
         "required": [
@@ -4063,6 +4699,25 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "SourceTotals": {
+        "type": "object",
+        "required": [
+          "tax_exclusive",
+          "vat_total",
+          "payable"
+        ],
+        "properties": {
+          "payable": {
+            "type": "string"
+          },
+          "tax_exclusive": {
+            "type": "string"
+          },
+          "vat_total": {
+            "type": "string"
           }
         }
       },

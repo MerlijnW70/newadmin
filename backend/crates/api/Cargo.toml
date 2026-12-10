@@ -16,6 +16,7 @@ clients.workspace = true
 documents.workspace = true
 numbering.workspace = true
 invoicing.workspace = true
+importer.workspace = true
 axum.workspace = true
 tower.workspace = true
 tower-http.workspace = true

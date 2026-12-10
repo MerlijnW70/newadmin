@@ -17,7 +17,7 @@ use tower::ServiceExt;
 const REGENERATE: &str =
     "cargo run --manifest-path backend/Cargo.toml -p server -- openapi contract/openapi.json";
 
-const OPERATIONS: [(&str, &str); 44] = [
+const OPERATIONS: [(&str, &str); 47] = [
     ("get", "/health"),
     ("get", "/ready"),
     ("get", "/api/v1/meta"),
@@ -62,6 +62,9 @@ const OPERATIONS: [(&str, &str); 44] = [
     ("get", "/api/v1/numbering"),
     ("put", "/api/v1/numbering/{kind}"),
     ("put", "/api/v1/numbering/{kind}/next"),
+    ("post", "/api/v1/imports/dry-run"),
+    ("post", "/api/v1/imports"),
+    ("get", "/api/v1/imports"),
 ];
 
 const PUBLIC_PATHS: [&str; 5] = [
@@ -126,7 +129,7 @@ fn json_is_pretty_with_one_trailing_newline() {
 }
 
 #[test]
-fn document_covers_exactly_the_forty_four_operations() {
+fn document_covers_exactly_the_forty_seven_operations() {
     let found: BTreeSet<(String, String)> = operations(&document())
         .into_iter()
         .map(|(method, path, _)| (method, path))
@@ -461,4 +464,20 @@ fn issued_documents_have_dates_and_named_snapshots() {
     ];
     assert_eq!(fields, expected.into_iter().collect());
     assert!(schemas["DocumentSummary"]["properties"]["number"].is_object());
+}
+
+#[test]
+fn the_import_batch_is_named_in_the_contract() {
+    let schemas = &document()["components"]["schemas"];
+    let batch = &schemas["ImportBatch"]["properties"];
+    for (field, name) in [("clients", "ImportClient"), ("documents", "ImportDocument")] {
+        let reference = format!("#/components/schemas/{name}");
+        assert_eq!(batch[field]["items"]["$ref"], reference.as_str(), "{field}");
+    }
+    assert_eq!(
+        schemas["ImportSource"],
+        json!({ "type": "string", "enum": ["manual", "rompslomp"] })
+    );
+    let commit = &schemas["CommitImport"]["properties"]["batch"];
+    assert_eq!(commit["$ref"], "#/components/schemas/ImportBatch");
 }

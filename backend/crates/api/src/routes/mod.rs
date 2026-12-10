@@ -4,6 +4,7 @@ pub mod auth;
 pub mod clients;
 pub mod documents;
 pub mod health;
+pub mod imports;
 pub mod issuing;
 pub mod members;
 pub mod meta;
