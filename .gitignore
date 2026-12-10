@@ -1,0 +1,8 @@
+/backend/target/
+target/
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+.data/

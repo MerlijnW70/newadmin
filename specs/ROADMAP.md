@@ -1,0 +1,29 @@
+# Job roadmap
+
+Each line is one small Lightjob job. Specs are written just in time, one or two ahead, so each one can learn from the previous merge. The order is fixed: a job may only rely on jobs above it.
+
+## Phase 0: foundation (backend)
+- **001 Backend skeleton.** Cargo workspace; the `kernel` error type; `config` with the app identity from `app.toml`; `api` with health and meta endpoints, security headers, request IDs, a body limit, a timeout, and JSON errors; the `server` binary; the file-size gate.
+- **002 Database.** docker-compose Postgres; the `db` crate (pool, migrations, test harness); the readiness endpoint checks the database.
+- **003 Tenancy.** Tables for organizations, users and memberships; Row-Level Security policies; a tenant-scoped transaction helper.
+- **004 Auth.** Register, login and logout; argon2id hashes; server-side sessions (HttpOnly, Secure, SameSite cookies); CSRF protection; login rate limiting.
+- **005 Commands, roles and audit.** The `Command` trait; per-command permissions; roles (owner, admin, member, bookkeeper, read-only); an audit log with actor (human or AI).
+- **006 Members.** Invite a user to an organization, change roles, remove members.
+- **007 Contract.** OpenAPI generated from the Rust types (utoipa); a generated TypeScript `api-client`; a CI check that the two stay in sync.
+
+## Phase 0: foundation (web)
+- **008 Web shell.** pnpm workspace with `tokens` (CSS variables), `logic` (headless hooks), `design-web` and `apps/web`; the name read from `/api/v1/meta`; a login screen.
+
+## Phase 1: clients, quotes and invoices
+- **009 Money and VAT.** In `kernel`: cents, quantities, VAT rates, rounding, line and document totals, with property tests.
+- **010 Clients module.** Backend: CRUD, contacts, VAT and KvK fields, tenant-scoped.
+- **011 Clients UI.** Logic hooks plus the default design.
+- **012 Documents module.** Backend: quotes and invoices, lines, units, tiers, optional lines, discount lines, and totals via 009.
+- **013 Document editor UI.** Document-centred editor: ghost line, tiers, details.
+- **014 Invoicing.** Numbering per organization, issuing, credit notes, quote-to-invoice conversion.
+- **015 Output.** PDF and UBL 2.1 generation.
+- **016 AI layer.** Tool registry generated from commands; proposal and approval flow; Claude gateway.
+- **017 AI in the editor.** Proposal panel next to the document.
+
+## Phase 2: bank and more
+- Bank module, payments (Mollie), reminders, hours, connectors, outbox and webhooks, mobile (Expo), MCP, public API.

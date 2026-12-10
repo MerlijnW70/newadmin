@@ -1,0 +1,4 @@
+# The single source of the product's identity. Change the name here and nowhere else.
+[app]
+name = "NewAdmin"
+slug = "newadmin"
