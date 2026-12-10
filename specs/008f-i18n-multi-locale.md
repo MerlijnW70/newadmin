@@ -27,7 +27,13 @@ packages/i18n/src/index.ts
 packages/i18n/src/locale.ts
 packages/i18n/src/registry.ts
 packages/i18n/src/format.ts
+tsconfig.base.json
 packages/i18n/tsconfig.json
+packages/api-client/tsconfig.json
+packages/design-web/tsconfig.json
+packages/logic/tsconfig.json
+packages/tokens/tsconfig.json
+apps/web/tsconfig.json
 packages/i18n/test/i18n.test.ts
 packages/i18n/test/keys.test-d.ts
 packages/i18n/test/format.test.ts
@@ -80,7 +86,11 @@ R4: Formatting (`src/format.ts`). All functions take a `Locale` and use the regi
 | `formatDate(locale, isoDate: string)` | a calendar date (`YYYY-MM-DD`) in the locale's medium date style; the date is interpreted in UTC, so it never shifts by a day | `10 dec 2026` / `10 Dec 2026` |
 
 - **Money conversion.** `formatMoney` turns integer cents into a decimal **without floating-point error**: integer division and remainder on `bigint`, and a value of type `number` is first checked with `Number.isSafeInteger`. It passes a string to `Intl.NumberFormat.format`, which ES2023 accepts as an exact decimal.
-- **ES2023.** Raise `lib` in this package's `tsconfig.json` to `ES2023` if that is required for the typings.
+- **ES2023 baseline (v2).** The string overload of `Intl.NumberFormat.format` is typed only from ES2023, and the packages that consume the i18n sources compile them with their own `lib`. The language baseline therefore moves to ES2023 in one place for the whole workspace, never per package:
+  - `tsconfig.base.json` sets `"target": "ES2023"`;
+  - every package and app `tsconfig.json` replaces `ES2022` with `ES2023` in its `lib` and keeps its other entries (`DOM`, `DOM.Iterable`) unchanged.
+
+  No type assertion may be used to get around the typing.
 - **Invalid input** (a non-safe-integer number, or a malformed decimal or date string) throws a `RangeError` with a fixed message. A bad value coming from the backend is a programming error, not user input.
 - **Expected outputs.** The exact outputs depend on the ICU data of the Node and browser version, for example the space after `€` in Dutch. The tests therefore build each expected value from `Intl.NumberFormat` and `Intl.DateTimeFormat` with the same tag, with one exception: the hand-checked decimal-separator and grouping characters listed in E3.
 
