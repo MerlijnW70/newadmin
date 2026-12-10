@@ -10,7 +10,7 @@ The owner has no Rompslomp API key, but they do have Rompslomp's **invoice expor
 
 **Owner decisions (2026-12-10)**
 - NewAdmin starts a **new** numbering series, F-2026-0001.
-- Imported documents keep their Rompslomp numbers, for example `2026120440`.
+- Imported documents keep their Rompslomp numbers, for example `2026010007`.
 - Clients with an invalid postal code are imported **without** the postal code, and the report carries a warning. They are not blocked.
 
 **This job**
