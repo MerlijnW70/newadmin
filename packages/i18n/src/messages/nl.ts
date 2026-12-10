@@ -1,0 +1,25 @@
+import type { Messages } from "./en";
+
+export const nl: Messages = {
+  "auth.login.title": "Inloggen",
+  "auth.login.submit": "Inloggen",
+  "auth.login.switch_to_register": "Nog geen account? Maak er een aan",
+  "auth.register.title": "Account aanmaken",
+  "auth.register.submit": "Account aanmaken",
+  "auth.register.switch_to_login": "Heb je al een account? Log in",
+  "field.email": "E-mailadres",
+  "field.password": "Wachtwoord",
+  "field.display_name": "Je naam",
+  "field.organization_name": "Naam van de organisatie",
+  "field.password.hint": "Gebruik 12 tot 128 tekens.",
+  "error.required": "Dit veld is verplicht.",
+  "error.invalid_email": "Vul een geldig e-mailadres in.",
+  "error.password_length": "Het wachtwoord moet 12 tot 128 tekens lang zijn.",
+  "error.invalid_length": "Deze waarde is te lang.",
+  "error.invalid_credentials": "Het e-mailadres of wachtwoord klopt niet.",
+  "error.rate_limited": "Te veel pogingen. Wacht even en probeer het opnieuw.",
+  "error.signup_disabled": "Nieuwe accounts aanmaken is op dit moment uitgeschakeld.",
+  "error.email_taken": "Er bestaat al een account met dit e-mailadres.",
+  "error.unavailable": "De dienst is niet beschikbaar. Probeer het later opnieuw.",
+  "error.unknown_error": "Er ging iets mis. Probeer het opnieuw.",
+};

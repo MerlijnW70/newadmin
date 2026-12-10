@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_LOCALE, errorMessage, messages, negotiateLocale, t, type Locale, type MessageKey } from "../src/index";
+
+const ERROR_CODES = [
+  "required",
+  "invalid_email",
+  "password_length",
+  "invalid_length",
+  "invalid_credentials",
+  "rate_limited",
+  "signup_disabled",
+  "email_taken",
+  "unavailable",
+  "unknown_error",
+];
+const LOCALES: Locale[] = ["nl", "en"];
+
+describe("negotiateLocale", () => {
+  it("defaults to Dutch", () => {
+    expect(DEFAULT_LOCALE).toBe("nl");
+  });
+
+  it("picks the first supported language ignoring region and case", () => {
+    expect(negotiateLocale(["fr-FR", "nl-BE"])).toBe("nl");
+    expect(negotiateLocale(["EN-us"])).toBe("en");
+    expect(negotiateLocale(["en", "nl"])).toBe("en");
+    expect(negotiateLocale(["NL"])).toBe("nl");
+  });
+
+  it("falls back to the default locale", () => {
+    expect(negotiateLocale([])).toBe("nl");
+    expect(negotiateLocale(["fr-FR", "de", ""])).toBe("nl");
+    expect(negotiateLocale(["us-EN"])).toBe("nl");
+  });
+});
+
+describe("t", () => {
+  it("returns the message of the locale", () => {
+    expect(t("en", "auth.login.title")).toBe("Sign in");
+    expect(t("nl", "auth.login.title")).toBe("Inloggen");
+    expect(t("en", "field.email")).toBe(messages.en["field.email"]);
+    expect(t("nl", "field.email")).toBe(messages.nl["field.email"]);
+  });
+
+  it("mentions the password length range in the hint", () => {
+    for (const locale of LOCALES) {
+      expect(t(locale, "field.password.hint")).toMatch(/\b12\b.*\b128\b/);
+    }
+  });
+
+  it("has a non-empty text for every key in both locales", () => {
+    for (const locale of LOCALES) {
+      for (const text of Object.values(messages[locale])) expect(text.trim()).not.toBe("");
+    }
+    expect(Object.keys(messages.nl)).toEqual(Object.keys(messages.en));
+  });
+});
+
+describe("errorMessage", () => {
+  it("falls back to the unknown error text", () => {
+    expect(errorMessage("en", "nope")).toBe(messages.en["error.unknown_error"]);
+    expect(errorMessage("nl", "nope")).toBe(messages.nl["error.unknown_error"]);
+    expect(errorMessage("en", "constructor")).toBe(messages.en["error.unknown_error"]);
+    expect(errorMessage("en", "")).toBe(messages.en["error.unknown_error"]);
+  });
+
+  it("returns the message of the code", () => {
+    expect(errorMessage("en", "rate_limited")).toBe(messages.en["error.rate_limited"]);
+    expect(errorMessage("nl", "rate_limited")).toBe(messages.nl["error.rate_limited"]);
+    expect(errorMessage("en", "rate_limited")).not.toBe(messages.en["error.unknown_error"]);
+  });
+
+  it("gives a real message for every error code in both locales", () => {
+    for (const locale of LOCALES) {
+      for (const code of ERROR_CODES) {
+        const message = errorMessage(locale, code);
+        expect(message.trim()).not.toBe("");
+        expect(message).not.toBe(code);
+        expect(message).toBe(messages[locale][`error.${code}` as MessageKey]);
+      }
+    }
+  });
+
+  it("uses distinct texts per code", () => {
+    for (const locale of LOCALES) {
+      const texts = ERROR_CODES.map((code) => errorMessage(locale, code));
+      expect(new Set(texts).size).toBe(ERROR_CODES.length);
+    }
+  });
+});

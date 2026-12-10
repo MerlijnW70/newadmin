@@ -1,0 +1,189 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const SRC = join(import.meta.dirname, "..", "src");
+const COLOR_LITERAL = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(/i;
+const LENGTH = /(?<![\w.-])-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em)\b/gi;
+const INLINE_STYLE = /\bstyle\s*=/;
+const DECLARATION = /^\s*([a-z-]+)\s*:\s*([^;{]*?)\s*;?\s*$/i;
+const VARIABLE = /var\(--([a-z0-9-]+)\)/gi;
+const COLOR_PROPERTY = /color|background|border|outline|shadow|text-decoration/;
+const BORDER_WIDTH_PROPERTY = /^border(?:-(?:top|right|bottom|left))?(?:-width)?$/;
+const NON_COLOR_KEYWORDS = new Set(["transparent", "currentcolor", "none", "solid", "medium", "underline"]);
+
+function tokenNames(): Set<string> {
+  const css = readFileSync(createRequire(import.meta.url).resolve("@app/tokens/tokens.css"), "utf8");
+  return new Set([...css.matchAll(/^\s*--([a-z0-9-]+):/gm)].map((match) => match[1] ?? ""));
+}
+
+function lengthAllowed(property: string, length: string): boolean {
+  if (property === "outline-offset") return length.toLowerCase().endsWith("px");
+  return BORDER_WIDTH_PROPERTY.test(property) && length === "1px";
+}
+
+function declarationProblems(property: string, value: string, tokens: ReadonlySet<string>): string[] {
+  const problems: string[] = [];
+  for (const [, name = ""] of value.matchAll(VARIABLE)) {
+    if (!tokens.has(name)) problems.push(`unknown token --${name}`);
+  }
+  for (const [length] of value.matchAll(LENGTH)) {
+    if (!lengthAllowed(property, length)) problems.push(`raw length ${length}`);
+  }
+  if (COLOR_PROPERTY.test(property)) {
+    const words = value.replace(VARIABLE, " ").split(/[\s,]+/);
+    for (const word of words.filter((part) => /^[a-z]+$/i.test(part))) {
+      if (!NON_COLOR_KEYWORDS.has(word.toLowerCase())) problems.push(`named colour ${word}`);
+    }
+  }
+  return problems;
+}
+
+function lineProblems(file: string, line: string, tokens: ReadonlySet<string>): string[] {
+  const problems: string[] = [];
+  if (COLOR_LITERAL.test(line)) problems.push("colour literal");
+  if (file.endsWith(".tsx")) {
+    if (INLINE_STYLE.test(line)) problems.push("inline style");
+    for (const [length] of line.matchAll(LENGTH)) problems.push(`raw length ${length}`);
+    return problems;
+  }
+  const declaration = DECLARATION.exec(line);
+  if (declaration === null) return problems;
+  return [...problems, ...declarationProblems(declaration[1] ?? "", declaration[2] ?? "", tokens)];
+}
+
+function scan(file: string, text: string, tokens: ReadonlySet<string>): string[] {
+  return text
+    .split("\n")
+    .flatMap((line, index) => lineProblems(file, line, tokens).map((problem) => `${file}:${index + 1}: ${problem}`));
+}
+
+function sourceFiles(): string[] {
+  return readdirSync(SRC, { recursive: true, encoding: "utf8" })
+    .map((path) => path.replaceAll("\\", "/"))
+    .filter((path) => path.endsWith(".module.css") || path.endsWith(".tsx"))
+    .sort();
+}
+
+const tokens = tokenNames();
+
+describe("no raw values", () => {
+  it("scans every module stylesheet and component", () => {
+    expect(sourceFiles()).toEqual(
+      expect.arrayContaining([
+        "auth/AuthLayout.module.css",
+        "auth/AuthLayout.tsx",
+        "auth/Form.module.css",
+        "auth/LoginForm.tsx",
+        "auth/RegisterForm.tsx",
+        "primitives/Button.module.css",
+        "primitives/Button.tsx",
+        "primitives/FormError.module.css",
+        "primitives/FormError.tsx",
+        "primitives/TextField.module.css",
+        "primitives/TextField.tsx",
+      ]),
+    );
+    expect(sourceFiles().every((path) => path.endsWith(".module.css") || path.endsWith(".tsx"))).toBe(true);
+  });
+
+  it("finds no raw values in the sources", () => {
+    const problems = sourceFiles().flatMap((path) => scan(path, readFileSync(join(SRC, path), "utf8"), tokens));
+    expect(problems).toEqual([]);
+  });
+
+  it("reads the token names", () => {
+    expect(tokens.has("color-focus")).toBe(true);
+    expect(tokens.has("space-4")).toBe(true);
+    expect(tokens.has("shadow-md")).toBe(true);
+  });
+
+  it("gives every interactive class a focus ring", () => {
+    const rings = [
+      ["primitives/TextField.module.css", "input"],
+      ["primitives/Button.module.css", "button"],
+      ["auth/Form.module.css", "switch"],
+    ];
+    for (const [path = "", name = ""] of rings) {
+      const css = readFileSync(join(SRC, path), "utf8");
+      const rule = new RegExp(`\\.${name}:focus-visible \\{[^}]*outline: [^;]*var\\(--color-focus\\)`);
+      expect(css, path).toMatch(rule);
+    }
+  });
+});
+
+describe("scanner", () => {
+  const css = (line: string) => scan("x.module.css", `.a {\n${line}\n}`, tokens);
+  const tsx = (line: string) => scan("x.tsx", line, tokens);
+
+  it("names the file and line of a problem", () => {
+    expect(scan("a/b.module.css", ".a {\n  margin: 0;\n  color: #fff;\n}", tokens)).toEqual([
+      "a/b.module.css:3: colour literal",
+    ]);
+  });
+
+  it("rejects colour literals", () => {
+    expect(css("  color: #1D4ED8;")).toEqual(["x.module.css:2: colour literal"]);
+    expect(css("  background: rgb(0 0 0);")).toEqual(["x.module.css:2: colour literal"]);
+    expect(css("  background: rgba(0, 0, 0, 0);")).toEqual(["x.module.css:2: colour literal"]);
+    expect(css("  box-shadow: 0 0 0 hsl(0 0% 0%);")).toEqual(["x.module.css:2: colour literal"]);
+    expect(css("  color: hsla(0, 0%, 0%, 0);")).toEqual(["x.module.css:2: colour literal"]);
+    expect(tsx(`const accent = "#ff0000";`)).toEqual(["x.tsx:1: colour literal"]);
+  });
+
+  it("rejects named colours in colour properties", () => {
+    expect(css("  color: red;")).toEqual(["x.module.css:2: named colour red"]);
+    expect(css("  border-color: White;")).toEqual(["x.module.css:2: named colour White"]);
+    expect(css("  border: 1px solid black;")).toEqual(["x.module.css:2: named colour black"]);
+    expect(css("  outline: medium solid var(--color-focus), navy;")).toEqual(["x.module.css:2: named colour navy"]);
+    expect(css("  text-decoration: underline red;")).toEqual(["x.module.css:2: named colour red"]);
+  });
+
+  it("rejects raw lengths outside the allowances", () => {
+    expect(css("  padding: 8px;")).toEqual(["x.module.css:2: raw length 8px"]);
+    expect(css("  font-size: 1.5rem;")).toEqual(["x.module.css:2: raw length 1.5rem"]);
+    expect(css("  gap: .5em;")).toEqual(["x.module.css:2: raw length .5em"]);
+    expect(css("  margin: -2PX;")).toEqual(["x.module.css:2: raw length -2PX"]);
+    expect(css("  border: 2px solid var(--color-border);")).toEqual(["x.module.css:2: raw length 2px"]);
+    expect(css("  border-radius: 1px;")).toEqual(["x.module.css:2: raw length 1px"]);
+    expect(css("  outline: 1px solid var(--color-focus);")).toEqual(["x.module.css:2: raw length 1px"]);
+    expect(css("  outline-offset: 1rem;")).toEqual(["x.module.css:2: raw length 1rem"]);
+    expect(tsx(`<p title="12px" />`)).toEqual(["x.tsx:1: raw length 12px"]);
+  });
+
+  it("rejects inline styles in components", () => {
+    expect(tsx("<div style={{ margin: 0 }} />")).toEqual(["x.tsx:1: inline style"]);
+    expect(tsx("<div style = {styles} />")).toEqual(["x.tsx:1: inline style"]);
+  });
+
+  it("rejects variables that are not tokens", () => {
+    expect(css("  color: var(--color-nope);")).toEqual(["x.module.css:2: unknown token --color-nope"]);
+    expect(css("  padding: var(--space-4) var(--gap);")).toEqual(["x.module.css:2: unknown token --gap"]);
+  });
+
+  it("accepts tokens and the allowances", () => {
+    const allowed = [
+      "  color: var(--color-text);",
+      "  border: 1px solid transparent;",
+      "  border-top-width: 1px;",
+      "  border-width: 1px;",
+      "  border: 0;",
+      "  outline: medium solid var(--color-focus);",
+      "  outline-offset: 2px;",
+      "  color: currentColor;",
+      "  box-shadow: none;",
+      "  text-decoration: underline;",
+      "  margin: 0;",
+      "  width: 100%;",
+      "  display: flex;",
+      "  min-height: auto;",
+      "  box-sizing: border-box;",
+      "  padding: var(--space-2) var(--space-3);",
+      "  font-family: var(--font-family-sans);",
+      ".item:focus-visible {",
+    ];
+    for (const line of allowed) expect(css(line), line).toEqual([]);
+    expect(tsx(`<input className={styles.input} aria-describedby="item-hint" />`)).toEqual([]);
+  });
+});

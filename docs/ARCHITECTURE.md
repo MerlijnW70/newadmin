@@ -136,7 +136,7 @@ packages/
                    #   useDocumentEditor, useLineRow, useTierEditor, useProposal, ...
                    #   no JSX styling, no platform code → works in web AND React Native
   tokens/          # design tokens (JSON) → build → CSS variables (web) + TS object (native)
-  design-web/      # web components (React + Tailwind on top of the tokens) that implement the contract
+  design-web/      # web components (React + CSS Modules over the token CSS variables) that implement the contract
   design-native/   # later: React Native components, same contract
   i18n/            # translations (nl/en), shared
 apps/
@@ -149,7 +149,7 @@ apps/
   - Every colour, font, spacing and radius is a token with a semantic name (`surface`, `text-muted`, `accent`, `danger`).
   - On the web they become CSS variables, so a theme switch is just different variable values. For React Native they become a TS object, because React Native does not support CSS variables.
   - Components never contain raw colours.
-- **Web stack.** React + Vite + TanStack Router/Query, with Tailwind configured on the tokens. Expo would make a "universal" web app possible, but an admin web app on a large screen with many tables and editors is better and faster as real web. Logic and tokens are shared fully.
+- **Web stack.** React + Vite + TanStack Router/Query, styled with CSS Modules over the token CSS variables. This needs no build plugin, uses the variables directly, and a test enforces the token-only rule. Expo would make a "universal" web app possible, but an admin web app on a large screen with many tables and editors is better and faster as real web. Logic and tokens are shared fully.
 - **Mobile (later).** Expo/React Native in the same pnpm monorepo, using `logic`, `tokens`, `api-client` and `i18n`, with only `design-native` built new. Offline support comes later via a local cache in TanStack Query plus queued commands.
 
 ## 8. Integrations (external APIs)
