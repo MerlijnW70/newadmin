@@ -66,7 +66,9 @@ R2: Package `@app/api-client`.
 - **Manifest.** `type: module`, `private: true`, and `exports` pointing at `src/index.ts`. Consumers are bundlers and TS, so there is no build step yet.
 - **Dependencies.**
   - Runtime: only `openapi-fetch`.
-  - Dev: `openapi-typescript`, `typescript` and `vitest`.
+  - Dev: `openapi-typescript`, `typescript`, `vitest` and `@types/node`, which the tests and the script need for `node:fs`.
+  - Dev, for type checking only: `@types/js-yaml` and `json-schema-to-ts`. openapi-typescript's dependency `@redocly/openapi-core` publishes types that reference these two packages without declaring them, so they are needed to type-check with `skipLibCheck: false`.
+  - **TypeScript version.** TypeScript is pinned to the newest 5.x release. openapi-typescript builds its output with the TS 5 compiler API, which TypeScript 7 (the native port) does not ship.
 - **Scripts:**
   - `generate` runs `node scripts/generate.mjs`.
   - `typecheck` runs `tsc --noEmit -p .`.
