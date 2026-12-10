@@ -340,9 +340,11 @@ fn sections_flow_after_the_totals_and_across_pages() {
     let marker = one(&laid, "Optioneel").1;
     assert_eq!(marker.color, GREY);
     at(marker, 53.0, one(&laid, "vervolg 001").1.y - 9.0 * 1.35);
-    let mut swapped = PdfTheme::default();
-    swapped.top_left = vec![Block::Title, Block::Meta];
-    swapped.top_right = vec![Block::Seller, Block::Buyer];
+    let swapped = PdfTheme {
+        top_left: vec![Block::Title, Block::Meta],
+        top_right: vec![Block::Seller, Block::Buyer],
+        ..PdfTheme::default()
+    };
     let laid = layout(&model(1), &swapped);
     at(one(&laid, "Factuur").1, 50.0, 765.89);
     at(one(&laid, "Seller Test BV").1, 297.64, 776.39);
