@@ -16,15 +16,18 @@ Each line is one small Lightjob job. Specs are written just in time, one or two 
 - **008 Web shell.** pnpm workspace with `tokens` (CSS variables), `logic` (headless hooks), `design-web` and `apps/web`; the name read from `/api/v1/meta`; a login screen.
 
 ## Phase 1: clients, quotes and invoices
+
+> **Owner decision (2026-12-10): backend first.** The owner has their own design preference for the UI. Backend modules, the contract and the headless logic come first. UI jobs (011, 013, 017) are deferred until the owner gives a design direction. Until then, UI is built only where a flow must be verified, and kept minimal.
+
 - **009 Money and VAT.** In `kernel`: cents, quantities, VAT rates, rounding, line and document totals, with property tests.
 - **010 Clients module.** Backend: CRUD, contacts, VAT and KvK fields, tenant-scoped.
-- **011 Clients UI.** Logic hooks plus the default design.
+- **011 Clients UI.** *Deferred (owner design).* Logic hooks first; the screens follow the owner's design.
 - **012 Documents module.** Backend: quotes and invoices, lines, units, tiers, optional lines, discount lines, and totals via 009.
-- **013 Document editor UI.** Document-centred editor: ghost line, tiers, details.
+- **013 Document editor UI.** *Deferred (owner design).* Document-centred editor: ghost line, tiers, details.
 - **014 Invoicing.** Numbering per organization, issuing, credit notes, quote-to-invoice conversion.
 - **015 Output.** PDF and UBL 2.1 generation.
 - **016 AI layer.** Tool registry generated from commands; proposal and approval flow; Claude gateway.
-- **017 AI in the editor.** Proposal panel next to the document.
+- **017 AI in the editor.** *Deferred (owner design).* Proposal panel next to the document.
 
 ## Phase 2: bank and more
 - Bank module, payments (Mollie), reminders, hours, connectors, outbox and webhooks, mobile (Expo), MCP, public API.
