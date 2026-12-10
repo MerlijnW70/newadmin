@@ -48,6 +48,7 @@ backend/crates/api/src/routes/numbering.rs
 backend/crates/api/src/openapi.rs
 backend/crates/api/tests/contract.rs
 backend/crates/api/tests/credit_http.rs
+backend/crates/api/tests/numbering_http.rs
 contract/openapi.json
 packages/api-client/src/generated/schema.d.ts
 ```
@@ -74,7 +75,7 @@ R1: Migration `0013_credit_and_conversion.sql`.
 - New column `related_document_id uuid NULL REFERENCES documents(id)`.
 - New column `relation text NULL CHECK (relation IN ('credits','converted_from'))`.
 - Add the check `(relation IS NULL) = (related_document_id IS NULL)`.
-- Add the check `kind <> 'credit_note' OR relation = 'credits'`. A credit note always references an invoice.
+- Add the check `kind <> 'credit_note' OR relation IS NOT DISTINCT FROM 'credits'`, so a credit note always references an invoice. The NULL-safe comparison is required (v2): a plain `=` evaluates to NULL when `relation` is NULL, and a CHECK that evaluates to NULL passes.
 - Add a unique partial index on `(related_document_id) WHERE relation = 'converted_from'`. A quote converts at most once.
 
 **`number_series` table**
@@ -84,7 +85,7 @@ R2: Numbering (`numbering/src/series.rs`).
 - `Kind` gains `CreditNote`, with the code `credit_note`. Its default series is `C-{YYYY}-{SEQ:4}`, reset `yearly`.
 - `Kind::ALL` has 3 entries. `GET /api/v1/numbering` lists all three kinds.
 - `/api/v1/numbering/credit_note` and `/api/v1/numbering/credit_note/next` accept the new kind.
-- The existing numbering tests are updated for the third kind, and nothing else in them changes.
+- The existing numbering tests, including `api/tests/numbering_http.rs` (series count 2 becomes 3), are updated for the third kind, and nothing else in them changes.
 
 R3: Document view (`documents/src/relation.rs`; `view.rs` is near its limit, so the new code goes here).
 - `Document` gains `related: { id, kind, number, relation } | null`. For a credit note it points to the credited invoice. For a converted invoice it points to the source quote.
