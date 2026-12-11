@@ -60,6 +60,15 @@ backend/crates/tools/src/registry.rs
 backend/crates/tools/src/peppol_tools.rs
 backend/crates/tools/tests/registry.rs
 backend/crates/tools/tests/peppol_tools.rs
+backend/crates/tools/src/lib.rs
+backend/crates/tools/tests/bank_tools.rs
+backend/crates/agents/tests/resolve.rs
+backend/crates/api/tests/agents_http.rs
+backend/crates/api/tests/ai_tools_http.rs
+backend/crates/api/tests/autonomy_http.rs
+backend/crates/api/tests/oauth_http.rs
+backend/crates/mcp/tests/call.rs
+backend/crates/proposals/tests/autonomy.rs
 backend/crates/api/Cargo.toml
 backend/crates/api/src/lib.rs
 backend/crates/api/src/routes/mod.rs
@@ -108,7 +117,7 @@ R1: Participant identifiers (`peppol/src/participant.rs`).
 - `Display` gives `iso6523-actorid-upis::scheme:value`.
 - Error codes: `peppol_scheme_unsupported` and `peppol_identifier_invalid`.
 
-`einvoice::parties` keeps its current derivation of an endpoint from KvK or VAT. It exports one function, `participant_for(coc, vat) -> Option<(scheme, value)>`, which `peppol` uses so the receiver always equals the UBL `EndpointID`.
+`einvoice::parties` keeps its current derivation of an endpoint from KvK or VAT. It exports that derivation as `participant_for(coc, vat) -> Option<(scheme, value)>`, renamed from `endpoint`,, which `peppol` uses so the receiver always equals the UBL `EndpointID`.
 
 R2: Access point (`access_point.rs`).
 
@@ -135,6 +144,8 @@ trait AccessPoint: Send + Sync {
     - `lookup` reads `<dir>/participants.txt`, one `scheme:value` per line; `#` lines and blank lines are ignored. Listed participants are reachable for both document types.
     - `send` writes `<dir>/sent/<transmission_id>.xml` atomically (temporary file, then rename) and returns message id `file-<transmission_id>`.
     - A missing directory gives `Permanent("peppol_file_dir_missing")`.
+    - A missing `participants.txt` means no participants are registered, so every lookup is `NotRegistered`.
+    - Any other I/O failure gives `Retryable("peppol_file_io_failed")`.
 
 R3: Config (`config/src/peppol.rs`).
 
@@ -183,6 +194,7 @@ It loads the transmission; one that is no longer `queued` is a no-op. Then:
 1. It increments `attempts` and calls `lookup`:
    - `NotRegistered`: status `not_registered`, error code `peppol_not_registered`. The handler returns Ok, because retrying will not help.
    - Reachable, but without the document type: status `failed`, code `peppol_document_type_unsupported`.
+   - Errors from `lookup` are handled exactly like errors from `send` (below).
 2. It calls `send`:
    - Ok: status `sent`, with `message_id` and `sent_at`.
    - `Retryable(code)`: store `error_code` and keep status `queued`. Return `HandlerError::Retryable`, so the outbox backs off.
@@ -206,11 +218,12 @@ R8: AI tools (`tools/src/peppol_tools.rs`), registered in `registry.rs`.
 - `peppol.send` (Write, `InvoicesIssue`, `auto_allowed: false`), with input `{ document_id }`. It runs `SendViaPeppol` and therefore always becomes a proposal.
 - `peppol.transmissions` (Read, `DocumentsRead`), with input `{ document_id }`.
 - MCP `tools/list` shows them according to scope, as for all tools.
+- `tools/src/lib.rs` declares the module. The new tools come last in the registry. Existing tests that count or list tools only get their expected values updated: 29 tools, 8 read tools, 7 read tools for the read-only role, and 21 write tools.
 
 R9: i18n. Add NL and EN for every new user-facing code:
 - `error.peppol_scheme_unsupported`, `error.peppol_identifier_invalid`;
 - `error.peppol_receiver_missing`, `error.peppol_sender_invalid`, `error.peppol_already_sent`;
-- `error.peppol_disabled`, `error.peppol_not_registered`, `error.peppol_document_type_unsupported`, `error.peppol_file_dir_missing`;
+- `error.peppol_disabled`, `error.peppol_not_registered`, `error.peppol_document_type_unsupported`, `error.peppol_file_dir_missing`, `error.peppol_file_io_failed`;
 - `peppol.status.queued`, `peppol.status.sent`, `peppol.status.failed`, `peppol.status.not_registered`.
 
 R10: Tests.
