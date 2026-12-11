@@ -92,6 +92,14 @@ Each line is one small Lightjob job. Specs are written just in time, one or two 
   - Golden invoices, bank lines and NL/EN commands, each with its expected proposal.
   - A published automation metric: the share of proposals approved without edits, and the corrections made afterwards.
 - **029 Quote drafting as an AI command** (quote → invoice).
+- **Auth 2027** (owner decision 2026-12-11: before real users; structural, no quick fixes):
+  - **A1a (030a) Login throttling and client identity.** Per-device lockout using OWASP device cookies, so an attacker cannot lock out the real user. Limits per email+IP, per IP, and globally per email. A trusted-proxy setting for the real client IP. Automatic Argon2 rehash on login. A security event log for auth events.
+  - **A1b (030b) Account security.** Change password, which ends the other sessions. A session and device overview with revoke and log out everywhere. Your own security events.
+  - **A2 Two-factor authentication.** TOTP with recovery codes, plus step-up re-authentication for sensitive actions: IBAN or profile, autonomy policy, members, and tokens.
+  - **A3 Passkeys (WebAuthn)** as the primary login, with the password as fallback.
+  - **A4 Mail-based flows (after 025).** Email verification, password reset, an enumeration-safe sign-up, and new-login alerts.
+  - **A5 Breached-password check** against an offline blocklist (NIST 800-63B). Passwords never leave the server.
+  - **A6 OAuth 2.1 with PKCE** for MCP and integrations; this becomes part of 023.
 - **Before the AI goes live (owner and compliance):**
   - a DPA with Anthropic, with EU processing and retention terms verified;
   - a DPIA;
