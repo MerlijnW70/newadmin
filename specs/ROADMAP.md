@@ -39,4 +39,28 @@ Each line is one small Lightjob job. Specs are written just in time, one or two 
 - **017 AI in the editor.** *Deferred (owner design).* Proposal panel next to the document.
 
 ## Phase 2: bank and more
-- Bank module, payments (Mollie), reminders, hours, connectors, outbox and webhooks, mobile (Expo), MCP, public API.
+
+> **Owner instruction (2026-12-11): keep building the backend along this plan.** UI stays deferred.
+
+- **018 Payments.**
+  - Record and void payments on issued or imported invoices.
+  - A payment status per invoice: open, partial, settled or overpaid, plus overdue.
+  - A receivables overview.
+  - New AI tools for these.
+- **019 Bank statements.**
+  - Import CAMT.053 (the standard Dutch bank export) idempotently.
+  - Rules match transactions to open invoices on reference, number and amount.
+  - The AI proposes matches as 016b proposals, and a human approves them.
+- **020 Outbox and domain events.** Events are written in the same transaction as the change, and a worker delivers them with retry and backoff.
+- **021 Mail.** Send invoices and quotes, with the PDF and UBL attached, over SMTP via the outbox. A send log per document.
+- **022 Reminders.** Dunning levels per organization, reminder texts in nl and en, and AI-drafted reminders as proposals.
+- **023 MCP server.** The same tools and approval flow, offered over MCP.
+- **024 Public API keys.** Per-tenant keys and scopes on the same OpenAPI.
+- **Later:**
+  - Mollie payments;
+  - hours;
+  - a Peppol access point;
+  - accounting connectors;
+  - mobile (Expo);
+  - OIDC.
+  - A stored payable amount on issued documents: issued documents are immutable, so their payable amount can be persisted once receivables need to scale past thousands of invoices.
