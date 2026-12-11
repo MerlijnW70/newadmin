@@ -1,191 +1,20 @@
 #![cfg(test)]
 
-use std::collections::HashMap;
-
 use api::session::{CurrentTenant, CurrentUser};
-use api::{AppState, apply_layers, build_router};
+use api::{apply_layers, build_router};
 use auth::Token;
-use axum::body::Body;
 use axum::extract::ConnectInfo;
-use axum::http::{HeaderValue, Request, header};
+use axum::http::{HeaderValue, header};
 use axum::routing::get;
 use axum::{Json, Router};
-use config::{AppIdentity, Settings};
-use db::{Db, TestDb};
-use http_body_util::BodyExt;
-use kernel::{TenantId, UserId};
+use db::TestDb;
+use kernel::TenantId;
 use serde_json::{Value, json};
-use tower::ServiceExt;
-use uuid::Uuid;
 
-const PASSWORD: &str = "correct horse battery";
-const WRONG: &str = "wrong password!";
-const ATTRS: &str = "SameSite=Lax; Path=/; Max-Age=2592000";
-const REGISTER: &str = "/api/v1/auth/register";
-const LOGIN: &str = "/api/v1/auth/login";
-const LOGOUT: &str = "/api/v1/auth/logout";
-const SESSION: &str = "/api/v1/auth/session";
-const SWITCH: &str = "/api/v1/auth/switch-organization";
-const NO: Value = Value::Null;
+#[path = "support/auth_client.rs"]
+mod auth_client;
 
-fn state(db: Option<Db>, pairs: &[(&str, &str)]) -> AppState {
-    let pairs: HashMap<&str, &str> = pairs.iter().copied().collect();
-    let lookup = |name: &str| pairs.get(name).map(|v| v.to_string());
-    let settings = Settings::from_lookup(&lookup).unwrap();
-    let identity = AppIdentity {
-        name: "Test App".into(),
-        slug: "test-app".into(),
-    };
-    AppState::new(identity, settings, db)
-}
-
-fn app_with(db: &Db, pairs: &[(&str, &str)]) -> Router {
-    build_router(state(Some(db.clone()), pairs))
-}
-
-fn app(db: &Db) -> Router {
-    app_with(db, &[])
-}
-
-struct Reply {
-    status: u16,
-    set_cookies: Vec<String>,
-    body: Value,
-    text: String,
-}
-
-impl Reply {
-    fn cookie(&self, name: &str) -> String {
-        let prefix = format!("{name}=");
-        let found = self.set_cookies.iter().find(|c| c.starts_with(&prefix));
-        let rest = &found.unwrap()[prefix.len()..];
-        rest.split(';').next().unwrap().to_string()
-    }
-
-    fn session(&self) -> String {
-        format!("session={}", self.cookie("session"))
-    }
-
-    fn fails(&self, status: u16, code: &str) {
-        assert_eq!(self.status, status, "{}", self.text);
-        assert_eq!(self.body["error"]["code"], code, "{}", self.text);
-    }
-
-    fn message(&self) -> &Value {
-        &self.body["error"]["message"]
-    }
-
-    fn assert_issued(&self, prefix: &str, tail: &str) {
-        let session = self.cookie(&format!("{prefix}session"));
-        let csrf = self.cookie(&format!("{prefix}csrf"));
-        assert_eq!((session.len(), csrf.len()), (43, 43));
-        assert_ne!(session, csrf);
-        let expected = [
-            format!("{prefix}session={session}; HttpOnly; {ATTRS}{tail}"),
-            format!("{prefix}csrf={csrf}; {ATTRS}{tail}"),
-        ];
-        assert_eq!(self.set_cookies, expected);
-        assert_eq!(self.body["csrf_token"], csrf);
-    }
-
-    fn user(&self) -> UserId {
-        let id = self.body["account"]["user"]["id"].as_str().unwrap();
-        UserId::from_uuid(Uuid::parse_str(id).unwrap())
-    }
-
-    fn org(&self) -> TenantId {
-        let id = self.body["active_organization_id"].as_str().unwrap();
-        TenantId::from_uuid(Uuid::parse_str(id).unwrap())
-    }
-}
-
-fn request(method: &str, uri: &str, cookie: &str, csrf: &str, body: Value) -> Request<Body> {
-    let mut builder = Request::builder().method(method).uri(uri);
-    if !cookie.is_empty() {
-        builder = builder.header(header::COOKIE, cookie);
-    }
-    if !csrf.is_empty() {
-        builder = builder.header("x-csrf-token", csrf);
-    }
-    if body.is_null() {
-        return builder.body(Body::empty()).unwrap();
-    }
-    let builder = builder.header(header::CONTENT_TYPE, "application/json");
-    builder.body(Body::from(body.to_string())).unwrap()
-}
-
-async fn send(app: &Router, request: Request<Body>) -> Reply {
-    let response = app.clone().oneshot(request).await.unwrap();
-    let status = response.status().as_u16();
-    let set_cookies = response.headers().get_all(header::SET_COOKIE).iter();
-    let set_cookies = set_cookies
-        .map(|v| v.to_str().unwrap().to_string())
-        .collect();
-    let bytes = response.into_body().collect().await.unwrap().to_bytes();
-    let text = String::from_utf8(bytes.to_vec()).unwrap();
-    let body = serde_json::from_str(&text).unwrap_or(Value::Null);
-    Reply {
-        status,
-        set_cookies,
-        body,
-        text,
-    }
-}
-
-async fn go(app: &Router, method: &str, uri: &str, cookie: &str, csrf: &str, body: Value) -> Reply {
-    send(app, request(method, uri, cookie, csrf, body)).await
-}
-
-fn signup_body(email: &str) -> Value {
-    json!({
-        "email": email,
-        "password": PASSWORD,
-        "display_name": "Ann",
-        "organization_name": "Acme",
-    })
-}
-
-async fn register(app: &Router, email: &str) -> Reply {
-    go(app, "POST", REGISTER, "", "", signup_body(email)).await
-}
-
-async fn login(app: &Router, email: &str, password: &str, cookie: &str) -> Reply {
-    let body = json!({ "email": email, "password": password });
-    go(app, "POST", LOGIN, cookie, "", body).await
-}
-
-async fn get_session(app: &Router, cookie: &str) -> Reply {
-    go(app, "GET", SESSION, cookie, "", NO).await
-}
-
-async fn status_of(app: &Router, cookie: &str) -> u16 {
-    get_session(app, cookie).await.status
-}
-
-async fn insert_org(db: &Db, slug: &str) -> TenantId {
-    let mut tx = db.system_tx().await.unwrap();
-    let sql = "INSERT INTO organizations (name, slug) VALUES ($1, $1) RETURNING id";
-    let query = sqlx::query_scalar(sql).bind(slug);
-    let id: Uuid = query.fetch_one(tx.conn()).await.unwrap();
-    tx.commit().await.unwrap();
-    TenantId::from_uuid(id)
-}
-
-async fn add_member(db: &Db, org: TenantId, user: UserId, role: &str, age_days: i32) {
-    let mut tx = db.system_tx().await.unwrap();
-    let sql = format!(
-        "INSERT INTO memberships (organization_id, user_id, role, created_at) \
-         VALUES ('{org}', '{user}', '{role}', now() - interval '{age_days} days')"
-    );
-    sqlx::query(&sql).execute(tx.conn()).await.unwrap();
-    tx.commit().await.unwrap();
-}
-
-async fn attempts(db: &Db, ip: &str) -> i64 {
-    let sql = "SELECT count(*) FROM login_attempts WHERE key_hash = $1";
-    let query = sqlx::query_scalar(sql).bind(auth::throttle::ip_key(ip.parse().unwrap()).to_vec());
-    query.fetch_one(db.pool()).await.unwrap()
-}
+use auth_client::*;
 
 #[tokio::test]
 async fn e1_register_sets_dev_cookies_and_returns_the_account() {
@@ -201,7 +30,8 @@ async fn e1_register_sets_dev_cookies_and_returns_the_account() {
             "default_locale": "nl" }],
     });
     let csrf = reply.cookie("csrf");
-    let expected = json!({ "account": account, "active_organization_id": org, "csrf_token": csrf, "password_change_required": false });
+    let expected = json!({ "account": account, "active_organization_id": org, "csrf_token": csrf,
+        "password_change_required": false });
     assert_eq!(reply.body, expected);
     test_db.drop_db().await.unwrap();
 }
@@ -238,7 +68,8 @@ async fn e3_session_needs_a_valid_cookie() {
     assert_eq!(current.status, 200);
     let account = &reply.body["account"];
     let org = &reply.body["active_organization_id"];
-    let expected = json!({ "account": account, "active_organization_id": org, "password_change_required": false });
+    let expected = json!({ "account": account, "active_organization_id": org,
+        "password_change_required": false });
     assert_eq!(current.body, expected);
     let unknown = format!("session={}", Token::generate().encode());
     let renamed = reply.session().replace("session=", "other=");
@@ -310,7 +141,8 @@ async fn e5_login_failures_are_throttled() {
     let account = &signed_up.body["account"];
     let org = &signed_up.body["active_organization_id"];
     let csrf = reply.cookie("csrf");
-    let expected = json!({ "account": account, "active_organization_id": org, "csrf_token": csrf, "password_change_required": false });
+    let expected = json!({ "account": account, "active_organization_id": org, "csrf_token": csrf,
+        "password_change_required": false });
     assert_eq!(reply.body, expected);
     assert_eq!(status_of(&app, &reply.session()).await, 200);
     assert_eq!(status_of(&app, &signed_up.session()).await, 200);
