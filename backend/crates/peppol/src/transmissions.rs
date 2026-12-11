@@ -54,7 +54,7 @@ pub async fn document_transmissions(
     }
     let sql = format!(
         "SELECT {} FROM peppol_transmissions WHERE document_id = $1 \
-         ORDER BY created_at DESC, id DESC",
+         ORDER BY seq DESC",
         *COLUMNS
     );
     let rows = sqlx::query_as(&sql)

@@ -365,6 +365,23 @@ async fn r4_e4_only_live_transmissions_are_unique() {
 }
 
 #[tokio::test]
+async fn r2_newest_first_ignores_clock_steps() {
+    let w = World::new("NL", "12345678").await;
+    let invoice = w.issued(w.client(Some("87654321"), None).await).await;
+    let first = w.run(send(&invoice)).await.unwrap();
+    let sql = "UPDATE peppol_transmissions SET status = 'failed', error_code = 'peppol_disabled', \
+               created_at = now() + interval '1 hour' WHERE id = $1";
+    let query = sqlx::query(sql).bind(first.id);
+    query.execute(w.db().pool()).await.unwrap();
+    let second = w.run(send(&invoice)).await.unwrap();
+    let listed = list_transmissions(w.db(), w.org, invoice.id).await.unwrap();
+    let ids: Vec<Uuid> = listed.iter().map(|row| row.id).collect();
+    assert_eq!(ids, [second.id, first.id]);
+    assert!(listed[1].created_at > listed[0].created_at);
+    w.drop().await;
+}
+
+#[tokio::test]
 async fn e3_a_credit_note_uses_the_credit_note_document_type() {
     let w = World::new("NL", "12345678").await;
     let invoice = w.issued(w.client(Some("87654321"), None).await).await;

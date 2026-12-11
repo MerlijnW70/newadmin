@@ -146,7 +146,7 @@ pub async fn document_mail(conn: &mut PgConnection, document_id: Uuid) -> AppRes
     }
     let sql = format!(
         "SELECT {COLUMNS} FROM mail_messages WHERE document_id = $1 \
-         ORDER BY created_at DESC, id DESC"
+         ORDER BY seq DESC"
     );
     let rows = sqlx::query_as(&sql)
         .bind(document_id)
