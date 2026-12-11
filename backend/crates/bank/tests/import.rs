@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-mod support;
+pub mod support;
 
 use bank::commands::sha256_hex;
 use bank::{ImportStatement, StatementSummary, open_items};

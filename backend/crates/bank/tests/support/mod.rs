@@ -1,5 +1,3 @@
-#![allow(dead_code)]
-
 use bank::ImportStatement;
 use commands::{Command, execute};
 use db::{Db, TestDb};

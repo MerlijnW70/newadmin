@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-mod support;
+pub mod support;
 
 use bank::{
     Allocation, AutoMatchResult, IgnoreTransaction, LinkBankTransaction, MatchRule,

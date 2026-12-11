@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-mod support;
+pub mod support;
 
 use bank::camt::{MAX_ENTRIES, MAX_FILE_BYTES, supported_namespace};
 use bank::camt_fields::{cents, clean, day, remittance};
