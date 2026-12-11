@@ -28,6 +28,7 @@ pdf.workspace = true
 tools.workspace = true
 proposals.workspace = true
 outbox.workspace = true
+peppol.workspace = true
 ai.workspace = true
 axum.workspace = true
 tower.workspace = true
@@ -39,6 +40,7 @@ sqlx.workspace = true
 tracing.workspace = true
 uuid.workspace = true
 sha2.workspace = true
+tokio.workspace = true
 
 [dev-dependencies]
 db = { workspace = true, features = ["testing"] }

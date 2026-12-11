@@ -209,7 +209,8 @@ async fn r1_r6_a_full_session_runs_over_http() {
     let reply = post(&app, &token, &note).await;
     assert_eq!((reply.status, reply.text.as_str()), (202, ""));
     let listed = post(&app, &token, &rpc(2, "tools/list", json!({}))).await;
-    assert_eq!(names(&listed).len(), tools::registry().len());
+    let every: Vec<&str> = tools::registry().iter().map(|spec| spec.name).collect();
+    assert_eq!(names(&listed), every);
     assert_eq!(listed.body["result"].get("nextCursor"), None);
     let read = json!({ "name": "clients.list", "arguments": {} });
     let result = ask(&app, &token, "tools/call", read).await.is(200)["result"].clone();
@@ -455,7 +456,8 @@ async fn e2_a_readonly_members_propose_grant_sees_no_write_tools() {
         let spec = tools::registry().iter().find(|spec| spec.name == name);
         assert_eq!(spec.unwrap().effect, tools::Effect::Read, "{name}");
     }
-    assert_eq!(listed.len(), 6);
+    assert_eq!(listed.len(), 7);
+    assert!(listed.contains(&"peppol.transmissions".to_string()));
     unknown_tool(&ask(&app, &token, "tools/call", create_client()).await);
     w.drop().await;
 }

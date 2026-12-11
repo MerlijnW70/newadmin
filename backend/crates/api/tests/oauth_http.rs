@@ -23,7 +23,7 @@ const JSON: &str = "application/json";
 const PEER: &str = "198.51.100.7:4000";
 const READ: &str = "tools%3Aread";
 const BOTH: &str = "tools%3Aread%20tools%3Apropose";
-const READ_TOOLS: usize = 6;
+const READ_TOOLS: usize = 7;
 
 struct Reply {
     status: u16,

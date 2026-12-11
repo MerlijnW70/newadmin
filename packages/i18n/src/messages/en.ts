@@ -53,6 +53,16 @@ export const en = {
   "error.oauth_request_expired": "This connection request has expired. Start again from the app.",
   "error.oauth_client_unknown": "The app that sent this request is not registered.",
   "error.oauth_redirect_uri_invalid": "The app asked to return to an address it did not register.",
+  "error.peppol_scheme_unsupported": "This Peppol identifier scheme is not supported. Use a KvK, OIN, Dutch VAT, Belgian enterprise or Belgian VAT number.",
+  "error.peppol_identifier_invalid": "This number is not a valid Peppol identifier for its scheme.",
+  "error.peppol_receiver_missing": "The client needs a KvK or VAT number to receive invoices via Peppol.",
+  "error.peppol_sender_invalid": "The KvK or VAT number in your organization profile is not a valid Peppol identifier.",
+  "error.peppol_already_sent": "This document has already been queued or sent via Peppol.",
+  "error.peppol_disabled": "Sending via Peppol is not enabled on this server.",
+  "error.peppol_not_registered": "The client is not registered in the Peppol network.",
+  "error.peppol_document_type_unsupported": "The client cannot receive this type of document via Peppol.",
+  "error.peppol_file_dir_missing": "The Peppol directory on this server does not exist. Please contact the administrator.",
+  "error.peppol_file_io_failed": "The Peppol file could not be written. It will be tried again.",
   "error.unknown_error": "Something went wrong. Please try again.",
   "shell.loading": "Loading…",
   "shell.signed_in": "You are signed in.",
@@ -75,6 +85,10 @@ export const en = {
   "consent.expired_hint": "This connection request has expired or is unknown. Start again from the app.",
   "consent.redirecting": "Returning you to the app…",
   "consent.no_organization": "You are not a member of any organization, so you cannot connect this app.",
+  "peppol.status.queued": "Queued",
+  "peppol.status.sent": "Sent",
+  "peppol.status.failed": "Failed",
+  "peppol.status.not_registered": "Not registered",
 };
 
 export type MessageKey = keyof typeof en;

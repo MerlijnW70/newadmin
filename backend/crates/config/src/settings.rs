@@ -9,6 +9,7 @@ use crate::mcp::McpSettings;
 use crate::network::TrustedProxies;
 use crate::oauth::OauthSettings;
 use crate::outbox::OutboxSettings;
+use crate::peppol::PeppolSettings;
 use crate::secrets::DataKey;
 use crate::webauthn::WebauthnSettings;
 
@@ -86,6 +87,7 @@ pub struct Settings {
     pub outbox: OutboxSettings,
     pub mcp: McpSettings,
     pub oauth: OauthSettings,
+    pub peppol: PeppolSettings,
 }
 
 impl Settings {
@@ -147,6 +149,7 @@ impl Settings {
             outbox: OutboxSettings::from_lookup(lookup)?,
             mcp: McpSettings::from_lookup(lookup)?,
             oauth: OauthSettings::from_lookup(lookup)?,
+            peppol: PeppolSettings::from_lookup(lookup)?,
         })
     }
 
@@ -252,6 +255,7 @@ mod tests {
                 outbox: OutboxSettings::default(),
                 mcp: McpSettings::default(),
                 oauth: OauthSettings::default(),
+                peppol: PeppolSettings::default(),
             }
         );
         assert!(!settings.is_production());

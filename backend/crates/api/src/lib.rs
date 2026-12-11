@@ -18,6 +18,7 @@ use axum::http::{Request, Response, StatusCode};
 use axum::middleware;
 use config::{AiSettings, AppIdentity, Settings};
 use db::Db;
+use peppol::{DisabledAccessPoint, SharedAccessPoint};
 use tower_http::catch_panic::CatchPanicLayer;
 use tower_http::limit::RequestBodyLimitLayer;
 use tower_http::timeout::TimeoutLayer;
@@ -42,6 +43,7 @@ pub struct AppState {
     pub ai: SharedProvider,
     pub ai_settings: AiSettings,
     pub password_policy: Arc<PasswordPolicy>,
+    pub peppol: SharedAccessPoint,
 }
 
 impl AppState {
@@ -55,6 +57,7 @@ impl AppState {
             ai: Arc::new(DemoProvider),
             ai_settings: AiSettings::default(),
             password_policy,
+            peppol: Arc::new(DisabledAccessPoint),
         }
     }
 
@@ -70,6 +73,11 @@ impl AppState {
 
     pub fn with_password_policy(mut self, policy: PasswordPolicy) -> Self {
         self.password_policy = Arc::new(policy);
+        self
+    }
+
+    pub fn with_peppol(mut self, access_point: SharedAccessPoint) -> Self {
+        self.peppol = access_point;
         self
     }
 }

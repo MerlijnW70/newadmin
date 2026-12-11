@@ -28,13 +28,14 @@ const SWITCH: &str = "/api/v1/auth/switch-organization";
 const REAUTH: &str = "/api/v1/account/reauth";
 const CHALLENGE: &str = "Bearer error=\"invalid_token\"";
 const NO: Value = Value::Null;
-const READONLY_TOOLS: [&str; 6] = [
+const READONLY_TOOLS: [&str; 7] = [
     "clients.list",
     "clients.get",
     "documents.list",
     "documents.get",
     "payments.list",
     "receivables.list",
+    "peppol.transmissions",
 ];
 
 #[derive(Clone, Default)]

@@ -24,6 +24,7 @@ pub mod outbox;
 pub mod passkeys;
 pub mod payments;
 pub mod pdf;
+pub mod peppol;
 pub mod proposals;
 pub mod rompslomp;
 pub mod rompslomp_xlsx;
@@ -57,6 +58,7 @@ pub fn router(settings: &Settings) -> Router<AppState> {
         .merge(clients::router())
         .merge(documents::router())
         .merge(einvoice::router())
+        .merge(peppol::router())
         .merge(pdf::router())
         .merge(issuing::router())
         .merge(payments::router())

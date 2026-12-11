@@ -9,10 +9,11 @@ use documents::{AddLine, CreateDocument, MoveLine, RemoveLine, UpdateHeader, Upd
 use invoicing::{AcceptQuote, ConvertQuote, CreditInvoice, DeclineQuote, IssueInvoice, SendQuote};
 use kernel::{MembershipRole as R, Permission, role_allows};
 use payments::{RecordPayment, VoidPayment};
+use peppol::SendViaPeppol;
 use serde_json::{Value, json};
 use tools::{Effect, IdInput, ToolSpec, input_schema, registry, tools_for};
 
-const NAMES: [&str; 27] = [
+const NAMES: [&str; 29] = [
     "clients.list",
     "clients.get",
     "clients.create",
@@ -40,9 +41,11 @@ const NAMES: [&str; 27] = [
     "bank.list_transactions",
     "bank.match_transaction",
     "bank.ignore_transaction",
+    "peppol.send",
+    "peppol.transmissions",
 ];
 
-const READS: [(&str, Permission); 7] = [
+const READS: [(&str, Permission); 8] = [
     ("clients.list", Permission::ClientsRead),
     ("clients.get", Permission::ClientsRead),
     ("documents.list", Permission::DocumentsRead),
@@ -50,6 +53,7 @@ const READS: [(&str, Permission); 7] = [
     ("payments.list", Permission::DocumentsRead),
     ("receivables.list", Permission::DocumentsRead),
     ("bank.list_transactions", Permission::InvoicesIssue),
+    ("peppol.transmissions", Permission::DocumentsRead),
 ];
 
 fn writes() -> Vec<(&'static str, Permission)> {
@@ -74,6 +78,7 @@ fn writes() -> Vec<(&'static str, Permission)> {
         (VoidPayment::NAME, VoidPayment::PERMISSION),
         (LinkBankTransaction::NAME, LinkBankTransaction::PERMISSION),
         (IgnoreTransaction::NAME, IgnoreTransaction::PERMISSION),
+        (SendViaPeppol::NAME, SendViaPeppol::PERMISSION),
     ]
 }
 
@@ -117,11 +122,11 @@ fn resolve<'a>(schema: &'a Value, node: &'a Value) -> &'a Value {
 }
 
 #[test]
-fn the_registry_holds_exactly_the_twenty_seven_tools_in_order() {
+fn the_registry_holds_exactly_the_twenty_nine_tools_in_order() {
     let all: Vec<&ToolSpec> = registry().iter().collect();
     assert_eq!(names(&all), NAMES);
     let unique: BTreeSet<&str> = registry().iter().map(|spec| spec.name).collect();
-    assert_eq!(unique.len(), 27);
+    assert_eq!(unique.len(), 29);
     for spec in registry() {
         assert!(spec.description.ends_with('.'), "{}", spec.name);
         assert!(spec.description.len() > 20, "{}", spec.name);
@@ -184,6 +189,7 @@ fn r1_only_the_non_final_write_tools_may_run_automatically() {
             "payments.void",
             "bank.match_transaction",
             "bank.ignore_transaction",
+            "peppol.send",
         ]
     );
 }
@@ -271,12 +277,16 @@ fn e2_issue_date_stays_optional() {
 fn read_only_gets_only_the_read_tools() {
     let tools = tools_for(R::ReadOnly);
     assert!(tools.iter().all(|spec| spec.effect == Effect::Read));
-    let expected: Vec<&str> = READS[..6].iter().map(|(name, _)| *name).collect();
+    let readable = READS
+        .iter()
+        .filter(|(_, permission)| *permission != Permission::InvoicesIssue);
+    let expected: Vec<&str> = readable.map(|(name, _)| *name).collect();
+    assert_eq!(expected.len(), 7);
     assert_eq!(names(&tools), expected);
 }
 
 #[test]
-fn owner_gets_all_twenty_seven() {
+fn owner_gets_all_twenty_nine() {
     assert_eq!(names(&tools_for(R::Owner)), NAMES);
 }
 
@@ -305,6 +315,8 @@ fn bookkeeper_gets_what_its_role_allows() {
             "bank.list_transactions",
             "bank.match_transaction",
             "bank.ignore_transaction",
+            "peppol.send",
+            "peppol.transmissions",
         ]
     );
 }

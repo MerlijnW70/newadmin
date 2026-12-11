@@ -114,7 +114,7 @@ fn spec(name: &str) -> (Effect, Permission, bool) {
 async fn r2_the_bank_tools_are_registered_after_receivables_and_never_auto_allowed() {
     let names: Vec<&str> = registry().iter().map(|spec| spec.name).collect();
     assert_eq!(
-        names[23..],
+        names[23..27],
         [
             "receivables.list",
             "bank.list_transactions",

@@ -10,7 +10,7 @@ use kernel::{AppError, AppResult};
 use serde::Serialize;
 
 use crate::codes::payment_terms;
-use crate::parties::{buyer_endpoint, endpoint};
+use crate::parties::{buyer_endpoint, participant_for};
 use crate::totals::{Sign, amounts};
 use crate::writer::{Export, day_number, write};
 
@@ -86,11 +86,13 @@ pub fn to_ubl(document: &Document) -> AppResult<UblFile> {
     let issue_date = issue_date.ok_or_else(|| missing("issue_date"))?;
     let seller = document.seller.as_ref().ok_or_else(|| missing("seller"))?;
     let buyer = document.buyer.as_ref().ok_or_else(|| missing("buyer"))?;
-    let seller_endpoint = endpoint(seller.coc_number.as_deref(), seller.vat_number.as_deref())
-        .ok_or_else(|| {
-            let message = "The seller needs a KvK or VAT number";
-            refused(SELLER_IDENTIFIER_MISSING, message)
-        })?;
+    let seller_endpoint =
+        participant_for(seller.coc_number.as_deref(), seller.vat_number.as_deref()).ok_or_else(
+            || {
+                let message = "The seller needs a KvK or VAT number";
+                refused(SELLER_IDENTIFIER_MISSING, message)
+            },
+        )?;
     if !credit && seller.iban.is_none() {
         let message = "The seller needs an IBAN";
         return Err(refused(SELLER_IBAN_MISSING, message));

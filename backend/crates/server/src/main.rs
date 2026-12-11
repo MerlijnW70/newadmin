@@ -11,6 +11,7 @@ use config::settings::DATABASE_URL_VAR;
 use config::{AiSettings, Environment, SecretUrl, Settings};
 use db::Db;
 use outbox::Registry;
+use peppol::{PeppolSender, SharedAccessPoint};
 use tokio::sync::watch;
 use tracing_subscriber::EnvFilter;
 
@@ -83,17 +84,15 @@ async fn run() -> Result<(), String> {
     if migrates_on_start(settings.env) {
         migrate(&db, &url).await?;
     }
+    let access_point = peppol::access_point(&settings.peppol);
+    let registry = outbox_registry(&db, access_point.clone())?;
     let (stop, stopped) = watch::channel(false);
-    let outbox = tokio::spawn(worker::run(
-        db.clone(),
-        Registry::empty(),
-        settings.outbox,
-        stopped,
-    ));
+    let outbox = tokio::spawn(worker::run(db.clone(), registry, settings.outbox, stopped));
     let state = api::AppState::new(identity, settings, Some(db))
         .with_ai(provider)
         .with_ai_settings(ai_settings)
-        .with_password_policy(policy);
+        .with_password_policy(policy)
+        .with_peppol(access_point);
     let router = api::build_router(state);
     let listener = tokio::net::TcpListener::bind(bind)
         .await
@@ -114,6 +113,11 @@ async fn run() -> Result<(), String> {
     }
     tracing::info!("stopped");
     Ok(())
+}
+
+fn outbox_registry(db: &Db, access_point: SharedAccessPoint) -> Result<Registry, String> {
+    let sender = PeppolSender::new(db.clone(), access_point);
+    Registry::new(vec![Arc::new(sender)]).map_err(|error| error.to_string())
 }
 
 fn open_breach_list(path: Option<&Path>) -> Result<Option<Arc<BreachList>>, String> {
@@ -253,6 +257,17 @@ mod tests {
             error.starts_with(&format!("cannot write {text}: ")),
             "{error}"
         );
+    }
+
+    #[tokio::test]
+    async fn r3_the_outbox_registry_holds_the_peppol_sender() {
+        let test_db = db::TestDb::create().await.unwrap();
+        let access_point = peppol::access_point(&config::PeppolSettings::Disabled);
+        let registry = outbox_registry(test_db.db(), access_point).unwrap();
+        assert_eq!(registry.len(), 1);
+        let topic = "peppol.transmission_queued";
+        assert_eq!(registry.names_for(topic), ["peppol.sender"]);
+        test_db.drop_db().await.unwrap();
     }
 
     #[test]

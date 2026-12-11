@@ -16,8 +16,9 @@ pub mod topics {
     pub const PAYMENT_VOIDED: &str = "payment.voided";
     pub const BANK_STATEMENT_IMPORTED: &str = "bank.statement_imported";
     pub const PROPOSAL_CREATED: &str = "proposal.created";
+    pub const PEPPOL_TRANSMISSION_QUEUED: &str = "peppol.transmission_queued";
 
-    pub const ALL: [&str; 9] = [
+    pub const ALL: [&str; 10] = [
         DOCUMENT_ISSUED,
         DOCUMENT_CREDITED,
         QUOTE_SENT,
@@ -27,6 +28,7 @@ pub mod topics {
         PAYMENT_VOIDED,
         BANK_STATEMENT_IMPORTED,
         PROPOSAL_CREATED,
+        PEPPOL_TRANSMISSION_QUEUED,
     ];
 }
 
@@ -78,6 +80,7 @@ mod tests {
                 "payment.voided",
                 "bank.statement_imported",
                 "proposal.created",
+                "peppol.transmission_queued",
             ]
         );
     }

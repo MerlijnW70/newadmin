@@ -458,6 +458,7 @@ async fn r3_e1_e2_the_list_holds_the_allowed_tools_in_registry_order() {
         "documents.get",
         "payments.list",
         "receivables.list",
+        "peppol.transmissions",
     ];
     assert_eq!(names(&readonly), readonly_reads);
     let writer = w

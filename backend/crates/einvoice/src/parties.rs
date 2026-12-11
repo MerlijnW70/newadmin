@@ -10,7 +10,7 @@ pub const PERSON: &str = "person";
 
 pub type Endpoint<'a> = (&'static str, &'a str);
 
-pub fn endpoint<'a>(coc: Option<&'a str>, vat: Option<&'a str>) -> Option<Endpoint<'a>> {
+pub fn participant_for<'a>(coc: Option<&'a str>, vat: Option<&'a str>) -> Option<Endpoint<'a>> {
     match (coc, vat) {
         (Some(coc), _) => Some((COC_SCHEME, coc)),
         (None, Some(vat)) => Some((VAT_SCHEME, vat)),
@@ -19,7 +19,7 @@ pub fn endpoint<'a>(coc: Option<&'a str>, vat: Option<&'a str>) -> Option<Endpoi
 }
 
 pub fn buyer_endpoint(buyer: &BuyerSnapshot) -> Option<Endpoint<'_>> {
-    endpoint(buyer.coc_number.as_deref(), buyer.vat_number.as_deref())
+    participant_for(buyer.coc_number.as_deref(), buyer.vat_number.as_deref())
 }
 
 struct Party<'a> {
@@ -110,10 +110,10 @@ mod tests {
 
     #[test]
     fn endpoints_prefer_the_coc_number_then_the_vat_number() {
-        assert_eq!(endpoint(Some("1"), Some("2")), Some(("0106", "1")));
-        assert_eq!(endpoint(Some("1"), None), Some(("0106", "1")));
-        assert_eq!(endpoint(None, Some("2")), Some(("9944", "2")));
-        assert_eq!(endpoint(None, None), None);
+        assert_eq!(participant_for(Some("1"), Some("2")), Some(("0106", "1")));
+        assert_eq!(participant_for(Some("1"), None), Some(("0106", "1")));
+        assert_eq!(participant_for(None, Some("2")), Some(("9944", "2")));
+        assert_eq!(participant_for(None, None), None);
         assert_eq!((COC_SCHEME, VAT_SCHEME, PERSON), ("0106", "9944", "person"));
     }
 }

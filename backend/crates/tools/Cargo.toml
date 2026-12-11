@@ -13,6 +13,7 @@ documents.workspace = true
 invoicing.workspace = true
 payments.workspace = true
 bank.workspace = true
+peppol.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 utoipa.workspace = true
@@ -23,6 +24,7 @@ db = { workspace = true, features = ["testing"] }
 tokio.workspace = true
 sqlx.workspace = true
 proposals.workspace = true
+org.workspace = true
 
 [lints]
 workspace = true

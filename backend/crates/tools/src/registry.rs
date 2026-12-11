@@ -8,12 +8,14 @@ use documents::{AddLine, CreateDocument, MoveLine, RemoveLine, UpdateHeader, Upd
 use invoicing::{AcceptQuote, ConvertQuote, CreditInvoice, DeclineQuote, IssueInvoice, SendQuote};
 use kernel::{AppResult, MembershipRole, Permission, role_allows};
 use payments::{RecordPayment, VoidPayment};
+use peppol::SendViaPeppol;
 use serde::Serialize;
 use serde_json::Value;
 use utoipa::ToSchema;
 
 use crate::bank_read::BankListTransactions;
 use crate::dispatch::{Call, Write, unknown_tool};
+use crate::peppol_tools::PeppolTransmissions;
 use crate::read::{
     ClientsGet, ClientsList, DocumentsGet, DocumentsList, PaymentsList, Read, ReceivablesList,
 };
@@ -119,6 +121,8 @@ tools! {
     Read<BankListTransactions> => false, "List bank transactions, filtered by status or statement, each with deterministic match suggestions for open invoices.",
     Write<LinkBankTransaction> => false, "Link an unmatched bank transaction to payments recorded for it; the payments must sum exactly to the transaction amount.",
     Write<IgnoreTransaction> => false, "Mark an unmatched bank transaction as ignored, with a reason, when it pays no invoice.",
+    Write<SendViaPeppol> => false, "Queue an issued invoice or credit note for sending to its client over the Peppol network.",
+    Read<PeppolTransmissions> => false, "List the Peppol transmissions of one document, newest first, with their status.",
 }
 
 static REGISTRY: LazyLock<Vec<ToolSpec>> = LazyLock::new(specs);

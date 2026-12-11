@@ -12,7 +12,7 @@ use crate::error_response::{ErrorDetail, ErrorResponse, FieldErrorBody};
 use crate::routes::{
     account, agents, ai, ai_chat, audit, auth, autonomy, bank, clients, documents, einvoice,
     health, imports, issuing, members, meta, mfa, numbering, oauth_consent, organization, outbox,
-    passkeys, payments, pdf, proposals, rompslomp, rompslomp_xlsx, security,
+    passkeys, payments, pdf, peppol, proposals, rompslomp, rompslomp_xlsx, security,
 };
 use crate::session::csrf::CSRF_HEADER;
 
@@ -149,6 +149,9 @@ impl Modify for SecuritySchemes {
         bank::unmatch_transaction,
         bank::auto_match,
         einvoice::export_ubl,
+        peppol::send_via_peppol,
+        peppol::list_peppol,
+        peppol::lookup_peppol,
         pdf::export_pdf,
         numbering::numbering,
         numbering::update_series,
