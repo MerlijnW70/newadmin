@@ -14,11 +14,13 @@ The password stays as the fallback, so a user who has no passkey left can still 
 
 **Library.** The crate is `webauthn-rs`, the maintained Rust implementation from the Kanidm project. It is used with its state-serialisation feature, so that ceremony state can be stored server-side in Postgres between the start and finish requests. Tests use the project's software authenticator (`webauthn-authenticator-rs`, `SoftPasskey`) as a dev-dependency. They never use a real device or network.
 
+**Build.** `webauthn-rs` links OpenSSL through `openssl-sys`. Linux build hosts use the system OpenSSL development package. On the Windows development machine, OpenSSL comes from the local install, configured in the user's cargo config and never in the repo. The crate is not swapped for another WebAuthn implementation, and no WebAuthn crypto is written by hand.
+
 **Configuration.** Passkeys need the public origin of the app:
 - `APP_PUBLIC_ORIGIN`, for example `https://app.example.com`;
 - `APP_WEBAUTHN_RP_ID`, the effective domain, which defaults to the origin's host.
 
-Without an origin, every passkey route answers 503 `passkeys_unavailable`. In development, `http://localhost:5173` is allowed, because WebAuthn permits localhost.
+Without an origin, every passkey route answers 503 `passkeys_unavailable`. In development, `http://localhost:5180` is allowed, because WebAuthn permits localhost.
 
 Ground rules, as before:
 - Add nothing beyond what is listed.
@@ -27,7 +29,7 @@ Ground rules, as before:
 - No comments.
 - Fictional data only.
 - Use the documentation IP ranges and `@example.com` emails.
-- The origins are `https://app.example.com` and `http://localhost:5173`.
+- The origins are `https://app.example.com` and `http://localhost:5180` (the dev server, 030f).
 
 ```lightjob-scope
 backend/Cargo.toml
@@ -38,6 +40,10 @@ backend/crates/config/src/settings.rs
 backend/crates/config/src/webauthn.rs
 backend/crates/config/tests/webauthn.rs
 backend/crates/auth/Cargo.toml
+backend/crates/auth/src/testing.rs
+backend/crates/api/Cargo.toml
+backend/crates/api/src/routes/auth.rs
+backend/crates/auth/tests/passkey_reauth.rs
 backend/crates/auth/src/lib.rs
 backend/crates/auth/src/passkey.rs
 backend/crates/auth/src/passkey_login.rs
@@ -185,6 +191,10 @@ R7: HTTP (`routes/passkeys.rs`).
 R8: i18n. Add NL and EN for `error.passkeys_unavailable`, `error.ceremony_invalid`, `error.passkey_invalid`, `error.passkey_exists` and `error.passkey_limit`.
 
 R9: Tests. They all use `SoftPasskey` with the origin `https://app.example.com`.
+
+**Shared test helper.** `auth/src/testing.rs`, behind an `auth` cargo feature `testing` (the same pattern as `db`'s `TestDb`), wraps `SoftPasskey` for the auth and api tests. The api crate enables it as a dev-dependency feature. Passkey re-authentication tests (R6) live in `auth/tests/passkey_reauth.rs`, so every test file stays under 500 lines.
+
+**Cookie issuing.** Passkey sign-in reuses the existing cookie and `IssuedBody` logic in `api/src/routes/auth.rs`: `issued` and `revoke_existing` become `pub(crate)`, with no other change there.
 
 | File | Covers |
 |---|---|
