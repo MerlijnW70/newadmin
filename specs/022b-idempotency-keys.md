@@ -37,6 +37,10 @@ backend/crates/commands/src/idempotency.rs
 backend/crates/commands/tests/idempotency.rs
 backend/crates/api/Cargo.toml
 backend/crates/api/src/lib.rs
+backend/crates/api/src/error_response.rs
+backend/Cargo.lock
+contract/openapi.json
+packages/api-client/src/generated/schema.d.ts
 backend/crates/api/src/idempotency/mod.rs
 backend/crates/api/src/idempotency/store.rs
 backend/crates/api/src/idempotency/middleware.rs
@@ -93,7 +97,7 @@ R4: Middleware (`api/src/idempotency/`).
 
 **Where it applies**
 - It applies to `POST`, `PUT`, `PATCH` and `DELETE` on the tenant API: every route that resolves `CurrentTenant` or `RecentTenant`.
-- The header is rejected with 400 `idempotency_not_supported` on `/api/v1/auth/*`, `/api/v1/account/reauth*` and the passkey ceremony routes.
+- The header is rejected with 400 `idempotency_not_supported` on `/api/v1/auth/*`, `/api/v1/account/*` (including reauth, password, locale, MFA and passkey routes) and `/api/v1/invitations/*`. These are user-scoped, have no tenant effect, and never pass through `commands::Batch`, so R3 cannot mark their effect.
 - The key must be 1..=255 visible ASCII characters, otherwise 400 `idempotency_key_invalid`.
 - The tenant and user come from the session. The middleware resolves the session the same way `CurrentTenant` does, so an unauthenticated request still gets 401 first.
 
@@ -110,9 +114,12 @@ R4: Middleware (`api/src/idempotency/`).
 - A 2xx or 4xx response has its status, the allowed headers and the body (at most 1 MiB) stored, and the row becomes `completed`.
 - A body over 1 MiB is not stored. The row is still completed, and a replay answers 409 `idempotency_replay_unavailable`.
 - A 5xx response with no effect committed deletes the row, so the client may retry. A 5xx response with the effect committed is stored like any other response.
-- Replays add `Idempotent-Replayed: true`.
+- Replays add `Idempotent-Replayed: true`. A replay is byte-identical to the stored response, including the original `request_id`. `error_response::render_errors` passes a response with that header through unchanged.
+- The 409 `idempotency_outcome_unknown` carries `audit_id`: `ErrorDetail` gains an optional `audit_id` field, which is omitted when absent. The contract and api-client are regenerated.
+- The fingerprint uses the workspace `sha2` crate, so `Cargo.lock` changes accordingly.
 
 **Order**
+- The middleware is layered inside each route group in `api/src/lib.rs` (`group()`): timeout, then body limit, then idempotency, then `render_errors`, then the handler. A stored 4xx body is the real JSON error body.
 - The CSRF check runs before the middleware.
 - Replays never run the handler.
 
