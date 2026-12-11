@@ -55,6 +55,7 @@ backend/crates/tools/src/inbox_tools.rs
 backend/crates/tools/tests/registry.rs
 backend/crates/tools/tests/bank_tools.rs
 backend/crates/tools/tests/inbox_tools.rs
+backend/crates/tools/tests/peppol_tools.rs
 backend/crates/agents/tests/resolve.rs
 backend/crates/api/Cargo.toml
 backend/crates/api/src/lib.rs
@@ -141,6 +142,7 @@ Rejections, each with its own code:
 | Malformed XML | `inbox_xml_invalid` |
 | Another root element | `inbox_unsupported_document` |
 | A missing required field | `inbox_field_missing`, with the element path in the detail |
+| A date that is not a valid `YYYY-MM-DD` calendar date, or a quantity that is not a plain decimal | `inbox_field_invalid`, with the element path in the detail |
 | An amount with more than 2 decimals | `inbox_amount_invalid` |
 
 R4: Deterministic checks (`checks.rs`). The result is a list of failed check codes, possibly empty:
@@ -223,7 +225,7 @@ R8: AI tools (`inbox_tools.rs`). Both are reads with `DocumentsRead`:
 - `inbox.list`, with input `{ status? }`;
 - `inbox.get`, with input `{ id }`.
 
-They never expose `raw`. Existing tests that count or list tools only get their expected values updated: 31 tools, 10 read tools, 9 read tools for the read-only role, 21 write tools.
+They never expose `raw`. Existing tests that count or list tools only get their expected values updated, including the `names[27..29]` slice in `tools/tests/peppol_tools.rs`: 31 tools, 10 read tools, 9 read tools for the read-only role, 21 write tools.
 
 R9: i18n. Add NL and EN for every code in R3, R4 and R6, and for `inbox.status.received` and `inbox.status.invalid`.
 
