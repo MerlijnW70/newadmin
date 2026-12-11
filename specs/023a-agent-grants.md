@@ -54,6 +54,8 @@ backend/crates/api/src/session/mod.rs
 backend/crates/api/src/session/bearer.rs
 backend/crates/api/src/openapi.rs
 backend/crates/api/tests/support/operations.rs
+backend/crates/api/tests/contract.rs
+backend/crates/api/src/idempotency/middleware.rs
 backend/crates/api/tests/agents_http.rs
 contract/openapi.json
 packages/api-client/src/generated/schema.d.ts
@@ -173,6 +175,9 @@ R6: HTTP.
 | `GET /api/v1/agent/tools` | `AgentAuth` | the tools this principal may use: name, effect and input schema, from `tools::registry()` filtered by `allows` |
 
 The contract gains 5 operations, and the api-client is regenerated.
+
+- The contract documents an HTTP bearer security scheme `agent_bearer`, used by the `/api/v1/agent/*` operations. `contract.rs` expects it for those paths and in `securitySchemes`.
+- `/api/v1/agents/` joins the idempotency middleware's user-scoped list. An `Idempotency-Key` there gets 400 `idempotency_not_supported`, so a token is never stored for replay and is never shown twice.
 
 R7: i18n. Add NL and EN for:
 - `error.agent_token_invalid`
