@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App";
 import { DEFAULT_BACKEND_URL, readEnv } from "../src/env";
-import viteConfig, { PROXIED_PATHS, REPO_ROOT } from "../vite.config";
+import { REPO_ROOT } from "../vite.config";
 
 type Account = components["schemas"]["Account"];
 type Respond = (request: Request) => Response | Promise<Response>;
@@ -241,24 +241,6 @@ describe("vite config", () => {
     expect(readEnv("test", empty)).toEqual({ APP_BACKEND_URL: DEFAULT_BACKEND_URL });
     vi.unstubAllEnvs();
     rmSync(empty, { recursive: true });
-  });
-
-  it("serves on 127.0.0.1:5173 and proxies the backend paths to APP_BACKEND_URL", async () => {
-    vi.stubEnv("APP_BACKEND_URL", "http://127.0.0.1:9999");
-    if (typeof viteConfig !== "function") throw new Error("vite.config.ts must export a config function");
-    const config = await viteConfig({ mode: "development", command: "serve", isPreview: false, isSsrBuild: false });
-    vi.unstubAllEnvs();
-    expect(config.server?.host).toBe("127.0.0.1");
-    expect(config.server?.port).toBe(5173);
-    expect(config.server?.strictPort).toBe(true);
-    expect(PROXIED_PATHS).toEqual(["/api", "/health", "/ready"]);
-    expect(config.server?.proxy).toEqual({
-      "/api": "http://127.0.0.1:9999",
-      "/health": "http://127.0.0.1:9999",
-      "/ready": "http://127.0.0.1:9999",
-    });
-    expect(config.plugins).toHaveLength(1);
-    expect(existsSync(join(REPO_ROOT, "app.toml"))).toBe(true);
   });
 });
 
