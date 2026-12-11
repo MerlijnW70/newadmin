@@ -1,8 +1,10 @@
+pub mod ai;
 pub mod identity;
 pub mod settings;
 
 use std::path::PathBuf;
 
+pub use ai::{AiSettings, SecretKey};
 pub use identity::AppIdentity;
 pub use settings::{Environment, SecretUrl, Settings};
 

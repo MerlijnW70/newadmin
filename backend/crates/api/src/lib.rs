@@ -5,14 +5,16 @@ pub mod routes;
 pub mod security;
 pub mod session;
 
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use ai::{DemoProvider, SharedProvider};
 use axum::Router;
 use axum::body::Body;
 use axum::extract::DefaultBodyLimit;
 use axum::http::{Request, Response, StatusCode};
 use axum::middleware;
-use config::{AppIdentity, Settings};
+use config::{AiSettings, AppIdentity, Settings};
 use db::Db;
 use tower_http::catch_panic::CatchPanicLayer;
 use tower_http::limit::RequestBodyLimitLayer;
@@ -25,12 +27,16 @@ use crate::routes::imports::IMPORT_BODY_LIMIT_BYTES;
 pub use error_response::ApiError;
 pub use request_id::RequestId;
 
-#[derive(Debug, Clone)]
+pub const AI_TIMEOUT_MARGIN: Duration = Duration::from_secs(30);
+
+#[derive(Clone)]
 pub struct AppState {
     pub identity: AppIdentity,
     pub settings: Settings,
     pub started_at: Instant,
     pub db: Option<Db>,
+    pub ai: SharedProvider,
+    pub ai_settings: AiSettings,
 }
 
 impl AppState {
@@ -40,7 +46,19 @@ impl AppState {
             settings,
             started_at: Instant::now(),
             db,
+            ai: Arc::new(DemoProvider),
+            ai_settings: AiSettings::default(),
         }
+    }
+
+    pub fn with_ai(mut self, provider: SharedProvider) -> Self {
+        self.ai = provider;
+        self
+    }
+
+    pub fn with_ai_settings(mut self, settings: AiSettings) -> Self {
+        self.ai_settings = settings;
+        self
     }
 }
 
@@ -51,6 +69,8 @@ pub fn build_router(state: AppState) -> Router {
     let general = group(routes::router(settings), limit, timeout);
     let imports = group(routes::imports::router(), IMPORT_BODY_LIMIT_BYTES, timeout);
     let rompslomp = group(routes::rompslomp::router(), limit, settings.import_timeout);
+    let ai_timeout = state.ai_settings.timeout + AI_TIMEOUT_MARGIN;
+    let chat = group(routes::ai_chat::router(), limit, ai_timeout);
     let xlsx = group(
         routes::rompslomp_xlsx::router(),
         IMPORT_BODY_LIMIT_BYTES,
@@ -60,6 +80,7 @@ pub fn build_router(state: AppState) -> Router {
         .merge(imports)
         .merge(rompslomp)
         .merge(xlsx)
+        .merge(chat)
         .layer(middleware::from_fn_with_state(
             state.clone(),
             session::csrf::require_csrf,

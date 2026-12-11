@@ -52,6 +52,52 @@
         ]
       }
     },
+    "/api/v1/ai/chat": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "operationId": "chat",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The assistant's reply and the proposal it recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatOutcome"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/ai/proposals": {
       "get": {
         "tags": [
@@ -366,6 +412,41 @@
         "security": [
           {
             "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/ai/status": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "operationId": "status",
+        "responses": {
+          "200": {
+            "description": "Whether the AI runs live or in demo mode, and its model",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiStatus"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
             "session_cookie": []
           }
         ]
@@ -3229,6 +3310,21 @@
           }
         }
       },
+      "AiStatus": {
+        "type": "object",
+        "required": [
+          "mode",
+          "model"
+        ],
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/Mode"
+          },
+          "model": {
+            "type": "string"
+          }
+        }
+      },
       "AiTool": {
         "type": "object",
         "required": [
@@ -3363,6 +3459,73 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "ChatInput": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "document_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "ChatOutcome": {
+        "type": "object",
+        "required": [
+          "mode",
+          "model",
+          "reply",
+          "rounds",
+          "limit_reached",
+          "usage"
+        ],
+        "properties": {
+          "limit_reached": {
+            "type": "boolean"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/Mode"
+          },
+          "model": {
+            "type": "string"
+          },
+          "proposal": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Proposal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "proposal_error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reply": {
+            "type": "string"
+          },
+          "rounds": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "usage": {
+            "$ref": "#/components/schemas/Usage"
           }
         }
       },
@@ -4961,6 +5124,13 @@
           }
         }
       },
+      "Mode": {
+        "type": "string",
+        "enum": [
+          "live",
+          "demo"
+        ]
+      },
       "MoveBody": {
         "type": "object",
         "required": [
@@ -5842,6 +6012,31 @@
           "version": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "Usage": {
+        "type": "object",
+        "properties": {
+          "cache_creation_input_tokens": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "cache_read_input_tokens": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "input_tokens": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "output_tokens": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
           }
         }
       },

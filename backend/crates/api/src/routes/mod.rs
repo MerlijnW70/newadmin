@@ -1,5 +1,6 @@
 pub mod account;
 pub mod ai;
+pub mod ai_chat;
 pub mod audit;
 pub mod auth;
 pub mod clients;

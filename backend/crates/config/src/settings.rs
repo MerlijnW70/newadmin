@@ -98,7 +98,8 @@ impl Settings {
         let body_limit_bytes = ranged(lookup, "APP_BODY_LIMIT_BYTES", 1_048_576, 1024, 10_485_760)?;
         let timeout_secs = ranged(lookup, "APP_REQUEST_TIMEOUT_SECS", 30, 1, 300)?;
         let import_secs = ranged(lookup, "APP_IMPORT_TIMEOUT_SECS", 600, 30, 3600)?;
-        let rompslomp_base_url = rompslomp_url(lookup, env)?;
+        let rompslomp_base_url =
+            service_url(lookup, env, ROMPSLOMP_URL_VAR, DEFAULT_ROMPSLOMP_URL)?;
         let database_url = lookup(DATABASE_URL_VAR).map(SecretUrl::parse).transpose()?;
         let db_max_connections = ranged(lookup, "APP_DB_MAX_CONNECTIONS", 10, 1, 100)?;
         let allow_signup = match lookup("APP_ALLOW_SIGNUP").as_deref() {
@@ -140,17 +141,19 @@ fn is_local(value: &str) -> bool {
     })
 }
 
-fn rompslomp_url(
+pub(crate) fn service_url(
     lookup: &dyn Fn(&str) -> Option<String>,
     env: Environment,
+    var: &'static str,
+    default: &str,
 ) -> Result<String, ConfigError> {
-    let value = lookup(ROMPSLOMP_URL_VAR).unwrap_or_else(|| DEFAULT_ROMPSLOMP_URL.to_string());
+    let value = lookup(var).unwrap_or_else(|| default.to_string());
     let secure = value.len() > "https://".len() && value.starts_with("https://");
     if secure || (env != Environment::Production && is_local(&value)) {
         return Ok(value);
     }
     Err(ConfigError::InvalidVar {
-        var: ROMPSLOMP_URL_VAR,
+        var,
         value,
         reason:
             "must start with https:// (http://127.0.0.1 or http://localhost outside production)"
@@ -158,7 +161,7 @@ fn rompslomp_url(
     })
 }
 
-fn ranged(
+pub(crate) fn ranged(
     lookup: &dyn Fn(&str) -> Option<String>,
     var: &'static str,
     default: u64,

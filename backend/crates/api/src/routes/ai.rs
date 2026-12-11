@@ -1,3 +1,5 @@
+use ai::Mode;
+use axum::extract::State;
 use axum::routing::get;
 use axum::{Json, Router};
 use serde::Serialize;
@@ -10,6 +12,13 @@ use crate::error_response::ErrorResponse;
 use crate::session::CurrentTenant;
 
 pub const AI_TOOLS_PATH: &str = "/api/v1/ai/tools";
+pub const AI_STATUS_PATH: &str = "/api/v1/ai/status";
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct AiStatus {
+    mode: Mode,
+    model: String,
+}
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct AiTool {
@@ -37,7 +46,9 @@ impl From<&ToolSpec> for AiTool {
 }
 
 pub fn router() -> Router<AppState> {
-    Router::new().route(AI_TOOLS_PATH, get(list_tools))
+    Router::new()
+        .route(AI_TOOLS_PATH, get(list_tools))
+        .route(AI_STATUS_PATH, get(status))
 }
 
 #[utoipa::path(
@@ -56,4 +67,21 @@ async fn list_tools(current: CurrentTenant) -> Json<AiToolsBody> {
         .map(AiTool::from)
         .collect();
     Json(AiToolsBody { tools })
+}
+
+#[utoipa::path(
+    get,
+    path = AI_STATUS_PATH,
+    tag = "ai",
+    responses(
+        (status = 200, description = "Whether the AI runs live or in demo mode, and its model", body = AiStatus),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [])),
+)]
+async fn status(State(state): State<AppState>, _current: CurrentTenant) -> Json<AiStatus> {
+    Json(AiStatus {
+        mode: state.ai.mode(),
+        model: state.ai.model().to_string(),
+    })
 }

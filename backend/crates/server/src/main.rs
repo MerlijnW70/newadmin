@@ -1,8 +1,11 @@
 use std::net::SocketAddr;
 use std::process::ExitCode;
+use std::sync::Arc;
+
+use ai::{ClaudeProvider, DemoProvider, SharedProvider};
 
 use config::settings::DATABASE_URL_VAR;
-use config::{Environment, SecretUrl, Settings};
+use config::{AiSettings, Environment, SecretUrl, Settings};
 use db::Db;
 use tracing_subscriber::EnvFilter;
 
@@ -49,6 +52,15 @@ async fn run() -> Result<(), String> {
         }
     };
     init_tracing(&settings)?;
+    let lookup = |name: &str| std::env::var(name).ok();
+    let ai_settings =
+        AiSettings::from_lookup(&lookup, settings.env).map_err(|error| error.to_string())?;
+    let provider = ai_provider(&ai_settings)?;
+    tracing::info!(
+        "ai mode = {}, model = {}",
+        provider.mode().as_str(),
+        provider.model()
+    );
     let bind = settings.bind;
     tracing::info!(name = %identity.name, slug = %identity.slug, env = ?settings.env, "starting");
     let url = settings
@@ -64,7 +76,10 @@ async fn run() -> Result<(), String> {
     if migrates_on_start(settings.env) {
         migrate(&db, &url).await?;
     }
-    let router = api::build_router(api::AppState::new(identity, settings, Some(db)));
+    let state = api::AppState::new(identity, settings, Some(db))
+        .with_ai(provider)
+        .with_ai_settings(ai_settings);
+    let router = api::build_router(state);
     let listener = tokio::net::TcpListener::bind(bind)
         .await
         .map_err(|error| format!("cannot bind APP_BIND={bind}: {error}"))?;
@@ -78,6 +93,15 @@ async fn run() -> Result<(), String> {
     .map_err(|error| format!("server error: {error}"))?;
     tracing::info!("stopped");
     Ok(())
+}
+
+fn ai_provider(settings: &AiSettings) -> Result<SharedProvider, String> {
+    let claude = ClaudeProvider::new(settings)
+        .map_err(|error| format!("cannot create the AI client: {error}"))?;
+    Ok(match claude {
+        Some(claude) => Arc::new(claude),
+        None => Arc::new(DemoProvider),
+    })
 }
 
 fn is_migrate_command(first_arg: Option<&str>) -> bool {
@@ -133,6 +157,20 @@ async fn shutdown_signal() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ai_provider_is_live_with_a_key_and_demo_without() {
+        let demo = ai_provider(&AiSettings::default()).unwrap();
+        assert_eq!(demo.mode(), ai::Mode::Demo);
+        assert_eq!(demo.model(), "demo");
+        let settings = AiSettings {
+            api_key: Some(config::SecretKey::new("test-key-not-real")),
+            ..AiSettings::default()
+        };
+        let live = ai_provider(&settings).unwrap();
+        assert_eq!(live.mode(), ai::Mode::Live);
+        assert_eq!(live.model(), "claude-opus-5-5");
+    }
 
     #[test]
     fn only_a_first_argument_of_migrate_selects_migration() {

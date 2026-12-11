@@ -16,6 +16,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["chat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/proposals": {
         parameters: {
             query?: never;
@@ -74,6 +90,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -846,6 +878,10 @@ export interface components {
             postal_code?: string | null;
             street?: string | null;
         };
+        AiStatus: {
+            mode: components["schemas"]["Mode"];
+            model: string;
+        };
         AiTool: {
             description: string;
             effect: components["schemas"]["Effect"];
@@ -875,6 +911,20 @@ export interface components {
             kind: string;
             name: string;
             vat_number?: string | null;
+        };
+        ChatInput: {
+            document_id?: string | null;
+            message: string;
+        };
+        ChatOutcome: {
+            limit_reached: boolean;
+            mode: components["schemas"]["Mode"];
+            model: string;
+            proposal?: components["schemas"]["Proposal"] | null;
+            proposal_error?: string | null;
+            reply: string;
+            rounds: number;
+            usage: components["schemas"]["Usage"];
         };
         Client: {
             address: components["schemas"]["Address"];
@@ -1211,6 +1261,7 @@ export interface components {
             slug: string;
             version: string;
         };
+        Mode: "live" | "demo";
         MoveBody: {
             position: number;
             version: number;
@@ -1400,6 +1451,12 @@ export interface components {
             client: components["schemas"]["ClientInput"];
             version: number;
         };
+        Usage: {
+            cache_creation_input_tokens?: number;
+            cache_read_input_tokens?: number;
+            input_tokens?: number;
+            output_tokens?: number;
+        };
         UserId: string;
         UserLocale: {
             locale: components["schemas"]["Locale"];
@@ -1443,6 +1500,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserLocale"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatOutcome"];
                 };
             };
             default: {
@@ -1632,6 +1720,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Proposal"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiStatus"];
                 };
             };
             default: {
