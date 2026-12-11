@@ -71,7 +71,9 @@ R1: Schemas on inputs.
 
 R2: Crate `tools`.
 
-Add it to the workspace members and the workspace dependencies. It depends on: `kernel`, `db`, `commands`, `clients`, `documents`, `invoicing`, `serde`, `serde_json` and `utoipa`.
+Add it to the workspace members and the workspace dependencies.
+- It depends on: `kernel`, `db`, `commands`, `clients`, `documents`, `invoicing`, `serde`, `serde_json`, `utoipa` and `uuid` (for `IdInput`).
+- Its dev-dependencies follow `clients/Cargo.toml`: `db` with feature `testing` and `tokio`. `sqlx` may be added as a dev-dependency only if a test needs it.
 
 R3: Registry (`registry.rs`).
 
