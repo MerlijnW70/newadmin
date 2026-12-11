@@ -1,9 +1,14 @@
+use std::time::Duration;
+
+use agents::prune_rate;
 use config::OutboxSettings;
 use db::Db;
 use kernel::AppResult;
 use outbox::{DeliveryReport, Registry, deliver, route};
 use tokio::sync::watch;
-use tokio::time::MissedTickBehavior;
+use tokio::time::{Instant, MissedTickBehavior};
+
+pub const PRUNE_INTERVAL: Duration = Duration::from_secs(3600);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tick {
@@ -23,6 +28,20 @@ pub async fn tick(db: &Db, registry: &Registry, settings: &OutboxSettings) -> Ti
     Tick { routed, delivered }
 }
 
+pub fn prune_due(last: Option<Instant>, now: Instant) -> bool {
+    last.is_none_or(|last| now.duration_since(last) >= PRUNE_INTERVAL)
+}
+
+pub async fn prune(db: &Db, last: Option<Instant>, now: Instant) -> Option<Instant> {
+    if !prune_due(last, now) {
+        return last;
+    }
+    if let Err(error) = prune_rate(db).await {
+        tracing::error!(error = %error, "agent rate pruning failed");
+    }
+    Some(now)
+}
+
 pub async fn run(
     db: Db,
     registry: Registry,
@@ -32,6 +51,7 @@ pub async fn run(
     let mut ticker = tokio::time::interval(settings.poll);
     ticker.set_missed_tick_behavior(MissedTickBehavior::Delay);
     let mut ticks = 0;
+    let mut pruned = None;
     while !*stop.borrow_and_update() {
         tokio::select! {
             changed = stop.changed() => {
@@ -41,6 +61,7 @@ pub async fn run(
             }
             _ = ticker.tick() => {
                 tick(&db, &registry, &settings).await;
+                pruned = prune(&db, pruned, Instant::now()).await;
                 ticks += 1;
             }
         }
@@ -52,7 +73,6 @@ pub async fn run(
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
-    use std::time::Duration;
 
     use db::TestDb;
     use outbox::{Handler, HandlerFuture, OutboxEvent};
@@ -117,6 +137,84 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(status, "delivered");
+        test_db.drop_db().await.unwrap();
+    }
+
+    async fn rate_windows(db: &Db) -> i64 {
+        let sql = "SELECT count(*) FROM agent_rate";
+        sqlx::query_scalar(sql).fetch_one(db.pool()).await.unwrap()
+    }
+
+    async fn old_rate_window(db: &Db) {
+        let sql = "WITH o AS (INSERT INTO organizations (name, slug) \
+                   VALUES ('Rate Co', 'rate-co') RETURNING id), \
+                   u AS (INSERT INTO users (email, display_name) \
+                   VALUES ('rate.owner@example.com', 'Rate Owner') RETURNING id), \
+                   g AS (INSERT INTO agent_grants (tenant_id, user_id, kind, name, scopes, expires_at) \
+                   SELECT o.id, u.id, 'personal', 'Fictional agent', ARRAY['tools:read'], \
+                   now() + interval '30 days' FROM o, u RETURNING id) \
+                   INSERT INTO agent_rate (grant_id, window_start, count) \
+                   SELECT id, date_trunc('minute', now()) - make_interval(hours => h), 1 \
+                   FROM g, (VALUES (25), (1)) AS ages (h)";
+        sqlx::query(sql).execute(db.pool()).await.unwrap();
+    }
+
+    #[test]
+    fn pruning_is_due_first_and_then_once_an_hour() {
+        let base = Instant::now();
+        assert_eq!(PRUNE_INTERVAL, Duration::from_secs(3600));
+        assert!(prune_due(None, base));
+        assert!(!prune_due(Some(base), base));
+        let almost = base + PRUNE_INTERVAL - Duration::from_millis(1);
+        assert!(!prune_due(Some(base), almost));
+        assert!(prune_due(Some(base), base + PRUNE_INTERVAL));
+        assert!(prune_due(Some(base), base + PRUNE_INTERVAL * 2));
+    }
+
+    #[tokio::test]
+    async fn prune_deletes_old_rate_windows_only_when_due() {
+        let test_db = TestDb::create().await.unwrap();
+        let db = test_db.db();
+        old_rate_window(db).await;
+        let base = Instant::now();
+        let later = base + Duration::from_secs(60);
+        assert_eq!(prune(db, Some(base), later).await, Some(base));
+        assert_eq!(rate_windows(db).await, 2);
+        assert_eq!(prune(db, None, later).await, Some(later));
+        assert_eq!(rate_windows(db).await, 1);
+        let due = base + PRUNE_INTERVAL;
+        assert_eq!(prune(db, Some(base), due).await, Some(due));
+        test_db.drop_db().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_failing_prune_is_reported_and_still_waits_an_hour() {
+        let test_db = TestDb::create().await.unwrap();
+        let db = test_db.db();
+        sqlx::query("DROP TABLE agent_rate")
+            .execute(db.pool())
+            .await
+            .unwrap();
+        let now = Instant::now();
+        assert_eq!(prune(db, None, now).await, Some(now));
+        test_db.drop_db().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn the_worker_prunes_old_rate_windows() {
+        let test_db = TestDb::create().await.unwrap();
+        let db = test_db.db().clone();
+        old_rate_window(&db).await;
+        let (stop, stopped) = watch::channel(false);
+        let worker = tokio::spawn(run(db.clone(), Registry::empty(), settings(), stopped));
+        let pruned = async {
+            while rate_windows(&db).await != 1 {
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+        };
+        timeout(WAIT, pruned).await.unwrap();
+        stop.send(true).unwrap();
+        assert!(timeout(WAIT, worker).await.unwrap().unwrap() >= 1);
         test_db.drop_db().await.unwrap();
     }
 

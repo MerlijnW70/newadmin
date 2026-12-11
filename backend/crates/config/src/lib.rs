@@ -1,6 +1,7 @@
 pub mod ai;
 pub mod breach;
 pub mod identity;
+pub mod mcp;
 pub mod network;
 pub mod outbox;
 pub mod secrets;
@@ -11,6 +12,7 @@ use std::path::PathBuf;
 
 pub use ai::{AiSettings, SecretKey};
 pub use identity::AppIdentity;
+pub use mcp::McpSettings;
 pub use network::{IpRange, TrustedProxies, client_ip};
 pub use outbox::OutboxSettings;
 pub use secrets::DataKey;

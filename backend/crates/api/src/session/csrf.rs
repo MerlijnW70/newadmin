@@ -6,6 +6,7 @@ use axum::response::{IntoResponse, Response};
 use kernel::AppError;
 
 use crate::routes::auth::{LOGIN_MFA_PATH, LOGIN_PATH, REGISTER_PATH};
+use crate::routes::mcp::MCP_PATH;
 use crate::routes::passkeys::{LOGIN_FINISH_PATH, LOGIN_START_PATH};
 use crate::session::cookies::{read_cookie, session_name};
 use crate::session::extract::current_session;
@@ -27,6 +28,7 @@ fn is_exempt(request: &Request, state: &AppState) -> bool {
         LOGIN_MFA_PATH,
         LOGIN_START_PATH,
         LOGIN_FINISH_PATH,
+        MCP_PATH,
     ]
     .contains(&request.uri().path())
         || read_cookie(request.headers(), session_name(&state.settings)).is_none()

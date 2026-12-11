@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use api::openapi::{OPENAPI_PATH, openapi, openapi_json};
+use api::routes::mcp::MCP_PATH;
 use api::{AppState, build_router};
 use axum::Router;
 use axum::body::Body;
@@ -98,6 +99,15 @@ fn document_covers_exactly_the_forty_nine_operations() {
         .collect();
     assert_eq!(found, expected);
     assert!(document()["paths"].get(OPENAPI_PATH).is_none());
+}
+
+#[test]
+fn r6_the_mcp_endpoint_is_not_part_of_the_contract() {
+    assert_eq!(MCP_PATH, "/mcp");
+    let document = document();
+    assert!(document["paths"].get(MCP_PATH).is_none());
+    let paths = document["paths"].as_object().unwrap();
+    assert!(paths.keys().all(|path| !path.contains("mcp")), "{paths:?}");
 }
 
 #[test]

@@ -12,6 +12,7 @@ pub mod einvoice;
 pub mod health;
 pub mod imports;
 pub mod issuing;
+pub mod mcp;
 pub mod members;
 pub mod meta;
 pub mod mfa;

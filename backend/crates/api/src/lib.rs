@@ -93,6 +93,11 @@ pub fn build_router(state: AppState) -> Router {
     );
     let ai_timeout = state.ai_settings.timeout + AI_TIMEOUT_MARGIN;
     let chat = group(routes::ai_chat::router(), &state, limit, ai_timeout);
+    let mcp = bounded(
+        routes::mcp::router().layer(middleware::from_fn(error_response::render_errors)),
+        limit,
+        timeout,
+    );
     let xlsx = group(
         routes::rompslomp_xlsx::router(),
         &state,
@@ -111,6 +116,7 @@ pub fn build_router(state: AppState) -> Router {
         .merge(rompslomp)
         .merge(xlsx)
         .merge(chat)
+        .merge(mcp)
         .layer(middleware::from_fn_with_state(
             state.clone(),
             session::csrf::require_csrf,
@@ -126,12 +132,21 @@ fn group<S: Clone + Send + Sync + 'static>(
     timeout: Duration,
 ) -> Router<S> {
     let idempotency = Idempotency::new(state.clone(), limit, timeout);
-    router
+    let router = router
         .layer(middleware::from_fn(error_response::render_errors))
         .layer(middleware::from_fn_with_state(
             idempotency,
             idempotency::guard,
-        ))
+        ));
+    bounded(router, limit, timeout)
+}
+
+fn bounded<S: Clone + Send + Sync + 'static>(
+    router: Router<S>,
+    limit: usize,
+    timeout: Duration,
+) -> Router<S> {
+    router
         .layer(RequestBodyLimitLayer::new(limit))
         .layer(TimeoutLayer::with_status_code(
             StatusCode::REQUEST_TIMEOUT,

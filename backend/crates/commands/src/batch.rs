@@ -100,6 +100,10 @@ impl<'a> Batch<'a> {
         }
     }
 
+    pub fn with_audit_trail(self, trail: AuditTrail) -> Batch<'a> {
+        Batch { trail, ..self }
+    }
+
     pub fn with_agent(self, grant_id: Uuid) -> Batch<'a> {
         Batch {
             trail: AuditTrail {

@@ -13,6 +13,7 @@ commands.workspace = true
 org.workspace = true
 members.workspace = true
 agents.workspace = true
+mcp.workspace = true
 clients.workspace = true
 documents.workspace = true
 numbering.workspace = true

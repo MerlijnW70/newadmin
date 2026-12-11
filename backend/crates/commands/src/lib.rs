@@ -13,7 +13,7 @@ pub use audit::{
 pub use batch::{Batch, PERMISSION_DENIED};
 pub use command::{Command, CommandCtx, after_state};
 pub use event::{DomainEvent, topics};
-pub use execute::execute;
+pub use execute::{execute, execute_with};
 pub use idempotency::IdempotencyClaim;
 pub use trail::{
     DEFAULT_EXPORT_LIMIT, MAX_EXPORT_LIMIT, TrailEntry, TrailPage, clamp_export_limit,

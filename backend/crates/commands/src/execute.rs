@@ -12,13 +12,25 @@ pub async fn execute<C: Command>(
     role: MembershipRole,
     cmd: C,
 ) -> AppResult<C::Output> {
+    execute_with(db, actor, tenant, role, AuditTrail::default(), cmd).await
+}
+
+pub async fn execute_with<C: Command>(
+    db: &Db,
+    actor: Actor,
+    tenant: TenantId,
+    role: MembershipRole,
+    trail: AuditTrail,
+    cmd: C,
+) -> AppResult<C::Output> {
     let input = cmd.audit_input();
     if !role_allows(role, C::PERMISSION) {
         let entry = audit(tenant, actor, C::NAME, Outcome::Denied, &input);
-        record_failure(db, entry, &AuditTrail::default()).await;
+        record_failure(db, entry, &trail).await;
         return Err(denied());
     }
-    let mut batch = Batch::begin(db, actor, tenant, role).await?;
+    let batch = Batch::begin(db, actor, tenant, role).await?;
+    let mut batch = batch.with_audit_trail(trail);
     match batch.attempt(cmd).await? {
         Ok(output) => {
             batch.commit().await?;

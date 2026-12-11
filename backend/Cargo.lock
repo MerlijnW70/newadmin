@@ -131,6 +131,7 @@ dependencies = [
  "invoicing",
  "kernel",
  "lopdf",
+ "mcp",
  "members",
  "numbering",
  "org",
@@ -1746,6 +1747,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47e1ffaa40ddd1f3ed91f717a33c8c0ee23fff369e3aa8772b9605cc1d22f4c3"
 
 [[package]]
+name = "mcp"
+version = "0.1.0"
+dependencies = [
+ "agents",
+ "commands",
+ "db",
+ "kernel",
+ "proposals",
+ "serde_json",
+ "sqlx",
+ "tokio",
+ "tools",
+ "tracing",
+]
+
+[[package]]
 name = "md-5"
 version = "0.10.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2802,6 +2819,7 @@ dependencies = [
 name = "server"
 version = "0.1.0"
 dependencies = [
+ "agents",
  "ai",
  "api",
  "axum",

@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use crate::ConfigError;
 use crate::breach::breached_passwords;
+use crate::mcp::McpSettings;
 use crate::network::TrustedProxies;
 use crate::outbox::OutboxSettings;
 use crate::secrets::DataKey;
@@ -82,6 +83,7 @@ pub struct Settings {
     pub webauthn: Option<WebauthnSettings>,
     pub breached_passwords: Option<PathBuf>,
     pub outbox: OutboxSettings,
+    pub mcp: McpSettings,
 }
 
 impl Settings {
@@ -141,6 +143,7 @@ impl Settings {
             webauthn: None,
             breached_passwords: breached_passwords(lookup),
             outbox: OutboxSettings::from_lookup(lookup)?,
+            mcp: McpSettings::from_lookup(lookup)?,
         })
     }
 
@@ -244,6 +247,7 @@ mod tests {
                 webauthn: None,
                 breached_passwords: None,
                 outbox: OutboxSettings::default(),
+                mcp: McpSettings::default(),
             }
         );
         assert!(!settings.is_production());
