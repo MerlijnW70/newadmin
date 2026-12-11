@@ -5,6 +5,7 @@ use rand::rngs::OsRng;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+use crate::events::EventContext;
 use crate::password::{hash_password, password_error};
 use crate::session::{NewSession, insert_session};
 
@@ -136,7 +137,11 @@ async fn insert_organization(conn: &mut PgConnection, name: &str) -> Result<Tena
     })
 }
 
-pub async fn signup(db: &Db, input: SignupInput) -> Result<SignupResult, AppError> {
+pub async fn signup(
+    db: &Db,
+    input: SignupInput,
+    context: &EventContext,
+) -> Result<SignupResult, AppError> {
     let valid = validate(&input)?;
     let password_hash = hash_password(input.password).await?;
     let mut tx = db.system_tx().await?;
@@ -170,7 +175,8 @@ pub async fn signup(db: &Db, input: SignupInput) -> Result<SignupResult, AppErro
         .execute(tx.conn())
         .await
         .map_err(DbError::from)?;
-    let session = insert_session(tx.conn(), user_id, Some(organization_id)).await?;
+    let active = Some(organization_id);
+    let session = insert_session(tx.conn(), user_id, active, context, None).await?;
     tx.commit().await?;
     Ok(SignupResult {
         user_id,

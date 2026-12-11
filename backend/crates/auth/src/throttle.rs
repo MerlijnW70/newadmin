@@ -2,7 +2,7 @@ use std::net::IpAddr;
 use std::time::Duration;
 
 use db::{Db, DbError};
-use kernel::AppError;
+use kernel::{AppError, UserId};
 use sha2::{Digest, Sha256};
 use sqlx::PgConnection;
 
@@ -13,6 +13,7 @@ pub const MAX_PER_EMAIL_IP: i64 = 5;
 pub const MAX_PER_IP: i64 = 50;
 pub const MAX_PER_EMAIL: i64 = 100;
 pub const MAX_PER_DEVICE: i64 = 10;
+pub const MAX_PASSWORD_CHANGE: i64 = 5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Scope {
@@ -20,6 +21,7 @@ pub enum Scope {
     Ip,
     Email,
     Device,
+    PasswordChange,
 }
 
 impl Scope {
@@ -29,6 +31,7 @@ impl Scope {
             Scope::Ip => "ip",
             Scope::Email => "email",
             Scope::Device => "device",
+            Scope::PasswordChange => "password_change",
         }
     }
 
@@ -38,6 +41,7 @@ impl Scope {
             Scope::Ip => MAX_PER_IP,
             Scope::Email => MAX_PER_EMAIL,
             Scope::Device => MAX_PER_DEVICE,
+            Scope::PasswordChange => MAX_PASSWORD_CHANGE,
         }
     }
 }
@@ -46,6 +50,7 @@ impl Scope {
 pub enum LoginPath<'a> {
     Device(&'a Token),
     Open { email: &'a str, ip: IpAddr },
+    PasswordChange(UserId),
 }
 
 fn normalized(email: &str) -> String {
@@ -71,6 +76,10 @@ pub fn device_key(token: &Token) -> [u8; 32] {
     hasher.finalize().into()
 }
 
+pub fn password_change_key(user: UserId) -> [u8; 32] {
+    Sha256::digest(format!("password_change:{}", user.as_uuid())).into()
+}
+
 pub fn keys(path: LoginPath<'_>) -> Vec<(Scope, [u8; 32])> {
     match path {
         LoginPath::Device(token) => vec![(Scope::Device, device_key(token))],
@@ -79,6 +88,9 @@ pub fn keys(path: LoginPath<'_>) -> Vec<(Scope, [u8; 32])> {
             (Scope::Ip, ip_key(ip)),
             (Scope::Email, email_key(email)),
         ],
+        LoginPath::PasswordChange(user) => {
+            vec![(Scope::PasswordChange, password_change_key(user))]
+        }
     }
 }
 
@@ -86,6 +98,7 @@ pub fn success_key(path: LoginPath<'_>) -> (Scope, [u8; 32]) {
     match path {
         LoginPath::Device(token) => (Scope::Device, device_key(token)),
         LoginPath::Open { email, ip } => (Scope::EmailIp, email_ip_key(email, ip)),
+        LoginPath::PasswordChange(user) => (Scope::PasswordChange, password_change_key(user)),
     }
 }
 
@@ -194,6 +207,7 @@ mod tests {
             (Scope::Ip, "ip", 50),
             (Scope::Email, "email", 100),
             (Scope::Device, "device", 10),
+            (Scope::PasswordChange, "password_change", 5),
         ];
         for (scope, name, limit) in limits {
             assert_eq!((scope.as_str(), scope.limit()), (name, limit));
@@ -232,5 +246,12 @@ mod tests {
         ];
         assert_eq!(keys(open), expected);
         assert_eq!(success_key(open), expected[0]);
+        let user = UserId::new();
+        let text = format!("password_change:{}", user.as_uuid());
+        let key: [u8; 32] = Sha256::digest(text.as_bytes()).into();
+        assert_eq!(password_change_key(user), key);
+        let change = LoginPath::PasswordChange(user);
+        assert_eq!(keys(change), vec![(Scope::PasswordChange, key)]);
+        assert_eq!(success_key(change), (Scope::PasswordChange, key));
     }
 }

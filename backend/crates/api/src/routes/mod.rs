@@ -20,6 +20,7 @@ pub mod pdf;
 pub mod proposals;
 pub mod rompslomp;
 pub mod rompslomp_xlsx;
+pub mod security;
 
 use axum::Router;
 use axum::routing::get;
@@ -35,6 +36,7 @@ pub fn router(settings: &Settings) -> Router<AppState> {
         .route("/api/v1/meta", get(meta::meta))
         .merge(auth::router())
         .merge(account::router())
+        .merge(security::router())
         .merge(organization::router())
         .merge(audit::router())
         .merge(ai::router())

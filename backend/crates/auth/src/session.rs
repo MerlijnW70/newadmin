@@ -5,6 +5,7 @@ use kernel::{AppError, TenantId, UserId};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+use crate::events::EventContext;
 use crate::token::{Token, constant_time_eq};
 
 pub const SESSION_TTL: Duration = Duration::from_secs(30 * 24 * 60 * 60);
@@ -28,20 +29,26 @@ pub(crate) async fn insert_session(
     conn: &mut PgConnection,
     user: UserId,
     active_org: Option<TenantId>,
+    context: &EventContext,
+    device_hash: Option<[u8; 32]>,
 ) -> Result<NewSession, AppError> {
     let session = NewSession {
         token: Token::generate(),
         csrf: Token::generate(),
     };
     sqlx::query(
-        "INSERT INTO sessions (token_hash, user_id, active_organization_id, csrf_hash, expires_at) \
-         VALUES ($1, $2, $3, $4, now() + make_interval(secs => $5))",
+        "INSERT INTO sessions (token_hash, user_id, active_organization_id, csrf_hash, expires_at, \
+             ip, user_agent, device_hash) \
+         VALUES ($1, $2, $3, $4, now() + make_interval(secs => $5), $6::inet, $7, $8)",
     )
     .bind(session.token.hash().as_slice())
     .bind(user.as_uuid())
     .bind(active_org.map(|org| org.as_uuid()))
     .bind(session.csrf.hash().as_slice())
     .bind(SESSION_TTL.as_secs_f64())
+    .bind(context.ip.to_string())
+    .bind(context.user_agent.as_deref())
+    .bind(device_hash.as_ref().map(|hash| hash.as_slice()))
     .execute(conn)
     .await
     .map_err(db::DbError::from)?;
@@ -52,9 +59,11 @@ pub async fn create_session(
     db: &Db,
     user: UserId,
     active_org: Option<TenantId>,
+    context: &EventContext,
+    device_hash: Option<[u8; 32]>,
 ) -> Result<NewSession, AppError> {
     let mut tx = db.system_tx().await?;
-    let session = insert_session(tx.conn(), user, active_org).await?;
+    let session = insert_session(tx.conn(), user, active_org, context, device_hash).await?;
     tx.commit().await?;
     Ok(session)
 }
@@ -151,28 +160,35 @@ pub async fn set_active_organization(
 }
 
 pub async fn rotate(db: &Db, token: &Token) -> Result<NewSession, AppError> {
+    let session = NewSession {
+        token: Token::generate(),
+        csrf: Token::generate(),
+    };
     let mut tx = db.system_tx().await?;
-    let row: Option<(Uuid, Option<Uuid>)> = sqlx::query_as(
-        "DELETE FROM sessions s USING users u \
-         WHERE s.token_hash = $1 AND u.id = s.user_id AND s.expires_at > now() \
-           AND s.last_seen_at > now() - make_interval(secs => $2) \
-           AND u.disabled_at IS NULL \
-         RETURNING s.user_id, s.active_organization_id",
+    let rotated = sqlx::query(
+        "WITH old AS ( \
+             DELETE FROM sessions s USING users u \
+             WHERE s.token_hash = $1 AND u.id = s.user_id AND s.expires_at > now() \
+               AND s.last_seen_at > now() - make_interval(secs => $2) \
+               AND u.disabled_at IS NULL \
+             RETURNING s.user_id, s.active_organization_id, s.ip, s.user_agent, s.device_hash) \
+         INSERT INTO sessions (token_hash, user_id, active_organization_id, csrf_hash, \
+             expires_at, ip, user_agent, device_hash) \
+         SELECT $3, user_id, active_organization_id, $4, now() + make_interval(secs => $5), \
+             ip, user_agent, device_hash FROM old",
     )
     .bind(token.hash().as_slice())
     .bind(SESSION_IDLE.as_secs_f64())
-    .fetch_optional(tx.conn())
+    .bind(session.token.hash().as_slice())
+    .bind(session.csrf.hash().as_slice())
+    .bind(SESSION_TTL.as_secs_f64())
+    .execute(tx.conn())
     .await
-    .map_err(db::DbError::from)?;
-    let Some((user_id, active_org)) = row else {
+    .map_err(db::DbError::from)?
+    .rows_affected();
+    if rotated == 0 {
         return Err(AppError::Unauthorized);
-    };
-    let session = insert_session(
-        tx.conn(),
-        UserId::from_uuid(user_id),
-        active_org.map(TenantId::from_uuid),
-    )
-    .await?;
+    }
     tx.commit().await?;
     Ok(session)
 }

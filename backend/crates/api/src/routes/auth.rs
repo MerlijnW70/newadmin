@@ -1,6 +1,8 @@
 use std::net::{IpAddr, SocketAddr};
 
-use auth::{Account, LoginInput, LogoutInput, NewSession, SignupInput, Token, load_account};
+use auth::{
+    Account, EventContext, LoginInput, LogoutInput, NewSession, SignupInput, Token, load_account,
+};
 use axum::extract::{ConnectInfo, State};
 use axum::http::header::SET_COOKIE;
 use axum::http::{HeaderMap, StatusCode};
@@ -71,11 +73,11 @@ pub fn router() -> Router<AppState> {
         .route(SWITCH_PATH, post(switch_organization))
 }
 
-fn db_of(state: &AppState) -> Result<&Db, AppError> {
+pub(crate) fn db_of(state: &AppState) -> Result<&Db, AppError> {
     state.db.as_ref().ok_or(AppError::Unavailable)
 }
 
-fn caller(
+pub(crate) fn caller(
     state: &AppState,
     connect: Option<Extension<ConnectInfo<SocketAddr>>>,
     headers: &HeaderMap,
@@ -132,6 +134,7 @@ async fn issued(
 )]
 async fn register(
     State(state): State<AppState>,
+    connect: Option<Extension<ConnectInfo<SocketAddr>>>,
     headers: HeaderMap,
     Json(body): Json<RegisterBody>,
 ) -> Result<Response, ApiError> {
@@ -149,7 +152,9 @@ async fn register(
         display_name: body.display_name,
         organization_name: body.organization_name,
     };
-    let result = auth::signup(db, input).await?;
+    let ip = caller(&state, connect, &headers);
+    let context = EventContext::new(ip, user_agent(&headers), false);
+    let result = auth::signup(db, input, &context).await?;
     let active = Some(result.organization_id);
     issued(
         &state,

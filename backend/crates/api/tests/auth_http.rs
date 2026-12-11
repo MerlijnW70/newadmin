@@ -437,16 +437,16 @@ async fn e9_current_tenant_requires_an_active_membership() {
     let test_db = TestDb::create().await.unwrap();
     let db = test_db.db();
     let reply = register(&app(db), "ann@example.com").await;
-    let (user, org) = (reply.user(), reply.org());
-    let state = state(Some(db.clone()), &[]);
+    let (user, org, state) = (reply.user(), reply.org(), state(Some(db.clone()), &[]));
+    let ctx = auth::EventContext::new([192, 0, 2, 9].into(), None, false);
     let routes = Router::new()
         .route("/tenant", get(tenant_route))
         .route("/user", get(user_route))
         .with_state(state.clone());
     let routes = apply_layers(routes, &state);
     let fetch = async |uri: &str, active: Option<TenantId>| {
-        let session = auth::create_session(db, user, active).await.unwrap();
-        let cookie = format!("session={}", session.token.encode());
+        let session = auth::create_session(db, user, active, &ctx, None).await;
+        let cookie = format!("session={}", session.unwrap().token.encode());
         go(&routes, "GET", uri, &cookie, "", NO).await
     };
     let none = fetch("/tenant", None).await;

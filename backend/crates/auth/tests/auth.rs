@@ -1,14 +1,15 @@
 #![cfg(test)]
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::sync::LazyLock;
 
 use argon2::password_hash::SaltString;
 use argon2::{Algorithm, Argon2, Params, PasswordHasher, Version};
 use auth::throttle::{email_key, ip_key};
 use auth::{
-    LoginInput, LoginResult, SignupInput, SignupResult, Token, create_session, hash_password,
-    resolve_session, revoke_all_for_user, revoke_session, rotate, set_active_organization, signup,
-    validate_password, verify_csrf, verify_password,
+    EventContext, LoginInput, LoginResult, SignupInput, SignupResult, Token, create_session,
+    hash_password, resolve_session, revoke_all_for_user, revoke_session, rotate,
+    set_active_organization, signup, validate_password, verify_csrf, verify_password,
 };
 use db::{Db, TestDb};
 use kernel::{AppError, TenantId, UserId};
@@ -17,6 +18,7 @@ use uuid::Uuid;
 const PASSWORD: &str = "correct horse battery";
 const IP: IpAddr = IpAddr::V4(Ipv4Addr::new(192, 0, 2, 7));
 const PERMISSION_DENIED: &str = "42501";
+static CX: LazyLock<EventContext> = LazyLock::new(|| EventContext::new(IP, None, false));
 
 fn input(email: &str, org: &str) -> SignupInput {
     SignupInput {
@@ -55,10 +57,9 @@ async fn update_session(db: &Db, token: &Token, set: &str) {
 }
 
 async fn login(db: &Db, email: &str, password: &str, ip: IpAddr) -> Result<LoginResult, AppError> {
-    let (email, password) = (email.to_string(), password.to_string());
     let input = LoginInput {
-        email,
-        password,
+        email: email.to_string(),
+        password: password.to_string(),
         ip,
         user_agent: None,
         device: None,
@@ -94,7 +95,7 @@ async fn insert_org(db: &Db, slug: &str) -> TenantId {
 }
 
 async fn signed_up(db: &Db, email: &str) -> SignupResult {
-    signup(db, input(email, "Acme")).await.unwrap()
+    signup(db, input(email, "Acme"), &CX).await.unwrap()
 }
 
 #[tokio::test]
@@ -145,7 +146,7 @@ fn e3_token_encoding() {
 async fn e4_signup_creates_user_org_owner_and_session() {
     let test = TestDb::create().await.unwrap();
     let db = test.db();
-    let result = signup(db, input("  Ann@Example.COM ", " Acme "))
+    let result = signup(db, input("  Ann@Example.COM ", " Acme "), &CX)
         .await
         .unwrap();
     assert_eq!(count(db, "SELECT count(*) FROM users").await, 1);
@@ -206,7 +207,7 @@ async fn e5_duplicate_email_and_shared_org_names() {
     let test = TestDb::create().await.unwrap();
     let db = test.db();
     let first = signed_up(db, "ann@example.com").await;
-    let again = signup(db, input("ANN@example.com", "Other")).await;
+    let again = signup(db, input("ANN@example.com", "Other"), &CX).await;
     let Err(AppError::Conflict { code, .. }) = again else {
         unreachable!("duplicate email must conflict");
     };
@@ -231,7 +232,7 @@ async fn e6_validation_lists_every_failing_field() {
     let db = test.db();
     let mut bad = input("not-an-email", "Acme");
     bad.password = "short".into();
-    let Err(AppError::Validation { fields }) = signup(db, bad).await else {
+    let Err(AppError::Validation { fields }) = signup(db, bad, &CX).await else {
         unreachable!("invalid input must fail validation");
     };
     let names: Vec<&str> = fields.iter().map(|f| f.field.as_str()).collect();
@@ -315,16 +316,16 @@ async fn e9_session_lifetime_revoke_and_rotate() {
     let test = TestDb::create().await.unwrap();
     let db = test.db();
     let ann = signed_up(db, "ann@example.com").await;
-    let org = Some(ann.organization_id);
-    let expired = create_session(db, ann.user_id, org).await.unwrap().token;
+    let (id, org) = (ann.user_id, Some(ann.organization_id));
+    let expired = create_session(db, id, org, &CX, None).await.unwrap().token;
     update_session(db, &expired, "expires_at = now() - interval '1 second'").await;
     assert_eq!(user_of(db, &expired).await, None);
-    let idle = create_session(db, ann.user_id, org).await.unwrap().token;
+    let idle = create_session(db, id, org, &CX, None).await.unwrap().token;
     update_session(db, &idle, "last_seen_at = now() - interval '8 days'").await;
     assert_eq!(user_of(db, &idle).await, None);
     let fresh =
         "SELECT last_seen_at > now() - interval '5 seconds' FROM sessions WHERE token_hash = $1";
-    let live = create_session(db, ann.user_id, org).await.unwrap().token;
+    let live = create_session(db, id, org, &CX, None).await.unwrap().token;
     update_session(db, &live, "last_seen_at = now() - interval '6 days'").await;
     assert_eq!(user_of(db, &live).await, Some((ann.user_id, org)));
     assert!(on_session(db, &live, fresh).await);
@@ -361,7 +362,7 @@ async fn e9_session_lifetime_revoke_and_rotate() {
     );
     assert_eq!(rotate(db, &idle).await.err(), Some(AppError::Unauthorized));
     let bob = signed_up(db, "bob@example.com").await;
-    let second = create_session(db, ann.user_id, None).await.unwrap().token;
+    let second = create_session(db, id, None, &CX, None).await.unwrap().token;
     assert_eq!(user_of(db, &second).await, Some((ann.user_id, None)));
     revoke_all_for_user(db, ann.user_id).await.unwrap();
     assert_eq!(user_of(db, &new.token).await, None);

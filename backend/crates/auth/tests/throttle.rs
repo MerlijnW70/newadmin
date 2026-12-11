@@ -25,7 +25,8 @@ async fn owner(db: &Db) {
         display_name: "Olive Owner".into(),
         organization_name: "Fictional Works".into(),
     };
-    signup(db, input).await.unwrap();
+    let context = auth::EventContext::new(ip("192.0.2.3"), None, false);
+    signup(db, input, &context).await.unwrap();
 }
 
 async fn login(

@@ -18,6 +18,11 @@ pub enum EventKind {
     Logout,
     DeviceTrusted,
     PasswordRehashed,
+    PasswordChanged,
+    PasswordChangeFailed,
+    SessionRevoked,
+    SessionsRevoked,
+    DeviceRevoked,
 }
 
 impl EventKind {
@@ -29,6 +34,11 @@ impl EventKind {
             EventKind::Logout => "logout",
             EventKind::DeviceTrusted => "device_trusted",
             EventKind::PasswordRehashed => "password_rehashed",
+            EventKind::PasswordChanged => "password_changed",
+            EventKind::PasswordChangeFailed => "password_change_failed",
+            EventKind::SessionRevoked => "session_revoked",
+            EventKind::SessionsRevoked => "sessions_revoked",
+            EventKind::DeviceRevoked => "device_revoked",
         }
     }
 }
@@ -161,6 +171,11 @@ mod tests {
             (EventKind::Logout, "logout"),
             (EventKind::DeviceTrusted, "device_trusted"),
             (EventKind::PasswordRehashed, "password_rehashed"),
+            (EventKind::PasswordChanged, "password_changed"),
+            (EventKind::PasswordChangeFailed, "password_change_failed"),
+            (EventKind::SessionRevoked, "session_revoked"),
+            (EventKind::SessionsRevoked, "sessions_revoked"),
+            (EventKind::DeviceRevoked, "device_revoked"),
         ];
         for (kind, name) in kinds {
             assert_eq!(kind.as_str(), name);

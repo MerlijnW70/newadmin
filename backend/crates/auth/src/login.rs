@@ -126,15 +126,17 @@ pub async fn login(db: &Db, input: LoginInput) -> Result<LoginResult, AppError> 
         store_hash(tx.conn(), user, &hash).await?;
         record_event(tx.conn(), EventKind::PasswordRehashed, Some(user), &context).await?;
     }
-    let device = match trusted {
-        Some(_) => None,
-        None => {
+    let (device, device_hash) = match (trusted, &input.device) {
+        (Some(_), Some(presented)) => (None, presented.hash()),
+        _ => {
             let token = issue_device(tx.conn(), user).await?;
             record_event(tx.conn(), EventKind::DeviceTrusted, Some(user), &context).await?;
-            Some(token)
+            let hash = token.hash();
+            (Some(token), hash)
         }
     };
-    let session = insert_session(tx.conn(), user, active_organization_id).await?;
+    let active = active_organization_id;
+    let session = insert_session(tx.conn(), user, active, &context, Some(device_hash)).await?;
     record_event(tx.conn(), EventKind::LoginSucceeded, Some(user), &context).await?;
     tx.commit().await?;
     Ok(LoginResult {

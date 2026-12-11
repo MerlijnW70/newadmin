@@ -16,7 +16,8 @@ async fn person(db: &Db, email: &str) -> SignupResult {
         display_name: "Robin Fictional".into(),
         organization_name: "Fictional Works".into(),
     };
-    signup(db, input).await.unwrap()
+    let context = EventContext::new([192, 0, 2, 3].into(), None, false);
+    signup(db, input, &context).await.unwrap()
 }
 
 async fn issue(db: &Db, user: UserId) -> Token {
