@@ -7,9 +7,11 @@ use ai::demo::DEMO_TEXT_NL;
 use ai::{
     ChatInput, ChatOutcome, DemoProvider, MessagesRequest, Mode, Provider, Usage, run_turn, to_api,
 };
+use commands::execute;
 use config::AiSettings;
 use db::{Db, TestDb};
 use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole as R, TenantId, UserId};
+use proposals::{AcknowledgeProposal, Proposal, list_proposals};
 use serde_json::{Value, json};
 use support::{Scripted, end, tool_use, usage};
 use tools::{Effect, dispatch, tools_for};
@@ -85,6 +87,16 @@ impl World {
             ..AiSettings::default()
         };
         run_turn(self.db(), p, &settings, user, org, role, input).await
+    }
+
+    async fn settled(&self, calls: &[(&str, Value)]) -> Proposal {
+        let calls = calls
+            .iter()
+            .map(|(name, input)| tool_use("tu", name, input.clone()));
+        let mut script: Vec<_> = calls.collect();
+        script.push(end(&["Done."]));
+        let outcome = self.turn(&Scripted::new(script), R::Owner, "Add").await;
+        outcome.unwrap().proposal.unwrap()
     }
 
     async fn human(&self, tool: &str, input: Value) -> Value {
@@ -271,15 +283,8 @@ async fn e3_write_calls_become_one_pending_proposal() {
         (w.count("clients").await, w.count("documents").await),
         (0, 0)
     );
-    let applied = proposals::apply_proposal(
-        w.db(),
-        w.owner,
-        w.org,
-        R::Owner,
-        proposal.id,
-        proposal.version,
-    )
-    .await;
+    let (id, version) = (proposal.id, proposal.version);
+    let applied = proposals::apply_proposal(w.db(), w.owner, w.org, R::Owner, id, version).await;
     assert_eq!(applied.unwrap().status, "applied");
     assert_eq!(
         (w.count("clients").await, w.count("documents").await),
@@ -455,5 +460,41 @@ async fn r7_message_length_and_document_context() {
             .await;
         assert_eq!(error.unwrap_err(), AppError::NotFound);
     }
+    w.drop().await;
+}
+
+#[tokio::test]
+async fn e1_e2_the_policy_settles_the_turn_proposal() {
+    let w = World::new().await;
+    let sql = "WITH a AS (INSERT INTO ai_autonomy (organization_id) VALUES ($1)) \
+               INSERT INTO ai_tool_autonomy (organization_id, tool, level) \
+               VALUES ($1, 'clients.create', 'autonomous'), ($1, 'documents.create', 'notify')";
+    let policy = sqlx::query(sql).bind(w.org.as_uuid());
+    policy.execute(w.db().pool()).await.unwrap();
+    let view = |p: &Proposal| json!([p.status, p.approval, p.policy_version, p.decided_by]);
+    let client = ("clients_create", client_input());
+    let e1 = w.settled(std::slice::from_ref(&client)).await;
+    assert_eq!(view(&e1), json!(["applied", "auto_approved", 1, null]));
+    assert_eq!(w.count("clients").await, 1);
+    let sql = "SELECT string_agg(actor_kind || ':' || command, ' ' ORDER BY id) FROM audit_log";
+    let audit = sqlx::query_scalar::<_, String>(sql).fetch_one(w.db().pool());
+    let kinds = "ai:ai.create_proposal ai:clients.create ai:ai.apply_proposal";
+    assert_eq!(audit.await.unwrap(), kinds);
+    let doc = json!({ "kind": "invoice", "header": { "client_id": reference(0) } });
+    let e2 = w.settled(&[client, ("documents_create", doc)]).await;
+    assert_eq!(view(&e2), view(&e1));
+    assert!(e1.acknowledged_at.is_some() && e2.acknowledged_at.is_none());
+    let attention = || list_proposals(w.db(), w.org, None, Some(true), None);
+    let ids: Vec<Uuid> = attention().await.unwrap().iter().map(|p| p.id).collect();
+    assert_eq!(ids, [e2.id]);
+    let ack = json!({ "id": e2.id, "expected_version": e2.version });
+    let ack: AcknowledgeProposal = serde_json::from_value(ack).unwrap();
+    let actor = Actor {
+        user_id: w.reader,
+        kind: ActorKind::Human,
+    };
+    let done = execute(w.db(), actor, w.org, R::ReadOnly, ack).await;
+    assert_eq!(done.unwrap().approval, "auto_approved");
+    assert_eq!(attention().await.unwrap(), []);
     w.drop().await;
 }

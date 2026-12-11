@@ -7,11 +7,15 @@ use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
+use crate::autonomy::load_policy;
 use crate::model::{Proposal, ProposalStepInput};
 use crate::query::load;
 use crate::validate::{authorize, validate};
 
 pub const OPEN: &str = "status IN ('pending', 'failed')";
+pub const NOTHING_TO_ACKNOWLEDGE: &str = "nothing_to_acknowledge";
+pub const UNACKNOWLEDGED: &str =
+    "status = 'applied' AND approval = 'auto_approved' AND acknowledged_at IS NULL";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct CreateProposal {
@@ -33,6 +37,12 @@ pub struct RejectProposal {
     pub expected_version: i32,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct AcknowledgeProposal {
+    pub id: Uuid,
+    pub expected_version: i32,
+}
+
 pub fn stale_version() -> AppError {
     AppError::Conflict {
         code: "stale_version",
@@ -47,6 +57,13 @@ pub fn proposal_not_open() -> AppError {
     }
 }
 
+pub fn nothing_to_acknowledge() -> AppError {
+    AppError::Conflict {
+        code: NOTHING_TO_ACKNOWLEDGE,
+        message: "The proposal has no automatic change to acknowledge".into(),
+    }
+}
+
 pub fn refusal(stored: Option<i32>, expected: i32) -> AppError {
     match stored {
         None => AppError::NotFound,
@@ -55,14 +72,26 @@ pub fn refusal(stored: Option<i32>, expected: i32) -> AppError {
     }
 }
 
-pub(crate) async fn refuse(conn: &mut PgConnection, id: Uuid, expected: i32) -> AppError {
+async fn stored_version(conn: &mut PgConnection, id: Uuid) -> AppResult<Option<i32>> {
     let stored = sqlx::query_scalar("SELECT version FROM ai_proposals WHERE id = $1")
         .bind(id)
         .fetch_optional(conn)
-        .await;
-    match stored {
+        .await
+        .map_err(DbError::from)?;
+    Ok(stored)
+}
+
+pub(crate) async fn refuse(conn: &mut PgConnection, id: Uuid, expected: i32) -> AppError {
+    match stored_version(conn, id).await {
         Ok(stored) => refusal(stored, expected),
-        Err(error) => DbError::from(error).into(),
+        Err(error) => error,
+    }
+}
+
+pub fn acknowledge_refusal(stored: Option<i32>, expected: i32) -> AppError {
+    match stored {
+        Some(version) if version == expected => nothing_to_acknowledge(),
+        other => refusal(other, expected),
     }
 }
 
@@ -119,13 +148,15 @@ impl Command for CreateProposal {
         let summary = validate(&self.summary, &self.steps)?;
         authorize(ctx.role(), &self.steps)?;
         let tenant = ctx.tenant();
+        let policy = load_policy(ctx.conn()).await?;
         let id: Uuid = sqlx::query_scalar(
-            "INSERT INTO ai_proposals (organization_id, created_by, summary, status) \
-             VALUES ($1, $2, $3, 'pending') RETURNING id",
+            "INSERT INTO ai_proposals (organization_id, created_by, summary, status, due_at) \
+             VALUES ($1, $2, $3, 'pending', now() + make_interval(days => $4)) RETURNING id",
         )
         .bind(tenant.as_uuid())
         .bind(ctx.actor().user_id.as_uuid())
         .bind(summary)
+        .bind(policy.deadline_days)
         .fetch_one(ctx.conn())
         .await
         .map_err(DbError::from)?;
@@ -194,5 +225,37 @@ impl Command for RejectProposal {
             .map_err(DbError::from)?;
         let id = opened(ctx, self.id, self.expected_version, row).await?;
         load(ctx.conn(), id).await
+    }
+}
+
+impl Command for AcknowledgeProposal {
+    const NAME: &'static str = "ai.acknowledge_proposal";
+    const PERMISSION: Permission = Permission::AccountSelf;
+    type Output = Proposal;
+
+    fn audit_output(output: &Proposal) -> Option<Value> {
+        Some(audit_summary(output))
+    }
+
+    async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Proposal> {
+        let sql = format!(
+            "UPDATE ai_proposals SET acknowledged_at = now(), acknowledged_by = $3, \
+             version = version + 1, updated_at = now() \
+             WHERE id = $1 AND version = $2 AND {UNACKNOWLEDGED} RETURNING id"
+        );
+        let row = sqlx::query_scalar(&sql)
+            .bind(self.id)
+            .bind(self.expected_version)
+            .bind(ctx.actor().user_id.as_uuid())
+            .fetch_optional(ctx.conn())
+            .await
+            .map_err(DbError::from)?;
+        match row {
+            Some(id) => load(ctx.conn(), id).await,
+            None => {
+                let stored = stored_version(ctx.conn(), self.id).await?;
+                Err(acknowledge_refusal(stored, self.expected_version))
+            }
+        }
     }
 }

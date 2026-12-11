@@ -4,7 +4,7 @@ use db::{Db, DbError};
 use documents::get_document;
 use kernel::{Actor, ActorKind, AppError, AppResult, FieldError, Locale, MembershipRole};
 use kernel::{TenantId, UserId};
-use proposals::{CreateProposal, Proposal, ProposalStepInput};
+use proposals::{CreateProposal, Proposal, ProposalStepInput, settle};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tools::{Effect, dispatch, registry, tools_for};
@@ -162,7 +162,11 @@ impl Turn<'_> {
             steps: self.steps.clone(),
         };
         match execute(self.db, self.actor, self.tenant, self.role, command).await {
-            Ok(proposal) => Ok((Some(proposal), None)),
+            Ok(proposal) => {
+                let user = self.actor.user_id;
+                let settled = settle(self.db, user, self.tenant, self.role, proposal.id).await?;
+                Ok((Some(settled), None))
+            }
             Err(error @ (AppError::Validation { .. } | AppError::Denied { .. })) => {
                 Ok((None, Some(error.code().to_string())))
             }

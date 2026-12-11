@@ -10,6 +10,9 @@ pub const REJECTED: &str = "rejected";
 pub const APPLIED: &str = "applied";
 pub const FAILED: &str = "failed";
 pub const STATUSES: [&str; 4] = [PENDING, REJECTED, APPLIED, FAILED];
+pub const PENDING_REVIEW: &str = "pending_review";
+pub const HUMAN_APPROVED: &str = "human_approved";
+pub const AUTO_APPROVED: &str = "auto_approved";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct ProposalStepInput {
@@ -44,6 +47,14 @@ pub struct Proposal {
     pub failed_step: Option<i32>,
     pub error_code: Option<String>,
     pub error_message: Option<String>,
+    pub approval: String,
+    pub policy_version: Option<i32>,
+    #[schema(format = DateTime)]
+    pub due_at: String,
+    pub overdue: bool,
+    #[schema(format = DateTime)]
+    pub acknowledged_at: Option<String>,
+    pub acknowledged_by: Option<UserId>,
     pub steps: Vec<ProposalStep>,
 }
 
@@ -72,6 +83,12 @@ pub(crate) struct ProposalRow {
     pub(crate) failed_step: Option<i32>,
     pub(crate) error_code: Option<String>,
     pub(crate) error_message: Option<String>,
+    pub(crate) approval: String,
+    pub(crate) policy_version: Option<i32>,
+    pub(crate) due_at: String,
+    pub(crate) overdue: bool,
+    pub(crate) acknowledged_at: Option<String>,
+    pub(crate) acknowledged_by: Option<Uuid>,
 }
 
 #[derive(Debug, Clone, sqlx::FromRow)]
@@ -87,7 +104,11 @@ pub(crate) const PROPOSAL_COLUMNS: &str = "id, summary, status, version, created
      to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at, \
      decided_by, \
      to_char(decided_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS decided_at, \
-     failed_step, error_code, error_message";
+     failed_step, error_code, error_message, approval, policy_version, \
+     to_char(due_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS due_at, \
+     (status = 'pending' AND due_at < now()) AS overdue, \
+     to_char(acknowledged_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') \
+     AS acknowledged_at, acknowledged_by";
 
 pub(crate) const STEP_COLUMNS: &str =
     "proposal_id, position, tool, input::text AS input, output::text AS output";
@@ -106,6 +127,12 @@ impl ProposalRow {
             failed_step: self.failed_step,
             error_code: self.error_code,
             error_message: self.error_message,
+            approval: self.approval,
+            policy_version: self.policy_version,
+            due_at: self.due_at,
+            overdue: self.overdue,
+            acknowledged_at: self.acknowledged_at,
+            acknowledged_by: self.acknowledged_by.map(UserId::from_uuid),
             steps,
         }
     }

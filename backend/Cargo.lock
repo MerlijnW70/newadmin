@@ -1803,6 +1803,7 @@ dependencies = [
  "commands",
  "db",
  "kernel",
+ "payments",
  "serde",
  "serde_json",
  "sqlx",

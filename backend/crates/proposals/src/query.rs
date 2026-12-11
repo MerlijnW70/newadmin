@@ -12,6 +12,8 @@ use crate::model::{
 pub const DEFAULT_LIMIT: i64 = 50;
 pub const MAX_LIMIT: i64 = 100;
 pub const INVALID_STATUS: &str = "invalid_status";
+pub const ATTENTION: &str = "(status IN ('pending', 'failed') \
+     OR (status = 'applied' AND approval = 'auto_approved' AND acknowledged_at IS NULL))";
 
 pub fn clamp_limit(limit: Option<i64>) -> i64 {
     limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT)
@@ -89,16 +91,20 @@ pub async fn list_proposals(
     db: &Db,
     tenant: TenantId,
     status: Option<String>,
+    attention: Option<bool>,
     limit: Option<i64>,
 ) -> AppResult<Vec<Proposal>> {
     let status = check_status(status)?;
     let mut tx = db.tenant_tx(tenant).await?;
     let sql = format!(
         "SELECT {PROPOSAL_COLUMNS} FROM ai_proposals WHERE ($1::text IS NULL OR status = $1) \
-         ORDER BY created_at DESC, id DESC LIMIT $2"
+         AND ($2::bool IS NOT TRUE OR {ATTENTION}) \
+         ORDER BY ($2::bool IS TRUE AND status = 'pending' AND due_at < now()) DESC, \
+         created_at DESC, id DESC LIMIT $3"
     );
     let rows = sqlx::query_as(&sql)
         .bind(status)
+        .bind(attention)
         .bind(clamp_limit(limit))
         .fetch_all(tx.conn())
         .await

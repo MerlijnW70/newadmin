@@ -52,6 +52,85 @@
         ]
       }
     },
+    "/api/v1/ai/autonomy": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "operationId": "autonomy",
+        "responses": {
+          "200": {
+            "description": "The trust level of every write tool and the proposal deadline",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutonomyView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "ai"
+        ],
+        "operationId": "update_autonomy",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAutonomy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Autonomy policy replaced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutonomyView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/ai/chat": {
       "post": {
         "tags": [
@@ -115,6 +194,15 @@
             }
           },
           {
+            "name": "attention",
+            "in": "query",
+            "description": "Only proposals that need a human: pending, failed, or applied automatically and not yet acknowledged; overdue first",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "description": "Page size, clamped to 1..=100, default 50",
@@ -170,7 +258,7 @@
         },
         "responses": {
           "201": {
-            "description": "Proposal created",
+            "description": "Proposal created and settled by the autonomy policy",
             "content": {
               "application/json": {
                 "schema": {
@@ -274,6 +362,64 @@
         "responses": {
           "200": {
             "description": "Proposal updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proposal"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/ai/proposals/{id}/acknowledge": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "operationId": "acknowledge",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Proposal id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalVersionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Automatic change acknowledged",
             "content": {
               "application/json": {
                 "schema": {
@@ -3662,6 +3808,30 @@
           }
         }
       },
+      "AutonomyView": {
+        "type": "object",
+        "required": [
+          "version",
+          "deadline_days",
+          "tools"
+        ],
+        "properties": {
+          "deadline_days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolAutonomy"
+            }
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "BuyerSnapshot": {
         "type": "object",
         "required": [
@@ -5800,9 +5970,32 @@
           "version",
           "created_by",
           "created_at",
+          "approval",
+          "due_at",
+          "overdue",
           "steps"
         ],
         "properties": {
+          "acknowledged_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "acknowledged_by": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/UserId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "approval": {
+            "type": "string"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time"
@@ -5827,6 +6020,10 @@
               }
             ]
           },
+          "due_at": {
+            "type": "string",
+            "format": "date-time"
+          },
           "error_code": {
             "type": [
               "string",
@@ -5849,6 +6046,16 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "policy_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
           },
           "status": {
             "type": "string"
@@ -6467,6 +6674,52 @@
           }
         }
       },
+      "ToolAutonomy": {
+        "type": "object",
+        "required": [
+          "tool",
+          "level",
+          "auto_allowed"
+        ],
+        "properties": {
+          "auto_allowed": {
+            "type": "boolean"
+          },
+          "level": {
+            "type": "string"
+          },
+          "max_amount": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tool": {
+            "type": "string"
+          }
+        }
+      },
+      "ToolAutonomyInput": {
+        "type": "object",
+        "required": [
+          "tool",
+          "level"
+        ],
+        "properties": {
+          "level": {
+            "type": "string"
+          },
+          "max_amount": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tool": {
+            "type": "string"
+          }
+        }
+      },
       "Unit": {
         "type": "string",
         "enum": [
@@ -6484,6 +6737,30 @@
           "litre",
           "lump_sum"
         ]
+      },
+      "UpdateAutonomy": {
+        "type": "object",
+        "required": [
+          "expected_version",
+          "deadline_days",
+          "tools"
+        ],
+        "properties": {
+          "deadline_days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "expected_version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolAutonomyInput"
+            }
+          }
+        }
       },
       "UpdateBody": {
         "type": "object",

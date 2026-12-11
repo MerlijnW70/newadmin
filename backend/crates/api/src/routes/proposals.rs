@@ -6,8 +6,8 @@ use commands::{Command, PERMISSION_DENIED, execute};
 use db::Db;
 use kernel::{Actor, ActorKind, AppError, Permission, role_allows};
 use proposals::{
-    CreateProposal, Proposal, ProposalList, ProposalStepInput, RejectProposal, UpdateProposal,
-    apply_proposal,
+    AcknowledgeProposal, CreateProposal, Proposal, ProposalList, ProposalStepInput, RejectProposal,
+    UpdateProposal, apply_proposal, settle,
 };
 use serde::Deserialize;
 use utoipa::ToSchema;
@@ -21,6 +21,7 @@ pub const PROPOSALS_PATH: &str = "/api/v1/ai/proposals";
 pub const PROPOSAL_PATH: &str = "/api/v1/ai/proposals/{id}";
 pub const APPLY_PATH: &str = "/api/v1/ai/proposals/{id}/apply";
 pub const REJECT_PATH: &str = "/api/v1/ai/proposals/{id}/reject";
+pub const ACKNOWLEDGE_PATH: &str = "/api/v1/ai/proposals/{id}/acknowledge";
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct ProposalUpdateBody {
@@ -37,6 +38,7 @@ pub struct ProposalVersionBody {
 #[derive(Debug, Deserialize)]
 pub struct ProposalQuery {
     status: Option<String>,
+    attention: Option<bool>,
     limit: Option<i64>,
 }
 
@@ -46,6 +48,7 @@ pub fn router() -> Router<AppState> {
         .route(PROPOSAL_PATH, get(get_proposal).put(update_proposal))
         .route(APPLY_PATH, post(apply))
         .route(REJECT_PATH, post(reject))
+        .route(ACKNOWLEDGE_PATH, post(acknowledge))
 }
 
 fn db_of(state: &AppState) -> Result<&Db, AppError> {
@@ -84,6 +87,7 @@ async fn run<C: Command>(
     tag = "ai",
     params(
         ("status" = Option<String>, Query, description = "Only proposals with this status: pending, rejected, applied or failed"),
+        ("attention" = Option<bool>, Query, description = "Only proposals that need a human: pending, failed, or applied automatically and not yet acknowledged; overdue first"),
         ("limit" = Option<i64>, Query, description = "Page size, clamped to 1..=100, default 50"),
     ),
     responses(
@@ -99,7 +103,8 @@ async fn list_proposals(
 ) -> Result<Json<ProposalList>, ApiError> {
     readable(&current)?;
     let db = db_of(&state)?;
-    let proposals = proposals::list_proposals(db, current.tenant, query.status, query.limit);
+    let (status, attention, limit) = (query.status, query.attention, query.limit);
+    let proposals = proposals::list_proposals(db, current.tenant, status, attention, limit);
     Ok(Json(ProposalList {
         proposals: proposals.await?,
     }))
@@ -111,7 +116,7 @@ async fn list_proposals(
     tag = "ai",
     request_body = CreateProposal,
     responses(
-        (status = 201, description = "Proposal created", body = Proposal),
+        (status = 201, description = "Proposal created and settled by the autonomy policy", body = Proposal),
         (status = "default", description = "Error", body = ErrorResponse),
     ),
     security(("session_cookie" = [], "csrf_header" = [])),
@@ -121,7 +126,9 @@ async fn create_proposal(
     current: CurrentTenant,
     Json(command): Json<CreateProposal>,
 ) -> Result<(StatusCode, Json<Proposal>), ApiError> {
-    let proposal = run(&state, current, command).await?;
+    let (user, tenant, role) = (current.user_id, current.tenant, current.role);
+    let created = run(&state, current, command).await?;
+    let proposal = settle(db_of(&state)?, user, tenant, role, created.id).await?;
     Ok((StatusCode::CREATED, Json(proposal)))
 }
 
@@ -218,6 +225,31 @@ async fn reject(
     Json(body): Json<ProposalVersionBody>,
 ) -> Result<Json<Proposal>, ApiError> {
     let command = RejectProposal {
+        id: path_id(&id)?,
+        expected_version: body.expected_version,
+    };
+    Ok(Json(run(&state, current, command).await?))
+}
+
+#[utoipa::path(
+    post,
+    path = ACKNOWLEDGE_PATH,
+    tag = "ai",
+    params(("id" = Uuid, Path, description = "Proposal id")),
+    request_body = ProposalVersionBody,
+    responses(
+        (status = 200, description = "Automatic change acknowledged", body = Proposal),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [], "csrf_header" = [])),
+)]
+async fn acknowledge(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+    Path(id): Path<String>,
+    Json(body): Json<ProposalVersionBody>,
+) -> Result<Json<Proposal>, ApiError> {
+    let command = AcknowledgeProposal {
         id: path_id(&id)?,
         expected_version: body.expected_version,
     };

@@ -4,7 +4,10 @@ use commands::execute;
 use db::{Db, TestDb};
 use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole as R, TenantId, UserId};
 use proposals::apply::{error_message, locked_refusal};
-use proposals::{CreateProposal, Proposal, ProposalStepInput, apply_proposal};
+use proposals::{
+    Approval, CreateProposal, Proposal, ProposalStepInput, ToolAutonomyInput, UpdateAutonomy,
+    apply_proposal, settle,
+};
 use serde_json::{Value, json};
 
 type Audit<U, I> = (Option<U>, String, String, String, Option<String>, I);
@@ -51,6 +54,33 @@ impl World {
             steps,
         };
         execute(self.db(), actor, self.org, R::Owner, cmd)
+            .await
+            .unwrap()
+    }
+
+    async fn allow(&self, tools: &[(&str, &str, Option<&str>)]) {
+        let actor = Actor {
+            user_id: self.author,
+            kind: ActorKind::Human,
+        };
+        let tools = tools.iter().map(|(tool, level, max)| ToolAutonomyInput {
+            tool: tool.to_string(),
+            level: level.to_string(),
+            max_amount: max.map(String::from),
+        });
+        let cmd = UpdateAutonomy {
+            expected_version: 0,
+            deadline_days: 3,
+            tools: tools.collect(),
+        };
+        execute(self.db(), actor, self.org, R::Owner, cmd)
+            .await
+            .unwrap();
+    }
+
+    async fn settled(&self, steps: Vec<ProposalStepInput>) -> Proposal {
+        let p = self.propose(steps).await;
+        settle(self.db(), self.author, self.org, R::Owner, p.id)
             .await
             .unwrap()
     }
@@ -144,6 +174,12 @@ async fn e1_a_chained_draft_invoice_is_applied_by_the_ai_for_the_approver() {
     assert_eq!(applied.status, "applied");
     assert_eq!(applied.version, 2);
     assert_eq!(applied.decided_by, Some(w.approver));
+    assert_eq!(
+        (applied.approval.as_str(), applied.policy_version),
+        ("human_approved", None)
+    );
+    assert_eq!(applied.acknowledged_by, Some(w.approver));
+    assert_eq!(applied.acknowledged_at, applied.decided_at);
     assert!(applied.decided_at.is_some());
     assert_eq!(applied.failed_step, None);
     assert_eq!(w.count("clients").await, 1);
@@ -192,6 +228,11 @@ async fn e2_a_failing_step_rolls_back_every_change() {
     assert_eq!(failed.error_code.as_deref(), Some("validation_failed"));
     assert_eq!(failed.error_message.as_deref(), Some("validation failed"));
     assert_eq!((failed.decided_by, failed.decided_at.clone()), (None, None));
+    assert_eq!(failed.approval, "pending_review");
+    assert_eq!(
+        (failed.acknowledged_at, failed.acknowledged_by),
+        (None, None)
+    );
     assert!(failed.steps.iter().all(|s| s.output.is_none()));
     assert_eq!(w.count("clients").await, 0);
     assert_eq!(w.count("documents").await, 0);
@@ -327,4 +368,132 @@ fn error_messages_are_cut_to_five_hundred_characters() {
     let short = AppError::Internal("x".repeat(484));
     assert_eq!(error_message(&short).chars().count(), 500);
     assert_eq!(error_message(&AppError::NotFound), "not found");
+}
+
+fn payment(document: Value, amount: &str) -> Vec<ProposalStepInput> {
+    let input = json!({ "document_id": document, "amount": amount, "paid_on": "2024-05-01", "method": "cash" });
+    vec![step("payments.record", input)]
+}
+
+#[tokio::test]
+async fn e4_payments_settle_by_their_amount_limit() {
+    let w = World::new().await;
+    let sql = "WITH c AS (INSERT INTO clients (organization_id, kind, name) \
+               VALUES ($1, 'company', 'Fictional Buyer BV') RETURNING id, organization_id) \
+               INSERT INTO documents (organization_id, kind, status, client_id, locale, number, \
+               issue_date, seller, buyer) SELECT organization_id, 'invoice', 'issued', id, 'nl', \
+               'F-0001', DATE '2024-04-01', '{}'::jsonb, '{}'::jsonb FROM c RETURNING id::text";
+    let query = sqlx::query_scalar(sql).bind(w.org.as_uuid());
+    let invoice: String = query.fetch_one(w.db().pool()).await.unwrap();
+    w.allow(&[("payments.record", "autonomous", Some("500.00"))])
+        .await;
+    let applied = w.settled(payment(json!(invoice), "500.00")).await;
+    assert_eq!(
+        (applied.status.as_str(), applied.approval.as_str()),
+        ("applied", "auto_approved")
+    );
+    assert_eq!((applied.policy_version, applied.version), (Some(1), 2));
+    assert_eq!((applied.decided_by, applied.acknowledged_by), (None, None));
+    assert!(applied.decided_at.is_some());
+    assert_eq!(applied.acknowledged_at, applied.decided_at);
+    assert_eq!(
+        applied.steps[0].output.as_ref().unwrap()["amount"],
+        "500.00"
+    );
+    for amount in ["500.01", "-600.00"] {
+        let held = w.settled(payment(json!(invoice), amount)).await;
+        assert_eq!(
+            (held.status.as_str(), held.approval.as_str(), held.version),
+            ("pending", "pending_review", 1)
+        );
+        assert_eq!((held.decided_at, held.policy_version), (None, None));
+    }
+    assert_eq!(w.count("payments").await, 1);
+    let audit = w.audit().await;
+    let rows: Vec<_> = audit
+        .iter()
+        .map(|r| (r.0, r.1.as_str(), r.2.as_str()))
+        .collect();
+    let ai = Some(w.author);
+    assert_eq!(
+        rows,
+        [
+            (ai, "human", "ai.update_autonomy"),
+            (ai, "ai", "payments.record"),
+            (ai, "ai", "ai.apply_proposal"),
+        ]
+    );
+    let input = json!({ "id": applied.id, "expected_version": 1, "steps": 1, "approval": "auto_approved", "policy_version": 1 });
+    assert_eq!(audit[2].5, input);
+    w.drop().await;
+}
+
+#[tokio::test]
+async fn e5_a_failed_auto_apply_stays_pending_review_and_e3_issue_is_never_automatic() {
+    let w = World::new().await;
+    w.allow(&[
+        ("clients.create", "autonomous", None),
+        ("documents.create", "notify", None),
+    ])
+    .await;
+    let bad = step(
+        "clients.create",
+        json!({ "input": { "kind": "company", "name": "" } }),
+    );
+    let failed = w.settled(vec![chain("x", "/id").remove(0), bad]).await;
+    assert_eq!(
+        (failed.status.as_str(), failed.approval.as_str()),
+        ("failed", "pending_review")
+    );
+    assert_eq!((failed.failed_step, failed.policy_version), (Some(1), None));
+    assert_eq!((failed.decided_at, failed.acknowledged_at), (None, None));
+    assert_eq!(w.count("clients").await, 0);
+    let audit = w.audit().await;
+    let last = &audit[audit.len() - 1];
+    assert_eq!(
+        (last.1.as_str(), last.2.as_str(), last.3.as_str()),
+        ("ai", "ai.apply_proposal", "error")
+    );
+    assert_eq!(last.5["approval"], "auto_approved");
+    let issue = step(
+        "documents.issue",
+        json!({ "id": failed.id, "expected_version": 1 }),
+    );
+    let held = w.settled(vec![chain("x", "/id").remove(0), issue]).await;
+    assert_eq!(
+        (held.status.as_str(), held.approval.as_str()),
+        ("pending", "pending_review")
+    );
+    let mut steps = chain("x", "/id");
+    steps.truncate(2);
+    let notified = w.settled(steps).await;
+    assert_eq!(
+        (notified.status.as_str(), notified.approval.as_str()),
+        ("applied", "auto_approved")
+    );
+    assert_eq!(
+        (notified.acknowledged_at, notified.acknowledged_by),
+        (None, None)
+    );
+    assert_eq!(w.count("clients").await, 1);
+    w.drop().await;
+}
+
+#[test]
+fn approvals_name_their_actor_audit_input_and_decision() {
+    let user = UserId::from_uuid(sqlx::types::Uuid::from_u128(7));
+    let auto = Approval::Auto {
+        policy_version: 3,
+        acknowledge: false,
+    };
+    assert_eq!(Approval::Human.actor(user).kind, ActorKind::Human);
+    assert_eq!(auto.actor(user).kind, ActorKind::Ai);
+    let id = sqlx::types::Uuid::from_u128(9);
+    let human = json!({ "id": id, "expected_version": 2, "steps": 4 });
+    assert_eq!(Approval::Human.audit_input(id, 2, 4), human);
+    let input = json!({ "id": id, "expected_version": 2, "steps": 4, "approval": "auto_approved", "policy_version": 3 });
+    assert_eq!(auto.audit_input(id, 2, 4), input);
+    let decided = ("human_approved", Some(user.as_uuid()), None, true);
+    assert_eq!(Approval::Human.decided(user), decided);
+    assert_eq!(auto.decided(user), ("auto_approved", None, Some(3), false));
 }

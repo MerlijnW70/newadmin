@@ -3,6 +3,7 @@ pub mod ai;
 pub mod ai_chat;
 pub mod audit;
 pub mod auth;
+pub mod autonomy;
 pub mod clients;
 pub mod documents;
 pub mod einvoice;
@@ -37,6 +38,7 @@ pub fn router(settings: &Settings) -> Router<AppState> {
         .merge(audit::router())
         .merge(ai::router())
         .merge(proposals::router())
+        .merge(autonomy::router())
         .merge(members::router())
         .merge(clients::router())
         .merge(documents::router())

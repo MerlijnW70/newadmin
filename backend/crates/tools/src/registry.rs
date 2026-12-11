@@ -30,6 +30,7 @@ pub struct ToolSpec {
     pub description: &'static str,
     pub permission: Permission,
     pub effect: Effect,
+    pub auto_allowed: bool,
     pub input_schema: Value,
 }
 
@@ -47,20 +48,21 @@ pub trait Tool {
     ) -> impl Future<Output = AppResult<Value>> + Send;
 }
 
-fn spec<T: Tool>(description: &'static str) -> ToolSpec {
+fn spec<T: Tool>(auto_allowed: bool, description: &'static str) -> ToolSpec {
     ToolSpec {
         name: T::NAME,
         description,
         permission: T::PERMISSION,
         effect: T::EFFECT,
+        auto_allowed,
         input_schema: input_schema::<T::Input>(),
     }
 }
 
 macro_rules! tools {
-    ($($tool:ty => $description:literal,)*) => {
+    ($($tool:ty => $auto:literal, $description:literal,)*) => {
         fn specs() -> Vec<ToolSpec> {
-            vec![$(spec::<$tool>($description),)*]
+            vec![$(spec::<$tool>($auto, $description),)*]
         }
 
         pub(crate) async fn invoke(call: Call<'_>, name: &str, input: Value) -> AppResult<Value> {
@@ -88,30 +90,30 @@ macro_rules! tools {
 }
 
 tools! {
-    Read<ClientsList> => "List the clients of the organization, optionally filtered by a search text, one page at a time.",
-    Read<ClientsGet> => "Get one client by its id.",
-    Write<CreateClient> => "Create a client from the given client details.",
-    Write<UpdateClient> => "Replace the details of a client. The expected version must match the stored version.",
-    Write<ArchiveClient> => "Archive an active client.",
-    Write<RestoreClient> => "Restore an archived client.",
-    Read<DocumentsList> => "List quotes, invoices and credit notes, optionally filtered by kind or client, one page at a time.",
-    Read<DocumentsGet> => "Get one document with its lines and totals by its id.",
-    Write<CreateDocument> => "Create a draft quote or invoice for a client.",
-    Write<UpdateHeader> => "Change the header of a draft document, such as its client, locale, discount or notes.",
-    Write<AddLine> => "Add a line to a draft document, optionally at a given position.",
-    Write<UpdateLine> => "Replace one line of a draft document.",
-    Write<RemoveLine> => "Remove one line from a draft document.",
-    Write<MoveLine> => "Move one line of a draft document to another position.",
-    Write<IssueInvoice> => "Issue a draft invoice, which gives it a number and makes it final.",
-    Write<CreditInvoice> => "Create a draft credit note that reverses an issued invoice.",
-    Write<ConvertQuote> => "Create a draft invoice from a quote, optionally including chosen optional lines.",
-    Write<SendQuote> => "Send a draft quote, which gives it a number and a validity period.",
-    Write<AcceptQuote> => "Mark a sent quote as accepted by the client.",
-    Write<DeclineQuote> => "Mark a sent quote as declined by the client.",
-    Write<RecordPayment> => "Record a payment, or with a negative amount a refund, on an issued or imported invoice.",
-    Write<VoidPayment> => "Void a recorded payment with a reason; payments are never deleted.",
-    Read<PaymentsList> => "List the payments of one invoice, voided ones included, with its payment status.",
-    Read<ReceivablesList> => "List issued and imported invoices with their amount due, paid and outstanding, filtered by payment status or client.",
+    Read<ClientsList> => false, "List the clients of the organization, optionally filtered by a search text, one page at a time.",
+    Read<ClientsGet> => false, "Get one client by its id.",
+    Write<CreateClient> => true, "Create a client from the given client details.",
+    Write<UpdateClient> => true, "Replace the details of a client. The expected version must match the stored version.",
+    Write<ArchiveClient> => true, "Archive an active client.",
+    Write<RestoreClient> => true, "Restore an archived client.",
+    Read<DocumentsList> => false, "List quotes, invoices and credit notes, optionally filtered by kind or client, one page at a time.",
+    Read<DocumentsGet> => false, "Get one document with its lines and totals by its id.",
+    Write<CreateDocument> => true, "Create a draft quote or invoice for a client.",
+    Write<UpdateHeader> => true, "Change the header of a draft document, such as its client, locale, discount or notes.",
+    Write<AddLine> => true, "Add a line to a draft document, optionally at a given position.",
+    Write<UpdateLine> => true, "Replace one line of a draft document.",
+    Write<RemoveLine> => true, "Remove one line from a draft document.",
+    Write<MoveLine> => true, "Move one line of a draft document to another position.",
+    Write<IssueInvoice> => false, "Issue a draft invoice, which gives it a number and makes it final.",
+    Write<CreditInvoice> => false, "Create a draft credit note that reverses an issued invoice.",
+    Write<ConvertQuote> => true, "Create a draft invoice from a quote, optionally including chosen optional lines.",
+    Write<SendQuote> => false, "Send a draft quote, which gives it a number and a validity period.",
+    Write<AcceptQuote> => false, "Mark a sent quote as accepted by the client.",
+    Write<DeclineQuote> => false, "Mark a sent quote as declined by the client.",
+    Write<RecordPayment> => true, "Record a payment, or with a negative amount a refund, on an issued or imported invoice.",
+    Write<VoidPayment> => false, "Void a recorded payment with a reason; payments are never deleted.",
+    Read<PaymentsList> => false, "List the payments of one invoice, voided ones included, with its payment status.",
+    Read<ReceivablesList> => false, "List issued and imported invoices with their amount due, paid and outstanding, filtered by payment status or client.",
 }
 
 static REGISTRY: LazyLock<Vec<ToolSpec>> = LazyLock::new(specs);

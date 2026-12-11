@@ -16,6 +16,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/autonomy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["autonomy"];
+        put: operations["update_autonomy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/chat": {
         parameters: {
             query?: never;
@@ -58,6 +74,22 @@ export interface paths {
         get: operations["get_proposal"];
         put: operations["update_proposal"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/proposals/{id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["acknowledge"];
         delete?: never;
         options?: never;
         head?: never;
@@ -952,6 +984,11 @@ export interface components {
             input: Record<string, never>;
             outcome: string;
         };
+        AutonomyView: {
+            deadline_days: number;
+            tools: components["schemas"]["ToolAutonomy"][];
+            version: number;
+        };
         BuyerSnapshot: {
             address: components["schemas"]["SnapshotAddress"];
             coc_number?: string | null;
@@ -1399,14 +1436,20 @@ export interface components {
             website?: string | null;
         };
         Proposal: {
+            acknowledged_at?: string | null;
+            acknowledged_by?: components["schemas"]["UserId"] | null;
+            approval: string;
             created_at: string;
             created_by: components["schemas"]["UserId"];
             decided_at?: string | null;
             decided_by?: components["schemas"]["UserId"] | null;
+            due_at: string;
             error_code?: string | null;
             error_message?: string | null;
             failed_step?: number | null;
             id: string;
+            overdue: boolean;
+            policy_version?: number | null;
             status: string;
             steps: components["schemas"]["ProposalStep"][];
             summary: string;
@@ -1548,7 +1591,23 @@ export interface components {
             from_quantity: string;
             unit_price: string;
         };
+        ToolAutonomy: {
+            auto_allowed: boolean;
+            level: string;
+            max_amount?: string | null;
+            tool: string;
+        };
+        ToolAutonomyInput: {
+            level: string;
+            max_amount?: string | null;
+            tool: string;
+        };
         Unit: "piece" | "hour" | "day" | "week" | "month" | "year" | "kilometre" | "metre" | "square_metre" | "cubic_metre" | "kilogram" | "litre" | "lump_sum";
+        UpdateAutonomy: {
+            deadline_days: number;
+            expected_version: number;
+            tools: components["schemas"]["ToolAutonomyInput"][];
+        };
         UpdateBody: {
             client: components["schemas"]["ClientInput"];
             version: number;
@@ -1617,6 +1676,64 @@ export interface operations {
             };
         };
     };
+    autonomy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutonomyView"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_autonomy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAutonomy"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutonomyView"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     chat: {
         parameters: {
             query?: never;
@@ -1652,6 +1769,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: string;
+                attention?: boolean;
                 limit?: number;
             };
             header?: never;
@@ -1750,6 +1868,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ProposalUpdateBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Proposal"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    acknowledge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalVersionBody"];
             };
         };
         responses: {

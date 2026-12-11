@@ -390,3 +390,78 @@ fn proposal_inputs_and_outputs_are_free_form_objects() {
     let output = schemas["ProposalStep"]["properties"]["output"].to_string();
     assert!(output.contains("object"), "{output}");
 }
+
+#[tokio::test]
+async fn attention_lists_unacknowledged_automatic_work_until_acknowledged() {
+    let test_db = TestDb::create().await.unwrap();
+    let app = app(test_db.db());
+    let (owner, _) = Client::register(&app, "ann@example.test", "Fictional Works").await;
+    let (stranger, _) = Client::register(&app, "eve@example.test", "Other Works").await;
+    let pending = owner.go("POST", PROPOSALS, chain()).await.ok(201).clone();
+    let tools = json!([{ "tool": "clients.create", "level": "notify" }]);
+    let policy = json!({ "expected_version": 0, "deadline_days": 2, "tools": tools });
+    owner.go("PUT", "/api/v1/ai/autonomy", policy).await.ok(200);
+    let body = json!({ "summary": "Add a mill", "steps": [client_step("Fictional Mill")] });
+    let notified = owner.go("POST", PROPOSALS, body).await.ok(201).clone();
+    assert_eq!(notified["status"], "applied");
+    assert_eq!(notified["approval"], "auto_approved");
+    assert_eq!(notified["acknowledged_at"], NO);
+    assert_eq!(
+        (notified["version"].clone(), notified["overdue"].clone()),
+        (json!(2), json!(false))
+    );
+    let ids = |reply: &Reply| -> Vec<Value> {
+        let proposals = reply.body["proposals"].as_array().unwrap();
+        proposals.iter().map(|p| p["id"].clone()).collect()
+    };
+    let attention = format!("{PROPOSALS}?attention=true");
+    let listed = owner.go("GET", &attention, NO).await;
+    assert_eq!(
+        ids(&listed),
+        [notified["id"].clone(), pending["id"].clone()]
+    );
+    let all = owner
+        .go(
+            "GET",
+            &format!("{PROPOSALS}?attention=false&status=applied"),
+            NO,
+        )
+        .await;
+    assert_eq!(ids(&all), [notified["id"].clone()]);
+    let id = &notified["id"];
+    let version = |v: i32| json!({ "expected_version": v });
+    let anonymous = Client::signed_out(&app);
+    let unauthorized = anonymous
+        .go("POST", &path(id, "/acknowledge"), version(2))
+        .await;
+    unauthorized.fails(401, "unauthorized");
+    let foreign = stranger
+        .go("POST", &path(id, "/acknowledge"), version(2))
+        .await;
+    foreign.fails(404, "not_found");
+    let stale = owner
+        .go("POST", &path(id, "/acknowledge"), version(1))
+        .await;
+    stale.fails(409, "stale_version");
+    let open = owner
+        .go("POST", &path(&pending["id"], "/acknowledge"), version(1))
+        .await;
+    open.fails(409, "nothing_to_acknowledge");
+    let done = owner
+        .go("POST", &path(id, "/acknowledge"), version(2))
+        .await;
+    let done = done.ok(200);
+    assert_eq!(
+        (done["version"].clone(), done["approval"].clone()),
+        (json!(3), json!("auto_approved"))
+    );
+    assert!(done["acknowledged_at"].is_string());
+    assert_eq!(done["acknowledged_by"], done["created_by"]);
+    let again = owner
+        .go("POST", &path(id, "/acknowledge"), version(3))
+        .await;
+    again.fails(409, "nothing_to_acknowledge");
+    let listed = owner.go("GET", &attention, NO).await;
+    assert_eq!(ids(&listed), [pending["id"].clone()]);
+    test_db.drop_db().await.unwrap();
+}

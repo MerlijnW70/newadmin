@@ -5,8 +5,8 @@ use db::{Db, TestDb};
 use kernel::{Actor, ActorKind, AppError, AppResult, FieldError, MembershipRole as R};
 use kernel::{TenantId, UserId};
 use proposals::{
-    CreateProposal, Proposal, ProposalStepInput, RejectProposal, UpdateProposal, apply_proposal,
-    get_proposal, list_proposals,
+    AcknowledgeProposal, CreateProposal, Proposal, ProposalStepInput, RejectProposal,
+    UpdateAutonomy, UpdateProposal, apply_proposal, get_proposal, list_proposals, settle,
 };
 use serde_json::{Value, json};
 use sqlx::types::Uuid;
@@ -68,6 +68,20 @@ impl World {
             .unwrap();
         rows.into_iter()
             .map(|(c, o, e, i)| (c, o, e, serde_json::from_str(&i).unwrap()))
+            .collect()
+    }
+
+    async fn listed(&self, status: Option<&str>, attention: Option<bool>) -> Vec<String> {
+        let found = list_proposals(
+            self.db(),
+            self.org,
+            status.map(String::from),
+            attention,
+            None,
+        );
+        let found = found.await.unwrap().into_iter();
+        found
+            .map(|p| p.summary + if p.overdue { "!" } else { "" })
             .collect()
     }
 
@@ -162,17 +176,21 @@ async fn create_get_and_list_with_the_status_filter() {
     assert_eq!(positions, [0, 1]);
     assert_eq!(get_proposal(w.db(), w.org, first.id).await.unwrap(), first);
     let rejected = w.run(reject(second.id, 1)).await.unwrap();
-    let all = list_proposals(w.db(), w.org, None, None).await.unwrap();
+    let all = list_proposals(w.db(), w.org, None, None, None)
+        .await
+        .unwrap();
     assert_eq!(all, [rejected.clone(), first.clone()]);
-    let pending = list_proposals(w.db(), w.org, Some("pending".into()), None).await;
+    let pending = list_proposals(w.db(), w.org, Some("pending".into()), None, None).await;
     assert_eq!(pending.unwrap(), vec![first.clone()]);
-    let only = list_proposals(w.db(), w.org, Some("rejected".into()), Some(0)).await;
+    let only = list_proposals(w.db(), w.org, Some("rejected".into()), None, Some(0)).await;
     assert_eq!(only.unwrap(), [rejected]);
-    let one = list_proposals(w.db(), w.org, None, Some(1)).await.unwrap();
+    let one = list_proposals(w.db(), w.org, None, None, Some(1))
+        .await
+        .unwrap();
     assert_eq!(one.len(), 1);
-    let none = list_proposals(w.db(), w.org, Some("applied".into()), None).await;
+    let none = list_proposals(w.db(), w.org, Some("applied".into()), None, None).await;
     assert_eq!(none.unwrap(), []);
-    let bad = list_proposals(w.db(), w.org, Some("open".into()), None).await;
+    let bad = list_proposals(w.db(), w.org, Some("open".into()), None, None).await;
     assert_eq!(bad.unwrap_err().code(), "invalid_status");
     let audit = w.audit().await;
     assert_eq!(audit[0].0, "ai.create_proposal");
@@ -224,7 +242,9 @@ async fn every_validation_code_is_reported_together() {
         ("steps[2].input".to_string(), "invalid_step_reference"),
     ];
     assert_eq!(fields(w.run(create("S", steps)).await), expected);
-    let proposals = list_proposals(w.db(), w.org, None, None).await.unwrap();
+    let proposals = list_proposals(w.db(), w.org, None, None, None)
+        .await
+        .unwrap();
     assert_eq!(proposals.len(), 2);
     w.drop().await;
 }
@@ -253,7 +273,7 @@ async fn the_role_must_allow_every_step() {
     assert_eq!(rows[0].1, "error");
     assert_eq!(rows[0].2.as_deref(), Some("permission_denied"));
     assert_eq!(
-        list_proposals(w.db(), w.org, None, None)
+        list_proposals(w.db(), w.org, None, None, None)
             .await
             .unwrap()
             .len(),
@@ -363,7 +383,9 @@ async fn proposals_are_isolated_per_tenant() {
     let proposal = w.create("Mine").await;
     let other = get_proposal(w.db(), w.other, proposal.id).await;
     assert_eq!(other, Err(AppError::NotFound));
-    let listed = list_proposals(w.db(), w.other, None, None).await.unwrap();
+    let listed = list_proposals(w.db(), w.other, None, None, None)
+        .await
+        .unwrap();
     assert_eq!(listed, []);
     let changed = update(&proposal, "Theirs", vec![client_step("B")]);
     assert_eq!(
@@ -404,4 +426,68 @@ fn limits_are_clamped_and_effects_come_from_the_registry() {
     assert_eq!(effect_of("clients.create"), Some(tools::Effect::Write));
     assert_eq!(effect_of("clients.get"), Some(tools::Effect::Read));
     assert_eq!(effect_of("members.invite"), None);
+}
+
+#[tokio::test]
+async fn attention_puts_overdue_first_and_acknowledge_clears_automatic_work() {
+    let w = World::new().await;
+    let (old, rejected) = (w.create("Old").await, w.create("Rejected").await);
+    w.run(reject(rejected.id, 1)).await.unwrap();
+    let bad = json!({ "input": { "kind": "company", "name": "" } });
+    let failed = w
+        .run(create("Failed", vec![step("clients.create", bad)]))
+        .await;
+    let failed = failed.unwrap();
+    apply_proposal(w.db(), w.user, w.org, R::Owner, failed.id, 1)
+        .await
+        .unwrap();
+    let newest = w.create("New").await;
+    let tools = json!([{ "tool": "clients.create", "level": "notify" }]);
+    let policy = json!({ "expected_version": 0, "deadline_days": 3, "tools": tools });
+    let policy: UpdateAutonomy = serde_json::from_value(policy).unwrap();
+    w.run(policy).await.unwrap();
+    let notified = w.create("Notified").await.id;
+    let notified = settle(w.db(), w.user, w.org, R::Owner, notified)
+        .await
+        .unwrap();
+    let human = w.create("Human").await.id;
+    let human = apply_proposal(w.db(), w.user, w.org, R::Admin, human, 1)
+        .await
+        .unwrap();
+    let sql = "UPDATE ai_proposals SET due_at = now() - interval '1 minute' WHERE id = ANY($1)";
+    let past = sqlx::query(sql).bind(vec![old.id, failed.id]);
+    past.execute(w.db().pool()).await.unwrap();
+    let attention = ["Old!", "Notified", "New", "Failed"];
+    assert_eq!(w.listed(None, Some(true)).await, attention);
+    let all = ["Human", "Notified", "New", "Failed", "Rejected", "Old!"];
+    assert_eq!(w.listed(None, None).await, all);
+    assert_eq!(w.listed(None, Some(false)).await, all);
+    assert_eq!(w.listed(Some("pending"), Some(true)).await, ["Old!", "New"]);
+    let ack = |id, expected_version| AcknowledgeProposal {
+        id,
+        expected_version,
+    };
+    assert_eq!(code(w.run(ack(notified.id, 1)).await), "stale_version");
+    let nothing = "nothing_to_acknowledge";
+    for (id, version) in [(newest.id, 1), (human.id, 2), (old.id, 1), (failed.id, 2)] {
+        assert_eq!(code(w.run(ack(id, version)).await), nothing);
+    }
+    let missing = w.run(ack(Uuid::from_u128(5), 1)).await;
+    assert_eq!(missing, Err(AppError::NotFound));
+    let foreign = w.run_in(w.other, R::Owner, ack(notified.id, 2)).await;
+    assert_eq!(foreign, Err(AppError::NotFound));
+    let done = w.run_in(w.org, R::ReadOnly, ack(notified.id, 2)).await;
+    let done = done.unwrap();
+    assert_eq!((done.version, done.acknowledged_by), (3, Some(w.user)));
+    assert!(done.acknowledged_at.is_some());
+    assert_eq!([done.status, done.approval], ["applied", "auto_approved"]);
+    assert_eq!(code(w.run(ack(notified.id, 3)).await), nothing);
+    let rest = ["Old!", "New", "Failed"];
+    assert_eq!(w.listed(None, Some(true)).await, rest);
+    let audit = w.audit().await;
+    let last = audit.iter().rfind(|row| row.1 == "ok").unwrap();
+    let output = json!({ "id": notified.id, "status": "applied", "version": 3 });
+    assert_eq!(last.0, "ai.acknowledge_proposal");
+    assert_eq!(last.3["output"], output);
+    w.drop().await;
 }

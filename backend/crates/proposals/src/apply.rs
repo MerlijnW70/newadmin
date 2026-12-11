@@ -7,12 +7,55 @@ use sqlx::types::Uuid;
 use tools::dispatch_in;
 
 use crate::commands::{refusal, refuse};
-use crate::model::{PENDING, Proposal};
+use crate::model::{AUTO_APPROVED, HUMAN_APPROVED, PENDING, Proposal};
 use crate::query::load;
 use crate::refs::resolve;
 
 pub const APPLY_PROPOSAL: &str = "ai.apply_proposal";
 pub const MAX_ERROR_CHARS: usize = 500;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Approval {
+    Human,
+    Auto {
+        policy_version: i32,
+        acknowledge: bool,
+    },
+}
+
+type Decided = (&'static str, Option<Uuid>, Option<i32>, bool);
+
+impl Approval {
+    pub fn actor(self, user: UserId) -> Actor {
+        let kind = match self {
+            Approval::Human => ActorKind::Human,
+            Approval::Auto { .. } => ActorKind::Ai,
+        };
+        Actor {
+            user_id: user,
+            kind,
+        }
+    }
+
+    pub fn audit_input(self, id: Uuid, expected_version: i32, steps: usize) -> Value {
+        let mut input = json!({ "id": id, "expected_version": expected_version, "steps": steps });
+        if let Approval::Auto { policy_version, .. } = self {
+            input["approval"] = json!(AUTO_APPROVED);
+            input["policy_version"] = json!(policy_version);
+        }
+        input
+    }
+
+    pub fn decided(self, user: UserId) -> Decided {
+        match self {
+            Approval::Human => (HUMAN_APPROVED, Some(user.as_uuid()), None, true),
+            Approval::Auto {
+                policy_version,
+                acknowledge,
+            } => (AUTO_APPROVED, None, Some(policy_version), acknowledge),
+        }
+    }
+}
 
 struct Step {
     position: i32,
@@ -63,17 +106,10 @@ async fn lock(conn: &mut PgConnection, id: Uuid, expected: i32) -> AppResult<Vec
         .collect()
 }
 
-fn human(user: UserId) -> Actor {
-    Actor {
-        user_id: user,
-        kind: ActorKind::Human,
-    }
-}
-
 async fn finish(
     batch: &mut Batch<'_>,
     tenant: TenantId,
-    user: UserId,
+    (user, approval): (UserId, Approval),
     id: Uuid,
     audit_input: &Value,
     outputs: &[(i32, Value)],
@@ -90,18 +126,24 @@ async fn finish(
         .await
         .map_err(DbError::from)?;
     }
+    let (approval_code, decided_by, policy_version, acknowledged) = approval.decided(user);
     sqlx::query(
-        "UPDATE ai_proposals SET status = 'applied', decided_by = $2, decided_at = now(), \
+        "UPDATE ai_proposals SET status = 'applied', approval = $2, decided_by = $3, \
+         decided_at = now(), policy_version = $4, \
+         acknowledged_at = CASE WHEN $5 THEN now() END, acknowledged_by = $3, \
          version = version + 1, updated_at = now() WHERE id = $1",
     )
     .bind(id)
-    .bind(user.as_uuid())
+    .bind(approval_code)
+    .bind(decided_by)
+    .bind(policy_version)
+    .bind(acknowledged)
     .execute(batch.conn())
     .await
     .map_err(DbError::from)?;
     let entry = AuditRecord {
         tenant,
-        actor: human(user),
+        actor: approval.actor(user),
         command: APPLY_PROPOSAL,
         outcome: Outcome::Ok,
         error_code: None,
@@ -114,7 +156,7 @@ async fn finish(
 async fn mark_failed(
     db: &Db,
     tenant: TenantId,
-    user: UserId,
+    actor: Actor,
     (id, expected): (Uuid, i32),
     audit_input: &Value,
     (position, error): (i32, &AppError),
@@ -138,7 +180,7 @@ async fn mark_failed(
     }
     let entry = AuditRecord {
         tenant,
-        actor: human(user),
+        actor,
         command: APPLY_PROPOSAL,
         outcome: Outcome::Error,
         error_code: Some(error.code()),
@@ -158,14 +200,24 @@ pub async fn apply_proposal(
     id: Uuid,
     expected_version: i32,
 ) -> AppResult<Proposal> {
+    let target = (id, expected_version);
+    apply_as(db, (user, Approval::Human), tenant, role, target).await
+}
+
+pub(crate) async fn apply_as(
+    db: &Db,
+    (user, approval): (UserId, Approval),
+    tenant: TenantId,
+    role: MembershipRole,
+    (id, expected_version): (Uuid, i32),
+) -> AppResult<Proposal> {
     let ai = Actor {
         user_id: user,
         kind: ActorKind::Ai,
     };
     let mut batch = Batch::begin(db, ai, tenant, role).await?;
     let steps = lock(batch.conn(), id, expected_version).await?;
-    let audit_input =
-        json!({ "id": id, "expected_version": expected_version, "steps": steps.len() });
+    let audit_input = approval.audit_input(id, expected_version, steps.len());
     let mut outputs: Vec<(i32, Value)> = Vec::new();
     for step in steps {
         let earlier: Vec<Value> = outputs.iter().map(|(_, output)| output.clone()).collect();
@@ -184,7 +236,7 @@ pub async fn apply_proposal(
                 return mark_failed(
                     db,
                     tenant,
-                    user,
+                    approval.actor(user),
                     (id, expected_version),
                     &audit_input,
                     failed,
@@ -193,7 +245,8 @@ pub async fn apply_proposal(
             }
         }
     }
-    finish(&mut batch, tenant, user, id, &audit_input, &outputs).await?;
+    let approver = (user, approval);
+    finish(&mut batch, tenant, approver, id, &audit_input, &outputs).await?;
     batch.commit().await?;
     let mut tx = db.tenant_tx(tenant).await?;
     let proposal = load(tx.conn(), id).await?;

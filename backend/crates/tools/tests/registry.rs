@@ -138,6 +138,48 @@ fn write_tools_carry_their_command_name_and_permission() {
 }
 
 #[test]
+fn r1_only_the_non_final_write_tools_may_run_automatically() {
+    let allowed: Vec<&str> = registry()
+        .iter()
+        .filter(|spec| spec.auto_allowed)
+        .map(|spec| spec.name)
+        .collect();
+    assert_eq!(
+        allowed,
+        [
+            "clients.create",
+            "clients.update",
+            "clients.archive",
+            "clients.restore",
+            "documents.create",
+            "documents.update_header",
+            "documents.add_line",
+            "documents.update_line",
+            "documents.remove_line",
+            "documents.move_line",
+            "documents.convert_quote",
+            "payments.record",
+        ]
+    );
+    let refused: Vec<&str> = registry()
+        .iter()
+        .filter(|spec| spec.effect == Effect::Write && !spec.auto_allowed)
+        .map(|spec| spec.name)
+        .collect();
+    assert_eq!(
+        refused,
+        [
+            "documents.issue",
+            "documents.credit_invoice",
+            "documents.send_quote",
+            "documents.accept_quote",
+            "documents.decline_quote",
+            "payments.void",
+        ]
+    );
+}
+
+#[test]
 fn effects_serialize_as_lowercase_words() {
     assert_eq!(serde_json::to_value(Effect::Read).unwrap(), json!("read"));
     assert_eq!(serde_json::to_value(Effect::Write).unwrap(), json!("write"));
