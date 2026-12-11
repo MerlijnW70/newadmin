@@ -244,7 +244,7 @@ Their assertions do not change. This applies to `documents/tests/due.rs`, `payme
 
 E4c: Allowed test updates (q2). Each of these files may change only as listed:
 - The 7 client, document and invoicing test files listed in the scope may change **only** their audit-shape assertions, to the full output (R3).
-- `proposals/tests/{apply,autonomy,proposals}.rs` may set the new `CreateProposal` fields to None/`Api`.
+- `proposals/tests/{apply,autonomy,proposals}.rs` may set the new `CreateProposal` fields to None/`Api`. They may also update their audit-shape assertions to R3: the proposal command outputs become the full proposal, and the step input moves under `input`.
 - `ai/src/usage.rs` `record_usage` returns the inserted id (R5).
 - `importer/tests/import_xlsx.rs` lines 253–260 now expect `P0001` for writes to a committed imported document. They re-check the description and source-total guards inside one transaction that inserts a fresh imported document.
 
