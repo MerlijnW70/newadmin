@@ -6,6 +6,9 @@ use commands::{Batch, PERMISSION_DENIED};
 use db::Db;
 use documents::{Document, DocumentPage, DocumentQuery, get_document, list_documents};
 use kernel::{AppError, AppResult, Permission, TenantId, role_allows};
+use payments::{
+    DocumentPayments, ReceivablesPage, ReceivablesQuery, document_payments, receivables,
+};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -37,6 +40,8 @@ pub struct ClientsList;
 pub struct ClientsGet;
 pub struct DocumentsList;
 pub struct DocumentsGet;
+pub struct PaymentsList;
+pub struct ReceivablesList;
 
 impl ReadQuery for ClientsList {
     const NAME: &'static str = "clients.list";
@@ -95,6 +100,36 @@ impl ReadQuery for DocumentsGet {
         input: IdInput,
     ) -> impl Future<Output = AppResult<Document>> + Send {
         get_document(db, tenant, input.id)
+    }
+}
+
+impl ReadQuery for PaymentsList {
+    const NAME: &'static str = "payments.list";
+    const PERMISSION: Permission = Permission::DocumentsRead;
+    type Input = IdInput;
+    type Output = DocumentPayments;
+
+    fn query(
+        db: &Db,
+        tenant: TenantId,
+        input: IdInput,
+    ) -> impl Future<Output = AppResult<DocumentPayments>> + Send {
+        document_payments(db, tenant, input.id)
+    }
+}
+
+impl ReadQuery for ReceivablesList {
+    const NAME: &'static str = "receivables.list";
+    const PERMISSION: Permission = Permission::DocumentsRead;
+    type Input = ReceivablesQuery;
+    type Output = ReceivablesPage;
+
+    fn query(
+        db: &Db,
+        tenant: TenantId,
+        input: ReceivablesQuery,
+    ) -> impl Future<Output = AppResult<ReceivablesPage>> + Send {
+        receivables(db, tenant, input)
     }
 }
 

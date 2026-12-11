@@ -111,14 +111,14 @@ fn effects(body: &Value) -> Vec<&str> {
 }
 
 #[tokio::test]
-async fn owner_sees_all_twenty_tools_with_object_schemas() {
+async fn owner_sees_all_twenty_four_tools_with_object_schemas() {
     let test_db = TestDb::create().await.unwrap();
     let app = app(test_db.db());
     let owner = register(&app, "ann@example.com", "Fictional Works").await;
     let reply = send(&app, "GET", TOOLS, &owner, Value::Null).await;
     assert_eq!(reply.status, 200, "{}", reply.body);
     let tools = reply.body["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 20);
+    assert_eq!(tools.len(), 24);
     for tool in tools {
         let keys: Vec<&String> = tool.as_object().unwrap().keys().collect();
         assert_eq!(keys, ["description", "effect", "input_schema", "name"]);
@@ -135,7 +135,7 @@ async fn owner_sees_all_twenty_tools_with_object_schemas() {
             .iter()
             .filter(|e| **e == "read")
             .count(),
-        4
+        6
     );
     test_db.drop_db().await.unwrap();
 }
@@ -149,7 +149,7 @@ async fn read_only_sees_only_read_tools() {
     let reader = read_only_member(db, &app, &owner).await;
     let reply = send(&app, "GET", TOOLS, &reader, Value::Null).await;
     assert_eq!(reply.status, 200, "{}", reply.body);
-    assert_eq!(effects(&reply.body), ["read"; 4]);
+    assert_eq!(effects(&reply.body), ["read"; 6]);
     let names: Vec<&str> = reply.body["tools"]
         .as_array()
         .unwrap()
@@ -162,7 +162,9 @@ async fn read_only_sees_only_read_tools() {
             "clients.list",
             "clients.get",
             "documents.list",
-            "documents.get"
+            "documents.get",
+            "payments.list",
+            "receivables.list"
         ]
     );
     test_db.drop_db().await.unwrap();

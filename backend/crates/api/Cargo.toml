@@ -16,6 +16,7 @@ clients.workspace = true
 documents.workspace = true
 numbering.workspace = true
 invoicing.workspace = true
+payments.workspace = true
 importer.workspace = true
 rompslomp.workspace = true
 einvoice.workspace = true

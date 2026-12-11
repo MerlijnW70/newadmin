@@ -13,6 +13,7 @@ pub mod members;
 pub mod meta;
 pub mod numbering;
 pub mod organization;
+pub mod payments;
 pub mod pdf;
 pub mod proposals;
 pub mod rompslomp;
@@ -42,6 +43,7 @@ pub fn router(settings: &Settings) -> Router<AppState> {
         .merge(einvoice::router())
         .merge(pdf::router())
         .merge(issuing::router())
+        .merge(payments::router())
         .merge(numbering::router());
     if settings.is_production() {
         router

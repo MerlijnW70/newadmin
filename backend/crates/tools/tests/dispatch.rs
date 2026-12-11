@@ -266,3 +266,77 @@ async fn dispatch_in_runs_writes_in_the_batch_and_refuses_reads() {
     assert_eq!(serde_json::to_value(&stored).unwrap(), client);
     w.drop().await;
 }
+
+async fn issued_invoice(w: &World, client: &Value) -> Value {
+    let sql = "INSERT INTO documents (organization_id, kind, status, client_id, locale, number, \
+               issue_date, due_date, seller, buyer) VALUES ($1, 'invoice', 'issued', $2::uuid, \
+               'nl', 'F-2026-0001', DATE '2026-01-05', DATE '2026-01-19', '{}', '{}') \
+               RETURNING id::text";
+    let query = sqlx::query_scalar(sql)
+        .bind(w.org.as_uuid())
+        .bind(client["id"].as_str().unwrap());
+    let id: String = query.fetch_one(w.db().pool()).await.unwrap();
+    let sql = "INSERT INTO document_lines (organization_id, document_id, position, description, \
+               quantity, unit, unit_price, vat_category, vat_basis_points) \
+               VALUES ($1, $2::uuid, 1, 'Fictional repair', 1, 'piece', 100, 'S', 2100)";
+    let query = sqlx::query(sql).bind(w.org.as_uuid()).bind(&id);
+    query.execute(w.db().pool()).await.unwrap();
+    json!(id)
+}
+
+#[tokio::test]
+async fn payments_record_runs_as_ai_and_the_payment_reads_find_it() {
+    let w = World::new().await;
+    let client = w.create_client("Fictional Payer BV").await;
+    let invoice = issued_invoice(&w, &client).await;
+    let input = json!({
+        "document_id": invoice,
+        "amount": "21.00",
+        "paid_on": "2026-01-10",
+        "method": "cash",
+    });
+    let payment = w.call("payments.record", input).await.unwrap();
+    assert_eq!(payment["amount"], "21.00");
+    assert_eq!(payment["document_id"], invoice);
+    assert_eq!(payment["voided"], false);
+    let audit = w.audit().await;
+    assert_eq!(audit.len(), 2);
+    assert_eq!(audit[0].command, "payments.record");
+    assert_eq!(audit[0].outcome, "ok");
+    assert_eq!(audit[0].actor_kind, "ai");
+    assert_eq!(audit[0].actor_user_id, Some(w.user));
+    let listed = w.call("payments.list", json!({ "id": invoice })).await;
+    let listed = listed.unwrap();
+    assert_eq!(listed["payments"], json!([payment]));
+    assert_eq!(listed["summary"]["outstanding"], "100.00");
+    assert_eq!(listed["summary"]["status"], "partial");
+    let page = w.call("receivables.list", json!({})).await.unwrap();
+    assert_eq!(page["count"], 1);
+    assert_eq!(page["items"][0]["document_id"], invoice);
+    assert_eq!(page["items"][0]["client_name"], "Fictional Payer BV");
+    assert_eq!(page["items"][0]["overdue"], true);
+    assert_eq!(page["total_overdue"], "100.00");
+    let reader = w.call_in(
+        w.org,
+        R::ReadOnly,
+        "receivables.list",
+        json!({ "status": "settled" }),
+    );
+    assert_eq!(reader.await.unwrap()["count"], 0);
+    let bad = w
+        .call("receivables.list", json!({ "status": "late" }))
+        .await;
+    assert_eq!(code(bad), "invalid_status");
+    let voided = w.call(
+        "payments.void",
+        json!({ "id": payment["id"], "reason": "Typo" }),
+    );
+    assert_eq!(voided.await.unwrap()["voided"], true);
+    let input =
+        json!({ "document_id": invoice, "amount": "1", "paid_on": "2026-01-10", "method": "cash" });
+    let denied = w
+        .call_in(w.org, R::ReadOnly, "payments.record", input)
+        .await;
+    assert_eq!(code(denied), "permission_denied");
+    w.drop().await;
+}

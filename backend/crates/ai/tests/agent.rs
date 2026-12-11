@@ -12,7 +12,7 @@ use db::{Db, TestDb};
 use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole as R, TenantId, UserId};
 use serde_json::{Value, json};
 use support::{Scripted, end, tool_use, usage};
-use tools::{dispatch, tools_for};
+use tools::{Effect, dispatch, tools_for};
 use uuid::Uuid;
 
 async fn one(db: &Db, sql: &str) -> Uuid {
@@ -346,15 +346,11 @@ async fn e6_a_read_only_member_gets_read_tools_and_a_refused_proposal() {
         end(&[]),
     ]);
     let outcome = w.turn(&script, R::ReadOnly, "Add a client").await.unwrap();
-    assert_eq!(
-        names(&script.requests()[0]),
-        [
-            "clients_list",
-            "clients_get",
-            "documents_list",
-            "documents_get"
-        ]
-    );
+    let offered = tools_for(R::ReadOnly);
+    assert!(offered.iter().all(|spec| spec.effect == Effect::Read));
+    assert!(!offered.iter().any(|spec| spec.effect == Effect::Write));
+    let expected: Vec<String> = offered.iter().map(|spec| to_api(spec.name)).collect();
+    assert_eq!(names(&script.requests()[0]), expected);
     assert!(
         script.requests()[0]
             .system

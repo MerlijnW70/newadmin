@@ -6,12 +6,15 @@ use commands::Batch;
 use documents::{AddLine, CreateDocument, MoveLine, RemoveLine, UpdateHeader, UpdateLine};
 use invoicing::{AcceptQuote, ConvertQuote, CreditInvoice, DeclineQuote, IssueInvoice, SendQuote};
 use kernel::{AppResult, MembershipRole, Permission, role_allows};
+use payments::{RecordPayment, VoidPayment};
 use serde::Serialize;
 use serde_json::Value;
 use utoipa::ToSchema;
 
 use crate::dispatch::{Call, Write, unknown_tool};
-use crate::read::{ClientsGet, ClientsList, DocumentsGet, DocumentsList, Read};
+use crate::read::{
+    ClientsGet, ClientsList, DocumentsGet, DocumentsList, PaymentsList, Read, ReceivablesList,
+};
 use crate::schema::input_schema;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
@@ -105,6 +108,10 @@ tools! {
     Write<SendQuote> => "Send a draft quote, which gives it a number and a validity period.",
     Write<AcceptQuote> => "Mark a sent quote as accepted by the client.",
     Write<DeclineQuote> => "Mark a sent quote as declined by the client.",
+    Write<RecordPayment> => "Record a payment, or with a negative amount a refund, on an issued or imported invoice.",
+    Write<VoidPayment> => "Void a recorded payment with a reason; payments are never deleted.",
+    Read<PaymentsList> => "List the payments of one invoice, voided ones included, with its payment status.",
+    Read<ReceivablesList> => "List issued and imported invoices with their amount due, paid and outstanding, filtered by payment status or client.",
 }
 
 static REGISTRY: LazyLock<Vec<ToolSpec>> = LazyLock::new(specs);

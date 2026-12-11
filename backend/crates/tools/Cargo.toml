@@ -11,6 +11,7 @@ commands.workspace = true
 clients.workspace = true
 documents.workspace = true
 invoicing.workspace = true
+payments.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 utoipa.workspace = true

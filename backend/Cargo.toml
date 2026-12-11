@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/kernel", "crates/config", "crates/db", "crates/auth", "crates/commands", "crates/org", "crates/members", "crates/clients", "crates/documents", "crates/numbering", "crates/invoicing", "crates/importer", "crates/rompslomp", "crates/einvoice", "crates/pdf", "crates/tools", "crates/proposals", "crates/ai", "crates/api", "crates/server"]
+members = ["crates/kernel", "crates/config", "crates/db", "crates/auth", "crates/commands", "crates/org", "crates/members", "crates/clients", "crates/documents", "crates/numbering", "crates/invoicing", "crates/payments", "crates/importer", "crates/rompslomp", "crates/einvoice", "crates/pdf", "crates/tools", "crates/proposals", "crates/ai", "crates/api", "crates/server"]
 
 [workspace.package]
 edition = "2024"
@@ -19,6 +19,7 @@ clients = { path = "crates/clients" }
 documents = { path = "crates/documents" }
 numbering = { path = "crates/numbering" }
 invoicing = { path = "crates/invoicing" }
+payments = { path = "crates/payments" }
 importer = { path = "crates/importer" }
 rompslomp = { path = "crates/rompslomp" }
 einvoice = { path = "crates/einvoice" }

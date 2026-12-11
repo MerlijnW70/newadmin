@@ -448,6 +448,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_payments"];
+        put?: never;
+        post: operations["record_payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/{id}/pdf": {
         parameters: {
             query?: never;
@@ -784,6 +800,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["void_payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receivables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_receivables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1048,6 +1096,10 @@ export interface components {
             documents: components["schemas"]["DocumentSummary"][];
             next_cursor?: string | null;
         };
+        DocumentPayments: {
+            payments: components["schemas"]["Payment"][];
+            summary: components["schemas"]["PaymentSummary"];
+        };
         DocumentPlan: {
             action: components["schemas"]["Action"];
             external_id: string;
@@ -1289,6 +1341,36 @@ export interface components {
             version: number;
             website?: string | null;
         };
+        Payment: {
+            amount: string;
+            created_at: string;
+            created_by: components["schemas"]["UserId"];
+            document_id: string;
+            id: string;
+            method: string;
+            note?: string | null;
+            paid_on: string;
+            reference?: string | null;
+            void_reason?: string | null;
+            voided: boolean;
+            voided_at?: string | null;
+            voided_by?: components["schemas"]["UserId"] | null;
+        };
+        PaymentBody: {
+            amount: string;
+            method: string;
+            note?: string | null;
+            paid_on: string;
+            reference?: string | null;
+        };
+        PaymentSummary: {
+            days_overdue: number;
+            due: string;
+            outstanding: string;
+            overdue: boolean;
+            paid: string;
+            status: string;
+        };
         ProfileAddress: {
             city?: string | null;
             country_code: string;
@@ -1351,6 +1433,26 @@ export interface components {
         };
         ProposalVersionBody: {
             expected_version: number;
+        };
+        Receivable: {
+            client_id: string;
+            client_name: string;
+            days_overdue: number;
+            document_id: string;
+            due: string;
+            due_date?: string | null;
+            issue_date: string;
+            number: string;
+            outstanding: string;
+            overdue: boolean;
+            paid: string;
+            status: string;
+        };
+        ReceivablesPage: {
+            count: number;
+            items: components["schemas"]["Receivable"][];
+            total_outstanding: string;
+            total_overdue: string;
         };
         RecordKind: "client" | "document";
         RegisterBody: {
@@ -1471,6 +1573,9 @@ export interface components {
         };
         VersionBody: {
             version: number;
+        };
+        VoidBody: {
+            reason: string;
         };
     };
     responses: never;
@@ -2574,6 +2679,68 @@ export interface operations {
             };
         };
     };
+    list_payments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentPayments"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    record_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     export_pdf: {
         parameters: {
             query?: never;
@@ -3314,6 +3481,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrganizationProfile"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    void_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoidBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_receivables: {
+        parameters: {
+            query?: {
+                status?: string;
+                client_id?: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivablesPage"];
                 };
             };
             default: {
