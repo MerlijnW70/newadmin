@@ -12,6 +12,7 @@ Ground rules, as before:
 ```lightjob-scope
 apps/web/vite.config.ts
 apps/web/test/vite-config.test.ts
+apps/web/test/app.test.tsx
 README.md
 ```
 
@@ -38,7 +39,7 @@ R3: Test. `apps/web/test/vite-config.test.ts` asserts:
 - `DEV_PORT === 5180` and `DEV_HOST === "localhost"`;
 - the resolved config, from the default export called with `{ mode: "test" }`, has that host and port, `strictPort: true`, and the proxy entries for `PROXIED_PATHS`.
 
-If a test with this name already exists, extend it.
+The existing dev-server test in `apps/web/test/app.test.tsx` ("serves on 127.0.0.1:5173 …") moves into `vite-config.test.ts` and is updated to R1, so all dev-server tests live in one file. `app.test.tsx` changes only by removing that test and any imports it alone used.
 
 ## Edge cases
 
