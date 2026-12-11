@@ -50,6 +50,8 @@ backend/crates/auth/tests/password_change.rs
 backend/crates/auth/tests/reauth.rs
 backend/crates/auth/tests/security.rs
 backend/crates/auth/tests/throttle.rs
+backend/crates/auth/tests/signup.rs
+backend/crates/api/tests/auth_http.rs
 backend/crates/api/src/lib.rs
 backend/crates/api/src/routes/auth.rs
 backend/crates/api/src/routes/security.rs
@@ -114,12 +116,12 @@ R3: Screening (`auth/src/screening.rs`).
 - the pieces of the display name and organization names;
 - the app name.
 
-All of them are lowercased. Only pieces of at least 4 characters count.
+All of them are lowercased. Only pieces of at least 4 characters count. The app name counts as one whole word and is not split. `APP_BREACHED_PASSWORDS_FILE` set to blank means unset. `api` re-exports `BreachList` and `PasswordPolicy` for the server.
 
 R4: Use in flows.
 - **Sign-up:** `signup` takes `&PasswordPolicy` and screens with the sign-up input as its context. All field errors are still collected together, as today.
 - **Password change:** `change_password` takes `&PasswordPolicy` and screens the new password. Its context is the user's email, the user's display name and the names of the organizations the user belongs to.
-- **Callers:** existing callers in the listed test files pass `&PasswordPolicy::default()`. No other test changes.
+- **Callers:** existing callers in the listed test files pass `&PasswordPolicy::default()`. No other test changes, except one move: `auth/tests/auth.rs` would exceed 500 lines, so its sign-up edge-case tests (e4–e6) move unchanged into the new `auth/tests/signup.rs`.
 
 R5: Breached at login.
 - Migration `0028_password_screening.sql` adds `users.password_compromised_at timestamptz NULL`, and adds `password_breach_detected` to `auth_events.kind`.
@@ -128,6 +130,8 @@ R5: Breached at login.
 - A successful `change_password` clears the flag.
 - `GET /api/v1/auth/session` and the login and register responses (`SessionBody`, `IssuedBody`) gain `password_change_required: bool`.
 - Sign-in is never refused because of this flag.
+- `LoginOutcome::MfaRequired` carries the verified `user: UserId`, so the API layer can mark the account at the 202 challenge. Existing pattern matches on it gain `..`.
+- The exact-body assertions in `api/tests/auth_http.rs` gain `"password_change_required": false`. Nothing else in that file changes.
 
 R6: HTTP. The register and password-change routes pass the state's policy. Their 422 bodies carry the new field codes. The contract and the api-client are regenerated. No operations are added.
 
