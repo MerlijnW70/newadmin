@@ -1,6 +1,6 @@
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use commands::{Command, CommandCtx, SubjectType, after_state};
+use commands::{Command, CommandCtx, DomainEvent, SubjectType, after_state, topics};
 use db::DbError;
 use kernel::{AppResult, Permission};
 use rust_decimal::Decimal;
@@ -151,6 +151,21 @@ impl Command for ImportStatement {
     fn audit_subject(output: &ImportedStatements) -> Option<(SubjectType, Uuid)> {
         let first = output.statements.first()?;
         Some((SubjectType::BankStatement, first.id))
+    }
+
+    fn events(output: &ImportedStatements) -> Vec<DomainEvent> {
+        output
+            .statements
+            .iter()
+            .map(|statement| DomainEvent {
+                topic: topics::BANK_STATEMENT_IMPORTED,
+                subject: Some((SubjectType::BankStatement, statement.id)),
+                payload: json!({
+                    "statement_id": statement.id,
+                    "transaction_count": statement.transactions,
+                }),
+            })
+            .collect()
     }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<ImportedStatements> {

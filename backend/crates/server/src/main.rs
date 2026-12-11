@@ -1,3 +1,5 @@
+mod worker;
+
 use std::net::SocketAddr;
 use std::path::Path;
 use std::process::ExitCode;
@@ -8,6 +10,8 @@ use api::{BreachList, PasswordPolicy};
 use config::settings::DATABASE_URL_VAR;
 use config::{AiSettings, Environment, SecretUrl, Settings};
 use db::Db;
+use outbox::Registry;
+use tokio::sync::watch;
 use tracing_subscriber::EnvFilter;
 
 const OPENAPI_USAGE: &str = "usage: server openapi <path>";
@@ -79,6 +83,13 @@ async fn run() -> Result<(), String> {
     if migrates_on_start(settings.env) {
         migrate(&db, &url).await?;
     }
+    let (stop, stopped) = watch::channel(false);
+    let outbox = tokio::spawn(worker::run(
+        db.clone(),
+        Registry::empty(),
+        settings.outbox,
+        stopped,
+    ));
     let state = api::AppState::new(identity, settings, Some(db))
         .with_ai(provider)
         .with_ai_settings(ai_settings)
@@ -92,9 +103,15 @@ async fn run() -> Result<(), String> {
         listener,
         router.into_make_service_with_connect_info::<SocketAddr>(),
     )
-    .with_graceful_shutdown(shutdown_signal())
+    .with_graceful_shutdown(async move {
+        shutdown_signal().await;
+        let _ = stop.send(true);
+    })
     .await
     .map_err(|error| format!("server error: {error}"))?;
+    if let Err(error) = outbox.await {
+        tracing::error!(error = %error, "outbox worker failed");
+    }
     tracing::info!("stopped");
     Ok(())
 }

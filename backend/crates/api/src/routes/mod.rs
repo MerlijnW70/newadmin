@@ -16,6 +16,7 @@ pub mod meta;
 pub mod mfa;
 pub mod numbering;
 pub mod organization;
+pub mod outbox;
 pub mod passkeys;
 pub mod payments;
 pub mod pdf;
@@ -43,6 +44,7 @@ pub fn router(settings: &Settings) -> Router<AppState> {
         .merge(passkeys::router())
         .merge(organization::router())
         .merge(audit::router())
+        .merge(outbox::router())
         .merge(ai::router())
         .merge(proposals::router())
         .merge(autonomy::router())

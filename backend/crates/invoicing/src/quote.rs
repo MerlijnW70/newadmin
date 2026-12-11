@@ -1,15 +1,15 @@
-use commands::{Command, CommandCtx, SubjectType, after_state};
+use commands::{Command, CommandCtx, DomainEvent, SubjectType, after_state, topics};
 use db::DbError;
 use documents::{Document, claim_status, load_document};
 use kernel::{AppResult, Permission};
 use numbering::Kind;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
-use crate::issue::{Issue, issue};
+use crate::issue::{Issue, document_event, issue};
 use crate::rules::valid_days;
 
 pub const SENT: &str = "sent";
@@ -47,6 +47,10 @@ impl Command for SendQuote {
         Some((SubjectType::Document, output.id))
     }
 
+    fn events(output: &Document) -> Vec<DomainEvent> {
+        quote_event(topics::QUOTE_SENT, output)
+    }
+
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Document> {
         let plan = Issue {
             id: self.id,
@@ -58,6 +62,11 @@ impl Command for SendQuote {
         };
         issue(ctx, plan).await
     }
+}
+
+fn quote_event(topic: &'static str, quote: &Document) -> Vec<DomainEvent> {
+    let payload = json!({ "document_id": quote.id, "number": quote.number });
+    document_event(topic, quote, payload)
 }
 
 async fn decide(
@@ -87,6 +96,10 @@ impl Command for AcceptQuote {
 
     fn audit_subject(output: &Document) -> Option<(SubjectType, Uuid)> {
         Some((SubjectType::Document, output.id))
+    }
+
+    fn events(output: &Document) -> Vec<DomainEvent> {
+        quote_event(topics::QUOTE_ACCEPTED, output)
     }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Document> {

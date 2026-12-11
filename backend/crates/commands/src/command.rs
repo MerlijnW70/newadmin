@@ -8,6 +8,7 @@ use sqlx::PgConnection;
 use sqlx::types::Uuid;
 
 use crate::audit::SubjectType;
+use crate::event::DomainEvent;
 
 pub trait Command: Serialize + Send {
     const NAME: &'static str;
@@ -24,6 +25,10 @@ pub trait Command: Serialize + Send {
 
     fn audit_subject(_output: &Self::Output) -> Option<(SubjectType, Uuid)> {
         None
+    }
+
+    fn events(_output: &Self::Output) -> Vec<DomainEvent> {
+        Vec::new()
     }
 
     fn run(self, ctx: &mut CommandCtx<'_>) -> impl Future<Output = AppResult<Self::Output>> + Send;

@@ -1,15 +1,16 @@
-use commands::{Command, CommandCtx, SubjectType, after_state};
+use commands::{Command, CommandCtx, DomainEvent, SubjectType, after_state, topics};
 use db::DbError;
 use documents::extras::QUOTE;
 use documents::{CONVERTED_FROM, Document, INVOICE, load_document};
 use kernel::{AppError, AppResult, FieldError, Permission};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
 use crate::copy::{Lines, check_source, copy_header, copy_lines};
+use crate::issue::document_event;
 
 pub const ACCEPTED: &str = "accepted";
 pub const CONVERTED_ONCE: &str = "documents_converted_once_key";
@@ -83,6 +84,14 @@ impl Command for ConvertQuote {
 
     fn audit_subject(output: &Document) -> Option<(SubjectType, Uuid)> {
         Some((SubjectType::Document, output.id))
+    }
+
+    fn events(output: &Document) -> Vec<DomainEvent> {
+        let payload = json!({
+            "quote_id": output.related.as_ref().map(|related| related.id),
+            "invoice_id": output.id,
+        });
+        document_event(topics::QUOTE_CONVERTED, output, payload)
     }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Document> {

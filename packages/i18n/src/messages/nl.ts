@@ -39,6 +39,7 @@ export const nl: Messages = {
   "error.passkey_invalid": "De passkey kon niet worden geverifieerd.",
   "error.passkey_exists": "Deze passkey is al geregistreerd.",
   "error.passkey_limit": "Je hebt het maximale aantal passkeys bereikt. Verwijder er eerst een.",
+  "error.delivery_not_dead": "Alleen een aflevering die definitief is mislukt kan opnieuw worden geprobeerd.",
   "error.unknown_error": "Er ging iets mis. Probeer het opnieuw.",
   "shell.loading": "Laden…",
   "shell.signed_in": "Je bent ingelogd.",

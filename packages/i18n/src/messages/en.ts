@@ -37,6 +37,7 @@ export const en = {
   "error.passkey_invalid": "The passkey could not be verified.",
   "error.passkey_exists": "This passkey is already registered.",
   "error.passkey_limit": "You have reached the maximum number of passkeys. Remove one first.",
+  "error.delivery_not_dead": "Only a delivery that has failed permanently can be retried.",
   "error.unknown_error": "Something went wrong. Please try again.",
   "shell.loading": "Loading…",
   "shell.signed_in": "You are signed in.",

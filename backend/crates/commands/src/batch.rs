@@ -6,6 +6,7 @@ use sqlx::types::Uuid;
 
 use crate::audit::{AuditRecord, AuditTrail, Outcome, record_with};
 use crate::command::{Command, CommandCtx};
+use crate::event::queue;
 
 pub const PERMISSION_DENIED: &str = "permission_denied";
 
@@ -115,6 +116,7 @@ impl<'a> Batch<'a> {
             ..self.trail.clone()
         };
         record_with(self.ctx.conn(), &entry, &trail).await?;
+        queue(self.ctx.conn(), tenant, &C::events(&output)).await?;
         Ok(Ok(output))
     }
 

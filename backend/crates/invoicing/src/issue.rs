@@ -1,4 +1,4 @@
-use commands::{Command, CommandCtx, SubjectType, after_state};
+use commands::{Command, CommandCtx, DomainEvent, SubjectType, after_state, topics};
 use db::DbError;
 use documents::{
     CREDITS, Document, claim, invalid_transition, load_document, open_amount, payable_of,
@@ -7,7 +7,7 @@ use kernel::{AppError, AppResult, Permission};
 use numbering::{Kind, allocate};
 use org::{load_profile, missing_for_invoicing, missing_for_quotes};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
@@ -33,6 +33,18 @@ pub(crate) struct Issue<'a> {
 }
 
 pub const INVOICE_KINDS: [Kind; 2] = [Kind::Invoice, Kind::CreditNote];
+
+pub(crate) fn document_event(
+    topic: &'static str,
+    document: &Document,
+    payload: Value,
+) -> Vec<DomainEvent> {
+    vec![DomainEvent {
+        topic,
+        subject: Some((SubjectType::Document, document.id)),
+        payload,
+    }]
+}
 
 fn to_json<T: Serialize>(value: &T) -> AppResult<String> {
     serde_json::to_string(value).map_err(|error| AppError::Internal(error.to_string()))
@@ -121,6 +133,15 @@ impl Command for IssueInvoice {
 
     fn audit_subject(output: &Document) -> Option<(SubjectType, Uuid)> {
         Some((SubjectType::Document, output.id))
+    }
+
+    fn events(output: &Document) -> Vec<DomainEvent> {
+        let payload = json!({
+            "document_id": output.id,
+            "kind": output.kind,
+            "number": output.number,
+        });
+        document_event(topics::DOCUMENT_ISSUED, output, payload)
     }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Document> {

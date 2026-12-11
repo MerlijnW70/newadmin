@@ -117,6 +117,7 @@ dependencies = [
  "members",
  "numbering",
  "org",
+ "outbox",
  "payments",
  "pdf",
  "proposals",
@@ -1999,6 +2000,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "outbox"
+version = "0.1.0"
+dependencies = [
+ "commands",
+ "config",
+ "db",
+ "kernel",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "thiserror 2.0.21",
+ "tokio",
+ "utoipa",
+]
+
+[[package]]
 name = "parking"
 version = "2.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2769,8 +2786,13 @@ dependencies = [
  "ai",
  "api",
  "axum",
+ "commands",
  "config",
  "db",
+ "kernel",
+ "outbox",
+ "serde_json",
+ "sqlx",
  "tokio",
  "tracing",
  "tracing-subscriber",

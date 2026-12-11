@@ -1,10 +1,10 @@
-use commands::{Command, CommandCtx, SubjectType, after_state};
+use commands::{Command, CommandCtx, DomainEvent, SubjectType, after_state, topics};
 use db::DbError;
 use kernel::{AppError, AppResult, Permission};
 use numbering::Date;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
@@ -51,6 +51,20 @@ pub fn format_date((year, month, day): Date) -> String {
     format!("{year:04}-{month:02}-{day:02}")
 }
 
+pub fn amount_cents(amount: &str) -> Option<i64> {
+    let mut value: Decimal = amount.parse().ok()?;
+    value.rescale(2);
+    i64::try_from(value.mantissa()).ok()
+}
+
+fn payment_event(topic: &'static str, payment: &Payment, payload: Value) -> Vec<DomainEvent> {
+    vec![DomainEvent {
+        topic,
+        subject: Some((SubjectType::Payment, payment.id)),
+        payload,
+    }]
+}
+
 async fn refusal(conn: &mut PgConnection, id: Uuid) -> AppError {
     let known = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM payments WHERE id = $1)")
         .bind(id)
@@ -74,6 +88,15 @@ impl Command for RecordPayment {
 
     fn audit_subject(output: &Payment) -> Option<(SubjectType, Uuid)> {
         Some((SubjectType::Payment, output.id))
+    }
+
+    fn events(output: &Payment) -> Vec<DomainEvent> {
+        let payload = json!({
+            "payment_id": output.id,
+            "document_id": output.document_id,
+            "amount_cents": amount_cents(&output.amount),
+        });
+        payment_event(topics::PAYMENT_RECORDED, output, payload)
     }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Payment> {
@@ -126,6 +149,11 @@ impl Command for VoidPayment {
         Some((SubjectType::Payment, output.id))
     }
 
+    fn events(output: &Payment) -> Vec<DomainEvent> {
+        let payload = json!({ "payment_id": output.id, "document_id": output.document_id });
+        payment_event(topics::PAYMENT_VOIDED, output, payload)
+    }
+
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Payment> {
         let reason = validate_reason(&self.reason)?;
         let user = ctx.actor().user_id;
@@ -144,6 +172,29 @@ impl Command for VoidPayment {
         match row {
             Some(row) => Ok(row.view()),
             None => Err(refusal(conn, self.id).await),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn amounts_become_whole_cents() {
+        let cases = [
+            ("12.50", Some(1250)),
+            ("0.01", Some(1)),
+            ("-3.05", Some(-305)),
+            ("7", Some(700)),
+            ("1.5", Some(150)),
+            ("99999999999.99", Some(9_999_999_999_999)),
+            ("100000000000000000000", None),
+            ("", None),
+            ("twelve", None),
+        ];
+        for (amount, cents) in cases {
+            assert_eq!(amount_cents(amount), cents, "{amount}");
         }
     }
 }

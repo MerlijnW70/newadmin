@@ -13,10 +13,18 @@ config.workspace = true
 api.workspace = true
 ai.workspace = true
 db.workspace = true
+kernel.workspace = true
+outbox.workspace = true
 axum.workspace = true
-tokio.workspace = true
+tokio = { workspace = true, features = ["sync"] }
 tracing.workspace = true
 tracing-subscriber.workspace = true
+
+[dev-dependencies]
+db = { workspace = true, features = ["testing"] }
+commands.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
 
 [lints]
 workspace = true

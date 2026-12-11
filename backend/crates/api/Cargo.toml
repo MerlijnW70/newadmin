@@ -24,6 +24,7 @@ einvoice.workspace = true
 pdf.workspace = true
 tools.workspace = true
 proposals.workspace = true
+outbox.workspace = true
 ai.workspace = true
 axum.workspace = true
 tower.workspace = true

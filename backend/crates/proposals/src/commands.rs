@@ -1,8 +1,8 @@
-use commands::{Command, CommandCtx, SubjectType, after_state};
+use commands::{Command, CommandCtx, DomainEvent, SubjectType, after_state, topics};
 use db::DbError;
 use kernel::{AppError, AppResult, FieldError, Permission, TenantId};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
@@ -168,6 +168,18 @@ impl Command for CreateProposal {
 
     fn audit_subject(output: &Proposal) -> Option<(SubjectType, Uuid)> {
         Some((SubjectType::Proposal, output.id))
+    }
+
+    fn events(output: &Proposal) -> Vec<DomainEvent> {
+        let first = output.steps.iter().min_by_key(|step| step.position);
+        vec![DomainEvent {
+            topic: topics::PROPOSAL_CREATED,
+            subject: Some((SubjectType::Proposal, output.id)),
+            payload: json!({
+                "proposal_id": output.id,
+                "tool": first.map(|step| step.tool.as_str()),
+            }),
+        }]
     }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Proposal> {
