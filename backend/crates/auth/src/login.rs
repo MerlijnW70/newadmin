@@ -7,6 +7,7 @@ use uuid::Uuid;
 
 use crate::device::{check_device, issue_device, owns_device};
 use crate::events::{EventContext, EventKind, prune_if_due, record_event};
+use crate::mfa_login::{issue_challenge, totp_enabled};
 use crate::password::{DUMMY_HASH, hash_password, needs_rehash, verify_password};
 use crate::session::{NewSession, insert_session, revoke_session};
 use crate::throttle::{LoginPath, clear_success, is_blocked, record_failure_in};
@@ -29,6 +30,23 @@ pub struct LoginResult {
     pub device: Option<Token>,
 }
 
+#[derive(Debug)]
+pub enum LoginOutcome {
+    SignedIn(LoginResult),
+    MfaRequired { challenge: Token },
+}
+
+impl LoginOutcome {
+    pub fn signed_in(self) -> Result<LoginResult, AppError> {
+        match self {
+            LoginOutcome::SignedIn(result) => Ok(result),
+            LoginOutcome::MfaRequired { .. } => Err(AppError::Unauthenticated {
+                code: "mfa_required",
+            }),
+        }
+    }
+}
+
 async fn find_account(db: &Db, email: &str) -> Result<Option<(Uuid, String)>, AppError> {
     let mut tx = db.system_tx().await?;
     let account = sqlx::query_as(
@@ -44,17 +62,18 @@ async fn find_account(db: &Db, email: &str) -> Result<Option<(Uuid, String)>, Ap
     Ok(account)
 }
 
-async fn oldest_organization(db: &Db, user: Uuid) -> Result<Option<TenantId>, AppError> {
-    let mut tx = db.system_tx().await?;
+pub(crate) async fn oldest_organization(
+    conn: &mut PgConnection,
+    user: UserId,
+) -> Result<Option<TenantId>, AppError> {
     let org: Option<Uuid> = sqlx::query_scalar(
         "SELECT organization_id FROM memberships WHERE user_id = $1 \
          ORDER BY created_at, organization_id LIMIT 1",
     )
-    .bind(user)
-    .fetch_optional(tx.conn())
+    .bind(user.as_uuid())
+    .fetch_optional(conn)
     .await
     .map_err(DbError::from)?;
-    tx.commit().await?;
     Ok(org.map(TenantId::from_uuid))
 }
 
@@ -80,7 +99,7 @@ async fn store_hash(conn: &mut PgConnection, user: UserId, hash: &str) -> Result
     Ok(())
 }
 
-pub async fn login(db: &Db, input: LoginInput) -> Result<LoginResult, AppError> {
+pub async fn login(db: &Db, input: LoginInput) -> Result<LoginOutcome, AppError> {
     prune_if_due(db).await?;
     let trusted = trusted_user(db, &input).await?;
     let path = match (&input.device, trusted) {
@@ -119,13 +138,19 @@ pub async fn login(db: &Db, input: LoginInput) -> Result<LoginResult, AppError> 
     } else {
         None
     };
-    let active_organization_id = oldest_organization(db, user.as_uuid()).await?;
     let mut tx = db.system_tx().await?;
     clear_success(tx.conn(), path).await?;
     if let Some(hash) = rehashed {
         store_hash(tx.conn(), user, &hash).await?;
         record_event(tx.conn(), EventKind::PasswordRehashed, Some(user), &context).await?;
     }
+    if totp_enabled(tx.conn(), user).await? {
+        let device_hash = trusted.and(input.device.as_ref()).map(Token::hash);
+        let challenge = issue_challenge(tx.conn(), user, &context, device_hash).await?;
+        tx.commit().await?;
+        return Ok(LoginOutcome::MfaRequired { challenge });
+    }
+    let active_organization_id = oldest_organization(tx.conn(), user).await?;
     let (device, device_hash) = match (trusted, &input.device) {
         (Some(_), Some(presented)) => (None, presented.hash()),
         _ => {
@@ -139,12 +164,12 @@ pub async fn login(db: &Db, input: LoginInput) -> Result<LoginResult, AppError> 
     let session = insert_session(tx.conn(), user, active, &context, Some(device_hash)).await?;
     record_event(tx.conn(), EventKind::LoginSucceeded, Some(user), &context).await?;
     tx.commit().await?;
-    Ok(LoginResult {
+    Ok(LoginOutcome::SignedIn(LoginResult {
         user_id: user,
         active_organization_id,
         session,
         device,
-    })
+    }))
 }
 
 pub struct LogoutInput<'a> {

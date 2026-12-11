@@ -1,4 +1,4 @@
-import { unwrap } from "@app/api-client";
+import { ApiError, unwrap } from "@app/api-client";
 import { emailError, useSessionForm, type ErrorCode, type FieldErrors } from "./form";
 import { useApiClient } from "./provider";
 
@@ -35,7 +35,11 @@ export function useLoginForm(options: { onSuccess?: () => void } = {}): LoginFor
     initial: INITIAL,
     serverFields: SERVER_FIELDS,
     validate,
-    send: async (values) => unwrap(await client.POST("/api/v1/auth/login", { body: values })),
+    send: async (values) => {
+      const body = unwrap(await client.POST("/api/v1/auth/login", { body: values }));
+      if ("challenge" in body) throw new ApiError(202, "mfa_required", "A second factor is required", undefined, []);
+      return body;
+    },
     onSuccess: options.onSuccess,
   });
   return {

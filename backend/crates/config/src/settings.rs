@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use crate::ConfigError;
 use crate::network::TrustedProxies;
+use crate::secrets::DataKey;
 
 pub const DATABASE_URL_VAR: &str = "APP_DATABASE_URL";
 pub const ROMPSLOMP_URL_VAR: &str = "APP_ROMPSLOMP_BASE_URL";
@@ -73,6 +74,7 @@ pub struct Settings {
     pub rompslomp_base_url: String,
     pub import_timeout: Duration,
     pub trusted_proxies: TrustedProxies,
+    pub data_key: Option<DataKey>,
 }
 
 impl Settings {
@@ -128,6 +130,7 @@ impl Settings {
             rompslomp_base_url,
             import_timeout: Duration::from_secs(import_secs),
             trusted_proxies: TrustedProxies::from_lookup(lookup)?,
+            data_key: DataKey::from_lookup(lookup)?,
         })
     }
 
@@ -227,6 +230,7 @@ mod tests {
                 rompslomp_base_url: "https://api.rompslomp.nl".into(),
                 import_timeout: Duration::from_secs(600),
                 trusted_proxies: TrustedProxies::default(),
+                data_key: None,
             }
         );
         assert!(!settings.is_production());

@@ -42,7 +42,7 @@ async fn login(
         user_agent: None,
         device: device.cloned(),
     };
-    auth::login(db, input).await
+    auth::login(db, input).await?.signed_in()
 }
 
 async fn count(db: &Db, sql: &str) -> i64 {

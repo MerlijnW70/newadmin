@@ -64,7 +64,7 @@ async fn login(db: &Db, email: &str, password: &str, ip: IpAddr) -> Result<Login
         user_agent: None,
         device: None,
     };
-    auth::login(db, input).await
+    auth::login(db, input).await?.signed_in()
 }
 
 async fn attempts(db: &Db, scope: &str, key: [u8; 32]) -> i64 {
@@ -475,18 +475,18 @@ async fn login_outcomes_are_events() {
         (wrong.err(), unknown.err()),
         (unauthorized.clone(), unauthorized)
     );
-    let device = login(db, "ann@example.com", PASSWORD, IP)
-        .await
-        .unwrap()
-        .device;
     let input = LoginInput {
         email: "ANN@example.com".into(),
         password: PASSWORD.into(),
         ip: IpAddr::V6(Ipv6Addr::new(0x2001, 0xdb8, 0, 0, 0, 0, 0, 7)),
         user_agent: Some(format!("Fictional/1.0 {}", "é".repeat(300))),
-        device,
+        device: login(db, "ann@example.com", PASSWORD, IP)
+            .await
+            .unwrap()
+            .device,
     };
-    assert!(auth::login(db, input).await.unwrap().device.is_none());
+    let outcome = auth::login(db, input).await.unwrap().signed_in();
+    assert!(outcome.unwrap().device.is_none());
     let sql = format!(
         "SELECT string_agg(kind || ' ' || coalesce((user_id = '{ann}')::text, '-') \
          || ' ' || device || ' ' || host(ip) || ' ' || coalesce(char_length(user_agent), 0), \

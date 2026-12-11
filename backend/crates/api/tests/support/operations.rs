@@ -1,9 +1,10 @@
-pub const OPERATIONS: [(&str, &str); 86] = [
+pub const OPERATIONS: [(&str, &str); 92] = [
     ("get", "/health"),
     ("get", "/ready"),
     ("get", "/api/v1/meta"),
     ("post", "/api/v1/auth/register"),
     ("post", "/api/v1/auth/login"),
+    ("post", "/api/v1/auth/login/mfa"),
     ("post", "/api/v1/auth/logout"),
     ("get", "/api/v1/auth/session"),
     ("post", "/api/v1/auth/switch-organization"),
@@ -19,6 +20,11 @@ pub const OPERATIONS: [(&str, &str); 86] = [
     ("get", "/api/v1/account/devices"),
     ("delete", "/api/v1/account/devices/{id}"),
     ("get", "/api/v1/account/security-events"),
+    ("get", "/api/v1/account/mfa"),
+    ("post", "/api/v1/account/mfa/totp"),
+    ("post", "/api/v1/account/mfa/totp/confirm"),
+    ("post", "/api/v1/account/mfa/totp/disable"),
+    ("post", "/api/v1/account/mfa/recovery-codes"),
     ("get", "/api/v1/audit"),
     ("get", "/api/v1/audit/subjects/{subject_type}/{id}"),
     ("get", "/api/v1/audit/export"),

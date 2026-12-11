@@ -22,12 +22,13 @@ use operations::OPERATIONS;
 const REGENERATE: &str =
     "cargo run --manifest-path backend/Cargo.toml -p server -- openapi contract/openapi.json";
 
-const PUBLIC_PATHS: [&str; 5] = [
+const PUBLIC_PATHS: [&str; 6] = [
     "/health",
     "/ready",
     "/api/v1/meta",
     "/api/v1/auth/register",
     "/api/v1/auth/login",
+    "/api/v1/auth/login/mfa",
 ];
 
 fn repo_root() -> PathBuf {

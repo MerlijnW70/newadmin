@@ -13,6 +13,8 @@ pub enum AppError {
     Validation { fields: Vec<FieldError> },
     #[error("unauthorized")]
     Unauthorized,
+    #[error("unauthenticated: {code}")]
+    Unauthenticated { code: &'static str },
     #[error("forbidden")]
     Forbidden,
     #[error("denied: {code}")]
@@ -31,6 +33,8 @@ pub enum AppError {
     Timeout,
     #[error("service unavailable")]
     Unavailable,
+    #[error("service unavailable: {code}")]
+    ServiceUnavailable { code: &'static str },
     #[error("internal error: {0}")]
     Internal(String),
 }
@@ -40,7 +44,7 @@ impl AppError {
         match self {
             AppError::BadRequest { .. } => 400,
             AppError::Validation { .. } => 422,
-            AppError::Unauthorized => 401,
+            AppError::Unauthorized | AppError::Unauthenticated { .. } => 401,
             AppError::Forbidden | AppError::Denied { .. } => 403,
             AppError::NotFound => 404,
             AppError::Conflict { .. } => 409,
@@ -48,7 +52,7 @@ impl AppError {
             AppError::UnsupportedMediaType => 415,
             AppError::RateLimited => 429,
             AppError::Timeout => 408,
-            AppError::Unavailable => 503,
+            AppError::Unavailable | AppError::ServiceUnavailable { .. } => 503,
             AppError::Internal(_) => 500,
         }
     }
@@ -57,7 +61,9 @@ impl AppError {
         match self {
             AppError::BadRequest { code, .. }
             | AppError::Conflict { code, .. }
-            | AppError::Denied { code } => code,
+            | AppError::Denied { code }
+            | AppError::Unauthenticated { code }
+            | AppError::ServiceUnavailable { code } => code,
             AppError::Validation { .. } => "validation_failed",
             AppError::Unauthorized => "unauthorized",
             AppError::Forbidden => "forbidden",
@@ -98,6 +104,13 @@ mod tests {
                 "validation_failed",
             ),
             (AppError::Unauthorized, 401, "unauthorized"),
+            (
+                AppError::Unauthenticated {
+                    code: "mfa_code_invalid",
+                },
+                401,
+                "mfa_code_invalid",
+            ),
             (AppError::Forbidden, 403, "forbidden"),
             (
                 AppError::Denied {
@@ -124,6 +137,13 @@ mod tests {
             (AppError::RateLimited, 429, "rate_limited"),
             (AppError::Timeout, 408, "timeout"),
             (AppError::Unavailable, 503, "unavailable"),
+            (
+                AppError::ServiceUnavailable {
+                    code: "mfa_unavailable",
+                },
+                503,
+                "mfa_unavailable",
+            ),
             (AppError::Internal("boom".into()), 500, "internal"),
         ]
     }

@@ -13,6 +13,7 @@ pub mod imports;
 pub mod issuing;
 pub mod members;
 pub mod meta;
+pub mod mfa;
 pub mod numbering;
 pub mod organization;
 pub mod payments;
@@ -37,6 +38,7 @@ pub fn router(settings: &Settings) -> Router<AppState> {
         .merge(auth::router())
         .merge(account::router())
         .merge(security::router())
+        .merge(mfa::router())
         .merge(organization::router())
         .merge(audit::router())
         .merge(ai::router())

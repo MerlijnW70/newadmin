@@ -5,7 +5,7 @@ use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use kernel::AppError;
 
-use crate::routes::auth::{LOGIN_PATH, REGISTER_PATH};
+use crate::routes::auth::{LOGIN_MFA_PATH, LOGIN_PATH, REGISTER_PATH};
 use crate::session::cookies::{read_cookie, session_name};
 use crate::session::extract::current_session;
 use crate::{ApiError, AppState};
@@ -20,7 +20,7 @@ fn is_exempt(request: &Request, state: &AppState) -> bool {
     matches!(
         *request.method(),
         Method::GET | Method::HEAD | Method::OPTIONS
-    ) || [REGISTER_PATH, LOGIN_PATH].contains(&request.uri().path())
+    ) || [REGISTER_PATH, LOGIN_PATH, LOGIN_MFA_PATH].contains(&request.uri().path())
         || read_cookie(request.headers(), session_name(&state.settings)).is_none()
 }
 

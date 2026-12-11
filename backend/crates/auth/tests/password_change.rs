@@ -52,7 +52,7 @@ async fn try_sign_in(
         user_agent: None,
         device,
     };
-    login(db, input).await
+    login(db, input).await?.signed_in()
 }
 
 async fn change(db: &Db, user: UserId, token: &Token, current: &str, new: &str) -> AppError {

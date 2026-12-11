@@ -23,6 +23,13 @@ pub enum EventKind {
     SessionRevoked,
     SessionsRevoked,
     DeviceRevoked,
+    MfaChallengeIssued,
+    MfaSucceeded,
+    MfaFailed,
+    MfaEnabled,
+    MfaDisabled,
+    RecoveryCodeUsed,
+    RecoveryCodesRegenerated,
 }
 
 impl EventKind {
@@ -39,6 +46,13 @@ impl EventKind {
             EventKind::SessionRevoked => "session_revoked",
             EventKind::SessionsRevoked => "sessions_revoked",
             EventKind::DeviceRevoked => "device_revoked",
+            EventKind::MfaChallengeIssued => "mfa_challenge_issued",
+            EventKind::MfaSucceeded => "mfa_succeeded",
+            EventKind::MfaFailed => "mfa_failed",
+            EventKind::MfaEnabled => "mfa_enabled",
+            EventKind::MfaDisabled => "mfa_disabled",
+            EventKind::RecoveryCodeUsed => "recovery_code_used",
+            EventKind::RecoveryCodesRegenerated => "recovery_codes_regenerated",
         }
     }
 }
@@ -105,6 +119,10 @@ pub async fn prune(db: &Db) -> Result<(), AppError> {
         .await
         .map_err(DbError::from)?;
     sqlx::query("DELETE FROM trusted_devices WHERE expires_at <= now()")
+        .execute(tx.conn())
+        .await
+        .map_err(DbError::from)?;
+    sqlx::query("DELETE FROM mfa_challenges WHERE expires_at <= now()")
         .execute(tx.conn())
         .await
         .map_err(DbError::from)?;
@@ -176,6 +194,16 @@ mod tests {
             (EventKind::SessionRevoked, "session_revoked"),
             (EventKind::SessionsRevoked, "sessions_revoked"),
             (EventKind::DeviceRevoked, "device_revoked"),
+            (EventKind::MfaChallengeIssued, "mfa_challenge_issued"),
+            (EventKind::MfaSucceeded, "mfa_succeeded"),
+            (EventKind::MfaFailed, "mfa_failed"),
+            (EventKind::MfaEnabled, "mfa_enabled"),
+            (EventKind::MfaDisabled, "mfa_disabled"),
+            (EventKind::RecoveryCodeUsed, "recovery_code_used"),
+            (
+                EventKind::RecoveryCodesRegenerated,
+                "recovery_codes_regenerated",
+            ),
         ];
         for (kind, name) in kinds {
             assert_eq!(kind.as_str(), name);

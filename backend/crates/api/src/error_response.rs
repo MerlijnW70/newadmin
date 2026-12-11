@@ -73,14 +73,16 @@ pub fn public_message(error: &AppError) -> String {
             message.clone()
         }
         AppError::Validation { .. } => "Validation failed".into(),
-        AppError::Unauthorized => "Authentication required".into(),
+        AppError::Unauthorized | AppError::Unauthenticated { .. } => {
+            "Authentication required".into()
+        }
         AppError::Forbidden | AppError::Denied { .. } => "Access denied".into(),
         AppError::NotFound => "Resource not found".into(),
         AppError::PayloadTooLarge => "Request body too large".into(),
         AppError::UnsupportedMediaType => "Unsupported media type".into(),
         AppError::RateLimited => "Too many requests".into(),
         AppError::Timeout => "Request timed out".into(),
-        AppError::Unavailable => "Service unavailable".into(),
+        AppError::Unavailable | AppError::ServiceUnavailable { .. } => "Service unavailable".into(),
         AppError::Internal(_) => "Internal server error".into(),
     }
 }
@@ -176,6 +178,12 @@ mod tests {
             ),
             (AppError::Validation { fields: vec![] }, "Validation failed"),
             (AppError::Unauthorized, "Authentication required"),
+            (
+                AppError::Unauthenticated {
+                    code: "mfa_code_invalid",
+                },
+                "Authentication required",
+            ),
             (AppError::Forbidden, "Access denied"),
             (
                 AppError::Denied {
@@ -196,6 +204,12 @@ mod tests {
             (AppError::RateLimited, "Too many requests"),
             (AppError::Timeout, "Request timed out"),
             (AppError::Unavailable, "Service unavailable"),
+            (
+                AppError::ServiceUnavailable {
+                    code: "mfa_unavailable",
+                },
+                "Service unavailable",
+            ),
             (AppError::Internal("secret".into()), "Internal server error"),
         ];
         for (error, message) in cases {

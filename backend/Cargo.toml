@@ -46,6 +46,9 @@ rand = { version = "0.8", features = ["std_rng"] }
 sha2 = "0.10"
 base64 = "0.22"
 subtle = "2"
+hmac = "0.13"
+sha1 = "0.11"
+aes-gcm = "0.11"
 utoipa = { version = "6", features = ["macros", "uuid"] }
 rust_decimal = { version = "1", default-features = false, features = ["std"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }

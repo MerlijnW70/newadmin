@@ -41,7 +41,7 @@ async fn sign_in(db: &Db, email: &str, from: &str, device: Option<Token>) -> Log
         user_agent: Some(format!("Browser/{}", "x".repeat(250))),
         device,
     };
-    login(db, input).await.unwrap()
+    login(db, input).await.unwrap().signed_in().unwrap()
 }
 
 type Meta = (Option<String>, Option<String>, Option<Vec<u8>>);

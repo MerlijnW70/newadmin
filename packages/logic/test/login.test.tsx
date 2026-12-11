@@ -201,6 +201,18 @@ describe("useLoginForm success", () => {
     expect(onSuccess).toHaveBeenCalledTimes(1);
   });
 
+  it("does not write a session when the server asks for a second factor", async () => {
+    const onSuccess = vi.fn();
+    const challenge = () => new Response(JSON.stringify({ challenge: "test-challenge" }), { status: 202, headers: { "content-type": "application/json" } });
+    const { result, queryClient, server } = renderLogin(challenge, onSuccess);
+    fill(result.current);
+    act(() => result.current.submit());
+    await waitFor(() => expect(server.paths()).toEqual([LOGIN]));
+    await waitFor(() => expect(result.current.submitting).toBe(false));
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(queryClient.getQueryData(SESSION_KEY)).toBeUndefined();
+  });
+
   it("writes the session without an onSuccess callback", async () => {
     const { result, queryClient } = renderLogin(() => issuedResponse());
     fill(result.current);

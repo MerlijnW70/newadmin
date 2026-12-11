@@ -2,18 +2,27 @@ pub mod account;
 pub mod device;
 pub mod events;
 pub mod login;
+pub mod mfa;
+pub mod mfa_login;
 pub mod password;
 pub mod password_change;
+pub mod sealed;
 pub mod security;
 pub mod session;
 pub mod signup;
 pub mod throttle;
 pub mod token;
+pub mod totp;
 
 pub use account::{Account, AccountOrganization, AccountUser, load_account};
 pub use device::{DEVICE_TTL, MAX_DEVICES, check_device, issue_device, owns_device};
 pub use events::{EventContext, EventKind};
-pub use login::{LoginInput, LoginResult, LogoutInput, login, logout};
+pub use login::{LoginInput, LoginOutcome, LoginResult, LogoutInput, login, logout};
+pub use mfa::{
+    MfaStatus, RecoveryCodes, TotpSetup, confirm_totp, disable_totp, mfa_status,
+    regenerate_recovery_codes, start_totp,
+};
+pub use mfa_login::{CHALLENGE_TTL, MAX_CHALLENGE_ATTEMPTS, complete_mfa};
 pub use password::{DUMMY_HASH, hash_password, needs_rehash, validate_password, verify_password};
 pub use password_change::{ChangePassword, change_password};
 pub use security::{
@@ -27,7 +36,7 @@ pub use session::{
 };
 pub use signup::{SignupInput, SignupResult, signup};
 pub use throttle::{
-    LOGIN_WINDOW, LoginPath, MAX_PASSWORD_CHANGE, MAX_PER_DEVICE, MAX_PER_EMAIL, MAX_PER_EMAIL_IP,
-    MAX_PER_IP, Scope, check_login_allowed, prune, record_failure,
+    LOGIN_WINDOW, LoginPath, MAX_MFA, MAX_PASSWORD_CHANGE, MAX_PER_DEVICE, MAX_PER_EMAIL,
+    MAX_PER_EMAIL_IP, MAX_PER_IP, Scope, check_login_allowed, prune, record_failure,
 };
 pub use token::{Token, constant_time_eq};

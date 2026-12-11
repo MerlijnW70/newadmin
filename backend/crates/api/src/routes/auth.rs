@@ -1,7 +1,8 @@
 use std::net::{IpAddr, SocketAddr};
 
 use auth::{
-    Account, EventContext, LoginInput, LogoutInput, NewSession, SignupInput, Token, load_account,
+    Account, EventContext, LoginInput, LoginOutcome, LogoutInput, NewSession, SignupInput, Token,
+    load_account,
 };
 use axum::extract::{ConnectInfo, State};
 use axum::http::header::SET_COOKIE;
@@ -26,6 +27,7 @@ use crate::{ApiError, AppState};
 
 pub const REGISTER_PATH: &str = "/api/v1/auth/register";
 pub const LOGIN_PATH: &str = "/api/v1/auth/login";
+pub const LOGIN_MFA_PATH: &str = "/api/v1/auth/login/mfa";
 pub const LOGOUT_PATH: &str = "/api/v1/auth/logout";
 pub const SESSION_PATH: &str = "/api/v1/auth/session";
 pub const SWITCH_PATH: &str = "/api/v1/auth/switch-organization";
@@ -44,6 +46,17 @@ pub struct LoginBody {
     email: String,
     #[schema(format = Password)]
     password: String,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct MfaBody {
+    challenge: String,
+    code: String,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct MfaChallengeBody {
+    challenge: String,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -68,6 +81,7 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route(REGISTER_PATH, post(register))
         .route(LOGIN_PATH, post(login))
+        .route(LOGIN_MFA_PATH, post(login_mfa))
         .route(LOGOUT_PATH, post(logout))
         .route(SESSION_PATH, get(session))
         .route(SWITCH_PATH, post(switch_organization))
@@ -175,6 +189,7 @@ async fn register(
     request_body = LoginBody,
     responses(
         (status = 200, description = "Signed in", body = IssuedBody),
+        (status = 202, description = "Password accepted; a second factor is required", body = MfaChallengeBody),
         (status = "default", description = "Error", body = ErrorResponse),
     ),
 )]
@@ -193,7 +208,50 @@ async fn login(
         user_agent: user_agent(&headers).map(str::to_string),
         device: device_token(&headers, &state.settings),
     };
-    let result = auth::login(db, input).await?;
+    let result = match auth::login(db, input).await? {
+        LoginOutcome::SignedIn(result) => result,
+        LoginOutcome::MfaRequired { challenge } => {
+            let body = MfaChallengeBody {
+                challenge: challenge.encode(),
+            };
+            return Ok((StatusCode::ACCEPTED, Json(body)).into_response());
+        }
+    };
+    let active = result.active_organization_id;
+    issued(
+        &state,
+        db,
+        StatusCode::OK,
+        result.user_id,
+        active,
+        result.session,
+        result.device,
+    )
+    .await
+}
+
+#[utoipa::path(
+    post,
+    path = LOGIN_MFA_PATH,
+    tag = "auth",
+    request_body = MfaBody,
+    responses(
+        (status = 200, description = "Signed in with the second factor", body = IssuedBody),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+)]
+async fn login_mfa(
+    State(state): State<AppState>,
+    connect: Option<Extension<ConnectInfo<SocketAddr>>>,
+    headers: HeaderMap,
+    Json(body): Json<MfaBody>,
+) -> Result<Response, ApiError> {
+    let db = db_of(&state)?;
+    let challenge = Token::decode(&body.challenge).ok_or(AppError::Unauthorized)?;
+    let ip = caller(&state, connect, &headers);
+    let context = EventContext::new(ip, user_agent(&headers), false);
+    let key = state.settings.data_key.as_ref();
+    let result = auth::complete_mfa(db, key, &challenge, &body.code, &context).await?;
     let active = result.active_organization_id;
     issued(
         &state,
