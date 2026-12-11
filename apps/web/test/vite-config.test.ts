@@ -4,6 +4,32 @@ import { describe, expect, it, vi } from "vitest";
 import { readEnv } from "../src/env.ts";
 import viteConfig, { DEV_HOST, DEV_PORT, PROXIED_PATHS, REPO_ROOT } from "../vite.config.ts";
 
+const EXPECTED_PATHS = [
+  "/api",
+  "/health",
+  "/ready",
+  "/.well-known",
+  "/oauth/authorize",
+  "/oauth/register",
+  "/oauth/token",
+  "/oauth/revoke",
+  "/mcp",
+];
+
+function proxyMap(backend: string): Record<string, string> {
+  return {
+    "/api": backend,
+    "/health": backend,
+    "/ready": backend,
+    "/.well-known": backend,
+    "/oauth/authorize": backend,
+    "/oauth/register": backend,
+    "/oauth/token": backend,
+    "/oauth/revoke": backend,
+    "/mcp": backend,
+  };
+}
+
 describe("vite config", () => {
   it("exports the dev host and port", () => {
     expect(DEV_PORT).toBe(5180);
@@ -17,7 +43,7 @@ describe("vite config", () => {
       host: "localhost",
       port: 5180,
       strictPort: true,
-      proxy: { "/api": backend, "/health": backend, "/ready": backend },
+      proxy: proxyMap(backend),
     });
     expect(Object.keys(config.server?.proxy ?? {})).toEqual([...PROXIED_PATHS]);
   });
@@ -30,13 +56,15 @@ describe("vite config", () => {
     expect(config.server?.host).toBe("localhost");
     expect(config.server?.port).toBe(5180);
     expect(config.server?.strictPort).toBe(true);
-    expect(PROXIED_PATHS).toEqual(["/api", "/health", "/ready"]);
-    expect(config.server?.proxy).toEqual({
-      "/api": "http://127.0.0.1:9999",
-      "/health": "http://127.0.0.1:9999",
-      "/ready": "http://127.0.0.1:9999",
-    });
+    expect(PROXIED_PATHS).toEqual(EXPECTED_PATHS);
+    expect(config.server?.proxy).toEqual(proxyMap("http://127.0.0.1:9999"));
+    expect(Object.keys(config.server?.proxy ?? {})).toEqual(EXPECTED_PATHS);
     expect(config.plugins).toHaveLength(1);
     expect(existsSync(join(REPO_ROOT, "app.toml"))).toBe(true);
+  });
+
+  it("leaves the consent page to the web app", () => {
+    expect(PROXIED_PATHS).not.toContain("/oauth/consent");
+    expect(PROXIED_PATHS).not.toContain("/oauth");
   });
 });

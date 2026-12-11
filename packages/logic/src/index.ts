@@ -4,3 +4,4 @@ export { fieldErrorsFrom, formErrorFrom, type ErrorCode, type FieldErrors } from
 export { useLoginForm, type LoginFormView } from "./login";
 export { useRegisterForm, type RegisterFormView } from "./register";
 export { useAppMeta, type AppMeta } from "./meta";
+export { useOauthConsent, type ConsentOrganization, type ConsentScope, type ConsentView } from "./consent";

@@ -168,6 +168,14 @@ describe("App session gate", () => {
     expect(button.hasAttribute("disabled")).toBe(true);
   });
 
+  it("shows the signed-in shell and loads no consent request outside the consent path (R2)", async () => {
+    const { server } = renderApp({ [SESSION]: () => json(200, { account, active_organization_id: "o1" }), [META]: meta });
+    expect(window.location.pathname).not.toBe("/oauth/consent");
+    expect(await screen.findByRole("banner")).toBeTruthy();
+    expect(screen.getByRole("main").textContent).toBe(messages.en["shell.signed_in"]);
+    expect(server.paths().sort()).toEqual([SESSION, META]);
+  });
+
   it("shows no organization when the active one is unknown", async () => {
     renderApp({ [SESSION]: () => json(200, { account, active_organization_id: null }), [META]: meta }, "nl");
     const header = await screen.findByRole("banner");
@@ -294,7 +302,13 @@ describe("app sources", () => {
       .filter((path) => !path.startsWith("node_modules/") && !path.startsWith("dist/"));
     expect(files.filter((path) => path.endsWith(".css"))).toEqual([]);
     const sources = files.filter((path) => path.startsWith("src/"));
-    expect(sources.sort()).toEqual(["src/App.tsx", "src/AuthScreen.tsx", "src/env.ts", "src/main.tsx"]);
+    expect(sources.sort()).toEqual([
+      "src/App.tsx",
+      "src/AuthScreen.tsx",
+      "src/ConsentScreen.tsx",
+      "src/env.ts",
+      "src/main.tsx",
+    ]);
     for (const path of sources) expect(readFileSync(join(WEB_ROOT, path), "utf8"), path).not.toMatch(/\bstyle\s*=/);
   });
 

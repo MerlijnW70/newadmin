@@ -60,6 +60,21 @@ export const en = {
   "shell.organization": "Organization",
   "shell.user": "User",
   "shell.app_name_fallback": "Admin",
+  "consent.title": "Connect an app",
+  "consent.client": "App",
+  "consent.redirect_host": "Returns to",
+  "consent.scope.tools_read": "Read your data with the available tools",
+  "consent.scope.tools_propose": "Propose changes for you to review",
+  "consent.organization": "Organization",
+  "consent.tools": "Tools",
+  "consent.no_tools": "No tools are available for this organization.",
+  "consent.approve": "Allow",
+  "consent.deny": "Deny",
+  "consent.reauth_hint": "Confirm your password to continue.",
+  "consent.expired": "Request expired",
+  "consent.expired_hint": "This connection request has expired or is unknown. Start again from the app.",
+  "consent.redirecting": "Returning you to the app…",
+  "consent.no_organization": "You are not a member of any organization, so you cannot connect this app.",
 };
 
 export type MessageKey = keyof typeof en;

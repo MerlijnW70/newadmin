@@ -3,10 +3,14 @@ import { t, type Locale } from "@app/i18n";
 import { useAppMeta, useLogout, useSession } from "@app/logic";
 import { useEffect } from "react";
 import { AuthScreen } from "./AuthScreen";
+import { ConsentScreen } from "./ConsentScreen";
 
 export interface AppProps {
   locale: Locale;
 }
+
+const CONSENT_PATH = "/oauth/consent";
+const REQUEST_PARAMETER = "request";
 
 export function App({ locale }: AppProps) {
   const session = useSession();
@@ -24,6 +28,10 @@ export function App({ locale }: AppProps) {
     case "error":
       return <AuthScreen locale={locale} appName={appName} unavailable />;
     case "authenticated":
+      if (window.location.pathname === CONSENT_PATH) {
+        const requestId = new URLSearchParams(window.location.search).get(REQUEST_PARAMETER);
+        return <ConsentScreen locale={locale} appName={appName} requestId={requestId} />;
+      }
       return (
         <SignedIn
           appName={appName}
