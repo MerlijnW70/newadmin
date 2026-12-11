@@ -2,7 +2,7 @@ use std::future::Future;
 use std::marker::PhantomData;
 
 use clients::{Client, ClientPage, ListQuery, get_client, list_clients};
-use commands::PERMISSION_DENIED;
+use commands::{Batch, PERMISSION_DENIED};
 use db::Db;
 use documents::{Document, DocumentPage, DocumentQuery, get_document, list_documents};
 use kernel::{AppError, AppResult, Permission, TenantId, role_allows};
@@ -12,7 +12,7 @@ use serde_json::Value;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-use crate::dispatch::{Call, output, parse};
+use crate::dispatch::{Call, output, parse, write_tool_required};
 use crate::registry::{Effect, Tool};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
@@ -114,5 +114,9 @@ impl<R: ReadQuery> Tool for Read<R> {
         }
         let input = parse::<R::Input>(input)?;
         output(&R::query(call.db, call.tenant, input).await?)
+    }
+
+    async fn call_in(_batch: &mut Batch<'_>, _input: Value) -> AppResult<Value> {
+        Err(write_tool_required(R::NAME))
     }
 }

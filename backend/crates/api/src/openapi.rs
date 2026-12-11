@@ -11,7 +11,7 @@ use crate::ApiError;
 use crate::error_response::{ErrorDetail, ErrorResponse, FieldErrorBody};
 use crate::routes::{
     account, ai, audit, auth, clients, documents, einvoice, health, imports, issuing, members,
-    meta, numbering, organization, pdf, rompslomp, rompslomp_xlsx,
+    meta, numbering, organization, pdf, proposals, rompslomp, rompslomp_xlsx,
 };
 use crate::session::csrf::CSRF_HEADER;
 
@@ -59,6 +59,12 @@ impl Modify for SecuritySchemes {
         account::set_locale,
         audit::list,
         ai::list_tools,
+        proposals::list_proposals,
+        proposals::create_proposal,
+        proposals::get_proposal,
+        proposals::update_proposal,
+        proposals::apply,
+        proposals::reject,
         members::members,
         members::invitations,
         members::invite,

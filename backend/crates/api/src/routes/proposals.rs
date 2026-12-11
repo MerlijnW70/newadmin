@@ -1,0 +1,225 @@
+use axum::extract::{Path, Query, State};
+use axum::http::StatusCode;
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use commands::{Command, PERMISSION_DENIED, execute};
+use db::Db;
+use kernel::{Actor, ActorKind, AppError, Permission, role_allows};
+use proposals::{
+    CreateProposal, Proposal, ProposalList, ProposalStepInput, RejectProposal, UpdateProposal,
+    apply_proposal,
+};
+use serde::Deserialize;
+use utoipa::ToSchema;
+
+use crate::error_response::ErrorResponse;
+use crate::routes::members::path_id;
+use crate::session::CurrentTenant;
+use crate::{ApiError, AppState};
+
+pub const PROPOSALS_PATH: &str = "/api/v1/ai/proposals";
+pub const PROPOSAL_PATH: &str = "/api/v1/ai/proposals/{id}";
+pub const APPLY_PATH: &str = "/api/v1/ai/proposals/{id}/apply";
+pub const REJECT_PATH: &str = "/api/v1/ai/proposals/{id}/reject";
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ProposalUpdateBody {
+    expected_version: i32,
+    summary: String,
+    steps: Vec<ProposalStepInput>,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ProposalVersionBody {
+    expected_version: i32,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ProposalQuery {
+    status: Option<String>,
+    limit: Option<i64>,
+}
+
+pub fn router() -> Router<AppState> {
+    Router::new()
+        .route(PROPOSALS_PATH, get(list_proposals).post(create_proposal))
+        .route(PROPOSAL_PATH, get(get_proposal).put(update_proposal))
+        .route(APPLY_PATH, post(apply))
+        .route(REJECT_PATH, post(reject))
+}
+
+fn db_of(state: &AppState) -> Result<&Db, AppError> {
+    state.db.as_ref().ok_or(AppError::Unavailable)
+}
+
+fn readable(current: &CurrentTenant) -> Result<(), AppError> {
+    let allowed = [Permission::ClientsRead, Permission::DocumentsRead]
+        .into_iter()
+        .any(|permission| role_allows(current.role, permission));
+    if allowed {
+        Ok(())
+    } else {
+        Err(AppError::Denied {
+            code: PERMISSION_DENIED,
+        })
+    }
+}
+
+async fn run<C: Command>(
+    state: &AppState,
+    current: CurrentTenant,
+    command: C,
+) -> Result<C::Output, ApiError> {
+    let actor = Actor {
+        user_id: current.user_id,
+        kind: ActorKind::Human,
+    };
+    let db = db_of(state)?;
+    Ok(execute(db, actor, current.tenant, current.role, command).await?)
+}
+
+#[utoipa::path(
+    get,
+    path = PROPOSALS_PATH,
+    tag = "ai",
+    params(
+        ("status" = Option<String>, Query, description = "Only proposals with this status: pending, rejected, applied or failed"),
+        ("limit" = Option<i64>, Query, description = "Page size, clamped to 1..=100, default 50"),
+    ),
+    responses(
+        (status = 200, description = "Proposals, newest first", body = ProposalList),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [])),
+)]
+async fn list_proposals(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+    Query(query): Query<ProposalQuery>,
+) -> Result<Json<ProposalList>, ApiError> {
+    readable(&current)?;
+    let db = db_of(&state)?;
+    let proposals = proposals::list_proposals(db, current.tenant, query.status, query.limit);
+    Ok(Json(ProposalList {
+        proposals: proposals.await?,
+    }))
+}
+
+#[utoipa::path(
+    post,
+    path = PROPOSALS_PATH,
+    tag = "ai",
+    request_body = CreateProposal,
+    responses(
+        (status = 201, description = "Proposal created", body = Proposal),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [], "csrf_header" = [])),
+)]
+async fn create_proposal(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+    Json(command): Json<CreateProposal>,
+) -> Result<(StatusCode, Json<Proposal>), ApiError> {
+    let proposal = run(&state, current, command).await?;
+    Ok((StatusCode::CREATED, Json(proposal)))
+}
+
+#[utoipa::path(
+    get,
+    path = PROPOSAL_PATH,
+    tag = "ai",
+    params(("id" = Uuid, Path, description = "Proposal id")),
+    responses(
+        (status = 200, description = "The proposal", body = Proposal),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [])),
+)]
+async fn get_proposal(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+    Path(id): Path<String>,
+) -> Result<Json<Proposal>, ApiError> {
+    let id = path_id(&id)?;
+    readable(&current)?;
+    let proposal = proposals::get_proposal(db_of(&state)?, current.tenant, id).await?;
+    Ok(Json(proposal))
+}
+
+#[utoipa::path(
+    put,
+    path = PROPOSAL_PATH,
+    tag = "ai",
+    params(("id" = Uuid, Path, description = "Proposal id")),
+    request_body = ProposalUpdateBody,
+    responses(
+        (status = 200, description = "Proposal updated", body = Proposal),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [], "csrf_header" = [])),
+)]
+async fn update_proposal(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+    Path(id): Path<String>,
+    Json(body): Json<ProposalUpdateBody>,
+) -> Result<Json<Proposal>, ApiError> {
+    let command = UpdateProposal {
+        id: path_id(&id)?,
+        expected_version: body.expected_version,
+        summary: body.summary,
+        steps: body.steps,
+    };
+    Ok(Json(run(&state, current, command).await?))
+}
+
+#[utoipa::path(
+    post,
+    path = APPLY_PATH,
+    tag = "ai",
+    params(("id" = Uuid, Path, description = "Proposal id")),
+    request_body = ProposalVersionBody,
+    responses(
+        (status = 200, description = "The proposal after the apply, applied or failed", body = Proposal),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [], "csrf_header" = [])),
+)]
+async fn apply(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+    Path(id): Path<String>,
+    Json(body): Json<ProposalVersionBody>,
+) -> Result<Json<Proposal>, ApiError> {
+    let id = path_id(&id)?;
+    let db = db_of(&state)?;
+    let (user, tenant, role) = (current.user_id, current.tenant, current.role);
+    let proposal = apply_proposal(db, user, tenant, role, id, body.expected_version).await?;
+    Ok(Json(proposal))
+}
+
+#[utoipa::path(
+    post,
+    path = REJECT_PATH,
+    tag = "ai",
+    params(("id" = Uuid, Path, description = "Proposal id")),
+    request_body = ProposalVersionBody,
+    responses(
+        (status = 200, description = "Proposal rejected", body = Proposal),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [], "csrf_header" = [])),
+)]
+async fn reject(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+    Path(id): Path<String>,
+    Json(body): Json<ProposalVersionBody>,
+) -> Result<Json<Proposal>, ApiError> {
+    let command = RejectProposal {
+        id: path_id(&id)?,
+        expected_version: body.expected_version,
+    };
+    Ok(Json(run(&state, current, command).await?))
+}

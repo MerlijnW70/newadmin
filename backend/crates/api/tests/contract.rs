@@ -14,65 +14,13 @@ use http_body_util::BodyExt;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
+#[path = "support/operations.rs"]
+mod operations;
+
+use operations::OPERATIONS;
+
 const REGENERATE: &str =
     "cargo run --manifest-path backend/Cargo.toml -p server -- openapi contract/openapi.json";
-
-const OPERATIONS: [(&str, &str); 54] = [
-    ("get", "/health"),
-    ("get", "/ready"),
-    ("get", "/api/v1/meta"),
-    ("post", "/api/v1/auth/register"),
-    ("post", "/api/v1/auth/login"),
-    ("post", "/api/v1/auth/logout"),
-    ("get", "/api/v1/auth/session"),
-    ("post", "/api/v1/auth/switch-organization"),
-    ("patch", "/api/v1/organization"),
-    ("put", "/api/v1/organization/default-locale"),
-    ("get", "/api/v1/organization/profile"),
-    ("put", "/api/v1/organization/profile"),
-    ("put", "/api/v1/account/locale"),
-    ("get", "/api/v1/audit"),
-    ("get", "/api/v1/ai/tools"),
-    ("get", "/api/v1/members"),
-    ("get", "/api/v1/members/invitations"),
-    ("post", "/api/v1/members/invitations"),
-    ("delete", "/api/v1/members/invitations/{id}"),
-    ("patch", "/api/v1/members/{user_id}"),
-    ("delete", "/api/v1/members/{user_id}"),
-    ("post", "/api/v1/invitations/accept"),
-    ("get", "/api/v1/clients"),
-    ("post", "/api/v1/clients"),
-    ("get", "/api/v1/clients/{id}"),
-    ("put", "/api/v1/clients/{id}"),
-    ("post", "/api/v1/clients/{id}/archive"),
-    ("post", "/api/v1/clients/{id}/restore"),
-    ("get", "/api/v1/documents"),
-    ("post", "/api/v1/documents"),
-    ("get", "/api/v1/documents/{id}"),
-    ("put", "/api/v1/documents/{id}"),
-    ("post", "/api/v1/documents/{id}/lines"),
-    ("put", "/api/v1/documents/{id}/lines/{line_id}"),
-    ("delete", "/api/v1/documents/{id}/lines/{line_id}"),
-    ("post", "/api/v1/documents/{id}/lines/{line_id}/move"),
-    ("post", "/api/v1/documents/{id}/issue"),
-    ("post", "/api/v1/documents/{id}/send"),
-    ("post", "/api/v1/documents/{id}/accept"),
-    ("post", "/api/v1/documents/{id}/decline"),
-    ("post", "/api/v1/documents/{id}/credit"),
-    ("post", "/api/v1/documents/{id}/convert"),
-    ("get", "/api/v1/documents/{id}/ubl"),
-    ("get", "/api/v1/documents/{id}/pdf"),
-    ("get", "/api/v1/numbering"),
-    ("put", "/api/v1/numbering/{kind}"),
-    ("put", "/api/v1/numbering/{kind}/next"),
-    ("post", "/api/v1/imports/dry-run"),
-    ("post", "/api/v1/imports"),
-    ("get", "/api/v1/imports"),
-    ("post", "/api/v1/imports/rompslomp/dry-run"),
-    ("post", "/api/v1/imports/rompslomp"),
-    ("post", "/api/v1/imports/rompslomp-xlsx/dry-run"),
-    ("post", "/api/v1/imports/rompslomp-xlsx"),
-];
 
 const PUBLIC_PATHS: [&str; 5] = [
     "/health",

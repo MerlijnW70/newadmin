@@ -13,6 +13,7 @@ pub mod meta;
 pub mod numbering;
 pub mod organization;
 pub mod pdf;
+pub mod proposals;
 pub mod rompslomp;
 pub mod rompslomp_xlsx;
 
@@ -33,6 +34,7 @@ pub fn router(settings: &Settings) -> Router<AppState> {
         .merge(organization::router())
         .merge(audit::router())
         .merge(ai::router())
+        .merge(proposals::router())
         .merge(members::router())
         .merge(clients::router())
         .merge(documents::router())

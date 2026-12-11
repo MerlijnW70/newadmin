@@ -1,0 +1,125 @@
+use db::Db;
+use kernel::{Actor, AppError, AppResult, MembershipRole, TenantId, role_allows};
+use serde_json::{Value, json};
+use sqlx::PgConnection;
+
+use crate::audit::{AuditRecord, Outcome, record};
+use crate::command::{Command, CommandCtx};
+
+pub const PERMISSION_DENIED: &str = "permission_denied";
+
+pub(crate) fn denied() -> AppError {
+    AppError::Denied {
+        code: PERMISSION_DENIED,
+    }
+}
+
+pub(crate) fn audit<'a>(
+    tenant: TenantId,
+    actor: Actor,
+    command: &'a str,
+    outcome: Outcome,
+    input: &'a Value,
+) -> AuditRecord<'a> {
+    AuditRecord {
+        tenant,
+        actor,
+        command,
+        outcome,
+        error_code: None,
+        input,
+    }
+}
+
+async fn record_apart(db: &Db, entry: &AuditRecord<'_>) -> AppResult<()> {
+    let mut tx = db.tenant_tx(entry.tenant).await?;
+    record(tx.conn(), entry).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+pub(crate) async fn record_failure(db: &Db, entry: AuditRecord<'_>) {
+    if let Err(failure) = record_apart(db, &entry).await {
+        tracing::error!(
+            command = entry.command,
+            outcome = entry.outcome.as_str(),
+            error = %failure,
+            "audit write failed"
+        );
+    }
+}
+
+pub(crate) fn failure<'a>(
+    tenant: TenantId,
+    actor: Actor,
+    command: &'a str,
+    input: &'a Value,
+    error: &AppError,
+) -> AuditRecord<'a> {
+    AuditRecord {
+        error_code: Some(error.code()),
+        ..audit(tenant, actor, command, Outcome::Error, input)
+    }
+}
+
+pub struct Batch<'a> {
+    db: &'a Db,
+    ctx: CommandCtx<'a>,
+}
+
+impl<'a> Batch<'a> {
+    pub async fn begin(
+        db: &'a Db,
+        actor: Actor,
+        tenant: TenantId,
+        role: MembershipRole,
+    ) -> AppResult<Batch<'a>> {
+        let tx = db.tenant_tx(tenant).await?;
+        Ok(Batch {
+            db,
+            ctx: CommandCtx::new(actor, role, tx),
+        })
+    }
+
+    pub async fn run<C: Command>(&mut self, cmd: C) -> AppResult<C::Output> {
+        if !role_allows(self.ctx.role(), C::PERMISSION) {
+            return Err(denied());
+        }
+        let input = cmd.audit_input();
+        let output = cmd.run(&mut self.ctx).await?;
+        let recorded = match C::audit_output(&output) {
+            Some(out) => json!({ "input": input, "output": out }),
+            None => input,
+        };
+        let (tenant, actor) = (self.ctx.tenant(), self.ctx.actor());
+        let entry = audit(tenant, actor, C::NAME, Outcome::Ok, &recorded);
+        record(self.ctx.conn(), &entry).await?;
+        Ok(output)
+    }
+
+    pub fn conn(&mut self) -> &mut PgConnection {
+        self.ctx.conn()
+    }
+
+    pub async fn commit(self) -> AppResult<()> {
+        self.ctx.into_tx().commit().await?;
+        Ok(())
+    }
+
+    pub(crate) async fn abort(self, entry: AuditRecord<'_>) {
+        if let Err(failure) = self.ctx.into_tx().rollback().await {
+            tracing::error!(command = entry.command, error = %failure, "rollback failed");
+        }
+        record_failure(self.db, entry).await;
+    }
+
+    pub async fn fail(self, command: &str, input: &Value, error: &AppError) {
+        let (tenant, actor) = (self.ctx.tenant(), self.ctx.actor());
+        let entry = if *error == denied() {
+            audit(tenant, actor, command, Outcome::Denied, input)
+        } else {
+            failure(tenant, actor, command, input, error)
+        };
+        self.abort(entry).await;
+    }
+}

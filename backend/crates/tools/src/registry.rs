@@ -2,6 +2,7 @@ use std::future::Future;
 use std::sync::LazyLock;
 
 use clients::{ArchiveClient, CreateClient, RestoreClient, UpdateClient};
+use commands::Batch;
 use documents::{AddLine, CreateDocument, MoveLine, RemoveLine, UpdateHeader, UpdateLine};
 use invoicing::{AcceptQuote, ConvertQuote, CreditInvoice, DeclineQuote, IssueInvoice, SendQuote};
 use kernel::{AppResult, MembershipRole, Permission, role_allows};
@@ -36,6 +37,11 @@ pub trait Tool {
     type Input: ToSchema;
 
     fn call(call: Call<'_>, input: Value) -> impl Future<Output = AppResult<Value>> + Send;
+
+    fn call_in(
+        batch: &mut Batch<'_>,
+        input: Value,
+    ) -> impl Future<Output = AppResult<Value>> + Send;
 }
 
 fn spec<T: Tool>(description: &'static str) -> ToolSpec {
@@ -58,6 +64,19 @@ macro_rules! tools {
             $(
                 if name == <$tool as Tool>::NAME {
                     return <$tool as Tool>::call(call, input).await;
+                }
+            )*
+            Err(unknown_tool(name))
+        }
+
+        pub(crate) async fn invoke_in(
+            batch: &mut Batch<'_>,
+            name: &str,
+            input: Value,
+        ) -> AppResult<Value> {
+            $(
+                if name == <$tool as Tool>::NAME {
+                    return <$tool as Tool>::call_in(batch, input).await;
                 }
             )*
             Err(unknown_tool(name))

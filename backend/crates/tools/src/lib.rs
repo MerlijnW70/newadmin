@@ -3,7 +3,9 @@ pub mod read;
 pub mod registry;
 pub mod schema;
 
-pub use dispatch::{Call, INVALID_TOOL_INPUT, UNKNOWN_TOOL, Write, dispatch};
+pub use dispatch::{
+    Call, INVALID_TOOL_INPUT, UNKNOWN_TOOL, WRITE_TOOL_REQUIRED, Write, dispatch, dispatch_in,
+};
 pub use read::{ClientsGet, ClientsList, DocumentsGet, DocumentsList, IdInput, Read, ReadQuery};
 pub use registry::{Effect, Tool, ToolSpec, registry, tools_for};
 pub use schema::input_schema;

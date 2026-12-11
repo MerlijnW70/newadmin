@@ -1,10 +1,11 @@
 #![cfg(test)]
 
+use commands::Batch;
 use commands::{AuditEntry, list_recent};
 use db::{Db, TestDb};
 use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole as R, TenantId, UserId};
 use serde_json::{Value, json};
-use tools::dispatch;
+use tools::{dispatch, dispatch_in};
 
 struct World {
     test_db: TestDb,
@@ -227,5 +228,41 @@ async fn e3_a_failing_write_records_an_error_row_for_the_ai() {
     assert_eq!(audit[0].error_code.as_deref(), Some("stale_version"));
     assert_eq!(audit[0].actor_kind, "ai");
     assert_eq!(audit[0].actor_user_id, Some(w.user));
+    w.drop().await;
+}
+
+#[tokio::test]
+async fn dispatch_in_runs_writes_in_the_batch_and_refuses_reads() {
+    let w = World::new().await;
+    let mut batch = Batch::begin(w.db(), w.actor(), w.org, R::Owner)
+        .await
+        .unwrap();
+    let input = json!({ "input": { "kind": "company", "name": "Fictional Mill" } });
+    let client = dispatch_in(&mut batch, "clients.create", input)
+        .await
+        .unwrap();
+    assert_eq!(client["name"], "Fictional Mill");
+    let read = dispatch_in(&mut batch, "clients.get", json!({ "id": client["id"] })).await;
+    let read = read.unwrap_err();
+    assert_eq!(read.code(), "write_tool_required");
+    assert_eq!(read.status_code(), 400);
+    assert!(
+        matches!(&read, AppError::BadRequest { message, .. } if message.contains("clients.get"))
+    );
+    let list = dispatch_in(&mut batch, "documents.list", json!({})).await;
+    assert_eq!(code(list), "write_tool_required");
+    let unknown = dispatch_in(&mut batch, "members.invite", json!({})).await;
+    assert_eq!(code(unknown), "unknown_tool");
+    let bad = dispatch_in(&mut batch, "clients.create", json!({})).await;
+    assert_eq!(code(bad), "invalid_tool_input");
+    assert!(w.audit().await.is_empty());
+    batch.commit().await.unwrap();
+    let audit = w.audit().await;
+    assert_eq!(audit.len(), 1);
+    assert_eq!(audit[0].command, "clients.create");
+    assert_eq!(audit[0].actor_kind, "ai");
+    let id = client["id"].as_str().unwrap().parse().unwrap();
+    let stored = clients::get_client(w.db(), w.org, id).await.unwrap();
+    assert_eq!(serde_json::to_value(&stored).unwrap(), client);
     w.drop().await;
 }
