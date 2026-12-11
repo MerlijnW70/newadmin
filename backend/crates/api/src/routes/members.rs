@@ -14,7 +14,7 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::error_response::ErrorResponse;
-use crate::session::{CurrentTenant, CurrentUser};
+use crate::session::{CurrentTenant, CurrentUser, RecentTenant};
 use crate::{ApiError, AppState};
 
 pub const MEMBERS_PATH: &str = "/api/v1/members";
@@ -125,13 +125,14 @@ async fn invitations(
     request_body = InviteMember,
     responses(
         (status = 201, description = "Invitation created", body = Invited),
+        (status = 403, description = "Forbidden; reauth_required when the last sign-in or re-authentication is more than 10 minutes old", body = ErrorResponse),
         (status = "default", description = "Error", body = ErrorResponse),
     ),
     security(("session_cookie" = [], "csrf_header" = [])),
 )]
 async fn invite(
     State(state): State<AppState>,
-    current: CurrentTenant,
+    RecentTenant(current): RecentTenant,
     Json(body): Json<InviteMember>,
 ) -> Result<(StatusCode, Json<Invited>), ApiError> {
     let invited = run(&state, current, body).await?;
@@ -169,13 +170,14 @@ async fn revoke(
     request_body = RoleBody,
     responses(
         (status = 200, description = "Role changed", body = Member),
+        (status = 403, description = "Forbidden; reauth_required when the last sign-in or re-authentication is more than 10 minutes old", body = ErrorResponse),
         (status = "default", description = "Error", body = ErrorResponse),
     ),
     security(("session_cookie" = [], "csrf_header" = [])),
 )]
 async fn change_role(
     State(state): State<AppState>,
-    current: CurrentTenant,
+    RecentTenant(current): RecentTenant,
     Path(user_id): Path<String>,
     Json(body): Json<RoleBody>,
 ) -> Result<Json<Member>, ApiError> {
@@ -193,13 +195,14 @@ async fn change_role(
     params(("user_id" = Uuid, Path, description = "Member user id")),
     responses(
         (status = 204, description = "Member removed"),
+        (status = 403, description = "Forbidden; reauth_required when the last sign-in or re-authentication is more than 10 minutes old", body = ErrorResponse),
         (status = "default", description = "Error", body = ErrorResponse),
     ),
     security(("session_cookie" = [], "csrf_header" = [])),
 )]
 async fn remove(
     State(state): State<AppState>,
-    current: CurrentTenant,
+    RecentTenant(current): RecentTenant,
     Path(user_id): Path<String>,
 ) -> Result<StatusCode, ApiError> {
     let command = RemoveMember {

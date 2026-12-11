@@ -30,6 +30,8 @@ pub enum EventKind {
     MfaDisabled,
     RecoveryCodeUsed,
     RecoveryCodesRegenerated,
+    Reauthenticated,
+    ReauthFailed,
 }
 
 impl EventKind {
@@ -53,6 +55,8 @@ impl EventKind {
             EventKind::MfaDisabled => "mfa_disabled",
             EventKind::RecoveryCodeUsed => "recovery_code_used",
             EventKind::RecoveryCodesRegenerated => "recovery_codes_regenerated",
+            EventKind::Reauthenticated => "reauthenticated",
+            EventKind::ReauthFailed => "reauth_failed",
         }
     }
 }
@@ -204,6 +208,8 @@ mod tests {
                 EventKind::RecoveryCodesRegenerated,
                 "recovery_codes_regenerated",
             ),
+            (EventKind::Reauthenticated, "reauthenticated"),
+            (EventKind::ReauthFailed, "reauth_failed"),
         ];
         for (kind, name) in kinds {
             assert_eq!(kind.as_str(), name);

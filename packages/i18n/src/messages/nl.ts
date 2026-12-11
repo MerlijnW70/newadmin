@@ -29,6 +29,8 @@ export const nl: Messages = {
   "error.mfa_already_enabled": "Tweestapsverificatie staat al aan.",
   "error.mfa_not_pending": "Er wacht geen instelling van tweestapsverificatie op bevestiging. Begin opnieuw.",
   "error.mfa_code_invalid": "De code klopt niet of is al gebruikt.",
+  "error.mfa_code_required": "Vul de code uit je authenticator-app of een herstelcode in.",
+  "error.reauth_required": "Bevestig voor je veiligheid eerst je wachtwoord voordat je deze wijziging doet.",
   "error.unknown_error": "Er ging iets mis. Probeer het opnieuw.",
   "shell.loading": "Laden…",
   "shell.signed_in": "Je bent ingelogd.",

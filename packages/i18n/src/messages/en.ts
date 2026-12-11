@@ -27,6 +27,8 @@ export const en = {
   "error.mfa_already_enabled": "Two-factor authentication is already turned on.",
   "error.mfa_not_pending": "There is no two-factor setup waiting to be confirmed. Start the setup again.",
   "error.mfa_code_invalid": "The code is incorrect or has already been used.",
+  "error.mfa_code_required": "Enter the code from your authenticator app or a recovery code.",
+  "error.reauth_required": "For your security, confirm your password before making this change.",
   "error.unknown_error": "Something went wrong. Please try again.",
   "shell.loading": "Loading…",
   "shell.signed_in": "You are signed in.",

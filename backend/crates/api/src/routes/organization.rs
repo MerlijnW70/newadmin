@@ -12,7 +12,7 @@ use utoipa::ToSchema;
 
 use crate::error_response::ErrorResponse;
 use crate::routes::account::LocaleBody;
-use crate::session::CurrentTenant;
+use crate::session::{CurrentTenant, RecentTenant};
 use crate::{ApiError, AppState};
 
 pub const ORGANIZATION_PATH: &str = "/api/v1/organization";
@@ -122,13 +122,14 @@ async fn profile(
     request_body = ProfileBody,
     responses(
         (status = 200, description = "Business profile replaced", body = OrganizationProfile),
+        (status = 403, description = "Forbidden; reauth_required when the last sign-in or re-authentication is more than 10 minutes old", body = ErrorResponse),
         (status = "default", description = "Error", body = ErrorResponse),
     ),
     security(("session_cookie" = [], "csrf_header" = [])),
 )]
 async fn update_profile(
     State(state): State<AppState>,
-    current: CurrentTenant,
+    RecentTenant(current): RecentTenant,
     Json(body): Json<ProfileBody>,
 ) -> Result<Json<OrganizationProfile>, ApiError> {
     let db = state.db.as_ref().ok_or(AppError::Unavailable)?;

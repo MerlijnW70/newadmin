@@ -11,8 +11,8 @@ use utoipa::ToSchema;
 use crate::client::user_agent;
 use crate::error_response::ErrorResponse;
 use crate::routes::auth::{caller, db_of};
-use crate::session::CurrentUser;
 use crate::session::cookies::device_token;
+use crate::session::{CurrentUser, RecentUser};
 use crate::{ApiError, AppState};
 
 pub const MFA_PATH: &str = "/api/v1/account/mfa";
@@ -128,6 +128,7 @@ async fn confirm_totp(
     request_body = DisableBody,
     responses(
         (status = 204, description = "Two-factor authentication disabled"),
+        (status = 403, description = "Forbidden; reauth_required when the last sign-in or re-authentication is more than 10 minutes old", body = ErrorResponse),
         (status = "default", description = "Error", body = ErrorResponse),
     ),
     security(("session_cookie" = [], "csrf_header" = [])),
@@ -136,7 +137,7 @@ async fn disable_totp(
     State(state): State<AppState>,
     connect: Connect,
     headers: HeaderMap,
-    current: CurrentUser,
+    RecentUser(current): RecentUser,
     Json(body): Json<DisableBody>,
 ) -> Result<StatusCode, ApiError> {
     let ctx = context(&state, &current, connect, &headers).await?;
@@ -154,6 +155,7 @@ async fn disable_totp(
     request_body = CodeBody,
     responses(
         (status = 200, description = "New recovery codes; the old ones no longer work", body = RecoveryCodes),
+        (status = 403, description = "Forbidden; reauth_required when the last sign-in or re-authentication is more than 10 minutes old", body = ErrorResponse),
         (status = "default", description = "Error", body = ErrorResponse),
     ),
     security(("session_cookie" = [], "csrf_header" = [])),
@@ -162,7 +164,7 @@ async fn regenerate_recovery_codes(
     State(state): State<AppState>,
     connect: Connect,
     headers: HeaderMap,
-    current: CurrentUser,
+    RecentUser(current): RecentUser,
     Json(body): Json<CodeBody>,
 ) -> Result<Json<RecoveryCodes>, ApiError> {
     let ctx = context(&state, &current, connect, &headers).await?;

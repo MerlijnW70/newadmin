@@ -23,6 +23,7 @@ pub const REVOKE_OTHERS_PATH: &str = "/api/v1/account/sessions/revoke-others";
 pub const DEVICES_PATH: &str = "/api/v1/account/devices";
 pub const DEVICE_ID_PATH: &str = "/api/v1/account/devices/{id}";
 pub const EVENTS_PATH: &str = "/api/v1/account/security-events";
+pub const REAUTH_PATH: &str = "/api/v1/account/reauth";
 
 type Connect = Option<Extension<ConnectInfo<SocketAddr>>>;
 
@@ -32,6 +33,13 @@ pub struct PasswordBody {
     current_password: String,
     #[schema(format = Password)]
     new_password: String,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ReauthBody {
+    #[schema(format = Password)]
+    password: String,
+    code: Option<String>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -64,6 +72,7 @@ pub fn router() -> Router<AppState> {
         .route(DEVICES_PATH, get(list_devices))
         .route(DEVICE_ID_PATH, delete(revoke_device))
         .route(EVENTS_PATH, get(list_events))
+        .route(REAUTH_PATH, post(reauthenticate))
 }
 
 async fn context(
@@ -241,4 +250,31 @@ async fn list_events(
     let db = db_of(&state)?;
     let page = auth::list_events(db, current.user_id, query.before_id, query.limit).await?;
     Ok(Json(page))
+}
+
+#[utoipa::path(
+    post,
+    path = REAUTH_PATH,
+    tag = "account",
+    request_body = ReauthBody,
+    responses(
+        (status = 204, description = "This session counts as freshly authenticated for 10 minutes"),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [], "csrf_header" = [])),
+)]
+async fn reauthenticate(
+    State(state): State<AppState>,
+    connect: Connect,
+    headers: HeaderMap,
+    current: CurrentUser,
+    Json(body): Json<ReauthBody>,
+) -> Result<StatusCode, ApiError> {
+    let ctx = context(&state, &current, connect, &headers).await?;
+    let db = db_of(&state)?;
+    let key = state.settings.data_key.as_ref();
+    let token = &current.session.token;
+    let password = &body.password;
+    auth::reauthenticate(db, key, current.user_id, token, password, body.code, &ctx).await?;
+    Ok(StatusCode::NO_CONTENT)
 }

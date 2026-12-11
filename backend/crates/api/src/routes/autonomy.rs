@@ -6,7 +6,7 @@ use kernel::{Actor, ActorKind, AppError};
 use proposals::{AutonomyView, UpdateAutonomy, autonomy_view};
 
 use crate::error_response::ErrorResponse;
-use crate::session::CurrentTenant;
+use crate::session::{CurrentTenant, RecentTenant};
 use crate::{ApiError, AppState};
 
 pub const AUTONOMY_PATH: &str = "/api/v1/ai/autonomy";
@@ -40,13 +40,14 @@ async fn autonomy(
     request_body = UpdateAutonomy,
     responses(
         (status = 200, description = "Autonomy policy replaced", body = AutonomyView),
+        (status = 403, description = "Forbidden; reauth_required when the last sign-in or re-authentication is more than 10 minutes old", body = ErrorResponse),
         (status = "default", description = "Error", body = ErrorResponse),
     ),
     security(("session_cookie" = [], "csrf_header" = [])),
 )]
 async fn update_autonomy(
     State(state): State<AppState>,
-    current: CurrentTenant,
+    RecentTenant(current): RecentTenant,
     Json(command): Json<UpdateAutonomy>,
 ) -> Result<Json<AutonomyView>, ApiError> {
     let db = state.db.as_ref().ok_or(AppError::Unavailable)?;

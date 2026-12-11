@@ -15,6 +15,7 @@ pub const MAX_PER_EMAIL: i64 = 100;
 pub const MAX_PER_DEVICE: i64 = 10;
 pub const MAX_PASSWORD_CHANGE: i64 = 5;
 pub const MAX_MFA: i64 = 5;
+pub const MAX_REAUTH: i64 = 5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Scope {
@@ -24,6 +25,7 @@ pub enum Scope {
     Device,
     PasswordChange,
     Mfa,
+    Reauth,
 }
 
 impl Scope {
@@ -35,6 +37,7 @@ impl Scope {
             Scope::Device => "device",
             Scope::PasswordChange => "password_change",
             Scope::Mfa => "mfa",
+            Scope::Reauth => "reauth",
         }
     }
 
@@ -46,6 +49,7 @@ impl Scope {
             Scope::Device => MAX_PER_DEVICE,
             Scope::PasswordChange => MAX_PASSWORD_CHANGE,
             Scope::Mfa => MAX_MFA,
+            Scope::Reauth => MAX_REAUTH,
         }
     }
 }
@@ -56,6 +60,7 @@ pub enum LoginPath<'a> {
     Open { email: &'a str, ip: IpAddr },
     PasswordChange(UserId),
     Mfa(UserId),
+    Reauth(UserId),
 }
 
 fn normalized(email: &str) -> String {
@@ -89,6 +94,10 @@ pub fn mfa_key(user: UserId) -> [u8; 32] {
     Sha256::digest(format!("mfa:{}", user.as_uuid())).into()
 }
 
+pub fn reauth_key(user: UserId) -> [u8; 32] {
+    Sha256::digest(format!("reauth:{}", user.as_uuid())).into()
+}
+
 pub fn keys(path: LoginPath<'_>) -> Vec<(Scope, [u8; 32])> {
     match path {
         LoginPath::Device(token) => vec![(Scope::Device, device_key(token))],
@@ -101,6 +110,7 @@ pub fn keys(path: LoginPath<'_>) -> Vec<(Scope, [u8; 32])> {
             vec![(Scope::PasswordChange, password_change_key(user))]
         }
         LoginPath::Mfa(user) => vec![(Scope::Mfa, mfa_key(user))],
+        LoginPath::Reauth(user) => vec![(Scope::Reauth, reauth_key(user))],
     }
 }
 
@@ -110,6 +120,7 @@ pub fn success_key(path: LoginPath<'_>) -> (Scope, [u8; 32]) {
         LoginPath::Open { email, ip } => (Scope::EmailIp, email_ip_key(email, ip)),
         LoginPath::PasswordChange(user) => (Scope::PasswordChange, password_change_key(user)),
         LoginPath::Mfa(user) => (Scope::Mfa, mfa_key(user)),
+        LoginPath::Reauth(user) => (Scope::Reauth, reauth_key(user)),
     }
 }
 
@@ -220,6 +231,7 @@ mod tests {
             (Scope::Device, "device", 10),
             (Scope::PasswordChange, "password_change", 5),
             (Scope::Mfa, "mfa", 5),
+            (Scope::Reauth, "reauth", 5),
         ];
         for (scope, name, limit) in limits {
             assert_eq!((scope.as_str(), scope.limit()), (name, limit));
@@ -271,5 +283,11 @@ mod tests {
         let mfa = LoginPath::Mfa(user);
         assert_eq!(keys(mfa), vec![(Scope::Mfa, key)]);
         assert_eq!(success_key(mfa), (Scope::Mfa, key));
+        let text = format!("reauth:{}", user.as_uuid());
+        let key: [u8; 32] = Sha256::digest(text.as_bytes()).into();
+        assert_eq!(reauth_key(user), key);
+        let reauth = LoginPath::Reauth(user);
+        assert_eq!(keys(reauth), vec![(Scope::Reauth, key)]);
+        assert_eq!(success_key(reauth), (Scope::Reauth, key));
     }
 }

@@ -66,6 +66,7 @@ impl Modify for SecuritySchemes {
         security::list_devices,
         security::revoke_device,
         security::list_events,
+        security::reauthenticate,
         mfa::mfa_status,
         mfa::start_totp,
         mfa::confirm_totp,

@@ -1,4 +1,6 @@
-use auth::{SessionInfo, Token, resolve_session};
+use std::time::SystemTime;
+
+use auth::{SessionInfo, Token, is_fresh, resolve_session};
 use axum::extract::FromRequestParts;
 use axum::http::HeaderMap;
 use axum::http::request::Parts;
@@ -25,6 +27,24 @@ pub struct CurrentTenant {
     pub user_id: UserId,
     pub tenant: TenantId,
     pub role: MembershipRole,
+}
+
+#[derive(Debug, Clone)]
+pub struct RecentUser(pub CurrentUser);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RecentTenant(pub CurrentTenant);
+
+pub const REAUTH_REQUIRED: AppError = AppError::Denied {
+    code: "reauth_required",
+};
+
+pub fn require_fresh(info: &SessionInfo, now: SystemTime) -> Result<(), AppError> {
+    if is_fresh(info.authenticated_at, now) {
+        Ok(())
+    } else {
+        Err(REAUTH_REQUIRED)
+    }
 }
 
 pub fn cookie_token(headers: &HeaderMap, state: &AppState) -> Option<Token> {
@@ -82,26 +102,51 @@ async fn membership_role(
     Ok(role)
 }
 
+async fn tenant_of(session: &CurrentSession, state: &AppState) -> Result<CurrentTenant, AppError> {
+    let tenant = session
+        .info
+        .active_organization_id
+        .ok_or(AppError::Denied {
+            code: "no_active_organization",
+        })?;
+    let db = state.db.as_ref().ok_or(AppError::Unauthorized)?;
+    let user_id = session.info.user_id;
+    let role = membership_role(db, tenant, user_id)
+        .await?
+        .ok_or(AppError::Forbidden)?;
+    Ok(CurrentTenant {
+        user_id,
+        tenant,
+        role: role.parse()?,
+    })
+}
+
 impl FromRequestParts<AppState> for CurrentTenant {
     type Rejection = ApiError;
 
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, ApiError> {
         let session = CurrentSession::from_request_parts(parts, state).await?;
-        let tenant = session
-            .info
-            .active_organization_id
-            .ok_or(AppError::Denied {
-                code: "no_active_organization",
-            })?;
-        let db = state.db.as_ref().ok_or(AppError::Unauthorized)?;
-        let user_id = session.info.user_id;
-        let role = membership_role(db, tenant, user_id)
-            .await?
-            .ok_or(AppError::Forbidden)?;
-        Ok(CurrentTenant {
-            user_id,
-            tenant,
-            role: role.parse()?,
-        })
+        Ok(tenant_of(&session, state).await?)
+    }
+}
+
+impl FromRequestParts<AppState> for RecentUser {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, ApiError> {
+        let user = CurrentUser::from_request_parts(parts, state).await?;
+        require_fresh(&user.session.info, SystemTime::now())?;
+        Ok(RecentUser(user))
+    }
+}
+
+impl FromRequestParts<AppState> for RecentTenant {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, ApiError> {
+        let session = CurrentSession::from_request_parts(parts, state).await?;
+        let tenant = tenant_of(&session, state).await?;
+        require_fresh(&session.info, SystemTime::now())?;
+        Ok(RecentTenant(tenant))
     }
 }

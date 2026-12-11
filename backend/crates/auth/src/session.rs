@@ -1,4 +1,4 @@
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use db::Db;
 use kernel::{AppError, TenantId, UserId};
@@ -23,6 +23,13 @@ pub struct SessionInfo {
     pub user_id: UserId,
     pub active_organization_id: Option<TenantId>,
     pub csrf_hash: [u8; 32],
+    pub authenticated_at: SystemTime,
+}
+
+pub fn instant_of(micros: i64) -> Result<SystemTime, AppError> {
+    let micros = u64::try_from(micros)
+        .map_err(|_| AppError::Internal("stored timestamp is before the epoch".into()))?;
+    Ok(UNIX_EPOCH + Duration::from_micros(micros))
 }
 
 pub(crate) async fn insert_session(
@@ -38,8 +45,8 @@ pub(crate) async fn insert_session(
     };
     sqlx::query(
         "INSERT INTO sessions (token_hash, user_id, active_organization_id, csrf_hash, expires_at, \
-             ip, user_agent, device_hash) \
-         VALUES ($1, $2, $3, $4, now() + make_interval(secs => $5), $6::inet, $7, $8)",
+             ip, user_agent, device_hash, authenticated_at) \
+         VALUES ($1, $2, $3, $4, now() + make_interval(secs => $5), $6::inet, $7, $8, now())",
     )
     .bind(session.token.hash().as_slice())
     .bind(user.as_uuid())
@@ -68,14 +75,15 @@ pub async fn create_session(
     Ok(session)
 }
 
-type SessionRow = (Uuid, Option<Uuid>, Vec<u8>, bool);
+type SessionRow = (Uuid, Option<Uuid>, Vec<u8>, bool, i64);
 
 pub async fn resolve_session(db: &Db, token: &Token) -> Result<Option<SessionInfo>, AppError> {
     let hash = token.hash();
     let mut tx = db.system_tx().await?;
     let row: Option<SessionRow> = sqlx::query_as(
         "SELECT s.user_id, s.active_organization_id, s.csrf_hash, \
-                s.last_seen_at < now() - make_interval(secs => $3) \
+                s.last_seen_at < now() - make_interval(secs => $3), \
+                (extract(epoch FROM s.authenticated_at) * 1000000)::bigint \
          FROM sessions s JOIN users u ON u.id = s.user_id \
          WHERE s.token_hash = $1 AND s.expires_at > now() \
            AND s.last_seen_at > now() - make_interval(secs => $2) \
@@ -87,7 +95,7 @@ pub async fn resolve_session(db: &Db, token: &Token) -> Result<Option<SessionInf
     .fetch_optional(tx.conn())
     .await
     .map_err(db::DbError::from)?;
-    let Some((user_id, active_org, csrf_hash, stale)) = row else {
+    let Some((user_id, active_org, csrf_hash, stale, authenticated_at)) = row else {
         return Ok(None);
     };
     if stale {
@@ -105,6 +113,7 @@ pub async fn resolve_session(db: &Db, token: &Token) -> Result<Option<SessionInf
         user_id: UserId::from_uuid(user_id),
         active_organization_id: active_org.map(TenantId::from_uuid),
         csrf_hash,
+        authenticated_at: instant_of(authenticated_at)?,
     }))
 }
 
@@ -171,11 +180,12 @@ pub async fn rotate(db: &Db, token: &Token) -> Result<NewSession, AppError> {
              WHERE s.token_hash = $1 AND u.id = s.user_id AND s.expires_at > now() \
                AND s.last_seen_at > now() - make_interval(secs => $2) \
                AND u.disabled_at IS NULL \
-             RETURNING s.user_id, s.active_organization_id, s.ip, s.user_agent, s.device_hash) \
+             RETURNING s.user_id, s.active_organization_id, s.ip, s.user_agent, s.device_hash, \
+                 s.authenticated_at) \
          INSERT INTO sessions (token_hash, user_id, active_organization_id, csrf_hash, \
-             expires_at, ip, user_agent, device_hash) \
+             expires_at, ip, user_agent, device_hash, authenticated_at) \
          SELECT $3, user_id, active_organization_id, $4, now() + make_interval(secs => $5), \
-             ip, user_agent, device_hash FROM old",
+             ip, user_agent, device_hash, authenticated_at FROM old",
     )
     .bind(token.hash().as_slice())
     .bind(SESSION_IDLE.as_secs_f64())
@@ -212,10 +222,20 @@ mod tests {
             user_id: UserId::new(),
             active_organization_id: None,
             csrf_hash: csrf.hash(),
+            authenticated_at: UNIX_EPOCH,
         };
         assert!(verify_csrf(&info, &csrf.encode()));
         assert!(!verify_csrf(&info, &other.encode()));
         assert!(!verify_csrf(&info, "garbage"));
         assert!(!verify_csrf(&info, ""));
+    }
+
+    #[test]
+    fn stored_microseconds_become_an_instant() {
+        let at = UNIX_EPOCH + Duration::from_micros(1_700_000_000_123_456);
+        assert_eq!(instant_of(1_700_000_000_123_456).unwrap(), at);
+        assert_eq!(instant_of(0).unwrap(), UNIX_EPOCH);
+        let error = AppError::Internal("stored timestamp is before the epoch".into());
+        assert_eq!(instant_of(-1).unwrap_err(), error);
     }
 }

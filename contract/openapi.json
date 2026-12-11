@@ -190,6 +190,16 @@
               }
             }
           },
+          "403": {
+            "description": "Forbidden; reauth_required when the last sign-in or re-authentication is more than 10 minutes old",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "default": {
             "description": "Error",
             "content": {
@@ -311,6 +321,16 @@
           "204": {
             "description": "Two-factor authentication disabled"
           },
+          "403": {
+            "description": "Forbidden; reauth_required when the last sign-in or re-authentication is more than 10 minutes old",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "default": {
             "description": "Error",
             "content": {
@@ -349,6 +369,45 @@
         "responses": {
           "204": {
             "description": "Password changed; other sessions and devices ended"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/account/reauth": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "operationId": "reauthenticate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReauthBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "This session counts as freshly authenticated for 10 minutes"
           },
           "default": {
             "description": "Error",
@@ -594,6 +653,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AutonomyView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden; reauth_required when the last sign-in or re-authentication is more than 10 minutes old",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -3799,6 +3868,16 @@
               }
             }
           },
+          "403": {
+            "description": "Forbidden; reauth_required when the last sign-in or re-authentication is more than 10 minutes old",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "default": {
             "description": "Error",
             "content": {
@@ -3881,6 +3960,16 @@
           "204": {
             "description": "Member removed"
           },
+          "403": {
+            "description": "Forbidden; reauth_required when the last sign-in or re-authentication is more than 10 minutes old",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "default": {
             "description": "Error",
             "content": {
@@ -3933,6 +4022,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Member"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden; reauth_required when the last sign-in or re-authentication is more than 10 minutes old",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -4283,6 +4382,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OrganizationProfile"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden; reauth_required when the last sign-in or re-authentication is more than 10 minutes old",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -7740,6 +7849,24 @@
         "properties": {
           "reason": {
             "type": "string"
+          }
+        }
+      },
+      "ReauthBody": {
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "format": "password"
           }
         }
       },
