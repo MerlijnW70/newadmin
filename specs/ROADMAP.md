@@ -47,20 +47,64 @@ Each line is one small Lightjob job. Specs are written just in time, one or two 
   - A payment status per invoice: open, partial, settled or overpaid, plus overdue.
   - A receivables overview.
   - New AI tools for these.
-- **019 Bank statements.**
-  - Import CAMT.053 (the standard Dutch bank export) idempotently.
-  - Rules match transactions to open invoices on reference, number and amount.
-  - The AI proposes matches as 016b proposals, and a human approves them.
-- **020 Outbox and domain events.** Events are written in the same transaction as the change, and a worker delivers them with retry and backoff.
-- **021 Mail.** Send invoices and quotes, with the PDF and UBL attached, over SMTP via the outbox. A send log per document.
-- **022 Reminders.** Dunning levels per organization, reminder texts in nl and en, and AI-drafted reminders as proposals.
-- **023 MCP server.** The same tools and approval flow, offered over MCP.
-- **024 Public API keys.** Per-tenant keys and scopes on the same OpenAPI.
+- **019 Autonomy policy.**
+  - Each tool gets a trust level: propose only, auto-apply with notice, or autonomous.
+  - Per-organization rules decide on auto-approval by amount, confidence, known counterparty and action type.
+  - Finalize, send, pay and credit are never automatic by default.
+  - Each proposal records how it was approved: auto_approved, pending_review or human_approved.
+  - The AI never approves its own proposal.
+  - Proposals have a deadline and escalation, because of the 10-day invoice rule in the NL e-invoicing bill.
+- **020 Fiscal audit trail.**
+  - Each proposal and command record carries the model and version, a source reference, the rationale and confidence, the approver, and the before and after values.
+  - The trail is kept for 7 years and can be exported.
+  - Prompts are not stored with personal data; only the decision and its basis are kept.
+  - Immutability invariants are enforced and tested: issued is final, corrections go through a credit note, and numbers are assigned only at finalization, without gaps.
+- **021 Bank statements.**
+  - Import CAMT.053 idempotently.
+  - Matching is deterministic first, on amount, payment reference and IBAN.
+  - The AI proposes the remaining matches, with a rationale.
+  - Exact matches are the first candidates for auto-apply under 019.
+- **022 Outbox, domain events and idempotency keys.**
+  - Events are written in the same transaction as the change, and delivered with retry and backoff.
+  - Each logical intent has one client-supplied idempotency key, stored with its effect.
+- **023 MCP server with scoped OAuth tokens.** This replaces the former separate API-keys job.
+  - Read tools come first. Write tools always land as proposals under 019.
+  - Tools can be switched on or off per scope.
+  - The agent is its own principal, with limits and an audit identity.
+- **024 Peppol send and receive.**
+  - Behind a network abstraction, because the NL network is not yet chosen.
+  - Belgium has required Peppol since 2026, and NL B2B e-invoicing is mandatory from 2030-07-01.
+  - New invoice fields: buyer VAT id and payment identifier.
+- **025 Mail.**
+  - Send invoices and quotes, with the PDF and UBL attached, over SMTP via the outbox.
+  - A send log per document.
+  - Text drafted by the AI is marked as such (AI Act Art. 50).
+- **026 Reminders.**
+  - Dunning levels, with nl and en texts.
+  - Reminders are proposals by default. Automatic sending happens only after an explicit opt-in.
+  - The expected payment date may set the timing of a reminder, but is never a credit score for natural persons (AI Act Annex III 5(b)).
+- **027 Document inbox.**
+  - Purchase invoices and receipts arrive by email-in or upload.
+  - Multimodal extraction tries a small model first and escalates when validation fails.
+  - Deterministic checks: totals, VAT and IBAN mod-97.
+  - The output is always a proposal.
+- **028 AI eval set in CI.**
+  - Golden invoices, bank lines and NL/EN commands, each with its expected proposal.
+  - A published automation metric: the share of proposals approved without edits, and the corrections made afterwards.
+- **029 Quote drafting as an AI command** (quote → invoice).
+- **Before the AI goes live (owner and compliance):**
+  - a DPA with Anthropic, with EU processing and retention terms verified;
+  - a DPIA;
+  - data minimization in prompts;
+  - Art. 50 disclosure in the chat;
+  - a single source for today's date (Europe/Amsterdam) in the agent context.
 - **Later:**
+  - cash-flow forecast (after 018, 021 and 026);
   - Mollie payments;
   - hours;
-  - a Peppol access point;
   - accounting connectors;
   - mobile (Expo);
   - OIDC.
   - A stored payable amount on issued documents: issued documents are immutable, so their payable amount can be persisted once receivables need to scale past thousands of invoices.
+
+> Research basis (2026-12-11): market and regulation study "Agents doen het werk, mensen tekenen af". It is kept outside the repo.
