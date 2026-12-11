@@ -29,6 +29,7 @@ backend/Cargo.lock
 backend/migrations/0032_agent_rate.sql
 backend/crates/commands/src/lib.rs
 backend/crates/commands/src/execute.rs
+backend/crates/commands/src/batch.rs
 backend/crates/tools/src/dispatch.rs
 backend/crates/tools/src/registry.rs
 backend/crates/proposals/src/settle.rs
@@ -129,6 +130,7 @@ R4: Tool calls (`mcp/src/call.rs`).
 - `commands::execute_with(db, actor, tenant, role, trail, cmd)` is added.
 - `tools::dispatch_with(…, trail)` is added.
 - `execute` and `dispatch` delegate to them with the default trail, so existing callers are unchanged.
+- `Batch::with_audit_trail(trail)` sets the whole `AuditTrail` at once, for `execute_with`.
 
 R5: Rate limit (`agents/src/rate.rs`, migration `0032_agent_rate.sql`).
 - `agent_rate (grant_id uuid, window_start timestamptz, count int)`, with the primary key `(grant_id, window_start)` and the system role. A one-minute fixed window is updated atomically with an upsert.
@@ -144,6 +146,7 @@ R6: HTTP endpoint (`routes/mcp.rs`).
 - `Accept` must include `application/json` or `*/*` (406 otherwise).
 - The body limit is the general one.
 - A request answers 200 `application/json`. A notification answers 202.
+- A body that is not valid JSON-RPC (`-32700` or `-32600`) answers HTTP 400 with the JSON-RPC error body.
 
 **Other methods:** `GET /mcp` and `DELETE /mcp` answer 405 with `Allow: POST`.
 
