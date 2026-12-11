@@ -30,6 +30,11 @@ backend/crates/auth/src/device.rs
 backend/crates/auth/src/throttle.rs
 backend/crates/auth/src/security.rs
 backend/crates/auth/src/password_change.rs
+backend/crates/auth/src/signup.rs
+backend/crates/auth/tests/auth.rs
+backend/crates/auth/tests/device.rs
+backend/crates/auth/tests/throttle.rs
+backend/crates/api/tests/auth_http.rs
 backend/crates/auth/tests/security.rs
 backend/crates/auth/tests/password_change.rs
 backend/crates/api/src/routes/mod.rs
@@ -78,7 +83,9 @@ R1: Migration `0024_account_security.sql`.
 R2: Session metadata.
 - `create_session` takes the `EventContext` from 030a and stores the IP, the cut user agent and the device hash: the presented device when it was valid, otherwise the newly issued one.
 - `rotate` carries `ip`, `user_agent` and `device_hash` over to the new session.
-- The login and register routes pass the context. Register uses a device of `None`, and the session stores no device hash.
+- The login and register routes pass the context. Register uses a device of `None`, and the session stores no device hash. `auth::signup` takes the context, because it creates the session.
+- The existing callers and tests of `create_session` and `signup` change only mechanically, to the new signatures.
+- The revoke functions in R4 take the request context, so that their events carry the IP, the user agent and the device.
 
 R3: Change password (`auth/src/password_change.rs`).
 
@@ -180,7 +187,7 @@ E4: Sessions over HTTP.
 - After two logins from different documentation IPs, the list shows 2 sessions with exactly one marked `current`.
 - Revoking the other session makes its cookie get 401.
 - Revoking the current one gives 409.
-- `revoke-others` returns `{ revoked: 1 }`, and the security log shows `login_succeeded` twice, then `session_revoked` and `sessions_revoked`, newest first.
+- With one more non-current session, `revoke-others` returns `{ revoked: 1 }`. The security log, newest first, shows `sessions_revoked`, `session_revoked`, then each login's `login_succeeded`, together with its `device_trusted` from 030a.
 
 ## Deviations
 None.
