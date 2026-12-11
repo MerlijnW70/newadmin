@@ -8,7 +8,7 @@ use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
 use crate::autonomy::load_policy;
-use crate::model::{Origin, Proposal, ProposalStepInput};
+use crate::model::{Origin, Proposal, ProposalStep, ProposalStepInput};
 use crate::query::load;
 use crate::validate::INVALID_LENGTH;
 use crate::validate::{authorize, validate};
@@ -157,6 +157,18 @@ async fn opened(
     }
 }
 
+pub fn distinct_tools(steps: &[ProposalStep]) -> Vec<&str> {
+    let mut ordered: Vec<&ProposalStep> = steps.iter().collect();
+    ordered.sort_by_key(|step| step.position);
+    let mut tools: Vec<&str> = Vec::new();
+    for step in ordered {
+        if !tools.contains(&step.tool.as_str()) {
+            tools.push(&step.tool);
+        }
+    }
+    tools
+}
+
 impl Command for CreateProposal {
     const NAME: &'static str = "ai.create_proposal";
     const PERMISSION: Permission = Permission::AccountSelf;
@@ -171,13 +183,12 @@ impl Command for CreateProposal {
     }
 
     fn events(output: &Proposal) -> Vec<DomainEvent> {
-        let first = output.steps.iter().min_by_key(|step| step.position);
         vec![DomainEvent {
             topic: topics::PROPOSAL_CREATED,
             subject: Some((SubjectType::Proposal, output.id)),
             payload: json!({
                 "proposal_id": output.id,
-                "tool": first.map(|step| step.tool.as_str()),
+                "tools": distinct_tools(&output.steps),
             }),
         }]
     }
@@ -343,5 +354,26 @@ mod tests {
         let found: Vec<_> = fields.iter().map(|f| (f.field.as_str(), f.code)).collect();
         assert_eq!(found, [("rationale", "invalid_length")]);
         assert_eq!(MAX_RATIONALE_CHARS, 4000);
+    }
+
+    #[test]
+    fn tools_are_distinct_in_step_order() {
+        let step = |position, tool: &str| ProposalStep {
+            position,
+            tool: tool.into(),
+            effect: None,
+            input: Value::Null,
+            output: None,
+        };
+        let steps = [
+            step(3, "documents.add_line"),
+            step(1, "clients.create"),
+            step(4, "clients.create"),
+            step(2, "documents.create"),
+            step(5, "documents.add_line"),
+        ];
+        let expected = ["clients.create", "documents.create", "documents.add_line"];
+        assert_eq!(distinct_tools(&steps), expected);
+        assert!(distinct_tools(&[]).is_empty());
     }
 }

@@ -16,7 +16,7 @@ pub async fn tick(db: &Db, registry: &Registry, settings: &OutboxSettings) -> Ti
     if let Err(error) = &routed {
         tracing::error!(error = %error, "outbox routing failed");
     }
-    let delivered = deliver(db, registry, settings, settings.batch).await;
+    let delivered = deliver(db, registry, settings).await;
     if let Err(error) = &delivered {
         tracing::error!(error = %error, "outbox delivery failed");
     }
@@ -58,8 +58,11 @@ mod tests {
     use outbox::{Handler, HandlerFuture, OutboxEvent};
     use sqlx::types::Uuid;
     use tokio::sync::mpsc;
+    use tokio::time::timeout;
 
     use super::*;
+
+    const WAIT: Duration = Duration::from_secs(30);
 
     struct Seen(mpsc::UnboundedSender<Uuid>);
 
@@ -106,9 +109,9 @@ mod tests {
         let registry = Registry::new(vec![Arc::new(Seen(seen))]).unwrap();
         let (stop, stopped) = watch::channel(false);
         let worker = tokio::spawn(run(db.clone(), registry, settings(), stopped));
-        assert_eq!(calls.recv().await, Some(id));
+        assert_eq!(timeout(WAIT, calls.recv()).await.unwrap(), Some(id));
         stop.send(true).unwrap();
-        assert!(worker.await.unwrap() >= 1);
+        assert!(timeout(WAIT, worker).await.unwrap().unwrap() >= 1);
         let status: String = sqlx::query_scalar("SELECT status FROM outbox_deliveries")
             .fetch_one(db.pool())
             .await
@@ -122,7 +125,8 @@ mod tests {
         let test_db = TestDb::create().await.unwrap();
         let (stop, stopped) = watch::channel(false);
         stop.send(true).unwrap();
-        let ticks = run(test_db.db().clone(), Registry::empty(), settings(), stopped).await;
+        let worker = run(test_db.db().clone(), Registry::empty(), settings(), stopped);
+        let ticks = timeout(WAIT, worker).await.unwrap();
         assert_eq!(ticks, 0);
         test_db.drop_db().await.unwrap();
     }
@@ -132,7 +136,8 @@ mod tests {
         let test_db = TestDb::create().await.unwrap();
         let (stop, stopped) = watch::channel(false);
         drop(stop);
-        let ticks = run(test_db.db().clone(), Registry::empty(), settings(), stopped).await;
+        let worker = run(test_db.db().clone(), Registry::empty(), settings(), stopped);
+        let ticks = timeout(WAIT, worker).await.unwrap();
         assert!(ticks <= 1);
         test_db.drop_db().await.unwrap();
     }
@@ -145,14 +150,16 @@ mod tests {
         let broken = rename("outbox_deliveries", "outbox_deliveries_away");
         sqlx::query(&broken).execute(db.pool()).await.unwrap();
         event(db).await;
-        let failed = tick(db, &Registry::empty(), &settings()).await;
+        let failed = timeout(WAIT, tick(db, &Registry::empty(), &settings())).await;
+        let failed = failed.unwrap();
         assert!(
             failed.routed.is_err() && failed.delivered.is_err(),
             "{failed:?}"
         );
         let fixed = rename("outbox_deliveries_away", "outbox_deliveries");
         sqlx::query(&fixed).execute(db.pool()).await.unwrap();
-        let recovered = tick(db, &Registry::empty(), &settings()).await;
+        let recovered = timeout(WAIT, tick(db, &Registry::empty(), &settings())).await;
+        let recovered = recovered.unwrap();
         let expected = Tick {
             routed: Ok(1),
             delivered: Ok(DeliveryReport::default()),

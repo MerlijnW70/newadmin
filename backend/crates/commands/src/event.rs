@@ -40,18 +40,20 @@ pub struct DomainEvent {
 pub(crate) async fn queue(
     conn: &mut PgConnection,
     tenant: TenantId,
+    audit_id: i64,
     events: &[DomainEvent],
 ) -> Result<(), DbError> {
     for event in events {
         sqlx::query(
             "INSERT INTO outbox_events (tenant_id, topic, subject_type, subject_id, payload, \
-             audit_id) VALUES ($1, $2, $3, $4, $5::jsonb, currval('audit_log_id_seq'))",
+             audit_id) VALUES ($1, $2, $3, $4, $5::jsonb, $6)",
         )
         .bind(tenant.as_uuid())
         .bind(event.topic)
         .bind(event.subject.map(|(subject, _)| subject.as_str()))
         .bind(event.subject.map(|(_, id)| id))
         .bind(event.payload.to_string())
+        .bind(audit_id)
         .execute(&mut *conn)
         .await?;
     }

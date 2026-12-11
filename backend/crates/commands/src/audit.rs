@@ -108,19 +108,20 @@ pub(crate) type AuditRow = (
 );
 
 pub async fn record(conn: &mut PgConnection, entry: &AuditRecord<'_>) -> Result<(), DbError> {
-    record_with(conn, entry, &AuditTrail::default()).await
+    record_with(conn, entry, &AuditTrail::default()).await?;
+    Ok(())
 }
 
 pub async fn record_with(
     conn: &mut PgConnection,
     entry: &AuditRecord<'_>,
     trail: &AuditTrail,
-) -> Result<(), DbError> {
-    sqlx::query(
+) -> Result<i64, DbError> {
+    let id = sqlx::query_scalar(
         "INSERT INTO audit_log \
          (organization_id, actor_user_id, actor_kind, command, outcome, error_code, input, \
          subject_type, subject_id, proposal_id, ai_model) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11)",
+         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11) RETURNING id",
     )
     .bind(entry.tenant.as_uuid())
     .bind(entry.actor.user_id.as_uuid())
@@ -133,9 +134,9 @@ pub async fn record_with(
     .bind(trail.subject.map(|(_, id)| id))
     .bind(trail.proposal_id)
     .bind(trail.ai_model.as_deref())
-    .execute(conn)
+    .fetch_one(conn)
     .await?;
-    Ok(())
+    Ok(id)
 }
 
 pub fn clamp_limit(limit: i64) -> i64 {

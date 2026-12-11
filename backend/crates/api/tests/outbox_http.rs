@@ -285,12 +285,14 @@ async fn r3_bank_imports_and_proposals_emit_their_events() {
         )
         .await;
     let statement = imported.is(201)["statements"][0]["id"].clone();
-    let client = json!({ "tool": "clients.create",
-        "input": { "input": { "kind": "company", "name": "Fictional Mill" } } });
+    let client = |name: &str| {
+        json!({ "tool": "clients.create",
+            "input": { "input": { "kind": "company", "name": name } } })
+    };
     let header = json!({ "client_id": { "$step": 0, "$pointer": "/id" } });
     let draft = json!({ "tool": "documents.create",
         "input": { "kind": "invoice", "header": header } });
-    let body = json!({ "summary": "Draft for a fictional mill", "steps": [client, draft] });
+    let body = json!({ "summary": "Draft for a fictional mill", "steps": [client("Fictional Mill"), draft, client("Fictional Bakery")] });
     let proposal = ann.go("POST", "/api/v1/ai/proposals", body).await;
     let proposal = proposal.is(201)["id"].clone();
     let expected = vec![
@@ -300,7 +302,7 @@ async fn r3_bank_imports_and_proposals_emit_their_events() {
         ),
         (
             "proposal.created".to_string(),
-            json!({ "proposal_id": proposal, "tool": "clients.create" }),
+            json!({ "proposal_id": proposal, "tools": ["clients.create", "documents.create"] }),
         ),
     ];
     assert_eq!(ann.events().await, expected);

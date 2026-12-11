@@ -211,7 +211,7 @@ async fn r3_issuing_and_crediting_emit_their_events() {
         event(
             "document.credited",
             note.id,
-            json!({ "credit_note_id": note.id, "invoice_id": invoice.id, "number": number }),
+            json!({ "credit_note_id": note.id, "invoice_id": invoice.id, "invoice_number": number }),
         ),
         event(
             "document.issued",

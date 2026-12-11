@@ -34,7 +34,7 @@ impl Command for CreditInvoice {
         let payload = json!({
             "credit_note_id": output.id,
             "invoice_id": invoice.map(|related| related.id),
-            "number": invoice.and_then(|related| related.number.as_deref()),
+            "invoice_number": invoice.and_then(|related| related.number.as_deref()),
         });
         document_event(topics::DOCUMENT_CREDITED, output, payload)
     }

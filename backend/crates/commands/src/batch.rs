@@ -115,8 +115,8 @@ impl<'a> Batch<'a> {
             subject: C::audit_subject(&output),
             ..self.trail.clone()
         };
-        record_with(self.ctx.conn(), &entry, &trail).await?;
-        queue(self.ctx.conn(), tenant, &C::events(&output)).await?;
+        let audit_id = record_with(self.ctx.conn(), &entry, &trail).await?;
+        queue(self.ctx.conn(), tenant, audit_id, &C::events(&output)).await?;
         Ok(Ok(output))
     }
 

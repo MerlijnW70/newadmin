@@ -153,10 +153,10 @@ pub async fn route(db: &Db, registry: &Registry, batch: u32) -> AppResult<usize>
     Ok(routed)
 }
 
-pub async fn claim(db: &Db, settings: &OutboxSettings, limit: u32) -> AppResult<Vec<Claim>> {
+pub async fn claim(db: &Db, settings: &OutboxSettings) -> AppResult<Vec<Claim>> {
     let mut tx = db.system_tx().await?;
     let rows: Vec<ClaimRow> = sqlx::query_as(CLAIM)
-        .bind(i64::from(limit))
+        .bind(i64::from(settings.batch))
         .bind(settings.lease.as_secs_f64())
         .fetch_all(tx.conn())
         .await
@@ -203,9 +203,8 @@ pub async fn deliver(
     db: &Db,
     registry: &Registry,
     settings: &OutboxSettings,
-    limit: u32,
 ) -> AppResult<DeliveryReport> {
-    let claims = claim(db, settings, limit).await?;
+    let claims = claim(db, settings).await?;
     let mut report = DeliveryReport {
         claimed: claims.len(),
         ..DeliveryReport::default()

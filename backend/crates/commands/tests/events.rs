@@ -1,6 +1,9 @@
 #![cfg(test)]
 
-use commands::{Batch, Command, CommandCtx, DomainEvent, SubjectType, execute};
+use commands::{
+    AuditRecord, AuditTrail, Batch, Command, CommandCtx, DomainEvent, Outcome, SubjectType,
+    execute, record_with,
+};
 use db::{Db, DbError, TestDb};
 use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole, Permission, TenantId, UserId};
 use serde::Serialize;
@@ -341,5 +344,27 @@ async fn r1_topics_must_be_lowercase_and_dotted() {
         assert_eq!(result.is_ok(), accepted, "{topic}");
         tx.rollback().await.unwrap();
     }
+    w.drop().await;
+}
+
+#[tokio::test]
+async fn r2_record_with_returns_the_inserted_audit_id() {
+    let w = World::new().await;
+    let input = json!({ "label": "x" });
+    let entry = AuditRecord {
+        tenant: w.tenant,
+        actor: w.actor(),
+        command: "probe.direct",
+        outcome: Outcome::Ok,
+        error_code: None,
+        input: &input,
+    };
+    let mut tx = w.db().tenant_tx(w.tenant).await.unwrap();
+    let trail = AuditTrail::default();
+    let first = record_with(tx.conn(), &entry, &trail).await.unwrap();
+    let second = record_with(tx.conn(), &entry, &trail).await.unwrap();
+    tx.commit().await.unwrap();
+    assert_ne!(first, second);
+    assert_eq!(w.audit_ids("probe.direct").await, [first, second]);
     w.drop().await;
 }
