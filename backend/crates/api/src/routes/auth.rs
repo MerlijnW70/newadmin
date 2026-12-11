@@ -100,14 +100,18 @@ pub(crate) fn caller(
     client_ip(connect, headers, &state.settings.trusted_proxies)
 }
 
-async fn revoke_existing(db: &Db, headers: &HeaderMap, state: &AppState) -> Result<(), AppError> {
+pub(crate) async fn revoke_existing(
+    db: &Db,
+    headers: &HeaderMap,
+    state: &AppState,
+) -> Result<(), AppError> {
     if let Some(token) = cookie_token(headers, state) {
         auth::revoke_session(db, &token).await?;
     }
     Ok(())
 }
 
-async fn issued(
+pub(crate) async fn issued(
     state: &AppState,
     db: &Db,
     status: StatusCode,

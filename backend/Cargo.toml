@@ -57,7 +57,10 @@ rust_xlsxwriter = { version = "0.105", default-features = false }
 quick-xml = "0.42"
 pdf-writer = "0.15"
 lopdf = { version = "0.48", default-features = false }
-sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-webpki", "postgres", "migrate", "macros", "uuid", "rust_decimal"] }
+webauthn-rs = { version = "0.5", features = ["danger-allow-state-serialisation", "conditional-ui"] }
+webauthn-authenticator-rs = { version = "0.5", features = ["softpasskey"] }
+webauthn-rs-proto = "0.5"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-webpki", "postgres", "migrate", "macros", "uuid", "rust_decimal", "json"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

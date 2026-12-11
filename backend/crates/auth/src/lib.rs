@@ -1,9 +1,12 @@
 pub mod account;
+pub mod ceremony;
 pub mod device;
 pub mod events;
 pub mod login;
 pub mod mfa;
 pub mod mfa_login;
+pub mod passkey;
+pub mod passkey_login;
 pub mod password;
 pub mod password_change;
 pub mod reauth;
@@ -11,11 +14,14 @@ pub mod sealed;
 pub mod security;
 pub mod session;
 pub mod signup;
+#[cfg(feature = "testing")]
+pub mod testing;
 pub mod throttle;
 pub mod token;
 pub mod totp;
 
 pub use account::{Account, AccountOrganization, AccountUser, load_account};
+pub use ceremony::{CEREMONY_TTL, CeremonyKind};
 pub use device::{DEVICE_TTL, MAX_DEVICES, check_device, issue_device, owns_device};
 pub use events::{EventContext, EventKind};
 pub use login::{LoginInput, LoginOutcome, LoginResult, LogoutInput, login, logout};
@@ -24,6 +30,13 @@ pub use mfa::{
     regenerate_recovery_codes, start_totp,
 };
 pub use mfa_login::{CHALLENGE_TTL, MAX_CHALLENGE_ATTEMPTS, complete_mfa};
+pub use passkey::{
+    MAX_PASSKEY_NAME_CHARS, MAX_PASSKEYS, NewPasskey, PasskeyView, finish_registration,
+    list_passkeys, remove_passkey, rename_passkey, start_registration,
+};
+pub use passkey_login::{
+    PasskeyContext, PasskeyReauth, finish_login, finish_reauth, start_login, start_reauth,
+};
 pub use password::{DUMMY_HASH, hash_password, needs_rehash, validate_password, verify_password};
 pub use password_change::{ChangePassword, change_password};
 pub use reauth::{STEP_UP_WINDOW, is_fresh, reauthenticate};
@@ -38,7 +51,8 @@ pub use session::{
 };
 pub use signup::{SignupInput, SignupResult, signup};
 pub use throttle::{
-    LOGIN_WINDOW, LoginPath, MAX_MFA, MAX_PASSWORD_CHANGE, MAX_PER_DEVICE, MAX_PER_EMAIL,
-    MAX_PER_EMAIL_IP, MAX_PER_IP, MAX_REAUTH, Scope, check_login_allowed, prune, record_failure,
+    LOGIN_WINDOW, LoginPath, MAX_MFA, MAX_PASSKEY, MAX_PASSWORD_CHANGE, MAX_PER_DEVICE,
+    MAX_PER_EMAIL, MAX_PER_EMAIL_IP, MAX_PER_IP, MAX_REAUTH, Scope, check_login_allowed, prune,
+    record_failure,
 };
 pub use token::{Token, constant_time_eq};

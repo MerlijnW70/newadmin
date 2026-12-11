@@ -32,6 +32,11 @@ pub enum EventKind {
     RecoveryCodesRegenerated,
     Reauthenticated,
     ReauthFailed,
+    PasskeyRegistered,
+    PasskeyRenamed,
+    PasskeyRemoved,
+    PasskeyLoginSucceeded,
+    PasskeyLoginFailed,
 }
 
 impl EventKind {
@@ -57,6 +62,11 @@ impl EventKind {
             EventKind::RecoveryCodesRegenerated => "recovery_codes_regenerated",
             EventKind::Reauthenticated => "reauthenticated",
             EventKind::ReauthFailed => "reauth_failed",
+            EventKind::PasskeyRegistered => "passkey_registered",
+            EventKind::PasskeyRenamed => "passkey_renamed",
+            EventKind::PasskeyRemoved => "passkey_removed",
+            EventKind::PasskeyLoginSucceeded => "passkey_login_succeeded",
+            EventKind::PasskeyLoginFailed => "passkey_login_failed",
         }
     }
 }
@@ -127,6 +137,10 @@ pub async fn prune(db: &Db) -> Result<(), AppError> {
         .await
         .map_err(DbError::from)?;
     sqlx::query("DELETE FROM mfa_challenges WHERE expires_at <= now()")
+        .execute(tx.conn())
+        .await
+        .map_err(DbError::from)?;
+    sqlx::query("DELETE FROM webauthn_ceremonies WHERE expires_at <= now()")
         .execute(tx.conn())
         .await
         .map_err(DbError::from)?;
@@ -210,6 +224,11 @@ mod tests {
             ),
             (EventKind::Reauthenticated, "reauthenticated"),
             (EventKind::ReauthFailed, "reauth_failed"),
+            (EventKind::PasskeyRegistered, "passkey_registered"),
+            (EventKind::PasskeyRenamed, "passkey_renamed"),
+            (EventKind::PasskeyRemoved, "passkey_removed"),
+            (EventKind::PasskeyLoginSucceeded, "passkey_login_succeeded"),
+            (EventKind::PasskeyLoginFailed, "passkey_login_failed"),
         ];
         for (kind, name) in kinds {
             assert_eq!(kind.as_str(), name);

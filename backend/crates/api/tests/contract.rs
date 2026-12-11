@@ -22,13 +22,15 @@ use operations::OPERATIONS;
 const REGENERATE: &str =
     "cargo run --manifest-path backend/Cargo.toml -p server -- openapi contract/openapi.json";
 
-const PUBLIC_PATHS: [&str; 6] = [
+const PUBLIC_PATHS: [&str; 8] = [
     "/health",
     "/ready",
     "/api/v1/meta",
     "/api/v1/auth/register",
     "/api/v1/auth/login",
     "/api/v1/auth/login/mfa",
+    "/api/v1/auth/passkey/start",
+    "/api/v1/auth/passkey/finish",
 ];
 
 fn repo_root() -> PathBuf {
@@ -275,6 +277,8 @@ fn contract_types_have_their_formats() {
         ("DocumentSummary", "created_at"),
         ("DocumentSummary", "updated_at"),
         ("Document", "issued_at"),
+        ("PasskeyView", "created_at"),
+        ("PasskeyView", "last_used_at"),
     ] {
         assert_eq!(schemas[schema]["properties"][field]["format"], "date-time");
     }
@@ -288,6 +292,16 @@ fn contract_types_have_their_formats() {
         schemas["AuditEntry"]["properties"]["input"],
         json!({ "type": "object" })
     );
+    for (schema, field) in [
+        ("CeremonyBody", "options"),
+        ("CredentialBody", "credential"),
+        ("NewPasskeyBody", "credential"),
+    ] {
+        assert_eq!(
+            schemas[schema]["properties"][field],
+            json!({ "type": "object" })
+        );
+    }
     for id in ["TenantId", "UserId"] {
         assert_eq!(schemas[id], json!({ "type": "string", "format": "uuid" }));
     }

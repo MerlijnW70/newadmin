@@ -11,8 +11,8 @@ use crate::ApiError;
 use crate::error_response::{ErrorDetail, ErrorResponse, FieldErrorBody};
 use crate::routes::{
     account, ai, ai_chat, audit, auth, autonomy, bank, clients, documents, einvoice, health,
-    imports, issuing, members, meta, mfa, numbering, organization, payments, pdf, proposals,
-    rompslomp, rompslomp_xlsx, security,
+    imports, issuing, members, meta, mfa, numbering, organization, passkeys, payments, pdf,
+    proposals, rompslomp, rompslomp_xlsx, security,
 };
 use crate::session::csrf::CSRF_HEADER;
 
@@ -72,6 +72,15 @@ impl Modify for SecuritySchemes {
         mfa::confirm_totp,
         mfa::disable_totp,
         mfa::regenerate_recovery_codes,
+        passkeys::start_login,
+        passkeys::finish_login,
+        passkeys::start_registration,
+        passkeys::finish_registration,
+        passkeys::list_passkeys,
+        passkeys::rename_passkey,
+        passkeys::remove_passkey,
+        passkeys::start_reauth,
+        passkeys::finish_reauth,
         audit::list,
         audit::subject,
         audit::export,

@@ -3,6 +3,7 @@ pub mod identity;
 pub mod network;
 pub mod secrets;
 pub mod settings;
+pub mod webauthn;
 
 use std::path::PathBuf;
 
@@ -11,6 +12,7 @@ pub use identity::AppIdentity;
 pub use network::{IpRange, TrustedProxies, client_ip};
 pub use secrets::DataKey;
 pub use settings::{Environment, SecretUrl, Settings};
+pub use webauthn::WebauthnSettings;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {
@@ -47,7 +49,8 @@ pub fn load() -> Result<(AppIdentity, Settings), ConfigError> {
     let lookup = |name: &str| std::env::var(name).ok();
     let cwd = std::env::current_dir().map_err(|source| ConfigError::CurrentDir { source })?;
     let identity = identity::load_identity(&lookup, &cwd)?;
-    let settings = Settings::from_lookup(&lookup)?;
+    let mut settings = Settings::from_lookup(&lookup)?;
+    settings.webauthn = WebauthnSettings::from_lookup(&lookup, &identity.name)?;
     Ok((identity, settings))
 }
 

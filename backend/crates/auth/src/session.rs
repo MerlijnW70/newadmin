@@ -75,6 +75,26 @@ pub async fn create_session(
     Ok(session)
 }
 
+pub(crate) async fn mark_authenticated(
+    conn: &mut PgConnection,
+    user: UserId,
+    token: &Token,
+) -> Result<(), AppError> {
+    let refreshed = sqlx::query(
+        "UPDATE sessions SET authenticated_at = now() WHERE token_hash = $1 AND user_id = $2",
+    )
+    .bind(token.hash().as_slice())
+    .bind(user.as_uuid())
+    .execute(conn)
+    .await
+    .map_err(db::DbError::from)?
+    .rows_affected();
+    if refreshed == 0 {
+        return Err(AppError::Unauthorized);
+    }
+    Ok(())
+}
+
 type SessionRow = (Uuid, Option<Uuid>, Vec<u8>, bool, i64);
 
 pub async fn resolve_session(db: &Db, token: &Token) -> Result<Option<SessionInfo>, AppError> {

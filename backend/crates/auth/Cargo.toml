@@ -4,6 +4,9 @@ edition.workspace = true
 version.workspace = true
 publish.workspace = true
 
+[features]
+testing = ["dep:webauthn-authenticator-rs"]
+
 [dependencies]
 kernel.workspace = true
 config.workspace = true
@@ -19,11 +22,16 @@ subtle.workspace = true
 hmac.workspace = true
 sha1.workspace = true
 aes-gcm.workspace = true
+serde_json.workspace = true
+webauthn-rs.workspace = true
+webauthn-rs-proto.workspace = true
+webauthn-authenticator-rs = { workspace = true, optional = true }
 serde.workspace = true
 utoipa.workspace = true
 
 [dev-dependencies]
 db = { workspace = true, features = ["testing"] }
+auth = { workspace = true, features = ["testing"] }
 
 [lints]
 workspace = true
