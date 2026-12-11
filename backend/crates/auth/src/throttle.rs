@@ -17,6 +17,10 @@ pub const MAX_PASSWORD_CHANGE: i64 = 5;
 pub const MAX_MFA: i64 = 5;
 pub const MAX_REAUTH: i64 = 5;
 pub const MAX_PASSKEY: i64 = 20;
+pub const OAUTH_REGISTER_WINDOW: Duration = Duration::from_secs(60 * 60);
+pub const MAX_OAUTH_REGISTER: i64 = 20;
+pub const OAUTH_TOKEN_WINDOW: Duration = Duration::from_secs(60);
+pub const MAX_OAUTH_TOKEN: i64 = 60;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Scope {
@@ -28,7 +32,22 @@ pub enum Scope {
     Mfa,
     Reauth,
     Passkey,
+    OauthRegister,
+    OauthToken,
 }
+
+pub const SCOPES: [Scope; 10] = [
+    Scope::EmailIp,
+    Scope::Ip,
+    Scope::Email,
+    Scope::Device,
+    Scope::PasswordChange,
+    Scope::Mfa,
+    Scope::Reauth,
+    Scope::Passkey,
+    Scope::OauthRegister,
+    Scope::OauthToken,
+];
 
 impl Scope {
     pub fn as_str(self) -> &'static str {
@@ -41,6 +60,8 @@ impl Scope {
             Scope::Mfa => "mfa",
             Scope::Reauth => "reauth",
             Scope::Passkey => "passkey",
+            Scope::OauthRegister => "oauth_register",
+            Scope::OauthToken => "oauth_token",
         }
     }
 
@@ -54,6 +75,16 @@ impl Scope {
             Scope::Mfa => MAX_MFA,
             Scope::Reauth => MAX_REAUTH,
             Scope::Passkey => MAX_PASSKEY,
+            Scope::OauthRegister => MAX_OAUTH_REGISTER,
+            Scope::OauthToken => MAX_OAUTH_TOKEN,
+        }
+    }
+
+    pub fn window(self) -> Duration {
+        match self {
+            Scope::OauthRegister => OAUTH_REGISTER_WINDOW,
+            Scope::OauthToken => OAUTH_TOKEN_WINDOW,
+            _ => LOGIN_WINDOW,
         }
     }
 }
@@ -66,6 +97,8 @@ pub enum LoginPath<'a> {
     Mfa(UserId),
     Reauth(UserId),
     Passkey(IpAddr),
+    OauthRegister(IpAddr),
+    OauthToken(IpAddr),
 }
 
 fn normalized(email: &str) -> String {
@@ -107,6 +140,14 @@ pub fn passkey_key(ip: IpAddr) -> [u8; 32] {
     Sha256::digest(format!("passkey:{ip}")).into()
 }
 
+pub fn oauth_register_key(ip: IpAddr) -> [u8; 32] {
+    Sha256::digest(format!("oauth_register:{ip}")).into()
+}
+
+pub fn oauth_token_key(ip: IpAddr) -> [u8; 32] {
+    Sha256::digest(format!("oauth_token:{ip}")).into()
+}
+
 pub fn keys(path: LoginPath<'_>) -> Vec<(Scope, [u8; 32])> {
     match path {
         LoginPath::Device(token) => vec![(Scope::Device, device_key(token))],
@@ -121,6 +162,7 @@ pub fn keys(path: LoginPath<'_>) -> Vec<(Scope, [u8; 32])> {
         LoginPath::Mfa(user) => vec![(Scope::Mfa, mfa_key(user))],
         LoginPath::Reauth(user) => vec![(Scope::Reauth, reauth_key(user))],
         LoginPath::Passkey(ip) => vec![(Scope::Passkey, passkey_key(ip))],
+        LoginPath::OauthRegister(_) | LoginPath::OauthToken(_) => vec![success_key(path)],
     }
 }
 
@@ -132,6 +174,8 @@ pub fn success_key(path: LoginPath<'_>) -> (Scope, [u8; 32]) {
         LoginPath::Mfa(user) => (Scope::Mfa, mfa_key(user)),
         LoginPath::Reauth(user) => (Scope::Reauth, reauth_key(user)),
         LoginPath::Passkey(ip) => (Scope::Passkey, passkey_key(ip)),
+        LoginPath::OauthRegister(ip) => (Scope::OauthRegister, oauth_register_key(ip)),
+        LoginPath::OauthToken(ip) => (Scope::OauthToken, oauth_token_key(ip)),
     }
 }
 
@@ -147,7 +191,7 @@ pub async fn attempts(
     )
     .bind(scope.as_str())
     .bind(key.as_slice())
-    .bind(LOGIN_WINDOW.as_secs_f64())
+    .bind(scope.window().as_secs_f64())
     .fetch_one(conn)
     .await
     .map_err(DbError::from)?;
@@ -174,11 +218,16 @@ pub async fn check_login_allowed(db: &Db, path: LoginPath<'_>) -> Result<(), App
 }
 
 async fn prune_in(conn: &mut PgConnection) -> Result<(), AppError> {
+    let names: Vec<&str> = SCOPES.iter().map(|scope| scope.as_str()).collect();
+    let windows: Vec<f64> = SCOPES.iter().map(|s| s.window().as_secs_f64()).collect();
     sqlx::query(
-        "DELETE FROM login_attempts \
-         WHERE scope = 'legacy' OR attempted_at <= now() - make_interval(secs => $1)",
+        "DELETE FROM login_attempts a WHERE a.scope = 'legacy' \
+         OR a.attempted_at <= now() - make_interval(secs => ( \
+             SELECT w.secs FROM unnest($1::text[], $2::float8[]) AS w(scope, secs) \
+             WHERE w.scope = a.scope))",
     )
-    .bind(LOGIN_WINDOW.as_secs_f64())
+    .bind(names)
+    .bind(windows)
     .execute(conn)
     .await
     .map_err(DbError::from)?;
@@ -215,6 +264,17 @@ pub async fn record_failure(db: &Db, path: LoginPath<'_>) -> Result<(), AppError
     Ok(())
 }
 
+pub async fn take_slot(db: &Db, path: LoginPath<'_>) -> Result<(), AppError> {
+    let mut tx = db.system_tx().await?;
+    if is_blocked(tx.conn(), path).await? {
+        tx.rollback().await?;
+        return Err(AppError::RateLimited);
+    }
+    record_failure_in(tx.conn(), path).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
 pub async fn clear_success(conn: &mut PgConnection, path: LoginPath<'_>) -> Result<(), AppError> {
     let (scope, key) = success_key(path);
     sqlx::query("DELETE FROM login_attempts WHERE scope = $1 AND key_hash = $2")
@@ -244,10 +304,21 @@ mod tests {
             (Scope::Mfa, "mfa", 5),
             (Scope::Reauth, "reauth", 5),
             (Scope::Passkey, "passkey", 20),
+            (Scope::OauthRegister, "oauth_register", 20),
+            (Scope::OauthToken, "oauth_token", 60),
         ];
         for (scope, name, limit) in limits {
             assert_eq!((scope.as_str(), scope.limit()), (name, limit));
+            let window = match name {
+                "oauth_register" => 3600,
+                "oauth_token" => 60,
+                _ => 900,
+            };
+            assert_eq!(scope.window().as_secs(), window, "{name}");
         }
+        let names: Vec<&str> = SCOPES.iter().map(|scope| scope.as_str()).collect();
+        let listed: Vec<&str> = limits.iter().map(|(_, name, _)| *name).collect();
+        assert_eq!(names, listed);
     }
 
     #[test]
@@ -306,5 +377,15 @@ mod tests {
         let passkey = LoginPath::Passkey(IP);
         assert_eq!(keys(passkey), vec![(Scope::Passkey, key)]);
         assert_eq!(success_key(passkey), (Scope::Passkey, key));
+        let key: [u8; 32] = Sha256::digest(b"oauth_register:192.0.2.1").into();
+        assert_eq!(oauth_register_key(IP), key);
+        let register = LoginPath::OauthRegister(IP);
+        assert_eq!(keys(register), vec![(Scope::OauthRegister, key)]);
+        assert_eq!(success_key(register), (Scope::OauthRegister, key));
+        let key: [u8; 32] = Sha256::digest(b"oauth_token:192.0.2.1").into();
+        assert_eq!(oauth_token_key(IP), key);
+        let token = LoginPath::OauthToken(IP);
+        assert_eq!(keys(token), vec![(Scope::OauthToken, key)]);
+        assert_eq!(success_key(token), (Scope::OauthToken, key));
     }
 }

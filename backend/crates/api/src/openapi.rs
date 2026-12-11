@@ -11,8 +11,8 @@ use crate::ApiError;
 use crate::error_response::{ErrorDetail, ErrorResponse, FieldErrorBody};
 use crate::routes::{
     account, agents, ai, ai_chat, audit, auth, autonomy, bank, clients, documents, einvoice,
-    health, imports, issuing, members, meta, mfa, numbering, organization, outbox, passkeys,
-    payments, pdf, proposals, rompslomp, rompslomp_xlsx, security,
+    health, imports, issuing, members, meta, mfa, numbering, oauth_consent, organization, outbox,
+    passkeys, payments, pdf, proposals, rompslomp, rompslomp_xlsx, security,
 };
 use crate::session::csrf::CSRF_HEADER;
 
@@ -160,6 +160,8 @@ impl Modify for SecuritySchemes {
         rompslomp::commit_rompslomp,
         rompslomp_xlsx::dry_run_xlsx,
         rompslomp_xlsx::commit_xlsx,
+        oauth_consent::consent_request,
+        oauth_consent::consent_decision,
     ),
     components(schemas(
         MembershipRole,

@@ -11,6 +11,7 @@ use crate::routes::passkeys::{LOGIN_FINISH_PATH, LOGIN_START_PATH};
 use crate::session::cookies::{read_cookie, session_name};
 use crate::session::extract::current_session;
 use crate::{ApiError, AppState};
+use oauth::metadata::{REGISTER_PATH as OAUTH_REGISTER_PATH, REVOKE_PATH, TOKEN_PATH};
 
 pub const CSRF_HEADER: &str = "x-csrf-token";
 
@@ -29,6 +30,9 @@ fn is_exempt(request: &Request, state: &AppState) -> bool {
         LOGIN_START_PATH,
         LOGIN_FINISH_PATH,
         MCP_PATH,
+        OAUTH_REGISTER_PATH,
+        TOKEN_PATH,
+        REVOKE_PATH,
     ]
     .contains(&request.uri().path())
         || read_cookie(request.headers(), session_name(&state.settings)).is_none()

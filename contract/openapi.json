@@ -4843,6 +4843,151 @@
         ]
       }
     },
+    "/api/v1/oauth/requests/{id}": {
+      "get": {
+        "tags": [
+          "oauth"
+        ],
+        "operationId": "consent_request",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Pending authorization request id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What the client asks for, and the organizations the user can connect",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRequestBody"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "oauth_request_expired when the request does not exist or has expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "oauth_unavailable when no public origin is configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/oauth/requests/{id}/decision": {
+      "post": {
+        "tags": [
+          "oauth"
+        ],
+        "operationId": "consent_decision",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Pending authorization request id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Where to send the browser: the client's redirect URI with a code, or with error=access_denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionResultBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a member of the organization; reauth_required when the last sign-in or re-authentication is more than 10 minutes old",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "oauth_request_expired when the request does not exist or has expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/organization": {
       "patch": {
         "tags": [
@@ -6374,6 +6519,61 @@
           }
         }
       },
+      "ConsentOrganization": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "role",
+          "tools"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/TenantId"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/MembershipRole"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ConsentRequestBody": {
+        "type": "object",
+        "required": [
+          "client_name",
+          "redirect_host",
+          "scopes",
+          "organizations"
+        ],
+        "properties": {
+          "client_name": {
+            "type": "string"
+          },
+          "organizations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentOrganization"
+            }
+          },
+          "redirect_host": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentScope"
+            }
+          }
+        }
+      },
       "ConvertBody": {
         "type": "object",
         "required": [
@@ -6540,12 +6740,50 @@
       "DecisionBody": {
         "type": "object",
         "required": [
-          "version"
+          "approve"
         ],
         "properties": {
-          "version": {
-            "type": "integer",
-            "format": "int32"
+          "approve": {
+            "type": "boolean"
+          },
+          "organization_id": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TenantId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scopes": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "tool_allowlist": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "DecisionResultBody": {
+        "type": "object",
+        "required": [
+          "redirect_to"
+        ],
+        "properties": {
+          "redirect_to": {
+            "type": "string"
           }
         }
       },

@@ -50,6 +50,16 @@ pub struct CreatedGrant {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CreateOauthGrant {
+    pub client_id: String,
+    pub name: String,
+    pub scopes: Vec<AgentScope>,
+    pub tool_allowlist: Option<Vec<String>>,
+    pub resource: String,
+    pub expires_in_days: i32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RevokeGrant {
     pub grant_id: Uuid,
 }
@@ -187,26 +197,38 @@ pub fn check_limit(active: i64) -> AppResult<()> {
     Ok(())
 }
 
+struct Audience<'a> {
+    client_id: &'a str,
+    resource: &'a str,
+}
+
 async fn insert_grant(
     conn: &mut PgConnection,
-    tenant: TenantId,
-    user: UserId,
+    (tenant, user): (TenantId, UserId),
     grant: &ValidGrant,
+    audience: Option<Audience<'_>>,
 ) -> AppResult<GrantView> {
     let scopes: Vec<&str> = grant.scopes.iter().map(AgentScope::as_str).collect();
+    let kind = match audience {
+        Some(_) => GrantKind::Oauth,
+        None => GrantKind::Personal,
+    };
     let sql = format!(
         "INSERT INTO agent_grants (tenant_id, user_id, kind, name, scopes, tool_allowlist, \
-         expires_at) VALUES ($1, $2, $3, $4, $5, $6, now() + make_interval(days => $7)) \
+         expires_at, client_id, resource) \
+         VALUES ($1, $2, $3, $4, $5, $6, now() + make_interval(days => $7), $8, $9) \
          RETURNING {GRANT_COLUMNS}"
     );
     let row: GrantRow = sqlx::query_as(&sql)
         .bind(tenant.as_uuid())
         .bind(user.as_uuid())
-        .bind(GrantKind::Personal.as_str())
+        .bind(kind.as_str())
         .bind(&grant.name)
         .bind(&scopes)
         .bind(&grant.tool_allowlist)
         .bind(grant.expires_in_days)
+        .bind(audience.as_ref().map(|audience| audience.client_id))
+        .bind(audience.as_ref().map(|audience| audience.resource))
         .fetch_one(conn)
         .await
         .map_err(DbError::from)?;
@@ -240,10 +262,60 @@ impl Command for CreateGrant {
         let (tenant, user) = (ctx.tenant(), ctx.actor().user_id);
         lock_member(ctx.conn(), tenant, user).await?;
         check_limit(active_grants(ctx.conn(), tenant, user).await?)?;
-        let grant = insert_grant(ctx.conn(), tenant, user, &grant).await?;
+        let grant = insert_grant(ctx.conn(), (tenant, user), &grant, None).await?;
         let token = AgentToken::generate();
         insert_token(ctx.conn(), grant.id, &token).await?;
         Ok(CreatedGrant { grant, token })
+    }
+}
+
+pub fn validate_oauth(input: &CreateOauthGrant) -> AppResult<ValidGrant> {
+    let mut fields = Vec::new();
+    let allowlist = valid_allowlist(&input.tool_allowlist);
+    if input.scopes.is_empty() {
+        let message = "Scopes must be a non-empty list of tools:read and tools:propose";
+        fields.push(field("scopes", "scopes_invalid", message));
+    }
+    if allowlist.is_none() {
+        let message = "Every tool in the allowlist must be a known tool";
+        fields.push(field("tool_allowlist", "tool_unknown", message));
+    }
+    match allowlist {
+        Some(tool_allowlist) if fields.is_empty() => Ok(ValidGrant {
+            name: input.name.clone(),
+            scopes: input
+                .scopes
+                .iter()
+                .copied()
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect(),
+            tool_allowlist,
+            expires_in_days: input.expires_in_days,
+        }),
+        _ => Err(AppError::Validation { fields }),
+    }
+}
+
+impl Command for CreateOauthGrant {
+    const NAME: &'static str = "agents.create_grant";
+    const PERMISSION: Permission = Permission::AccountSelf;
+    type Output = GrantView;
+
+    fn audit_output(output: &GrantView) -> Option<Value> {
+        after_state(output)
+    }
+
+    async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<GrantView> {
+        let grant = validate_oauth(&self)?;
+        let (tenant, user) = (ctx.tenant(), ctx.actor().user_id);
+        lock_member(ctx.conn(), tenant, user).await?;
+        check_limit(active_grants(ctx.conn(), tenant, user).await?)?;
+        let audience = Audience {
+            client_id: &self.client_id,
+            resource: &self.resource,
+        };
+        insert_grant(ctx.conn(), (tenant, user), &grant, Some(audience)).await
     }
 }
 
@@ -333,6 +405,49 @@ mod tests {
             let manager = matches!(role, R::Owner | R::Admin);
             assert_eq!(may_revoke(viewer, you), manager, "{role:?}");
         }
+    }
+
+    #[test]
+    fn oauth_grants_need_scopes_and_known_tools() {
+        let input = CreateOauthGrant {
+            client_id: "fictional-client".into(),
+            name: "Fictional Desktop".into(),
+            scopes: vec![AgentScope::Propose, AgentScope::Read, AgentScope::Propose],
+            tool_allowlist: Some(vec!["clients.list".into(), "clients.list".into()]),
+            resource: "https://app.example.com/mcp".into(),
+            expires_in_days: 90,
+        };
+        let expected = ValidGrant {
+            name: "Fictional Desktop".into(),
+            scopes: vec![AgentScope::Read, AgentScope::Propose],
+            tool_allowlist: Some(vec!["clients.list".into()]),
+            expires_in_days: 90,
+        };
+        assert_eq!(validate_oauth(&input), Ok(expected));
+        let empty = CreateOauthGrant {
+            scopes: Vec::new(),
+            tool_allowlist: Some(vec!["clients.drop".into()]),
+            ..input.clone()
+        };
+        let Err(AppError::Validation { fields }) = validate_oauth(&empty) else {
+            unreachable!("expected a validation error");
+        };
+        let codes: Vec<&str> = fields.iter().map(|field| field.code).collect();
+        assert_eq!(codes, ["scopes_invalid", "tool_unknown"]);
+        let no_scopes = CreateOauthGrant {
+            scopes: Vec::new(),
+            ..input.clone()
+        };
+        assert!(validate_oauth(&no_scopes).is_err());
+        let open = CreateOauthGrant {
+            tool_allowlist: None,
+            ..input
+        };
+        assert_eq!(
+            validate_oauth(&open).map(|grant| grant.tool_allowlist),
+            Ok(None)
+        );
+        assert_eq!(CreateOauthGrant::NAME, "agents.create_grant");
     }
 
     #[test]

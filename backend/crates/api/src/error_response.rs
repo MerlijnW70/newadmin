@@ -82,6 +82,7 @@ pub fn public_message(error: &AppError) -> String {
         }
         AppError::Forbidden | AppError::Denied { .. } => "Access denied".into(),
         AppError::NotFound => "Resource not found".into(),
+        AppError::Gone { .. } => "Resource is gone".into(),
         AppError::PayloadTooLarge => "Request body too large".into(),
         AppError::UnsupportedMediaType => "Unsupported media type".into(),
         AppError::RateLimited => "Too many requests".into(),
@@ -202,6 +203,12 @@ mod tests {
             ),
             (AppError::NotFound, "Resource not found"),
             (
+                AppError::Gone {
+                    code: "oauth_request_expired",
+                },
+                "Resource is gone",
+            ),
+            (
                 AppError::Conflict {
                     code: "taken",
                     message: "Already taken".into(),
@@ -274,6 +281,20 @@ mod tests {
             serde_json::to_string(&method_not_allowed_body("rid-5")).unwrap(),
             r#"{"error":{"code":"method_not_allowed","message":"Method not allowed","request_id":"rid-5"}}"#
         );
+    }
+
+    #[test]
+    fn gone_renders_410_with_its_own_code() {
+        let gone = AppError::Gone {
+            code: "oauth_request_expired",
+        };
+        assert_eq!(status_of(&gone), StatusCode::GONE);
+        assert_eq!(
+            serde_json::to_string(&error_body(&gone, "rid-6")).unwrap(),
+            r#"{"error":{"code":"oauth_request_expired","message":"Resource is gone","request_id":"rid-6"}}"#
+        );
+        let response = render_error(&gone, "rid-6");
+        assert_eq!(response.status(), StatusCode::GONE);
     }
 
     #[test]

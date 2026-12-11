@@ -21,6 +21,8 @@ pub enum AppError {
     Denied { code: &'static str },
     #[error("not found")]
     NotFound,
+    #[error("gone: {code}")]
+    Gone { code: &'static str },
     #[error("conflict: {message}")]
     Conflict { code: &'static str, message: String },
     #[error("payload too large")]
@@ -47,6 +49,7 @@ impl AppError {
             AppError::Unauthorized | AppError::Unauthenticated { .. } => 401,
             AppError::Forbidden | AppError::Denied { .. } => 403,
             AppError::NotFound => 404,
+            AppError::Gone { .. } => 410,
             AppError::Conflict { .. } => 409,
             AppError::PayloadTooLarge => 413,
             AppError::UnsupportedMediaType => 415,
@@ -63,6 +66,7 @@ impl AppError {
             | AppError::Conflict { code, .. }
             | AppError::Denied { code }
             | AppError::Unauthenticated { code }
+            | AppError::Gone { code }
             | AppError::ServiceUnavailable { code } => code,
             AppError::Validation { .. } => "validation_failed",
             AppError::Unauthorized => "unauthorized",
@@ -120,6 +124,13 @@ mod tests {
                 "csrf_failed",
             ),
             (AppError::NotFound, 404, "not_found"),
+            (
+                AppError::Gone {
+                    code: "oauth_request_expired",
+                },
+                410,
+                "oauth_request_expired",
+            ),
             (
                 AppError::Conflict {
                     code: "email_taken",

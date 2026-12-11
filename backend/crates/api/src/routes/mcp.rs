@@ -1,9 +1,11 @@
-use agents::{AgentPrincipal, RateDecision, hit};
+use agents::{AGENT_TOKEN_INVALID, AgentPrincipal, RateDecision, hit, resolve_at};
 use axum::Json;
 use axum::Router;
 use axum::body::to_bytes;
-use axum::extract::{FromRequestParts, Request, State};
-use axum::http::header::{ACCEPT, CONTENT_TYPE, ORIGIN, RETRY_AFTER};
+use axum::extract::{Request, State};
+use axum::http::header::{
+    ACCEPT, AUTHORIZATION, CONTENT_TYPE, ORIGIN, RETRY_AFTER, WWW_AUTHENTICATE,
+};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -16,7 +18,7 @@ use mcp::{INITIALIZE, Session, TOOLS_CALL, VERSION_HEADER, header_version, parse
 use serde_json::Value;
 
 use crate::error_response::{ErrorDetail, ErrorResponse, render_error};
-use crate::session::bearer::AgentAuth;
+use crate::session::bearer::{BearerRejection, bearer_token};
 use crate::{AppState, RequestId};
 
 pub const MCP_PATH: &str = "/mcp";
@@ -123,8 +125,47 @@ async fn limited(db: &Db, agent: &AgentPrincipal, limit: u32, rid: &str) -> Opti
     }
 }
 
+pub fn with_challenge(mut response: Response, settings: &Settings, invalid: bool) -> Response {
+    let issuer = settings.oauth_issuer();
+    if let Some(issuer) = issuer.filter(|_| response.status() == StatusCode::UNAUTHORIZED)
+        && let Ok(value) = HeaderValue::from_str(&oauth::challenge(&issuer, invalid))
+    {
+        response.headers_mut().insert(WWW_AUTHENTICATE, value);
+    }
+    response
+}
+
+async fn authenticate(
+    parts: &Parts,
+    state: &AppState,
+    rid: &str,
+) -> Result<AgentPrincipal, Response> {
+    let issuer = state.settings.oauth_issuer();
+    let resource = issuer.as_ref().map(|issuer| issuer.resource.as_str());
+    let error = match (bearer_token(&parts.headers), state.db.as_ref()) {
+        (None, _) => AppError::Unauthenticated {
+            code: AGENT_TOKEN_INVALID,
+        },
+        (Some(_), None) => AppError::Unavailable,
+        (Some(token), Some(db)) => match resolve_at(db, &token, resource).await {
+            Ok(principal) => return Ok(principal),
+            Err(error) => error,
+        },
+    };
+    let rejection = BearerRejection {
+        error,
+        request_id: rid.to_owned(),
+    };
+    let invalid = parts.headers.contains_key(AUTHORIZATION);
+    Err(with_challenge(
+        rejection.into_response(),
+        &state.settings,
+        invalid,
+    ))
+}
+
 async fn handle(State(state): State<AppState>, request: Request) -> Response {
-    let (mut parts, body) = request.into_parts();
+    let (parts, body) = request.into_parts();
     let rid = request_id(&parts);
     let settings = &state.settings;
     if !origin_allowed(&parts.headers, settings) {
@@ -136,9 +177,9 @@ async fn handle(State(state): State<AppState>, request: Request) -> Response {
     if !accepts_json(&parts.headers) {
         return not_acceptable(&rid);
     }
-    let agent = match AgentAuth::from_request_parts(&mut parts, &state).await {
-        Ok(AgentAuth(agent)) => agent,
-        Err(rejection) => return rejection.into_response(),
+    let agent = match authenticate(&parts, &state, &rid).await {
+        Ok(agent) => agent,
+        Err(response) => return response,
     };
     let Some(db) = state.db.as_ref() else {
         return render_error(&AppError::Unavailable, &rid);

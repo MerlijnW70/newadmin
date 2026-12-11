@@ -134,6 +134,7 @@ dependencies = [
  "mcp",
  "members",
  "numbering",
+ "oauth",
  "org",
  "outbox",
  "payments",
@@ -1967,6 +1968,24 @@ dependencies = [
  "sqlx",
  "tokio",
  "utoipa",
+]
+
+[[package]]
+name = "oauth"
+version = "0.1.0"
+dependencies = [
+ "agents",
+ "auth",
+ "base64 0.22.1",
+ "commands",
+ "config",
+ "db",
+ "kernel",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "sqlx",
+ "tokio",
 ]
 
 [[package]]

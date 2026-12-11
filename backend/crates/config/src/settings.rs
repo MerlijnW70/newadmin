@@ -7,6 +7,7 @@ use crate::ConfigError;
 use crate::breach::breached_passwords;
 use crate::mcp::McpSettings;
 use crate::network::TrustedProxies;
+use crate::oauth::OauthSettings;
 use crate::outbox::OutboxSettings;
 use crate::secrets::DataKey;
 use crate::webauthn::WebauthnSettings;
@@ -84,6 +85,7 @@ pub struct Settings {
     pub breached_passwords: Option<PathBuf>,
     pub outbox: OutboxSettings,
     pub mcp: McpSettings,
+    pub oauth: OauthSettings,
 }
 
 impl Settings {
@@ -144,6 +146,7 @@ impl Settings {
             breached_passwords: breached_passwords(lookup),
             outbox: OutboxSettings::from_lookup(lookup)?,
             mcp: McpSettings::from_lookup(lookup)?,
+            oauth: OauthSettings::from_lookup(lookup)?,
         })
     }
 
@@ -248,6 +251,7 @@ mod tests {
                 breached_passwords: None,
                 outbox: OutboxSettings::default(),
                 mcp: McpSettings::default(),
+                oauth: OauthSettings::default(),
             }
         );
         assert!(!settings.is_production());

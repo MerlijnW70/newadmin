@@ -20,6 +20,7 @@ const JSON: &str = "application/json";
 const CHALLENGE: &str = "Bearer error=\"invalid_token\"";
 const PUBLIC: &str = "https://app.example.com";
 const LISTED: &str = "https://agent.example.com";
+const WELL_KNOWN: &str = "/.well-known/oauth-protected-resource/mcp";
 
 struct Reply {
     status: u16,
@@ -152,14 +153,12 @@ fn rpc(id: u64, method: &str, params: Value) -> String {
 }
 
 async fn post(app: &Router, token: &str, body: &str) -> Reply {
-    let bearer = format!("Bearer {token}");
     let headers = [
-        ("authorization", bearer.as_str()),
         ("content-type", JSON),
         ("accept", "application/json, text/event-stream"),
         ("mcp-protocol-version", "2025-11-25"),
     ];
-    send(app, "POST", &headers, body).await
+    post_with(app, token, &headers, body).await
 }
 
 async fn post_with(app: &Router, token: &str, extra: &[(&str, &str)], body: &str) -> Reply {
@@ -245,13 +244,20 @@ async fn r6_e4_a_missing_invalid_or_revoked_token_is_401_with_the_challenge() {
     let app = w.app(&[]);
     let headers = [("content-type", JSON), ("accept", JSON)];
     let ping = rpc(1, "ping", json!({}));
-    let missing = send(&app, "POST", &headers, &ping).await;
-    assert_eq!(missing.is(401)["error"]["code"], "agent_token_invalid");
-    assert_eq!(missing.header("www-authenticate"), Some(CHALLENGE));
-    let unknown = format!("agt_{}", "A".repeat(43));
-    let reply = post(&app, &unknown, &ping).await;
-    assert_eq!(reply.status, 401);
-    assert_eq!(reply.header("www-authenticate"), Some(CHALLENGE));
+    let metadata = format!("Bearer resource_metadata=\"{PUBLIC}{WELL_KNOWN}\"");
+    let invalid = format!("{metadata}, error=\"invalid_token\"");
+    let oauth = w.app(&[("APP_PUBLIC_ORIGIN", PUBLIC)]);
+    for (app, missing, wrong) in [(&app, CHALLENGE, CHALLENGE), (&oauth, &metadata, &invalid)] {
+        let reply = send(app, "POST", &headers, &ping).await;
+        assert_eq!(reply.is(401)["error"]["code"], "agent_token_invalid");
+        assert_eq!(reply.header("www-authenticate"), Some(missing));
+        let unknown = format!("agt_{}", "A".repeat(43));
+        for token in [unknown.as_str(), "not-a-token"] {
+            let reply = post(app, token, &ping).await;
+            assert_eq!(reply.status, 401);
+            assert_eq!(reply.header("www-authenticate"), Some(wrong));
+        }
+    }
     let (grant, token) = w.grant(w.owner, R::Owner, &["tools:read"]).await;
     let init = rpc(1, "initialize", json!({ "protocolVersion": "2025-11-25" }));
     post(&app, &token, &init).await.is(200);
@@ -381,15 +387,8 @@ async fn r5_r6_tool_calls_above_the_limit_are_429_with_retry_after() {
     let token = w.token(&["tools:read", "tools:propose"]).await;
     let read = json!({ "name": "clients.list", "arguments": {} });
     ask(&app, &token, "tools/call", read.clone()).await.is(200);
-    unknown_tool(
-        &ask(
-            &app,
-            &token,
-            "tools/call",
-            json!({ "name": "clients.drop" }),
-        )
-        .await,
-    );
+    let drop = json!({ "name": "clients.drop" });
+    unknown_tool(&ask(&app, &token, "tools/call", drop).await);
     let limited = ask(&app, &token, "tools/call", create_client()).await;
     assert_eq!(limited.is(429)["error"]["code"], "rate_limited");
     let seconds: u64 = limited.header("retry-after").unwrap().parse().unwrap();

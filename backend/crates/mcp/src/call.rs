@@ -25,6 +25,7 @@ pub fn public_message(error: &AppError) -> String {
         }
         AppError::Forbidden | AppError::Denied { .. } => "Access denied".into(),
         AppError::NotFound => "Resource not found".into(),
+        AppError::Gone { .. } => "Resource is gone".into(),
         AppError::PayloadTooLarge => "Request body too large".into(),
         AppError::UnsupportedMediaType => "Unsupported media type".into(),
         AppError::RateLimited => "Too many requests".into(),
@@ -261,6 +262,7 @@ mod tests {
             (AppError::Forbidden, "Access denied"),
             (AppError::Denied { code: "x" }, "Access denied"),
             (AppError::NotFound, "Resource not found"),
+            (AppError::Gone { code: "x" }, "Resource is gone"),
             (AppError::PayloadTooLarge, "Request body too large"),
             (AppError::UnsupportedMediaType, "Unsupported media type"),
             (AppError::RateLimited, "Too many requests"),

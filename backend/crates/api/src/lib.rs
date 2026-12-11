@@ -98,6 +98,11 @@ pub fn build_router(state: AppState) -> Router {
         limit,
         timeout,
     );
+    let oauth = bounded(
+        routes::oauth::router().layer(middleware::from_fn(error_response::render_errors)),
+        limit,
+        timeout,
+    );
     let xlsx = group(
         routes::rompslomp_xlsx::router(),
         &state,
@@ -117,6 +122,7 @@ pub fn build_router(state: AppState) -> Router {
         .merge(xlsx)
         .merge(chat)
         .merge(mcp)
+        .merge(oauth)
         .layer(middleware::from_fn_with_state(
             state.clone(),
             session::csrf::require_csrf,

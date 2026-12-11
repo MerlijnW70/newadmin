@@ -17,6 +17,8 @@ pub mod members;
 pub mod meta;
 pub mod mfa;
 pub mod numbering;
+pub mod oauth;
+pub mod oauth_consent;
 pub mod organization;
 pub mod outbox;
 pub mod passkeys;
@@ -58,7 +60,8 @@ pub fn router(settings: &Settings) -> Router<AppState> {
         .merge(pdf::router())
         .merge(issuing::router())
         .merge(payments::router())
-        .merge(numbering::router());
+        .merge(numbering::router())
+        .merge(oauth_consent::router());
     if settings.is_production() {
         router
     } else {

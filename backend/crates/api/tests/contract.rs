@@ -12,6 +12,10 @@ use axum::http::{Request, StatusCode, header};
 use config::identity::parse_identity;
 use config::{AppIdentity, Settings};
 use http_body_util::BodyExt;
+use oauth::metadata::{
+    AUTHORIZATION_SERVER_PATH, AUTHORIZE_PATH, PROTECTED_RESOURCE_MCP_PATH,
+    PROTECTED_RESOURCE_PATH, REGISTER_PATH, REVOKE_PATH, TOKEN_PATH,
+};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -108,6 +112,24 @@ fn r6_the_mcp_endpoint_is_not_part_of_the_contract() {
     assert!(document["paths"].get(MCP_PATH).is_none());
     let paths = document["paths"].as_object().unwrap();
     assert!(paths.keys().all(|path| !path.contains("mcp")), "{paths:?}");
+}
+
+#[test]
+fn r10_the_oauth_protocol_endpoints_are_not_part_of_the_contract() {
+    let document = document();
+    let paths = document["paths"].as_object().unwrap();
+    for path in [AUTHORIZE_PATH, TOKEN_PATH, REGISTER_PATH, REVOKE_PATH] {
+        assert!(!paths.contains_key(path), "{path}");
+    }
+    for path in [PROTECTED_RESOURCE_PATH, PROTECTED_RESOURCE_MCP_PATH] {
+        assert!(!paths.contains_key(path), "{path}");
+    }
+    assert!(!paths.contains_key(AUTHORIZATION_SERVER_PATH));
+    assert!(paths.keys().all(|path| !path.starts_with("/.well-known")));
+    assert!(paths.keys().all(|path| !path.starts_with("/oauth/")));
+    let request = "/api/v1/oauth/requests/{id}";
+    assert!(paths.contains_key(request));
+    assert!(paths.contains_key(&format!("{request}/decision")));
 }
 
 #[test]

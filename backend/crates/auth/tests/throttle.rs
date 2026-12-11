@@ -308,3 +308,37 @@ async fn legacy_and_expired_rows_are_ignored_and_pruned() {
     assert_eq!(count(db, "SELECT count(*) FROM login_attempts").await, 3);
     test.drop_db().await.unwrap();
 }
+
+#[tokio::test]
+async fn r2_each_scope_is_pruned_after_its_own_window() {
+    let test = TestDb::create().await.unwrap();
+    let db = test.db();
+    let from = ip("192.0.2.40");
+    for path in [
+        LoginPath::OauthRegister(from),
+        LoginPath::OauthToken(from),
+        open(OWNER, "192.0.2.40"),
+    ] {
+        record_failure(db, path).await.unwrap();
+    }
+    let stamp = |scope: &str, age: &str| {
+        format!(
+            "UPDATE login_attempts SET attempted_at = now() - interval '{age}' \
+             WHERE scope = '{scope}'"
+        )
+    };
+    execute(db, &stamp("oauth_register", "59 minutes")).await;
+    execute(db, &stamp("oauth_token", "59 seconds")).await;
+    execute(db, &stamp("email_ip", "14 minutes")).await;
+    prune(db).await.unwrap();
+    let all = "SELECT count(*) FROM login_attempts";
+    assert_eq!(count(db, all).await, 5);
+    execute(db, &stamp("oauth_register", "60 minutes")).await;
+    execute(db, &stamp("oauth_token", "60 seconds")).await;
+    execute(db, &stamp("email_ip", "15 minutes")).await;
+    prune(db).await.unwrap();
+    let left = "SELECT string_agg(scope, ',' ORDER BY scope) FROM login_attempts";
+    let scopes: String = sqlx::query_scalar(left).fetch_one(db.pool()).await.unwrap();
+    assert_eq!(scopes, "email,ip");
+    test.drop_db().await.unwrap();
+}

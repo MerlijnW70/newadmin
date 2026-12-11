@@ -64,6 +64,14 @@ type PrincipalRow = (
 );
 
 pub async fn resolve(db: &Db, token: &AgentToken) -> AppResult<AgentPrincipal> {
+    resolve_at(db, token, None).await
+}
+
+pub async fn resolve_at(
+    db: &Db,
+    token: &AgentToken,
+    resource: Option<&str>,
+) -> AppResult<AgentPrincipal> {
     let mut tx = db.system_tx().await?;
     let row: Option<PrincipalRow> = sqlx::query_as(
         "SELECT g.id, g.tenant_id, g.user_id, m.role, g.scopes, g.tool_allowlist, g.name, \
@@ -75,9 +83,11 @@ pub async fn resolve(db: &Db, token: &AgentToken) -> AppResult<AgentPrincipal> {
          WHERE t.token_hash = $1 AND t.kind = 'access' \
            AND t.revoked_at IS NULL AND t.expires_at > now() \
            AND g.revoked_at IS NULL AND g.expires_at > now() \
-           AND u.disabled_at IS NULL",
+           AND u.disabled_at IS NULL \
+           AND (g.kind <> 'oauth' OR g.resource = $2)",
     )
     .bind(token.hash().as_slice())
+    .bind(resource)
     .fetch_optional(tx.conn())
     .await
     .map_err(DbError::from)?;

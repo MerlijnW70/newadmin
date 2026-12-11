@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/kernel", "crates/config", "crates/db", "crates/auth", "crates/commands", "crates/org", "crates/members", "crates/clients", "crates/documents", "crates/numbering", "crates/invoicing", "crates/payments", "crates/bank", "crates/importer", "crates/rompslomp", "crates/einvoice", "crates/pdf", "crates/tools", "crates/agents", "crates/proposals", "crates/ai", "crates/outbox", "crates/mcp", "crates/api", "crates/server"]
+members = ["crates/kernel", "crates/config", "crates/db", "crates/auth", "crates/commands", "crates/org", "crates/members", "crates/clients", "crates/documents", "crates/numbering", "crates/invoicing", "crates/payments", "crates/bank", "crates/importer", "crates/rompslomp", "crates/einvoice", "crates/pdf", "crates/tools", "crates/agents", "crates/proposals", "crates/ai", "crates/outbox", "crates/mcp", "crates/oauth", "crates/api", "crates/server"]
 
 [workspace.package]
 edition = "2024"
@@ -31,6 +31,7 @@ proposals = { path = "crates/proposals" }
 ai = { path = "crates/ai" }
 outbox = { path = "crates/outbox" }
 mcp = { path = "crates/mcp" }
+oauth = { path = "crates/oauth" }
 api = { path = "crates/api" }
 axum = "0.8"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "time"] }
