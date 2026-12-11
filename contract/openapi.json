@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "api",
-    "description": "Session requests carry the `session` cookie. In production the cookie is called `__Host-session`. State-changing requests that need a session also send the CSRF token in the `x-csrf-token` header.",
+    "description": "Session requests carry the `session` cookie. In production the cookie is called `__Host-session`. State-changing requests that need a session also send the CSRF token in the `x-csrf-token` header. Agent requests carry an `agt_` token in the `Authorization: Bearer` header instead of a cookie.",
     "version": "0.1.0"
   },
   "paths": {
@@ -896,6 +896,226 @@
         "responses": {
           "204": {
             "description": "Session ended"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/agent/tools": {
+      "get": {
+        "tags": [
+          "agents"
+        ],
+        "operationId": "agent_tools",
+        "responses": {
+          "200": {
+            "description": "The tools the bearer token may use",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentToolsBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "agent_token_invalid, with a WWW-Authenticate challenge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "agent_bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/agent/whoami": {
+      "get": {
+        "tags": [
+          "agents"
+        ],
+        "operationId": "whoami",
+        "responses": {
+          "200": {
+            "description": "The grant behind the bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhoamiBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "agent_token_invalid, with a WWW-Authenticate challenge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "agent_bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/agents/grants": {
+      "get": {
+        "tags": [
+          "agents"
+        ],
+        "operationId": "list_agent_grants",
+        "responses": {
+          "200": {
+            "description": "Your agent grants, or every grant in the organization for organization managers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrantsBody"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "agents"
+        ],
+        "operationId": "create_agent_grant",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGrant"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The grant and its access token, which is shown only once",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedGrantBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden; reauth_required when the last sign-in or re-authentication is more than 10 minutes old",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/agents/grants/{id}": {
+      "delete": {
+        "tags": [
+          "agents"
+        ],
+        "operationId": "revoke_agent_grant",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Grant id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The grant and its tokens are revoked"
           },
           "default": {
             "description": "Error",
@@ -5411,6 +5631,46 @@
           }
         }
       },
+      "AgentScope": {
+        "type": "string",
+        "enum": [
+          "tools:read",
+          "tools:propose"
+        ]
+      },
+      "AgentTool": {
+        "type": "object",
+        "required": [
+          "name",
+          "effect",
+          "input_schema"
+        ],
+        "properties": {
+          "effect": {
+            "$ref": "#/components/schemas/Effect"
+          },
+          "input_schema": {
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "AgentToolsBody": {
+        "type": "object",
+        "required": [
+          "tools"
+        ],
+        "properties": {
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentTool"
+            }
+          }
+        }
+      },
       "AiStatus": {
         "type": "object",
         "required": [
@@ -6189,6 +6449,53 @@
           }
         }
       },
+      "CreateGrant": {
+        "type": "object",
+        "required": [
+          "name",
+          "scopes",
+          "expires_in_days"
+        ],
+        "properties": {
+          "expires_in_days": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tool_allowlist": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CreatedGrantBody": {
+        "type": "object",
+        "required": [
+          "grant",
+          "token"
+        ],
+        "properties": {
+          "grant": {
+            "$ref": "#/components/schemas/GrantView"
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
       "CredentialBody": {
         "type": "object",
         "required": [
@@ -6952,6 +7259,91 @@
           },
           "message": {
             "type": "string"
+          }
+        }
+      },
+      "GrantKind": {
+        "type": "string",
+        "enum": [
+          "personal",
+          "oauth"
+        ]
+      },
+      "GrantView": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "scopes",
+          "user_id",
+          "created_at",
+          "expires_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/GrantKind"
+          },
+          "last_used_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string"
+          },
+          "revoked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentScope"
+            }
+          },
+          "tool_allowlist": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "user_id": {
+            "$ref": "#/components/schemas/UserId"
+          }
+        }
+      },
+      "GrantsBody": {
+        "type": "object",
+        "required": [
+          "grants"
+        ],
+        "properties": {
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrantView"
+            }
           }
         }
       },
@@ -9637,9 +10029,49 @@
             "type": "string"
           }
         }
+      },
+      "WhoamiBody": {
+        "type": "object",
+        "required": [
+          "grant_id",
+          "name",
+          "organization_id",
+          "scopes",
+          "role",
+          "expires_at"
+        ],
+        "properties": {
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "grant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "organization_id": {
+            "$ref": "#/components/schemas/TenantId"
+          },
+          "role": {
+            "$ref": "#/components/schemas/MembershipRole"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentScope"
+            }
+          }
+        }
       }
     },
     "securitySchemes": {
+      "agent_bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      },
       "csrf_header": {
         "type": "apiKey",
         "in": "header",

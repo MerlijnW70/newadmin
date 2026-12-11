@@ -1,4 +1,5 @@
 pub mod account;
+pub mod agents;
 pub mod ai;
 pub mod ai_chat;
 pub mod audit;
@@ -49,6 +50,7 @@ pub fn router(settings: &Settings) -> Router<AppState> {
         .merge(proposals::router())
         .merge(autonomy::router())
         .merge(members::router())
+        .merge(agents::router())
         .merge(clients::router())
         .merge(documents::router())
         .merge(einvoice::router())

@@ -70,6 +70,7 @@ pub struct AuditTrail {
     pub subject: Option<(SubjectType, Uuid)>,
     pub proposal_id: Option<Uuid>,
     pub ai_model: Option<String>,
+    pub agent_grant: Option<Uuid>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -120,8 +121,8 @@ pub async fn record_with(
     let id = sqlx::query_scalar(
         "INSERT INTO audit_log \
          (organization_id, actor_user_id, actor_kind, command, outcome, error_code, input, \
-         subject_type, subject_id, proposal_id, ai_model) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11) RETURNING id",
+         subject_type, subject_id, proposal_id, ai_model, agent_grant_id) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11, $12) RETURNING id",
     )
     .bind(entry.tenant.as_uuid())
     .bind(entry.actor.user_id.as_uuid())
@@ -134,6 +135,7 @@ pub async fn record_with(
     .bind(trail.subject.map(|(_, id)| id))
     .bind(trail.proposal_id)
     .bind(trail.ai_model.as_deref())
+    .bind(trail.agent_grant)
     .fetch_one(conn)
     .await?;
     Ok(id)

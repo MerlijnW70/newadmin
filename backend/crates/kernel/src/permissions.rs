@@ -83,6 +83,7 @@ pub fn role_allows(role: MembershipRole, permission: Permission) -> bool {
 pub enum ActorKind {
     Human,
     Ai,
+    Agent,
 }
 
 impl ActorKind {
@@ -90,6 +91,7 @@ impl ActorKind {
         match self {
             ActorKind::Human => "human",
             ActorKind::Ai => "ai",
+            ActorKind::Agent => "agent",
         }
     }
 }
@@ -166,6 +168,7 @@ mod tests {
     fn actor_kinds_have_their_strings() {
         assert_eq!(ActorKind::Human.as_str(), "human");
         assert_eq!(ActorKind::Ai.as_str(), "ai");
+        assert_eq!(ActorKind::Agent.as_str(), "agent");
     }
 
     #[test]

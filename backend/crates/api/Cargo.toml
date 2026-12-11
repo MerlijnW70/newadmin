@@ -12,6 +12,7 @@ auth.workspace = true
 commands.workspace = true
 org.workspace = true
 members.workspace = true
+agents.workspace = true
 clients.workspace = true
 documents.workspace = true
 numbering.workspace = true
@@ -41,6 +42,7 @@ sha2.workspace = true
 db = { workspace = true, features = ["testing"] }
 auth = { workspace = true, features = ["testing"] }
 tokio.workspace = true
+tracing-subscriber.workspace = true
 tower = { workspace = true, features = ["util"] }
 http-body-util.workspace = true
 rust_xlsxwriter.workspace = true

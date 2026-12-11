@@ -94,6 +94,17 @@ impl<'a> Batch<'a> {
                 subject: None,
                 proposal_id: Some(proposal_id),
                 ai_model,
+                agent_grant: self.trail.agent_grant,
+            },
+            ..self
+        }
+    }
+
+    pub fn with_agent(self, grant_id: Uuid) -> Batch<'a> {
+        Batch {
+            trail: AuditTrail {
+                agent_grant: Some(grant_id),
+                ..self.trail
             },
             ..self
         }

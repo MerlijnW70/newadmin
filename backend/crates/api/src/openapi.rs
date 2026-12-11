@@ -3,28 +3,30 @@ use axum::http::header::CONTENT_TYPE;
 use axum::response::{IntoResponse, Response};
 use importer::ImportBatch;
 use kernel::{AppError, Locale, MembershipRole, TenantId, UserId};
-use utoipa::openapi::security::{ApiKey, ApiKeyValue, SecurityScheme};
+use utoipa::openapi::security::{ApiKey, ApiKeyValue, Http, HttpAuthScheme, SecurityScheme};
 use utoipa::openapi::{Info, InfoBuilder};
 use utoipa::{Modify, OpenApi};
 
 use crate::ApiError;
 use crate::error_response::{ErrorDetail, ErrorResponse, FieldErrorBody};
 use crate::routes::{
-    account, ai, ai_chat, audit, auth, autonomy, bank, clients, documents, einvoice, health,
-    imports, issuing, members, meta, mfa, numbering, organization, outbox, passkeys, payments, pdf,
-    proposals, rompslomp, rompslomp_xlsx, security,
+    account, agents, ai, ai_chat, audit, auth, autonomy, bank, clients, documents, einvoice,
+    health, imports, issuing, members, meta, mfa, numbering, organization, outbox, passkeys,
+    payments, pdf, proposals, rompslomp, rompslomp_xlsx, security,
 };
 use crate::session::csrf::CSRF_HEADER;
 
 pub const OPENAPI_PATH: &str = "/api/v1/openapi.json";
 pub const SESSION_COOKIE_SCHEME: &str = "session_cookie";
 pub const CSRF_HEADER_SCHEME: &str = "csrf_header";
+pub const AGENT_BEARER_SCHEME: &str = "agent_bearer";
 pub const SESSION_COOKIE: &str = "session";
 pub const TITLE: &str = "api";
 
 const DESCRIPTION: &str = "Session requests carry the `session` cookie. In production the cookie \
      is called `__Host-session`. State-changing requests that need a session also send the CSRF \
-     token in the `x-csrf-token` header.";
+     token in the `x-csrf-token` header. Agent requests carry an `agt_` token in the \
+     `Authorization: Bearer` header instead of a cookie.";
 
 struct SecuritySchemes;
 
@@ -38,6 +40,10 @@ impl Modify for SecuritySchemes {
         components.add_security_scheme(
             CSRF_HEADER_SCHEME,
             SecurityScheme::ApiKey(ApiKey::Header(ApiKeyValue::new(CSRF_HEADER))),
+        );
+        components.add_security_scheme(
+            AGENT_BEARER_SCHEME,
+            SecurityScheme::Http(Http::new(HttpAuthScheme::Bearer)),
         );
     }
 }
@@ -106,6 +112,11 @@ impl Modify for SecuritySchemes {
         members::change_role,
         members::remove,
         members::accept,
+        agents::list_agent_grants,
+        agents::create_agent_grant,
+        agents::revoke_agent_grant,
+        agents::whoami,
+        agents::agent_tools,
         clients::list_clients,
         clients::create_client,
         clients::get_client,

@@ -320,6 +320,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agent/tools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["agent_tools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent/whoami": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["whoami"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_agent_grants"];
+        put?: never;
+        post: operations["create_agent_grant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/grants/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["revoke_agent_grant"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/autonomy": {
         parameters: {
             query?: never;
@@ -1486,6 +1550,15 @@ export interface components {
             postal_code?: string | null;
             street?: string | null;
         };
+        AgentScope: "tools:read" | "tools:propose";
+        AgentTool: {
+            effect: components["schemas"]["Effect"];
+            input_schema: Record<string, never>;
+            name: string;
+        };
+        AgentToolsBody: {
+            tools: components["schemas"]["AgentTool"][];
+        };
         AiStatus: {
             mode: components["schemas"]["Mode"];
             model: string;
@@ -1648,6 +1721,16 @@ export interface components {
             header: components["schemas"]["HeaderInput"];
             kind: string;
         };
+        CreateGrant: {
+            expires_in_days: number;
+            name: string;
+            scopes: string[];
+            tool_allowlist?: string[] | null;
+        };
+        CreatedGrantBody: {
+            grant: components["schemas"]["GrantView"];
+            token: string;
+        };
         CredentialBody: {
             ceremony: string;
             credential: Record<string, never>;
@@ -1805,6 +1888,22 @@ export interface components {
             code: string;
             field: string;
             message: string;
+        };
+        GrantKind: "personal" | "oauth";
+        GrantView: {
+            created_at: string;
+            expires_at: string;
+            id: string;
+            kind: components["schemas"]["GrantKind"];
+            last_used_at?: string | null;
+            name: string;
+            revoked_at?: string | null;
+            scopes: components["schemas"]["AgentScope"][];
+            tool_allowlist?: string[] | null;
+            user_id: components["schemas"]["UserId"];
+        };
+        GrantsBody: {
+            grants: components["schemas"]["GrantView"][];
         };
         HeaderBody: {
             header: components["schemas"]["HeaderInput"];
@@ -2383,6 +2482,14 @@ export interface components {
         };
         VoidBody: {
             reason: string;
+        };
+        WhoamiBody: {
+            expires_at: string;
+            grant_id: string;
+            name: string;
+            organization_id: components["schemas"]["TenantId"];
+            role: components["schemas"]["MembershipRole"];
+            scopes: components["schemas"]["AgentScope"][];
         };
     };
     responses: never;
@@ -3007,6 +3114,169 @@ export interface operations {
         };
     };
     revoke_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    agent_tools: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentToolsBody"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    whoami: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhoamiBody"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_agent_grants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantsBody"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_agent_grant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateGrant"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedGrantBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    revoke_agent_grant: {
         parameters: {
             query?: never;
             header?: never;

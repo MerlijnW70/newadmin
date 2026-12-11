@@ -118,6 +118,8 @@ fn session_routes_declare_the_cookie_and_writes_the_csrf_header() {
         let names = security_names(&operation);
         let expected: BTreeSet<String> = if PUBLIC_PATHS.contains(&path.as_str()) {
             BTreeSet::new()
+        } else if path.starts_with("/api/v1/agent/") {
+            ["agent_bearer".to_string()].into()
         } else if method == "get" {
             ["session_cookie".to_string()].into()
         } else {
@@ -128,12 +130,13 @@ fn session_routes_declare_the_cookie_and_writes_the_csrf_header() {
 }
 
 #[test]
-fn security_schemes_are_the_session_cookie_and_csrf_header() {
+fn security_schemes_are_the_session_cookie_csrf_header_and_agent_bearer() {
     assert_eq!(
         document()["components"]["securitySchemes"],
         json!({
             "session_cookie": { "type": "apiKey", "in": "cookie", "name": "session" },
             "csrf_header": { "type": "apiKey", "in": "header", "name": "x-csrf-token" },
+            "agent_bearer": { "type": "http", "scheme": "bearer" },
         })
     );
 }

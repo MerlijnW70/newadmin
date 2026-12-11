@@ -19,7 +19,12 @@ use crate::session::extract::CurrentTenant;
 use crate::{ApiError, AppState, RequestId};
 
 pub const LEASE_MARGIN: Duration = Duration::from_secs(30);
-const USER_SCOPED: [&str; 3] = ["/api/v1/auth/", "/api/v1/account/", "/api/v1/invitations/"];
+const USER_SCOPED: [&str; 4] = [
+    "/api/v1/auth/",
+    "/api/v1/account/",
+    "/api/v1/invitations/",
+    "/api/v1/agents/",
+];
 
 #[derive(Clone)]
 pub struct Idempotency {
