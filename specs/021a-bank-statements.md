@@ -38,11 +38,13 @@ backend/crates/bank/tests/matching.rs
 backend/crates/commands/src/audit.rs
 backend/crates/commands/tests/trail.rs
 backend/crates/api/Cargo.toml
+backend/crates/api/src/lib.rs
 backend/crates/api/src/routes/mod.rs
 backend/crates/api/src/routes/bank.rs
 backend/crates/api/src/openapi.rs
 backend/crates/api/tests/support/operations.rs
 backend/crates/api/tests/bank_http.rs
+backend/crates/api/tests/audit_trail_http.rs
 contract/openapi.json
 packages/api-client/src/generated/schema.d.ts
 ```
@@ -79,7 +81,7 @@ R1: Migration `0022_bank.sql`.
 | `imported_by` | FK users |
 | `created_at` | timestamptz |
 
-Two unique constraints: `(organization_id, file_sha256)` and `(organization_id, account_iban, statement_ref)`.
+`(organization_id, account_iban, statement_ref)` is unique. `(organization_id, file_sha256)` is a plain index, not unique, because one file can hold several statements; the import checks it in code and refuses a known hash with 409.
 
 **`bank_transactions`**
 
@@ -182,7 +184,7 @@ R3: Import (`commands.rs`), `ImportStatement`.
 
 R4: Suggestions (`matcher.rs`, pure, plus `query.rs`).
 
-`suggest(tx, open: &[OpenItem]) -> Vec<Suggestion>`. Each `Suggestion` holds `document_id`, `number`, `client_name`, `outstanding` and `rule`. Open items are the issued or imported invoices and credit notes with outstanding ≠ 0, taken from `payments::receivables` logic or `documents::amounts_due`.
+`suggest(tx, open: &[OpenItem]) -> Vec<Suggestion>`. Each `Suggestion` holds `document_id`, `number`, `client_name`, `outstanding` and `rule`. Open items are the issued or imported **invoices** with outstanding ≠ 0. Credit notes are not open items, because `payments.record` only accepts invoices; credit-note refunds come in a later job, taken from `payments::receivables` logic or `documents::amounts_due`.
 
 Rules, strongest first, and **deterministic**:
 
@@ -247,7 +249,7 @@ All routes require `InvoicesIssue`.
 | `POST /api/v1/bank/transactions/{id}/unmatch` | 200 |
 | `POST /api/v1/bank/statements/{id}/auto-match` | 200 |
 
-The routes use the existing CSRF and session pattern. The contract is regenerated with 7 more operations.
+The routes use the existing CSRF and session pattern. The bank router gets its own body-limit group in `api/src/lib.rs`, as `rompslomp_xlsx` does, because the general router has a 1 MiB limit. The contract is regenerated with 7 more operations.
 
 R8: Tests.
 
@@ -266,6 +268,7 @@ R8: Tests.
 - `import.rs`: the import, its duplicates, and E4.
 - `matching.rs`: matching, ignoring, unmatching and auto-matching, plus E5 and E6.
 - `commands/tests/trail.rs`: the two new subject types.
+- `api/tests/audit_trail_http.rs`: only the `SubjectType` contract assertion changes, to the 6 values.
 
 **HTTP:** each route gives 200 or 201, 401, 403 for `member`, and 400, 404 or 409 where relevant.
 
@@ -275,7 +278,7 @@ E1: Malformed XML. Truncated input, a wrong namespace, a missing `Amt`, an amoun
 
 E2: Number boundaries. `F-2026-0001` matches the remittance `factuur f 2026 0001 dank` but not `F-2026-00012`. Two open invoices whose numbers both appear yield two `reference` or `exact` suggestions, and neither is auto-matchable.
 
-E3: Credit-note refund. A debit of `-121.00` with the credit note's number in the remittance matches the credit note `exact`, because its outstanding amount is `-121.00`.
+E3: Credit-note refund (changed in v2). A debit of `-121.00` carrying a credit note's number gets **no** suggestion, is not auto-matchable, and stays unmatched. Credit-note refunds are a later job.
 
 E4: Atomic import. A file with 2 statements where the second is `balance_mismatch` stores nothing.
 
