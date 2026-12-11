@@ -27,6 +27,7 @@ backend/migrations/0029_outbox.sql
 backend/crates/commands/src/lib.rs
 backend/crates/commands/src/command.rs
 backend/crates/commands/src/batch.rs
+backend/crates/commands/src/audit.rs
 backend/crates/commands/src/event.rs
 backend/crates/commands/tests/events.rs
 backend/crates/outbox/Cargo.toml
@@ -114,11 +115,13 @@ The primary key is `(event_id, handler)`.
 **RLS and indexes**
 - Both tables are tenant-scoped with RLS, like `audit_log`. Tenant transactions may insert events and read their own tenant's events and deliveries.
 - The dispatcher uses the system role.
+- Tenants may also update a delivery, but only from `dead` to `pending` with 0 attempts and no error, enforced by grant and policy. That is the R6 retry.
 - Add indexes for the dispatcher (`status = 'pending'` by `available_at`) and for unrouted events.
 
 R2: Domain events (`commands/src/event.rs`).
 - `DomainEvent { topic: &'static str, subject: Option<(SubjectType, Uuid)>, payload: Value }`.
 - `Command` gains `fn events(_output: &Self::Output) -> Vec<DomainEvent> { Vec::new() }`.
+- `audit::record_with` returns the id of the audit row it inserted (`RETURNING id`), and `record` stays as it is. Do not read the id back through sequence functions such as `currval`.
 - In `Batch::attempt`, after the audit row is written, every event of the output is inserted into `outbox_events` in the same transaction, linked to that audit row. When the batch rolls back, no event remains.
 - Topics are constants in `commands::event::topics`.
 
@@ -127,14 +130,14 @@ R3: Emitting commands. Payloads carry ids and business keys only: no names, emai
 | Command | Topic | Payload |
 |---|---|---|
 | `documents.issue` | `document.issued` | `document_id`, `kind`, `number` |
-| `documents.credit_invoice` | `document.credited` | `credit_note_id`, `invoice_id`, `number` |
+| `documents.credit_invoice` | `document.credited` | `credit_note_id`, `invoice_id`, `invoice_number` (the new credit note is a draft without a number) |
 | `documents.send_quote` | `quote.sent` | `document_id`, `number` |
 | `documents.accept_quote` | `quote.accepted` | `document_id`, `number` |
 | `documents.convert_quote` | `quote.converted` | `quote_id`, `invoice_id` |
-| `payments.record` | `payment.recorded` | `payment_id`, `document_id`, `amount_cents` |
+| `payments.record` | `payment.recorded` | `payment_id`, `document_id`, `amount_cents` (taken from the payment amount) |
 | `payments.void` | `payment.voided` | `payment_id`, `document_id` |
 | `bank.import_statement` | `bank.statement_imported` | `statement_id`, `transaction_count` |
-| `ai.create_proposal` | `proposal.created` | `proposal_id`, `tool` |
+| `ai.create_proposal` | `proposal.created` | `proposal_id`, `tools`: the distinct tool names of its steps, in step order |
 
 When a command's output lacks a listed field, the command returns it in its output. The existing output types gain that field, and nothing else changes for callers.
 
@@ -163,7 +166,7 @@ R5: Dispatcher (`outbox/src/dispatch.rs`, `backoff.rs`).
 
 **`backoff(n)`** is exponential from a base and capped, with deterministic jitter derived from the delivery key. It is pure and unit-tested.
 
-**Configuration:** `max_attempts` and `lease` come from `OutboxSettings` (R7).
+**Configuration:** `route(db, registry, batch)` and `deliver(db, registry, settings)` take the batch size, `max_attempts` and `lease` from `OutboxSettings` (R7).
 
 `last_error` is truncated to 500 characters and never holds payload data.
 
@@ -203,6 +206,10 @@ R9: Tests.
 | `outbox/tests/admin.rs` | list per status; retry dead; 409 when not dead; tenant isolation |
 | `api/tests/outbox_http.rs` | the routes, 403 without `OrgManage`, `reauth_required` on retry when stale, 404 for another tenant |
 | `config/tests/outbox.rs` | R7 |
+
+- Unit tests for `backoff` and the registry live in `outbox/src/backoff.rs` and `outbox/src/handler.rs`.
+- Every test that waits on another task, a channel or a lock is bounded by `tokio::time::timeout`, so a bug fails the test fast and never hangs the gate.
+- Bank and proposal event payloads are asserted in `api/tests/outbox_http.rs`.
 
 ## Edge cases
 
