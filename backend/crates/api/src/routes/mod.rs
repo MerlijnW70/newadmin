@@ -4,6 +4,7 @@ pub mod ai_chat;
 pub mod audit;
 pub mod auth;
 pub mod autonomy;
+pub mod bank;
 pub mod clients;
 pub mod documents;
 pub mod einvoice;

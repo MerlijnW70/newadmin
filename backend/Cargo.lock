@@ -77,6 +77,7 @@ dependencies = [
  "ai",
  "auth",
  "axum",
+ "bank",
  "clients",
  "commands",
  "config",
@@ -225,6 +226,27 @@ dependencies = [
  "tower-layer",
  "tower-service",
  "tracing",
+]
+
+[[package]]
+name = "bank"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "commands",
+ "db",
+ "documents",
+ "kernel",
+ "numbering",
+ "payments",
+ "quick-xml",
+ "rust_decimal",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "sqlx",
+ "tokio",
+ "utoipa",
 ]
 
 [[package]]

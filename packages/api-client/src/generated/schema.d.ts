@@ -288,6 +288,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bank/statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_statements"];
+        put?: never;
+        post: operations["import_statement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank/statements/{id}/auto-match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["auto_match"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_transactions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank/transactions/{id}/ignore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ignore_transaction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank/transactions/{id}/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["match_transaction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank/transactions/{id}/unmatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["unmatch_transaction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/clients": {
         parameters: {
             query?: never;
@@ -1003,6 +1099,10 @@ export interface components {
         AiToolsBody: {
             tools: components["schemas"]["AiTool"][];
         };
+        Allocation: {
+            amount: string;
+            document_id: string;
+        };
         AuditBody: {
             entries: components["schemas"]["AuditEntry"][];
         };
@@ -1016,10 +1116,48 @@ export interface components {
             input: Record<string, never>;
             outcome: string;
         };
+        AutoMatchResult: {
+            matched: string[];
+            skipped: components["schemas"]["SkippedTransaction"][];
+        };
         AutonomyView: {
             deadline_days: number;
             tools: components["schemas"]["ToolAutonomy"][];
             version: number;
+        };
+        BankStatement: {
+            account_iban: string;
+            closing_balance?: string | null;
+            counts: components["schemas"]["StatementCounts"];
+            created_at: string;
+            file_sha256: string;
+            from_date?: string | null;
+            id: string;
+            imported_by: components["schemas"]["UserId"];
+            opening_balance?: string | null;
+            statement_ref: string;
+            to_date?: string | null;
+        };
+        BankTransaction: {
+            amount: string;
+            auto_matchable: boolean;
+            bank_ref?: string | null;
+            booking_date: string;
+            counterparty_iban?: string | null;
+            counterparty_name?: string | null;
+            decided_at?: string | null;
+            decided_by?: components["schemas"]["UserId"] | null;
+            end_to_end_id?: string | null;
+            id: string;
+            ignore_reason?: string | null;
+            payment_ids: string[];
+            position: number;
+            remittance?: string | null;
+            statement_id: string;
+            status: string;
+            structured_ref?: string | null;
+            suggestions: components["schemas"]["Suggestion"][];
+            value_date?: string | null;
         };
         BuyerSnapshot: {
             address: components["schemas"]["SnapshotAddress"];
@@ -1302,6 +1440,9 @@ export interface components {
             ours: string;
             theirs: string;
         };
+        ImportedStatements: {
+            statements: components["schemas"]["StatementSummary"][];
+        };
         Invitation: {
             created_at: string;
             email: string;
@@ -1361,7 +1502,11 @@ export interface components {
             email: string;
             password: string;
         };
+        MatchBody: {
+            allocations: components["schemas"]["Allocation"][];
+        };
         MatchField: "vat_number" | "coc_number" | "email";
+        MatchRule: "exact" | "reference" | "amount_and_name" | "amount_only";
         Member: {
             display_name: string;
             email: string;
@@ -1514,6 +1659,9 @@ export interface components {
         ProposalVersionBody: {
             expected_version: number;
         };
+        ReasonBody: {
+            reason: string;
+        };
         Receivable: {
             client_id: string;
             client_name: string;
@@ -1606,6 +1754,10 @@ export interface components {
             account: components["schemas"]["Account"];
             active_organization_id?: components["schemas"]["TenantId"] | null;
         };
+        SkippedTransaction: {
+            code: string;
+            transaction_id: string;
+        };
         SnapshotAddress: {
             city?: string | null;
             country_code: string;
@@ -1617,10 +1769,33 @@ export interface components {
             tax_exclusive: string;
             vat_total: string;
         };
+        StatementCounts: {
+            ignored: number;
+            matched: number;
+            unmatched: number;
+        };
+        StatementSummary: {
+            account_iban: string;
+            closing_balance?: string | null;
+            exact_matches: number;
+            from_date?: string | null;
+            id: string;
+            opening_balance?: string | null;
+            statement_ref: string;
+            to_date?: string | null;
+            transactions: number;
+        };
         StatusBody: {
             status: string;
         };
-        SubjectType: "client" | "document" | "payment" | "proposal";
+        SubjectType: "client" | "document" | "payment" | "proposal" | "bank_statement" | "bank_transaction";
+        Suggestion: {
+            client_name: string;
+            document_id: string;
+            number: string;
+            outstanding: string;
+            rule: components["schemas"]["MatchRule"];
+        };
         SwitchBody: {
             organization_id: components["schemas"]["TenantId"];
         };
@@ -1652,6 +1827,10 @@ export interface components {
         TrailPage: {
             entries: components["schemas"]["TrailEntry"][];
             next_after_id?: number | null;
+        };
+        TransactionsPage: {
+            count: number;
+            items: components["schemas"]["BankTransaction"][];
         };
         Unit: "piece" | "hour" | "day" | "week" | "month" | "year" | "kilometre" | "metre" | "square_metre" | "cubic_metre" | "kilogram" | "litre" | "lump_sum";
         UpdateAutonomy: {
@@ -2315,6 +2494,224 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IssuedBody"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_statements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankStatement"][];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    import_statement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/xml": string;
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportedStatements"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    auto_match: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutoMatchResult"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_transactions: {
+        parameters: {
+            query?: {
+                status?: string;
+                statement_id?: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionsPage"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ignore_transaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankTransaction"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    match_transaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankTransaction"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unmatch_transaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankTransaction"];
                 };
             };
             default: {

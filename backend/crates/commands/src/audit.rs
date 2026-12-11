@@ -33,13 +33,17 @@ pub enum SubjectType {
     Document,
     Payment,
     Proposal,
+    BankStatement,
+    BankTransaction,
 }
 
-pub const SUBJECT_TYPES: [SubjectType; 4] = [
+pub const SUBJECT_TYPES: [SubjectType; 6] = [
     SubjectType::Client,
     SubjectType::Document,
     SubjectType::Payment,
     SubjectType::Proposal,
+    SubjectType::BankStatement,
+    SubjectType::BankTransaction,
 ];
 
 impl SubjectType {
@@ -49,6 +53,8 @@ impl SubjectType {
             SubjectType::Document => "document",
             SubjectType::Payment => "payment",
             SubjectType::Proposal => "proposal",
+            SubjectType::BankStatement => "bank_statement",
+            SubjectType::BankTransaction => "bank_transaction",
         }
     }
 
@@ -180,7 +186,17 @@ mod tests {
     #[test]
     fn subject_types_have_their_strings_and_parse_back() {
         let names: Vec<&str> = SUBJECT_TYPES.iter().map(SubjectType::as_str).collect();
-        assert_eq!(names, ["client", "document", "payment", "proposal"]);
+        assert_eq!(
+            names,
+            [
+                "client",
+                "document",
+                "payment",
+                "proposal",
+                "bank_statement",
+                "bank_transaction"
+            ]
+        );
         for subject in SUBJECT_TYPES {
             assert_eq!(SubjectType::parse(subject.as_str()), Some(subject));
             let json = serde_json::to_value(subject).unwrap();

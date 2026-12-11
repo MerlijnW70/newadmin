@@ -76,8 +76,14 @@ pub fn build_router(state: AppState) -> Router {
         IMPORT_BODY_LIMIT_BYTES,
         settings.import_timeout,
     );
+    let bank = group(
+        routes::bank::router(),
+        routes::bank::BANK_BODY_LIMIT_BYTES,
+        timeout,
+    );
     let router = general
         .merge(imports)
+        .merge(bank)
         .merge(rompslomp)
         .merge(xlsx)
         .merge(chat)

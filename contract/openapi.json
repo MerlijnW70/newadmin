@@ -983,6 +983,388 @@
         ]
       }
     },
+    "/api/v1/bank/statements": {
+      "get": {
+        "tags": [
+          "bank"
+        ],
+        "operationId": "list_statements",
+        "responses": {
+          "200": {
+            "description": "Imported statements, newest first, with transaction counts per status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BankStatement"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "bank"
+        ],
+        "operationId": "import_statement",
+        "requestBody": {
+          "description": "A CAMT.053 bank statement file",
+          "content": {
+            "application/xml": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Every statement in the file imported",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportedStatements"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/bank/statements/{id}/auto-match": {
+      "post": {
+        "tags": [
+          "bank"
+        ],
+        "operationId": "auto_match",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Bank statement id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Transactions matched to their single exact suggestion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutoMatchResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/bank/transactions": {
+      "get": {
+        "tags": [
+          "bank"
+        ],
+        "operationId": "list_transactions",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "unmatched, matched or ignored",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "statement_id",
+            "in": "query",
+            "description": "Only transactions of this statement",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size, clamped to 1..=200, default 50",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of matches to skip, default 0",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Transactions by booking date and position, with match suggestions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionsPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/bank/transactions/{id}/ignore": {
+      "post": {
+        "tags": [
+          "bank"
+        ],
+        "operationId": "ignore_transaction",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Bank transaction id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Transaction ignored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankTransaction"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/bank/transactions/{id}/match": {
+      "post": {
+        "tags": [
+          "bank"
+        ],
+        "operationId": "match_transaction",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Bank transaction id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Payments recorded and the transaction matched",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankTransaction"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/bank/transactions/{id}/unmatch": {
+      "post": {
+        "tags": [
+          "bank"
+        ],
+        "operationId": "unmatch_transaction",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Bank transaction id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Linked payments voided and the transaction reopened",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankTransaction"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/clients": {
       "get": {
         "tags": [
@@ -3858,6 +4240,22 @@
           }
         }
       },
+      "Allocation": {
+        "type": "object",
+        "required": [
+          "document_id",
+          "amount"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "document_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "AuditBody": {
         "type": "object",
         "required": [
@@ -3921,6 +4319,28 @@
           }
         }
       },
+      "AutoMatchResult": {
+        "type": "object",
+        "required": [
+          "matched",
+          "skipped"
+        ],
+        "properties": {
+          "matched": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkippedTransaction"
+            }
+          }
+        }
+      },
       "AutonomyView": {
         "type": "object",
         "required": [
@@ -3942,6 +4362,189 @@
           "version": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "BankStatement": {
+        "type": "object",
+        "required": [
+          "id",
+          "account_iban",
+          "statement_ref",
+          "file_sha256",
+          "imported_by",
+          "created_at",
+          "counts"
+        ],
+        "properties": {
+          "account_iban": {
+            "type": "string"
+          },
+          "closing_balance": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "counts": {
+            "$ref": "#/components/schemas/StatementCounts"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "file_sha256": {
+            "type": "string"
+          },
+          "from_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "imported_by": {
+            "$ref": "#/components/schemas/UserId"
+          },
+          "opening_balance": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "statement_ref": {
+            "type": "string"
+          },
+          "to_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "BankTransaction": {
+        "type": "object",
+        "required": [
+          "id",
+          "statement_id",
+          "position",
+          "booking_date",
+          "amount",
+          "status",
+          "payment_ids",
+          "suggestions",
+          "auto_matchable"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "auto_matchable": {
+            "type": "boolean"
+          },
+          "bank_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "booking_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "counterparty_iban": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "counterparty_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decided_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decided_by": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/UserId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "end_to_end_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ignore_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "payment_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "remittance": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "statement_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "structured_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Suggestion"
+            }
+          },
+          "value_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
           }
         }
       },
@@ -5300,6 +5903,20 @@
           }
         }
       },
+      "ImportedStatements": {
+        "type": "object",
+        "required": [
+          "statements"
+        ],
+        "properties": {
+          "statements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementSummary"
+            }
+          }
+        }
+      },
       "Invitation": {
         "type": "object",
         "required": [
@@ -5565,12 +6182,35 @@
           }
         }
       },
+      "MatchBody": {
+        "type": "object",
+        "required": [
+          "allocations"
+        ],
+        "properties": {
+          "allocations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Allocation"
+            }
+          }
+        }
+      },
       "MatchField": {
         "type": "string",
         "enum": [
           "vat_number",
           "coc_number",
           "email"
+        ]
+      },
+      "MatchRule": {
+        "type": "string",
+        "enum": [
+          "exact",
+          "reference",
+          "amount_and_name",
+          "amount_only"
         ]
       },
       "Member": {
@@ -6317,6 +6957,17 @@
           }
         }
       },
+      "ReasonBody": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
       "Receivable": {
         "type": "object",
         "required": [
@@ -6727,6 +7378,22 @@
           }
         }
       },
+      "SkippedTransaction": {
+        "type": "object",
+        "required": [
+          "transaction_id",
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "transaction_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "SnapshotAddress": {
         "type": "object",
         "required": [
@@ -6775,6 +7442,84 @@
           }
         }
       },
+      "StatementCounts": {
+        "type": "object",
+        "required": [
+          "unmatched",
+          "matched",
+          "ignored"
+        ],
+        "properties": {
+          "ignored": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "matched": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "unmatched": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "StatementSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "account_iban",
+          "statement_ref",
+          "transactions",
+          "exact_matches"
+        ],
+        "properties": {
+          "account_iban": {
+            "type": "string"
+          },
+          "closing_balance": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "exact_matches": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "from_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "opening_balance": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "statement_ref": {
+            "type": "string"
+          },
+          "to_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "transactions": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
       "StatusBody": {
         "type": "object",
         "required": [
@@ -6792,8 +7537,38 @@
           "client",
           "document",
           "payment",
-          "proposal"
+          "proposal",
+          "bank_statement",
+          "bank_transaction"
         ]
+      },
+      "Suggestion": {
+        "type": "object",
+        "required": [
+          "document_id",
+          "number",
+          "client_name",
+          "outstanding",
+          "rule"
+        ],
+        "properties": {
+          "client_name": {
+            "type": "string"
+          },
+          "document_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string"
+          },
+          "outstanding": {
+            "type": "string"
+          },
+          "rule": {
+            "$ref": "#/components/schemas/MatchRule"
+          }
+        }
       },
       "SwitchBody": {
         "type": "object",
@@ -6945,6 +7720,25 @@
               "null"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "TransactionsPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BankTransaction"
+            }
           }
         }
       },

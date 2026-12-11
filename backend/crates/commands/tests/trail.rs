@@ -377,3 +377,36 @@ async fn immutable_raises_become_finalized_immutable_conflicts() {
     );
     w.drop().await;
 }
+
+#[tokio::test]
+async fn bank_statements_and_transactions_are_trail_subjects() {
+    let w = World::new().await;
+    let (statement, transaction) = (Uuid::from_u128(41), Uuid::from_u128(42));
+    w.run(w.tenant, touch(statement, SubjectType::BankStatement))
+        .await
+        .unwrap();
+    w.run(w.tenant, touch(transaction, SubjectType::BankTransaction))
+        .await
+        .unwrap();
+    let subjects: Vec<(Option<String>, Option<Uuid>)> = w
+        .stamps()
+        .await
+        .into_iter()
+        .map(|stamp| (stamp.3, stamp.4))
+        .collect();
+    assert_eq!(
+        subjects,
+        [
+            (Some("bank_statement".into()), Some(statement)),
+            (Some("bank_transaction".into()), Some(transaction)),
+        ]
+    );
+    let trail = subject_trail(w.db(), w.tenant, SubjectType::BankTransaction, transaction)
+        .await
+        .unwrap();
+    assert_eq!(trail.len(), 1);
+    assert_eq!(trail[0].subject_type, Some(SubjectType::BankTransaction));
+    let none = subject_trail(w.db(), w.tenant, SubjectType::BankStatement, transaction).await;
+    assert_eq!(none.unwrap(), []);
+    w.drop().await;
+}
