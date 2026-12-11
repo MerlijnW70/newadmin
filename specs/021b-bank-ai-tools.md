@@ -42,7 +42,10 @@ backend/crates/ai/src/reconcile.rs
 backend/crates/ai/tests/reconcile.rs
 backend/crates/api/src/routes/ai.rs
 backend/crates/api/src/routes/ai_chat.rs
+backend/crates/api/src/openapi.rs
 backend/crates/api/tests/support/operations.rs
+backend/crates/api/tests/ai_tools_http.rs
+backend/crates/api/tests/autonomy_http.rs
 backend/crates/api/tests/ai_reconcile_http.rs
 contract/openapi.json
 packages/api-client/src/generated/schema.d.ts
@@ -88,8 +91,10 @@ R2: Tools.
 | `bank.ignore_transaction` | Write, `IgnoreTransaction` | `false` | "Mark an unmatched bank transaction as ignored, with a reason, when it pays no invoice." |
 
 **Test changes allowed**
-- `tools/tests/registry.rs` changes **only** its name list (24 → 27) and its count.
-- `proposals/tests/autonomy.rs` changes **only** the list of tools that are not auto-allowed, adding the two bank tools.
+- `tools/tests/registry.rs` changes only to include the 3 new tools: the name, read, write, not-auto-allowed and bookkeeper lists; the counts (24 → 27); the read-only slice; and the test names that carry the count.
+- `proposals/tests/autonomy.rs`, `api/tests/autonomy_http.rs` and `api/tests/ai_tools_http.rs` change only their tool counts (18 → 20 not-auto-allowed, 24 → 27 tools, 6 → 7 owner reads) and the test names that carry them.
+- `bank.list_transactions` requires `InvoicesIssue`, as its HTTP route does.
+- `api/src/openapi.rs` registers the new route.
 
 R3: Prompt (`ai/src/prompt.rs`).
 
