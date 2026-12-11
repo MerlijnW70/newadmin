@@ -55,6 +55,18 @@ backend/crates/proposals/tests/trail.rs
 backend/crates/ai/src/agent.rs
 backend/crates/ai/tests/agent_trail.rs
 backend/crates/documents/tests/immutability.rs
+backend/crates/clients/tests/clients.rs
+backend/crates/documents/tests/documents.rs
+backend/crates/documents/tests/lines.rs
+backend/crates/invoicing/tests/issue.rs
+backend/crates/invoicing/tests/quote.rs
+backend/crates/invoicing/tests/credit.rs
+backend/crates/invoicing/tests/convert.rs
+backend/crates/proposals/tests/apply.rs
+backend/crates/proposals/tests/autonomy.rs
+backend/crates/proposals/tests/proposals.rs
+backend/crates/ai/src/usage.rs
+backend/crates/importer/tests/import_xlsx.rs
 backend/crates/documents/tests/due.rs
 backend/crates/payments/tests/payments.rs
 backend/crates/payments/tests/receivables.rs
@@ -229,6 +241,12 @@ E4b: Test fixtures. Fixtures that built finalized documents with separate direct
 - an imported fixture inserts the document, its source totals and its lines in one transaction.
 
 Their assertions do not change. This applies to `documents/tests/due.rs`, `payments/tests/payments.rs`, `payments/tests/receivables.rs`, `api/tests/payments_http.rs` and `tools/tests/dispatch.rs`.
+
+E4c: Allowed test updates (q2). Each of these files may change only as listed:
+- The 7 client, document and invoicing test files listed in the scope may change **only** their audit-shape assertions, to the full output (R3).
+- `proposals/tests/{apply,autonomy,proposals}.rs` may set the new `CreateProposal` fields to None/`Api`.
+- `ai/src/usage.rs` `record_usage` returns the inserted id (R5).
+- `importer/tests/import_xlsx.rs` lines 253–260 now expect `P0001` for writes to a committed imported document. They re-check the description and source-total guards inside one transaction that inserts a fresh imported document.
 
 E4: Draft freedom. A draft document can be updated and deleted, and its lines changed, exactly as before. The whole existing test suite passes unchanged except where R3 allows it.
 
