@@ -26,6 +26,9 @@ backend/Cargo.toml
 backend/Cargo.lock
 backend/migrations/0033_oauth.sql
 backend/crates/oauth/Cargo.toml
+backend/crates/kernel/src/error.rs
+backend/crates/api/src/error_response.rs
+backend/crates/auth/tests/throttle.rs
 backend/crates/oauth/src/lib.rs
 backend/crates/oauth/src/metadata.rs
 backend/crates/oauth/src/clients.rs
@@ -127,7 +130,8 @@ R2: Migration `0033_oauth.sql`.
 | `expires_at` | timestamptz; 10 min |
 
 **Changes to 023a tables**
-- `agent_grants` gains `resource text NULL`. It is set for `oauth` grants.
+- `agent_grants` gains `resource text NULL`. It is set for `oauth` grants. The grant name limit becomes 1..=100 for `oauth` grants, which carry the client name, and stays 1..=60 for `personal` grants.
+- The throttle prune uses each scope's own window as its retention.
 - `agent_tokens` gains:
   - `parent_hash bytea NULL`, linking the refresh rotation chain;
   - `code_hash bytea NULL`, the code that minted the token, so that tokens can be revoked when a code is reused.
@@ -201,7 +205,7 @@ R6: Consent API (`routes/oauth_consent.rs`).
 
 **`GET /api/v1/oauth/requests/{id}`** (`CurrentUser`)
 - Returns the client name, its redirect host, the requested scopes, the tools those scopes would expose to this user, and the user's organizations.
-- 404 when the request has expired.
+- 410 `oauth_request_expired` when the request has expired or is unknown. `kernel::AppError` gains `Gone { code }`, mapped to HTTP 410 in `error_response`. `render_errors` leaves it as it is.
 
 **`POST /api/v1/oauth/requests/{id}/decision`** (`RecentTenant`, with CSRF)
 
@@ -249,7 +253,7 @@ R9: Resolution (`agents/src/resolve.rs`). For `oauth` grants, `resolve` also req
 R10: Contract and i18n.
 - The JSON consent routes (R6) are in the OpenAPI contract, with the api-client regenerated.
 - The protocol endpoints (`/.well-known/*` and `/oauth/*`) are not in the contract, and `contract.rs` asserts their absence.
-- Add NL and EN for `error.oauth_unavailable`, `error.oauth_request_expired` and `error.oauth_client_unknown`.
+- Add NL and EN for `error.oauth_unavailable`, `error.oauth_request_expired`, `error.oauth_client_unknown` and `error.oauth_redirect_uri_invalid`.
 
 R11: Tests.
 
