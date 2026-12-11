@@ -28,6 +28,7 @@ backend/migrations/0033_oauth.sql
 backend/crates/oauth/Cargo.toml
 backend/crates/kernel/src/error.rs
 backend/crates/api/src/error_response.rs
+backend/crates/mcp/src/call.rs
 backend/crates/auth/tests/throttle.rs
 backend/crates/oauth/src/lib.rs
 backend/crates/oauth/src/metadata.rs
@@ -205,7 +206,7 @@ R6: Consent API (`routes/oauth_consent.rs`).
 
 **`GET /api/v1/oauth/requests/{id}`** (`CurrentUser`)
 - Returns the client name, its redirect host, the requested scopes, the tools those scopes would expose to this user, and the user's organizations.
-- 410 `oauth_request_expired` when the request has expired or is unknown. `kernel::AppError` gains `Gone { code }`, mapped to HTTP 410 in `error_response`. `render_errors` leaves it as it is.
+- 410 `oauth_request_expired` when the request has expired or is unknown. `kernel::AppError` gains `Gone { code }`, mapped to HTTP 410 in `error_response`. `render_errors` leaves it as it is. Every exhaustive match on `AppError`, such as `mcp/src/call.rs` `public_message`, gains an explicit `Gone` arm; no wildcard.
 
 **`POST /api/v1/oauth/requests/{id}/decision`** (`RecentTenant`, with CSRF)
 
