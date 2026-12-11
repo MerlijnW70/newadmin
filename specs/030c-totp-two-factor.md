@@ -22,7 +22,19 @@ Ground rules, as before:
 backend/Cargo.toml
 backend/Cargo.lock
 backend/migrations/0025_mfa.sql
+backend/crates/config/Cargo.toml
 backend/crates/config/src/lib.rs
+backend/crates/kernel/src/error.rs
+backend/crates/api/src/error_response.rs
+backend/crates/api/src/session/csrf.rs
+backend/crates/api/tests/contract.rs
+backend/crates/auth/tests/auth.rs
+backend/crates/auth/tests/password_change.rs
+backend/crates/auth/tests/security.rs
+backend/crates/auth/tests/throttle.rs
+packages/logic/src/login.ts
+packages/logic/src/form.ts
+packages/logic/test/login.test.tsx
 backend/crates/config/src/settings.rs
 backend/crates/config/src/secrets.rs
 backend/crates/config/tests/secrets.rs
@@ -197,7 +209,14 @@ R7: HTTP.
 
 The contract is regenerated with 6 more operations.
 
-R8: i18n. Add NL and EN keys for `error.mfa_unavailable`, `error.mfa_already_enabled`, `error.mfa_not_pending` and `error.mfa_code_invalid`.
+R7b: Supporting changes (q1 to q5).
+- `kernel::AppError` gains `Unauthenticated { code }` (401) and `ServiceUnavailable { code }` (503), each with a public message in `error_response.rs`.
+- `config` uses base64. `auth` depends on `config` for `DataKey`. `start_totp` takes the identity app name as the issuer.
+- `/api/v1/auth/login/mfa` is CSRF-exempt, as login is. The contract test lists it as a public path.
+- `auth::login` returns `LoginOutcome`. `LoginOutcome::signed_in()` gives the session result, or `Unauthenticated { code: "mfa_required" }`. The existing auth tests change mechanically to use it.
+- In the web logic package, a 202 login result raises `mfa_required`. It never signs the user in silently. `form.ts` maps `mfa_required` to the message `error.mfa_required`, which tells the user that this account uses two-step verification.
+
+R8: i18n. Add NL and EN keys for `error.mfa_required`, `error.mfa_unavailable`, `error.mfa_already_enabled`, `error.mfa_not_pending` and `error.mfa_code_invalid`.
 
 R9: Tests.
 
