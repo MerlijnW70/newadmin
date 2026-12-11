@@ -58,7 +58,7 @@ impl World {
             .unwrap()
     }
 
-    async fn allow(&self, tools: &[(&str, &str, Option<&str>)]) {
+    async fn set_policy(&self, tools: &[(&str, &str, Option<&str>)]) {
         let actor = Actor {
             user_id: self.author,
             kind: ActorKind::Human,
@@ -385,7 +385,7 @@ async fn e4_payments_settle_by_their_amount_limit() {
                'F-0001', DATE '2024-04-01', '{}'::jsonb, '{}'::jsonb FROM c RETURNING id::text";
     let query = sqlx::query_scalar(sql).bind(w.org.as_uuid());
     let invoice: String = query.fetch_one(w.db().pool()).await.unwrap();
-    w.allow(&[("payments.record", "autonomous", Some("500.00"))])
+    w.set_policy(&[("payments.record", "autonomous", Some("500.00"))])
         .await;
     let applied = w.settled(payment(json!(invoice), "500.00")).await;
     assert_eq!(
@@ -431,7 +431,7 @@ async fn e4_payments_settle_by_their_amount_limit() {
 #[tokio::test]
 async fn e5_a_failed_auto_apply_stays_pending_review_and_e3_issue_is_never_automatic() {
     let w = World::new().await;
-    w.allow(&[
+    w.set_policy(&[
         ("clients.create", "autonomous", None),
         ("documents.create", "notify", None),
     ])
