@@ -128,7 +128,7 @@ pub fn step_note(step: usize) -> String {
 impl Turn<'_> {
     async fn answer(&mut self, block: &Value) -> Value {
         let id = &block["id"];
-        let input = block.get("input").cloned().unwrap_or_else(|| json!({}));
+        let input = block["input"].clone();
         let Some(name) = block["name"].as_str().and_then(from_api) else {
             return tool_result(id, UNKNOWN_TOOL.into(), true);
         };
@@ -171,12 +171,8 @@ impl Turn<'_> {
     }
 }
 
-fn reply_of(messages: &[Message]) -> String {
-    let Some(last) = messages.iter().rev().find(|m| m.role == "assistant") else {
-        return String::new();
-    };
-    let texts: Vec<&str> = last
-        .content
+fn reply_of(content: &[Value]) -> String {
+    let texts: Vec<&str> = content
         .iter()
         .filter(|block| block["type"] == "text")
         .filter_map(|block| block["text"].as_str())
@@ -219,6 +215,7 @@ pub async fn run_turn(
     let mut rounds = 0;
     let mut limit_reached = false;
     let mut failure = None;
+    let mut last = Vec::new();
     while rounds < MAX_ROUNDS {
         let response = match provider.complete(&request).await {
             Ok(response) => response,
@@ -229,6 +226,7 @@ pub async fn run_turn(
         };
         rounds += 1;
         usage.add(&response.usage);
+        last = response.content.clone();
         request.messages.push(Message {
             role: "assistant".into(),
             content: response.content.clone(),
@@ -258,7 +256,7 @@ pub async fn run_turn(
     if let Some(error) = failure {
         return Err(error);
     }
-    let reply = reply_of(&request.messages);
+    let reply = reply_of(&last);
     let (proposal, proposal_error) = turn.propose(&reply).await?;
     Ok(ChatOutcome {
         mode: provider.mode(),
