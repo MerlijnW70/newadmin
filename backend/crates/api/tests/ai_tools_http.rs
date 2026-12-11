@@ -118,7 +118,7 @@ async fn owner_sees_all_thirty_one_tools_with_object_schemas() {
     let reply = send(&app, "GET", TOOLS, &owner, Value::Null).await;
     assert_eq!(reply.status, 200, "{}", reply.body);
     let tools = reply.body["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 31);
+    assert_eq!(tools.len(), 33);
     for tool in tools {
         let keys: Vec<&String> = tool.as_object().unwrap().keys().collect();
         assert_eq!(keys, ["description", "effect", "input_schema", "name"]);
@@ -135,7 +135,7 @@ async fn owner_sees_all_thirty_one_tools_with_object_schemas() {
             .iter()
             .filter(|e| **e == "read")
             .count(),
-        10
+        11
     );
     test_db.drop_db().await.unwrap();
 }
@@ -149,7 +149,7 @@ async fn read_only_sees_only_read_tools() {
     let reader = read_only_member(db, &app, &owner).await;
     let reply = send(&app, "GET", TOOLS, &reader, Value::Null).await;
     assert_eq!(reply.status, 200, "{}", reply.body);
-    assert_eq!(effects(&reply.body), ["read"; 9]);
+    assert_eq!(effects(&reply.body), ["read"; 10]);
     let names: Vec<&str> = reply.body["tools"]
         .as_array()
         .unwrap()
@@ -167,7 +167,8 @@ async fn read_only_sees_only_read_tools() {
             "receivables.list",
             "peppol.transmissions",
             "inbox.list",
-            "inbox.get"
+            "inbox.get",
+            "mail.messages"
         ]
     );
     test_db.drop_db().await.unwrap();

@@ -17,6 +17,7 @@ db.workspace = true
 kernel.workspace = true
 outbox.workspace = true
 peppol.workspace = true
+mail.workspace = true
 axum.workspace = true
 tokio = { workspace = true, features = ["sync"] }
 tracing.workspace = true

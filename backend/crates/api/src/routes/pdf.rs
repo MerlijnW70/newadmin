@@ -6,8 +6,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use db::Db;
 use documents::Document;
-use documents::header::DRAFT;
-use invoicing::snapshot::{buyer, load_client, seller};
+use invoicing::snapshot::parties_for;
 use kernel::{AppError, AppResult, Permission, TenantId};
 use pdf::{Parties, PdfFile, PdfTheme, document_pdf};
 use sqlx::types::Uuid;
@@ -31,16 +30,6 @@ pub fn router() -> Router<AppState> {
     Router::new().route(PDF_PATH, get(export_pdf))
 }
 
-pub fn snapshots(document: &Document) -> Option<Parties> {
-    if document.status == DRAFT {
-        return None;
-    }
-    Some(Parties {
-        seller: document.seller.clone()?,
-        buyer: document.buyer.clone()?,
-    })
-}
-
 pub fn headers(file: &PdfFile) -> Result<HeaderMap, AppError> {
     let disposition = format!("attachment; filename=\"{}\"", file.file_name);
     let disposition = HeaderValue::from_str(&disposition)
@@ -57,19 +46,9 @@ pub fn headers(file: &PdfFile) -> Result<HeaderMap, AppError> {
 async fn load(db: &Db, tenant: TenantId, id: Uuid) -> AppResult<(Document, Parties)> {
     let mut tx = db.tenant_tx(tenant).await?;
     let document = documents::load_document(tx.conn(), id).await?;
-    let parties = match snapshots(&document) {
-        Some(parties) => parties,
-        None => {
-            let profile = org::load_profile(tx.conn()).await?;
-            let client = load_client(tx.conn(), document.client_id).await?;
-            Parties {
-                seller: seller(&profile),
-                buyer: buyer(&client),
-            }
-        }
-    };
+    let (seller, buyer) = parties_for(tx.conn(), &document).await?;
     tx.commit().await?;
-    Ok((document, parties))
+    Ok((document, Parties { seller, buyer }))
 }
 
 #[utoipa::path(

@@ -8,12 +8,13 @@ use commands::Command;
 use documents::{AddLine, CreateDocument, MoveLine, RemoveLine, UpdateHeader, UpdateLine};
 use invoicing::{AcceptQuote, ConvertQuote, CreditInvoice, DeclineQuote, IssueInvoice, SendQuote};
 use kernel::{MembershipRole as R, Permission, role_allows};
+use mail::SendDocumentMail;
 use payments::{RecordPayment, VoidPayment};
 use peppol::SendViaPeppol;
 use serde_json::{Value, json};
 use tools::{Effect, IdInput, ToolSpec, input_schema, registry, tools_for};
 
-const NAMES: [&str; 31] = [
+const NAMES: [&str; 33] = [
     "clients.list",
     "clients.get",
     "clients.create",
@@ -45,9 +46,11 @@ const NAMES: [&str; 31] = [
     "peppol.transmissions",
     "inbox.list",
     "inbox.get",
+    "mail.send_document",
+    "mail.messages",
 ];
 
-const READS: [(&str, Permission); 10] = [
+const READS: [(&str, Permission); 11] = [
     ("clients.list", Permission::ClientsRead),
     ("clients.get", Permission::ClientsRead),
     ("documents.list", Permission::DocumentsRead),
@@ -58,6 +61,7 @@ const READS: [(&str, Permission); 10] = [
     ("peppol.transmissions", Permission::DocumentsRead),
     ("inbox.list", Permission::DocumentsRead),
     ("inbox.get", Permission::DocumentsRead),
+    ("mail.messages", Permission::DocumentsRead),
 ];
 
 fn writes() -> Vec<(&'static str, Permission)> {
@@ -83,6 +87,7 @@ fn writes() -> Vec<(&'static str, Permission)> {
         (LinkBankTransaction::NAME, LinkBankTransaction::PERMISSION),
         (IgnoreTransaction::NAME, IgnoreTransaction::PERMISSION),
         (SendViaPeppol::NAME, SendViaPeppol::PERMISSION),
+        (SendDocumentMail::NAME, SendDocumentMail::PERMISSION),
     ]
 }
 
@@ -130,7 +135,7 @@ fn the_registry_holds_exactly_the_thirty_one_tools_in_order() {
     let all: Vec<&ToolSpec> = registry().iter().collect();
     assert_eq!(names(&all), NAMES);
     let unique: BTreeSet<&str> = registry().iter().map(|spec| spec.name).collect();
-    assert_eq!(unique.len(), 31);
+    assert_eq!(unique.len(), 33);
     for spec in registry() {
         assert!(spec.description.ends_with('.'), "{}", spec.name);
         assert!(spec.description.len() > 20, "{}", spec.name);
@@ -194,6 +199,7 @@ fn r1_only_the_non_final_write_tools_may_run_automatically() {
             "bank.match_transaction",
             "bank.ignore_transaction",
             "peppol.send",
+            "mail.send_document",
         ]
     );
 }
@@ -285,7 +291,7 @@ fn read_only_gets_only_the_read_tools() {
         .iter()
         .filter(|(_, permission)| *permission != Permission::InvoicesIssue);
     let expected: Vec<&str> = readable.map(|(name, _)| *name).collect();
-    assert_eq!(expected.len(), 9);
+    assert_eq!(expected.len(), 10);
     assert_eq!(names(&tools), expected);
 }
 
@@ -323,6 +329,8 @@ fn bookkeeper_gets_what_its_role_allows() {
             "peppol.transmissions",
             "inbox.list",
             "inbox.get",
+            "mail.send_document",
+            "mail.messages",
         ]
     );
 }

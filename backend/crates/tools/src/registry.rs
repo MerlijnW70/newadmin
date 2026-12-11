@@ -7,6 +7,7 @@ use commands::Batch;
 use documents::{AddLine, CreateDocument, MoveLine, RemoveLine, UpdateHeader, UpdateLine};
 use invoicing::{AcceptQuote, ConvertQuote, CreditInvoice, DeclineQuote, IssueInvoice, SendQuote};
 use kernel::{AppResult, MembershipRole, Permission, role_allows};
+use mail::SendDocumentMail;
 use payments::{RecordPayment, VoidPayment};
 use peppol::SendViaPeppol;
 use serde::Serialize;
@@ -16,6 +17,7 @@ use utoipa::ToSchema;
 use crate::bank_read::BankListTransactions;
 use crate::dispatch::{Call, Write, unknown_tool};
 use crate::inbox_tools::{InboxGet, InboxList};
+use crate::mail_tools::MailMessages;
 use crate::peppol_tools::PeppolTransmissions;
 use crate::read::{
     ClientsGet, ClientsList, DocumentsGet, DocumentsList, PaymentsList, Read, ReceivablesList,
@@ -126,6 +128,8 @@ tools! {
     Read<PeppolTransmissions> => false, "List the Peppol transmissions of one document, newest first, with their status.",
     Read<InboxList> => false, "List the documents received in the inbox, newest first, optionally filtered by status, with their check failures.",
     Read<InboxGet> => false, "Get one received inbox document by its id, with its parsed fields, lines and check failures.",
+    Write<SendDocumentMail> => false, "Queue an email to the client of an issued invoice or credit note or a sent or accepted quote, with its PDF and optionally its UBL file attached.",
+    Read<MailMessages> => false, "List the emails queued for one document, newest first, with their recipients, attachments and status.",
 }
 
 static REGISTRY: LazyLock<Vec<ToolSpec>> = LazyLock::new(specs);

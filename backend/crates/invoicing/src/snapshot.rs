@@ -1,5 +1,6 @@
 use db::DbError;
-use documents::{BuyerSnapshot, SellerSnapshot, SnapshotAddress};
+use documents::header::DRAFT;
+use documents::{BuyerSnapshot, Document, SellerSnapshot, SnapshotAddress};
 use kernel::iban::format_iban_display;
 use kernel::{AppError, AppResult};
 use org::ValidProfile;
@@ -66,4 +67,18 @@ pub fn buyer(client: &ClientRow) -> BuyerSnapshot {
         coc_number: client.coc_number.clone(),
         email: client.email.clone(),
     }
+}
+
+pub async fn parties_for(
+    conn: &mut PgConnection,
+    document: &Document,
+) -> AppResult<(SellerSnapshot, BuyerSnapshot)> {
+    if document.status != DRAFT
+        && let (Some(seller), Some(buyer)) = (&document.seller, &document.buyer)
+    {
+        return Ok((seller.clone(), buyer.clone()));
+    }
+    let profile = org::load_profile(&mut *conn).await?;
+    let client = load_client(conn, document.client_id).await?;
+    Ok((seller(&profile), buyer(&client)))
 }

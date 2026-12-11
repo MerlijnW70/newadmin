@@ -78,6 +78,17 @@ export const en = {
   "error.inbox_unreadable": "The received Peppol document could not be read, so it could not be delivered to an organization.",
   "error.peppol_receiver_unknown": "No organization matches the receiver of the Peppol document.",
   "error.peppol_receiver_ambiguous": "More than one organization matches the receiver of the Peppol document.",
+  "error.mail_disabled": "Sending email is not enabled on this server.",
+  "error.mail_dir_missing": "The mail directory on this server does not exist. Please contact the administrator.",
+  "error.mail_io_failed": "The email could not be written. It will be tried again.",
+  "error.mail_smtp_unavailable": "The mail server could not be reached. It will be tried again.",
+  "error.mail_smtp_rejected": "The mail server refused the email.",
+  "error.mail_smtp_deferred": "The mail server asked to try again later. It will be tried again.",
+  "error.mail_header_invalid": "The subject or an email address contains a line break or is not valid.",
+  "error.mail_document_not_sendable": "Only issued invoices and credit notes or sent and accepted quotes can be emailed.",
+  "error.mail_ubl_not_available": "A quote has no UBL file to attach.",
+  "error.mail_attachment_required": "Attach the PDF, the UBL file or both.",
+  "error.mail_too_large": "The attachments together are larger than 15 MiB.",
   "error.unknown_error": "Something went wrong. Please try again.",
   "shell.loading": "Loading…",
   "shell.signed_in": "You are signed in.",
@@ -106,6 +117,10 @@ export const en = {
   "peppol.status.not_registered": "Not registered",
   "inbox.status.received": "Received",
   "inbox.status.invalid": "Invalid",
+  "mail.status.queued": "Queued",
+  "mail.status.sent": "Sent",
+  "mail.status.failed": "Failed",
+  "mail.ai_drafted": "Drafted with AI",
 };
 
 export type MessageKey = keyof typeof en;

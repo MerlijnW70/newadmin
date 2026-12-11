@@ -1,6 +1,7 @@
 pub mod ai;
 pub mod breach;
 pub mod identity;
+pub mod mail;
 pub mod mcp;
 pub mod network;
 pub mod oauth;
@@ -14,6 +15,7 @@ use std::path::PathBuf;
 
 pub use ai::{AiSettings, SecretKey};
 pub use identity::AppIdentity;
+pub use mail::{MailSettings, SmtpCredentials, SmtpSettings, SmtpTls};
 pub use mcp::McpSettings;
 pub use network::{IpRange, TrustedProxies, client_ip};
 pub use oauth::{OauthIssuer, OauthSettings};

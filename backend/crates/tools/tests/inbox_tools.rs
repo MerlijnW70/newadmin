@@ -89,7 +89,7 @@ fn r8_the_inbox_tools_are_reads_registered_last() {
     );
     assert_eq!(InboxList::PERMISSION, Permission::DocumentsRead);
     assert_eq!(InboxGet::PERMISSION, Permission::DocumentsRead);
-    let specs = &registry()[29..];
+    let specs = &registry()[29..31];
     let names: Vec<&str> = specs.iter().map(|spec| spec.name).collect();
     assert_eq!(names, ["inbox.list", "inbox.get"]);
     for spec in specs {

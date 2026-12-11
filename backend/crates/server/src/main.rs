@@ -9,8 +9,9 @@ use std::sync::Arc;
 use ai::{ClaudeProvider, DemoProvider, SharedProvider};
 use api::{BreachList, PasswordPolicy};
 use config::settings::DATABASE_URL_VAR;
-use config::{AiSettings, Environment, SecretUrl, Settings};
+use config::{AiSettings, Environment, MailSettings, SecretUrl, Settings};
 use db::Db;
+use mail::{MailSender, SharedMailer};
 use outbox::Registry;
 use peppol::{PeppolSender, SharedAccessPoint};
 use tokio::sync::watch;
@@ -65,6 +66,10 @@ async fn run() -> Result<(), String> {
     let ai_settings =
         AiSettings::from_lookup(&lookup, settings.env).map_err(|error| error.to_string())?;
     let poll = config::peppol::poll_interval(&lookup).map_err(|error| error.to_string())?;
+    let mail_settings = MailSettings::from_lookup(&lookup).map_err(|error| error.to_string())?;
+    let mailer = mail::mailer(&mail_settings)
+        .map_err(|error| format!("cannot set up mail: {}", error.code()))?;
+    let from = mail_settings.from_address().unwrap_or_default().to_string();
     let provider = ai_provider(&ai_settings)?;
     tracing::info!(
         "ai mode = {}, model = {}",
@@ -87,7 +92,7 @@ async fn run() -> Result<(), String> {
         migrate(&db, &url).await?;
     }
     let access_point = peppol::access_point(&settings.peppol);
-    let registry = outbox_registry(&db, access_point.clone())?;
+    let registry = outbox_registry(&db, access_point.clone(), (mailer, from))?;
     let (stop, stopped) = watch::channel(false);
     let inbound = inbound::polls(&settings.peppol).then(|| {
         let poller = inbound::run(db.clone(), access_point.clone(), poll, stopped.clone());
@@ -126,9 +131,14 @@ async fn run() -> Result<(), String> {
     Ok(())
 }
 
-fn outbox_registry(db: &Db, access_point: SharedAccessPoint) -> Result<Registry, String> {
-    let sender = PeppolSender::new(db.clone(), access_point);
-    Registry::new(vec![Arc::new(sender)]).map_err(|error| error.to_string())
+fn outbox_registry(
+    db: &Db,
+    access_point: SharedAccessPoint,
+    (mailer, from): (SharedMailer, String),
+) -> Result<Registry, String> {
+    let peppol = PeppolSender::new(db.clone(), access_point);
+    let mail = MailSender::new(db.clone(), mailer, from);
+    Registry::new(vec![Arc::new(peppol), Arc::new(mail)]).map_err(|error| error.to_string())
 }
 
 fn open_breach_list(path: Option<&Path>) -> Result<Option<Arc<BreachList>>, String> {
@@ -271,13 +281,16 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn r3_the_outbox_registry_holds_the_peppol_sender() {
+    async fn r3_the_outbox_registry_holds_the_peppol_and_mail_senders() {
         let test_db = db::TestDb::create().await.unwrap();
         let access_point = peppol::access_point(&config::PeppolSettings::Disabled);
-        let registry = outbox_registry(test_db.db(), access_point).unwrap();
-        assert_eq!(registry.len(), 1);
+        let mailer = mail::mailer(&MailSettings::Disabled).unwrap();
+        let outgoing = (mailer, "billing@example.com".to_string());
+        let registry = outbox_registry(test_db.db(), access_point, outgoing).unwrap();
+        assert_eq!(registry.len(), 2);
         let topic = "peppol.transmission_queued";
         assert_eq!(registry.names_for(topic), ["peppol.sender"]);
+        assert_eq!(registry.names_for("mail.queued"), ["mail.sender"]);
         test_db.drop_db().await.unwrap();
     }
 

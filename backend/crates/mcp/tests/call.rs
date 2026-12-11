@@ -461,6 +461,7 @@ async fn r3_e1_e2_the_list_holds_the_allowed_tools_in_registry_order() {
         "peppol.transmissions",
         "inbox.list",
         "inbox.get",
+        "mail.messages",
     ];
     assert_eq!(names(&readonly), readonly_reads);
     let writer = w

@@ -1056,6 +1056,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/{id}/mail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_document_mail"];
+        put?: never;
+        post: operations["send_document_mail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{id}/mail/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["document_mail_draft"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/{id}/payments": {
         parameters: {
             query?: never;
@@ -2229,6 +2261,41 @@ export interface components {
         LoginBody: {
             email: string;
             password: string;
+        };
+        MailAttachmentView: {
+            content_type: string;
+            file_name: string;
+            size: number;
+        };
+        MailBody: {
+            attach_pdf: boolean;
+            attach_ubl: boolean;
+            body: string;
+            cc?: string[];
+            subject: string;
+            to: string[];
+        };
+        MailDraft: {
+            attach_pdf: boolean;
+            attach_ubl: boolean;
+            body: string;
+            subject: string;
+            to: string[];
+        };
+        MailView: {
+            ai_drafted: boolean;
+            attachments: components["schemas"]["MailAttachmentView"][];
+            attempts: number;
+            cc: string[];
+            created_at: string;
+            document_id: string;
+            error_code?: string | null;
+            id: string;
+            message_id?: string | null;
+            sent_at?: string | null;
+            status: string;
+            subject: string;
+            to: string[];
         };
         MatchBody: {
             allocations: components["schemas"]["Allocation"][];
@@ -5085,6 +5152,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Document"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_document_mail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailView"][];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    send_document_mail: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailView"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    document_mail_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailDraft"];
                 };
             };
             default: {

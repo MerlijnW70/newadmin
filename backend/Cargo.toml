@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/kernel", "crates/config", "crates/db", "crates/auth", "crates/commands", "crates/org", "crates/members", "crates/clients", "crates/documents", "crates/numbering", "crates/invoicing", "crates/payments", "crates/bank", "crates/importer", "crates/rompslomp", "crates/einvoice", "crates/pdf", "crates/tools", "crates/agents", "crates/proposals", "crates/ai", "crates/outbox", "crates/inbox", "crates/peppol", "crates/mcp", "crates/oauth", "crates/api", "crates/server"]
+members = ["crates/kernel", "crates/config", "crates/db", "crates/auth", "crates/commands", "crates/org", "crates/members", "crates/clients", "crates/documents", "crates/numbering", "crates/invoicing", "crates/payments", "crates/bank", "crates/importer", "crates/rompslomp", "crates/einvoice", "crates/pdf", "crates/tools", "crates/agents", "crates/proposals", "crates/ai", "crates/outbox", "crates/inbox", "crates/peppol", "crates/mail", "crates/mcp", "crates/oauth", "crates/api", "crates/server"]
 
 [workspace.package]
 edition = "2024"
@@ -32,6 +32,7 @@ ai = { path = "crates/ai" }
 outbox = { path = "crates/outbox" }
 inbox = { path = "crates/inbox" }
 peppol = { path = "crates/peppol" }
+mail = { path = "crates/mail" }
 mcp = { path = "crates/mcp" }
 oauth = { path = "crates/oauth" }
 api = { path = "crates/api" }
@@ -63,6 +64,7 @@ rust_xlsxwriter = { version = "0.105", default-features = false }
 quick-xml = "0.42"
 pdf-writer = "0.15"
 lopdf = { version = "0.48", default-features = false }
+lettre = { version = "0.11", default-features = false, features = ["builder", "hostname", "smtp-transport", "tokio1-rustls-tls"] }
 webauthn-rs = { version = "0.5", features = ["danger-allow-state-serialisation", "conditional-ui"] }
 webauthn-authenticator-rs = { version = "0.5", features = ["softpasskey"] }
 webauthn-rs-proto = "0.5"
