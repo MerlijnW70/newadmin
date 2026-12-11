@@ -52,6 +52,7 @@ backend/crates/auth/tests/security.rs
 backend/crates/auth/tests/throttle.rs
 backend/crates/auth/tests/signup.rs
 backend/crates/api/tests/auth_http.rs
+backend/crates/api/tests/support/auth_client.rs
 backend/crates/api/src/lib.rs
 backend/crates/api/src/routes/auth.rs
 backend/crates/api/src/routes/security.rs
@@ -131,7 +132,7 @@ R5: Breached at login.
 - `GET /api/v1/auth/session` and the login and register responses (`SessionBody`, `IssuedBody`) gain `password_change_required: bool`.
 - Sign-in is never refused because of this flag.
 - `LoginOutcome::MfaRequired` carries the verified `user: UserId`, so the API layer can mark the account at the 202 challenge. Existing pattern matches on it gain `..`.
-- The exact-body assertions in `api/tests/auth_http.rs` gain `"password_change_required": false`. Nothing else in that file changes.
+- The exact-body assertions in `api/tests/auth_http.rs` gain `"password_change_required": false`, as a normal formatted line of each `json!` literal. `auth_http.rs` is at the 500-line limit, so make room structurally, not by packing lines: move its shared constants and helpers (from `state` through `attempts`) unchanged into `api/tests/support/auth_client.rs`, included with `#[path]` as `support/operations.rs` already is. The test functions themselves do not change, except for the added field.
 
 R6: HTTP. The register and password-change routes pass the state's policy. Their 422 bodies carry the new field codes. The contract and the api-client are regenerated. No operations are added.
 
