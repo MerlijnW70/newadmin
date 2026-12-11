@@ -1,7 +1,9 @@
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use crate::access_point::{AccessPoint, ApError, ApFuture, Envelope, Reachability, Receipt};
+use crate::access_point::{
+    AccessPoint, ApError, ApFuture, Envelope, InboundMessage, Reachability, Receipt,
+};
 use crate::participant::ParticipantId;
 
 #[derive(Default)]
@@ -11,6 +13,10 @@ struct State {
     lookup_failures: VecDeque<ApError>,
     send_failures: VecDeque<ApError>,
     hanging: bool,
+    inbound: Vec<InboundMessage>,
+    acked: Vec<String>,
+    fetch_failures: VecDeque<ApError>,
+    ack_failures: VecDeque<ApError>,
 }
 
 #[derive(Default)]
@@ -46,6 +52,46 @@ impl MemoryAccessPoint {
 
     pub fn sent(&self) -> Vec<Envelope> {
         self.state().sent.clone()
+    }
+
+    pub fn receive(&self, message: InboundMessage) {
+        self.state().inbound.push(message);
+    }
+
+    pub fn fail_fetch(&self, error: ApError) {
+        self.state().fetch_failures.push_back(error);
+    }
+
+    pub fn fail_ack(&self, error: ApError) {
+        self.state().ack_failures.push_back(error);
+    }
+
+    pub fn pending(&self) -> Vec<InboundMessage> {
+        self.state().inbound.clone()
+    }
+
+    pub fn acked(&self) -> Vec<String> {
+        self.state().acked.clone()
+    }
+
+    fn fetch(&self, limit: usize) -> Result<Vec<InboundMessage>, ApError> {
+        let mut state = self.state();
+        if let Some(error) = state.fetch_failures.pop_front() {
+            return Err(error);
+        }
+        Ok(state.inbound.iter().take(limit).cloned().collect())
+    }
+
+    fn acknowledge(&self, message_id: &str) -> Result<(), ApError> {
+        let mut state = self.state();
+        if let Some(error) = state.ack_failures.pop_front() {
+            return Err(error);
+        }
+        state
+            .inbound
+            .retain(|message| message.message_id != message_id);
+        state.acked.push(message_id.to_string());
+        Ok(())
     }
 
     fn answer(&self, participant: &ParticipantId) -> Option<Result<Reachability, ApError>> {
@@ -87,6 +133,16 @@ impl AccessPoint for MemoryAccessPoint {
 
     fn send<'a>(&'a self, envelope: &'a Envelope) -> ApFuture<'a, Receipt> {
         let result = self.deliver(envelope);
+        Box::pin(async move { result })
+    }
+
+    fn fetch_inbound(&self, limit: usize) -> ApFuture<'_, Vec<InboundMessage>> {
+        let result = self.fetch(limit);
+        Box::pin(async move { result })
+    }
+
+    fn ack<'a>(&'a self, message_id: &'a str) -> ApFuture<'a, ()> {
+        let result = self.acknowledge(message_id);
         Box::pin(async move { result })
     }
 }

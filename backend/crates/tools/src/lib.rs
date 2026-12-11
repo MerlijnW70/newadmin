@@ -1,5 +1,6 @@
 pub mod bank_read;
 pub mod dispatch;
+pub mod inbox_tools;
 pub mod peppol_tools;
 pub mod read;
 pub mod registry;
@@ -9,6 +10,7 @@ pub use bank_read::BankListTransactions;
 pub use dispatch::{
     Call, INVALID_TOOL_INPUT, UNKNOWN_TOOL, WRITE_TOOL_REQUIRED, Write, dispatch, dispatch_in,
 };
+pub use inbox_tools::{InboxGet, InboxList, InboxListInput};
 pub use peppol_tools::{DocumentIdInput, PeppolTransmissions};
 pub use read::{ClientsGet, ClientsList, DocumentsGet, DocumentsList, IdInput, Read, ReadQuery};
 pub use registry::{Effect, Tool, ToolSpec, registry, tools_for};

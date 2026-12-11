@@ -128,6 +128,7 @@ dependencies = [
  "einvoice",
  "http-body-util",
  "importer",
+ "inbox",
  "invoicing",
  "kernel",
  "lopdf",
@@ -1557,6 +1558,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "inbox"
+version = "0.1.0"
+dependencies = [
+ "commands",
+ "db",
+ "documents",
+ "kernel",
+ "quick-xml",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "sqlx",
+ "tokio",
+ "utoipa",
+ "uuid",
+]
+
+[[package]]
 name = "indexmap"
 version = "2.14.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2176,6 +2195,7 @@ dependencies = [
  "db",
  "documents",
  "einvoice",
+ "inbox",
  "invoicing",
  "kernel",
  "org",
@@ -2185,6 +2205,7 @@ dependencies = [
  "sha2 0.10.9",
  "sqlx",
  "tokio",
+ "tracing",
  "utoipa",
  "uuid",
 ]
@@ -3516,6 +3537,7 @@ dependencies = [
  "commands",
  "db",
  "documents",
+ "inbox",
  "invoicing",
  "kernel",
  "org",

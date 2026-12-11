@@ -456,7 +456,7 @@ async fn e2_a_readonly_members_propose_grant_sees_no_write_tools() {
         let spec = tools::registry().iter().find(|spec| spec.name == name);
         assert_eq!(spec.unwrap().effect, tools::Effect::Read, "{name}");
     }
-    assert_eq!(listed.len(), 7);
+    assert_eq!(listed.len(), 9);
     assert!(listed.contains(&"peppol.transmissions".to_string()));
     unknown_tool(&ask(&app, &token, "tools/call", create_client()).await);
     w.drop().await;

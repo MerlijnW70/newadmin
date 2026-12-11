@@ -1,8 +1,9 @@
 #![cfg(test)]
 
 use std::path::PathBuf;
+use std::time::Duration;
 
-use config::peppol::{DIR_VAR, MODE_VAR};
+use config::peppol::{DIR_VAR, MODE_VAR, POLL_SECS_VAR, poll_interval};
 use config::{ConfigError, PeppolSettings, Settings};
 
 fn lookup(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<String> {
@@ -92,4 +93,46 @@ fn r3_unknown_modes_are_refused() {
     }
     let error = Settings::from_lookup(&lookup(&[(MODE_VAR, "smtp")])).unwrap_err();
     assert!(error.to_string().contains("APP_PEPPOL_MODE"), "{error}");
+}
+
+fn poll(pairs: &[(&str, &str)]) -> Result<Duration, ConfigError> {
+    poll_interval(&lookup(pairs))
+}
+
+#[test]
+fn r2_the_poll_interval_defaults_to_sixty_seconds() {
+    assert_eq!(POLL_SECS_VAR, "APP_PEPPOL_POLL_SECS");
+    assert_eq!(poll(&[]).unwrap(), Duration::from_secs(60));
+    let set = poll(&[(POLL_SECS_VAR, "300")]).unwrap();
+    assert_eq!(set, Duration::from_secs(300));
+}
+
+#[test]
+fn r2_the_poll_interval_bounds_are_inclusive() {
+    assert_eq!(
+        poll(&[(POLL_SECS_VAR, "5")]).unwrap(),
+        Duration::from_secs(5)
+    );
+    let max = poll(&[(POLL_SECS_VAR, "3600")]).unwrap();
+    assert_eq!(max, Duration::from_secs(3600));
+    for value in ["4", "3601", "0", "-5", "sixty", ""] {
+        match poll(&[(POLL_SECS_VAR, value)]) {
+            Err(ConfigError::InvalidVar {
+                var,
+                value: shown,
+                reason,
+            }) => {
+                assert_eq!(var, POLL_SECS_VAR);
+                assert_eq!(shown, value);
+                assert_eq!(reason, "must be a whole number from 5 to 3600");
+            }
+            other => unreachable!("unexpected {other:?} for {value:?}"),
+        }
+    }
+}
+
+#[test]
+fn r2_the_repository_env_example_documents_the_poll_interval() {
+    let text = include_str!("../../../../.env.example");
+    assert!(text.contains("\nAPP_PEPPOL_POLL_SECS=60\n"));
 }

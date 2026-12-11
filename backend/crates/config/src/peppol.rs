@@ -1,9 +1,12 @@
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use crate::ConfigError;
+use crate::settings::ranged;
 
 pub const MODE_VAR: &str = "APP_PEPPOL_MODE";
 pub const DIR_VAR: &str = "APP_PEPPOL_DIR";
+pub const POLL_SECS_VAR: &str = "APP_PEPPOL_POLL_SECS";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum PeppolSettings {
@@ -42,4 +45,9 @@ impl PeppolSettings {
             Some(other) => Err(invalid(MODE_VAR, other, "must be disabled or file")),
         }
     }
+}
+
+pub fn poll_interval(lookup: &dyn Fn(&str) -> Option<String>) -> Result<Duration, ConfigError> {
+    let secs = ranged(lookup, POLL_SECS_VAR, 60, 5, 3600)?;
+    Ok(Duration::from_secs(secs))
 }

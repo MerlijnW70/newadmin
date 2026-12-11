@@ -29,6 +29,7 @@ tools.workspace = true
 proposals.workspace = true
 outbox.workspace = true
 peppol.workspace = true
+inbox.workspace = true
 ai.workspace = true
 axum.workspace = true
 tower.workspace = true

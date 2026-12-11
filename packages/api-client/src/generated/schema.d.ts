@@ -1232,6 +1232,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_inbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inbox/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_inbox_document"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inbox/{id}/raw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["inbox_raw"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invitations/accept": {
         parameters: {
             query?: never;
@@ -2078,6 +2126,50 @@ export interface components {
         ImportedStatements: {
             statements: components["schemas"]["StatementSummary"][];
         };
+        InboxDocument: {
+            check_failures: string[];
+            currency?: string | null;
+            due_date?: string | null;
+            error_code?: string | null;
+            external_id: string;
+            id: string;
+            issue_date?: string | null;
+            kind?: string | null;
+            lines: components["schemas"]["ReadLine"][];
+            number?: string | null;
+            payable_cents?: number | null;
+            payee_iban?: string | null;
+            received_at: string;
+            sender_scheme?: string | null;
+            sender_value?: string | null;
+            source: string;
+            status: string;
+            supplier_coc?: string | null;
+            supplier_name?: string | null;
+            supplier_vat?: string | null;
+            tax_cents?: number | null;
+            tax_exclusive_cents?: number | null;
+            tax_inclusive_cents?: number | null;
+        };
+        InboxPage: {
+            documents: components["schemas"]["InboxSummary"][];
+            next_cursor?: string | null;
+        };
+        InboxStatus: "received" | "invalid";
+        InboxSummary: {
+            check_failures: string[];
+            currency?: string | null;
+            error_code?: string | null;
+            id: string;
+            issue_date?: string | null;
+            kind?: string | null;
+            number?: string | null;
+            payable_cents?: number | null;
+            received_at: string;
+            source: string;
+            status: string;
+            supplier_name?: string | null;
+        };
         Invitation: {
             created_at: string;
             email: string;
@@ -2333,6 +2425,11 @@ export interface components {
         };
         ProposalVersionBody: {
             expected_version: number;
+        };
+        ReadLine: {
+            description: string;
+            line_extension_cents: number;
+            quantity: string;
         };
         ReasonBody: {
             reason: string;
@@ -5417,6 +5514,97 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RompslompDryRun"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_inbox: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["InboxStatus"];
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxPage"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_inbox_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxDocument"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    inbox_raw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "content-disposition"?: string;
+                    "x-content-type-options"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/xml": string;
                 };
             };
             default: {

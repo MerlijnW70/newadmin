@@ -15,6 +15,7 @@ use utoipa::ToSchema;
 
 use crate::bank_read::BankListTransactions;
 use crate::dispatch::{Call, Write, unknown_tool};
+use crate::inbox_tools::{InboxGet, InboxList};
 use crate::peppol_tools::PeppolTransmissions;
 use crate::read::{
     ClientsGet, ClientsList, DocumentsGet, DocumentsList, PaymentsList, Read, ReceivablesList,
@@ -123,6 +124,8 @@ tools! {
     Write<IgnoreTransaction> => false, "Mark an unmatched bank transaction as ignored, with a reason, when it pays no invoice.",
     Write<SendViaPeppol> => false, "Queue an issued invoice or credit note for sending to its client over the Peppol network.",
     Read<PeppolTransmissions> => false, "List the Peppol transmissions of one document, newest first, with their status.",
+    Read<InboxList> => false, "List the documents received in the inbox, newest first, optionally filtered by status, with their check failures.",
+    Read<InboxGet> => false, "Get one received inbox document by its id, with its parsed fields, lines and check failures.",
 }
 
 static REGISTRY: LazyLock<Vec<ToolSpec>> = LazyLock::new(specs);

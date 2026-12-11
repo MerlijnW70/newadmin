@@ -35,6 +35,12 @@ pub struct Receipt {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InboundMessage {
+    pub message_id: String,
+    pub ubl: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ApError {
     Retryable(String),
     Permanent(String),
@@ -45,6 +51,8 @@ pub type ApFuture<'a, T> = Pin<Box<dyn Future<Output = Result<T, ApError>> + Sen
 pub trait AccessPoint: Send + Sync {
     fn lookup<'a>(&'a self, participant: &'a ParticipantId) -> ApFuture<'a, Reachability>;
     fn send<'a>(&'a self, envelope: &'a Envelope) -> ApFuture<'a, Receipt>;
+    fn fetch_inbound(&self, limit: usize) -> ApFuture<'_, Vec<InboundMessage>>;
+    fn ack<'a>(&'a self, message_id: &'a str) -> ApFuture<'a, ()>;
 }
 
 pub type SharedAccessPoint = Arc<dyn AccessPoint>;
@@ -76,6 +84,14 @@ impl AccessPoint for DisabledAccessPoint {
     }
 
     fn send<'a>(&'a self, _envelope: &'a Envelope) -> ApFuture<'a, Receipt> {
+        disabled()
+    }
+
+    fn fetch_inbound(&self, _limit: usize) -> ApFuture<'_, Vec<InboundMessage>> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
+
+    fn ack<'a>(&'a self, _message_id: &'a str) -> ApFuture<'a, ()> {
         disabled()
     }
 }

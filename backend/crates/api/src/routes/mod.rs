@@ -11,6 +11,7 @@ pub mod documents;
 pub mod einvoice;
 pub mod health;
 pub mod imports;
+pub mod inbox;
 pub mod issuing;
 pub mod mcp;
 pub mod members;
@@ -59,6 +60,7 @@ pub fn router(settings: &Settings) -> Router<AppState> {
         .merge(documents::router())
         .merge(einvoice::router())
         .merge(peppol::router())
+        .merge(inbox::router())
         .merge(pdf::router())
         .merge(issuing::router())
         .merge(payments::router())

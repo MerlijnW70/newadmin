@@ -13,7 +13,7 @@ use peppol::SendViaPeppol;
 use serde_json::{Value, json};
 use tools::{Effect, IdInput, ToolSpec, input_schema, registry, tools_for};
 
-const NAMES: [&str; 29] = [
+const NAMES: [&str; 31] = [
     "clients.list",
     "clients.get",
     "clients.create",
@@ -43,9 +43,11 @@ const NAMES: [&str; 29] = [
     "bank.ignore_transaction",
     "peppol.send",
     "peppol.transmissions",
+    "inbox.list",
+    "inbox.get",
 ];
 
-const READS: [(&str, Permission); 8] = [
+const READS: [(&str, Permission); 10] = [
     ("clients.list", Permission::ClientsRead),
     ("clients.get", Permission::ClientsRead),
     ("documents.list", Permission::DocumentsRead),
@@ -54,6 +56,8 @@ const READS: [(&str, Permission); 8] = [
     ("receivables.list", Permission::DocumentsRead),
     ("bank.list_transactions", Permission::InvoicesIssue),
     ("peppol.transmissions", Permission::DocumentsRead),
+    ("inbox.list", Permission::DocumentsRead),
+    ("inbox.get", Permission::DocumentsRead),
 ];
 
 fn writes() -> Vec<(&'static str, Permission)> {
@@ -122,11 +126,11 @@ fn resolve<'a>(schema: &'a Value, node: &'a Value) -> &'a Value {
 }
 
 #[test]
-fn the_registry_holds_exactly_the_twenty_nine_tools_in_order() {
+fn the_registry_holds_exactly_the_thirty_one_tools_in_order() {
     let all: Vec<&ToolSpec> = registry().iter().collect();
     assert_eq!(names(&all), NAMES);
     let unique: BTreeSet<&str> = registry().iter().map(|spec| spec.name).collect();
-    assert_eq!(unique.len(), 29);
+    assert_eq!(unique.len(), 31);
     for spec in registry() {
         assert!(spec.description.ends_with('.'), "{}", spec.name);
         assert!(spec.description.len() > 20, "{}", spec.name);
@@ -281,12 +285,12 @@ fn read_only_gets_only_the_read_tools() {
         .iter()
         .filter(|(_, permission)| *permission != Permission::InvoicesIssue);
     let expected: Vec<&str> = readable.map(|(name, _)| *name).collect();
-    assert_eq!(expected.len(), 7);
+    assert_eq!(expected.len(), 9);
     assert_eq!(names(&tools), expected);
 }
 
 #[test]
-fn owner_gets_all_twenty_nine() {
+fn owner_gets_all_thirty_one() {
     assert_eq!(names(&tools_for(R::Owner)), NAMES);
 }
 
@@ -317,6 +321,8 @@ fn bookkeeper_gets_what_its_role_allows() {
             "bank.ignore_transaction",
             "peppol.send",
             "peppol.transmissions",
+            "inbox.list",
+            "inbox.get",
         ]
     );
 }

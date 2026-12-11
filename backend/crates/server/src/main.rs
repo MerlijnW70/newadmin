@@ -1,3 +1,4 @@
+mod inbound;
 mod worker;
 
 use std::net::SocketAddr;
@@ -63,6 +64,7 @@ async fn run() -> Result<(), String> {
     let lookup = |name: &str| std::env::var(name).ok();
     let ai_settings =
         AiSettings::from_lookup(&lookup, settings.env).map_err(|error| error.to_string())?;
+    let poll = config::peppol::poll_interval(&lookup).map_err(|error| error.to_string())?;
     let provider = ai_provider(&ai_settings)?;
     tracing::info!(
         "ai mode = {}, model = {}",
@@ -87,6 +89,10 @@ async fn run() -> Result<(), String> {
     let access_point = peppol::access_point(&settings.peppol);
     let registry = outbox_registry(&db, access_point.clone())?;
     let (stop, stopped) = watch::channel(false);
+    let inbound = inbound::polls(&settings.peppol).then(|| {
+        let poller = inbound::run(db.clone(), access_point.clone(), poll, stopped.clone());
+        tokio::spawn(poller)
+    });
     let outbox = tokio::spawn(worker::run(db.clone(), registry, settings.outbox, stopped));
     let state = api::AppState::new(identity, settings, Some(db))
         .with_ai(provider)
@@ -110,6 +116,11 @@ async fn run() -> Result<(), String> {
     .map_err(|error| format!("server error: {error}"))?;
     if let Err(error) = outbox.await {
         tracing::error!(error = %error, "outbox worker failed");
+    }
+    if let Some(inbound) = inbound
+        && let Err(error) = inbound.await
+    {
+        tracing::error!(error = %error, "peppol inbound poller failed");
     }
     tracing::info!("stopped");
     Ok(())

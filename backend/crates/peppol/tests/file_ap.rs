@@ -5,11 +5,13 @@ use std::sync::Arc;
 
 use config::PeppolSettings;
 use peppol::access_point::{DISABLED, both_document_types, document_type};
-use peppol::file_ap::{DIR_MISSING, FILE_IO_FAILED, PARTICIPANTS_FILE, SENT_DIR, listed};
+use peppol::file_ap::{
+    DIR_MISSING, FILE_IO_FAILED, INBOX_DIR, PARTICIPANTS_FILE, PROCESSED_DIR, SENT_DIR, listed,
+};
 use peppol::{
     AccessPoint, ApError, BILLING_PROCESS, CREDIT_NOTE_DOCUMENT_TYPE, DisabledAccessPoint,
-    Envelope, FileAccessPoint, INVOICE_DOCUMENT_TYPE, ParticipantId, Reachability, Receipt,
-    access_point,
+    Envelope, FileAccessPoint, INVOICE_DOCUMENT_TYPE, InboundMessage, ParticipantId, Reachability,
+    Receipt, access_point,
 };
 use uuid::Uuid;
 
@@ -185,5 +187,108 @@ async fn r2_a_missing_directory_is_permanent() {
     let not_dir = FileAccessPoint::new(plain);
     assert_eq!(not_dir.send(&envelope("<x/>")).await, Err(gone));
     assert!(!dir.join("absent").exists());
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+fn inbound(id: &str, ubl: &str) -> InboundMessage {
+    InboundMessage {
+        message_id: id.into(),
+        ubl: ubl.into(),
+    }
+}
+
+fn names(dir: &std::path::Path) -> Vec<String> {
+    let mut found: Vec<String> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    found.sort();
+    found
+}
+
+#[tokio::test]
+async fn r1_the_disabled_access_point_receives_nothing() {
+    assert_eq!(DisabledAccessPoint.fetch_inbound(10).await, Ok(Vec::new()));
+    let acked = DisabledAccessPoint.ack("a.xml").await;
+    assert_eq!(acked, Err(permanent(DISABLED)));
+}
+
+#[tokio::test]
+async fn r1_the_inbox_is_read_in_name_order_up_to_the_limit() {
+    assert_eq!([INBOX_DIR, PROCESSED_DIR], ["inbox", "processed"]);
+    let dir = scratch();
+    let file = FileAccessPoint::new(dir.clone());
+    assert_eq!(file.fetch_inbound(10).await, Ok(Vec::new()));
+    let inbox = dir.join(INBOX_DIR);
+    std::fs::create_dir_all(inbox.join(PROCESSED_DIR)).unwrap();
+    std::fs::create_dir_all(inbox.join("folder.xml")).unwrap();
+    std::fs::write(inbox.join("b.xml"), "<b/>").unwrap();
+    std::fs::write(inbox.join("a.xml"), "<a/>").unwrap();
+    std::fs::write(inbox.join("c.xml"), b"<c>\xff</c>").unwrap();
+    std::fs::write(inbox.join("notes.txt"), "skip").unwrap();
+    std::fs::write(inbox.join(PROCESSED_DIR).join("0.xml"), "<old/>").unwrap();
+    let two = file.fetch_inbound(2).await.unwrap();
+    assert_eq!(two, [inbound("a.xml", "<a/>"), inbound("b.xml", "<b/>")]);
+    let all = file.fetch_inbound(10).await.unwrap();
+    let lossy = inbound("c.xml", "<c>\u{fffd}</c>");
+    assert_eq!(all, [two[0].clone(), two[1].clone(), lossy]);
+    assert_eq!(file.fetch_inbound(0).await, Ok(Vec::new()));
+    let built = access_point(&PeppolSettings::File(dir.clone()));
+    assert_eq!(built.fetch_inbound(1).await.unwrap(), [two[0].clone()]);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[tokio::test]
+async fn r1_a_file_over_ten_mebibytes_is_still_returned() {
+    let dir = scratch();
+    let inbox = dir.join(INBOX_DIR);
+    std::fs::create_dir_all(&inbox).unwrap();
+    let large = "x".repeat(10 * 1024 * 1024 + 1);
+    std::fs::write(inbox.join("large.xml"), &large).unwrap();
+    let fetched = FileAccessPoint::new(dir.clone()).fetch_inbound(5).await;
+    assert_eq!(fetched.unwrap(), [inbound("large.xml", &large)]);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[tokio::test]
+async fn r1_ack_moves_the_file_to_processed() {
+    let dir = scratch();
+    let file = FileAccessPoint::new(dir.clone());
+    let inbox = dir.join(INBOX_DIR);
+    std::fs::create_dir_all(&inbox).unwrap();
+    std::fs::write(inbox.join("a.xml"), "<a/>").unwrap();
+    std::fs::write(inbox.join("b.xml"), "<b/>").unwrap();
+    assert_eq!(file.ack("a.xml").await, Ok(()));
+    assert_eq!(names(&inbox), ["b.xml", PROCESSED_DIR]);
+    let processed = inbox.join(PROCESSED_DIR);
+    assert_eq!(names(&processed), ["a.xml"]);
+    let moved = std::fs::read_to_string(processed.join("a.xml")).unwrap();
+    assert_eq!(moved, "<a/>");
+    let left = file.fetch_inbound(10).await.unwrap();
+    assert_eq!(left, [inbound("b.xml", "<b/>")]);
+    let io = Err(ApError::Retryable(FILE_IO_FAILED.into()));
+    assert_eq!(file.ack("a.xml").await, io);
+    for escape in ["../b.xml", "processed/a.xml", "..", ""] {
+        let refused = file.ack(escape).await;
+        assert_eq!(refused, Err(permanent(FILE_IO_FAILED)), "{escape}");
+    }
+    assert_eq!(names(&inbox), ["b.xml", PROCESSED_DIR]);
+    std::fs::remove_dir_all(&processed).unwrap();
+    std::fs::write(&processed, "not a directory").unwrap();
+    assert_eq!(file.ack("b.xml").await, io);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[tokio::test]
+async fn r1_inbox_failures_are_reported() {
+    let dir = scratch();
+    let missing = FileAccessPoint::new(dir.join("absent"));
+    let gone = Err(permanent(DIR_MISSING));
+    assert_eq!(missing.fetch_inbound(1).await, gone);
+    assert_eq!(missing.ack("a.xml").await, Err(permanent(DIR_MISSING)));
+    std::fs::write(dir.join(INBOX_DIR), "not a directory").unwrap();
+    let file = FileAccessPoint::new(dir.clone());
+    let io = Err(ApError::Retryable(FILE_IO_FAILED.into()));
+    assert_eq!(file.fetch_inbound(1).await, io);
     std::fs::remove_dir_all(&dir).unwrap();
 }

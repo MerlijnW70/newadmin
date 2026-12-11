@@ -12,11 +12,13 @@ commands.workspace = true
 documents.workspace = true
 einvoice.workspace = true
 outbox.workspace = true
+inbox.workspace = true
 sqlx.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 utoipa.workspace = true
 sha2.workspace = true
+tracing.workspace = true
 tokio = { workspace = true, features = ["fs"] }
 
 [dev-dependencies]

@@ -1,0 +1,137 @@
+use axum::extract::{Path, Query, State};
+use axum::http::header::{CONTENT_DISPOSITION, CONTENT_TYPE, X_CONTENT_TYPE_OPTIONS};
+use axum::http::{HeaderMap, HeaderValue};
+use axum::response::{IntoResponse, Response};
+use axum::routing::get;
+use axum::{Json, Router};
+use db::Db;
+use inbox::{InboxDocument, InboxPage, InboxQuery};
+use kernel::{AppError, Permission};
+
+use crate::error_response::ErrorResponse;
+use crate::routes::einvoice::{XML_CONTENT_TYPE, allowed};
+use crate::routes::members::path_id;
+use crate::session::CurrentTenant;
+use crate::{ApiError, AppState};
+
+pub const INBOX_PATH: &str = "/api/v1/inbox";
+pub const INBOX_DOCUMENT_PATH: &str = "/api/v1/inbox/{id}";
+pub const INBOX_RAW_PATH: &str = "/api/v1/inbox/{id}/raw";
+
+pub fn router() -> Router<AppState> {
+    Router::new()
+        .route(INBOX_PATH, get(list_inbox))
+        .route(INBOX_DOCUMENT_PATH, get(get_inbox_document))
+        .route(INBOX_RAW_PATH, get(inbox_raw))
+}
+
+fn readable(state: &AppState, current: &CurrentTenant) -> Result<Db, AppError> {
+    allowed(current.role, Permission::DocumentsRead)?;
+    state.db.clone().ok_or(AppError::Unavailable)
+}
+
+pub fn raw_headers(id: &str) -> Result<HeaderMap, AppError> {
+    let disposition = format!("attachment; filename=\"inbox-{id}.xml\"");
+    let disposition = HeaderValue::from_str(&disposition)
+        .map_err(|error| AppError::Internal(error.to_string()))?;
+    let mut headers = HeaderMap::new();
+    headers.insert(CONTENT_TYPE, HeaderValue::from_static(XML_CONTENT_TYPE));
+    headers.insert(CONTENT_DISPOSITION, disposition);
+    headers.insert(X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
+    Ok(headers)
+}
+
+#[utoipa::path(
+    get,
+    path = INBOX_PATH,
+    tag = "inbox",
+    params(
+        ("status" = Option<inbox::InboxStatus>, Query, description = "Only received or only invalid documents"),
+        ("limit" = Option<i64>, Query, description = "Page size, clamped to 1..=100, default 50"),
+        ("cursor" = Option<String>, Query, description = "The next_cursor of the previous page"),
+    ),
+    responses(
+        (status = 200, description = "One page of inbox documents, newest first", body = InboxPage),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [])),
+)]
+async fn list_inbox(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+    Query(query): Query<InboxQuery>,
+) -> Result<Json<InboxPage>, ApiError> {
+    let db = readable(&state, &current)?;
+    Ok(Json(inbox::list_inbox(&db, current.tenant, query).await?))
+}
+
+#[utoipa::path(
+    get,
+    path = INBOX_DOCUMENT_PATH,
+    tag = "inbox",
+    params(("id" = Uuid, Path, description = "Inbox document id")),
+    responses(
+        (status = 200, description = "The inbox document with every parsed field, its check failures and its lines", body = InboxDocument),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [])),
+)]
+async fn get_inbox_document(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+    Path(id): Path<String>,
+) -> Result<Json<InboxDocument>, ApiError> {
+    let id = path_id(&id)?;
+    let db = readable(&state, &current)?;
+    Ok(Json(
+        inbox::get_inbox_document(&db, current.tenant, id).await?,
+    ))
+}
+
+#[utoipa::path(
+    get,
+    path = INBOX_RAW_PATH,
+    tag = "inbox",
+    params(("id" = Uuid, Path, description = "Inbox document id")),
+    responses(
+        (
+            status = 200,
+            description = "The stored UBL exactly as it was received",
+            content_type = "application/xml",
+            body = String,
+            headers(
+                ("content-disposition" = String, description = "attachment; filename=\"inbox-<id>.xml\""),
+                ("x-content-type-options" = String, description = "nosniff"),
+            ),
+        ),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [])),
+)]
+async fn inbox_raw(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+    Path(id): Path<String>,
+) -> Result<Response, ApiError> {
+    let id = path_id(&id)?;
+    let db = readable(&state, &current)?;
+    let raw = inbox::inbox_raw(&db, current.tenant, id).await?;
+    Ok((raw_headers(&id.to_string())?, raw).into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn r7_raw_headers_name_the_file_and_forbid_sniffing() {
+        let headers = raw_headers("abc").unwrap();
+        assert_eq!(headers[CONTENT_TYPE], "application/xml; charset=utf-8");
+        let disposition = "attachment; filename=\"inbox-abc.xml\"";
+        assert_eq!(headers[CONTENT_DISPOSITION], disposition);
+        assert_eq!(headers[X_CONTENT_TYPE_OPTIONS], "nosniff");
+        assert_eq!(headers.len(), 3);
+        let broken = raw_headers("line\nbreak").unwrap_err();
+        assert_eq!(broken.code(), "internal");
+    }
+}
