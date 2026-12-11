@@ -1,16 +1,32 @@
+use std::net::IpAddr;
+
 use db::{Db, DbError};
 use kernel::{AppError, TenantId, UserId};
+use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::password::{DUMMY_HASH, verify_password};
-use crate::session::{NewSession, create_session};
-use crate::throttle::{check_login_allowed, clear_email, record_failure};
+use crate::device::{check_device, issue_device, owns_device};
+use crate::events::{EventContext, EventKind, prune_if_due, record_event};
+use crate::password::{DUMMY_HASH, hash_password, needs_rehash, verify_password};
+use crate::session::{NewSession, insert_session, revoke_session};
+use crate::throttle::{LoginPath, clear_success, is_blocked, record_failure_in};
+use crate::token::Token;
+
+#[derive(Debug)]
+pub struct LoginInput {
+    pub email: String,
+    pub password: String,
+    pub ip: IpAddr,
+    pub user_agent: Option<String>,
+    pub device: Option<Token>,
+}
 
 #[derive(Debug)]
 pub struct LoginResult {
     pub user_id: UserId,
     pub active_organization_id: Option<TenantId>,
     pub session: NewSession,
+    pub device: Option<Token>,
 }
 
 async fn find_account(db: &Db, email: &str) -> Result<Option<(Uuid, String)>, AppError> {
@@ -42,32 +58,110 @@ async fn oldest_organization(db: &Db, user: Uuid) -> Result<Option<TenantId>, Ap
     Ok(org.map(TenantId::from_uuid))
 }
 
-pub async fn login(
-    db: &Db,
-    email: &str,
-    password: &str,
-    ip: &str,
-) -> Result<LoginResult, AppError> {
-    check_login_allowed(db, email, ip).await?;
-    let account = find_account(db, email).await?;
+async fn trusted_user(db: &Db, input: &LoginInput) -> Result<Option<UserId>, AppError> {
+    let Some(token) = &input.device else {
+        return Ok(None);
+    };
+    let mut tx = db.system_tx().await?;
+    let user = check_device(tx.conn(), token, &input.email).await?;
+    tx.commit().await?;
+    Ok(user)
+}
+
+async fn store_hash(conn: &mut PgConnection, user: UserId, hash: &str) -> Result<(), AppError> {
+    sqlx::query(
+        "UPDATE user_credentials SET password_hash = $2, updated_at = now() WHERE user_id = $1",
+    )
+    .bind(user.as_uuid())
+    .bind(hash)
+    .execute(conn)
+    .await
+    .map_err(DbError::from)?;
+    Ok(())
+}
+
+pub async fn login(db: &Db, input: LoginInput) -> Result<LoginResult, AppError> {
+    prune_if_due(db).await?;
+    let trusted = trusted_user(db, &input).await?;
+    let path = match (&input.device, trusted) {
+        (Some(token), Some(_)) => LoginPath::Device(token),
+        _ => LoginPath::Open {
+            email: &input.email,
+            ip: input.ip,
+        },
+    };
+    let context = EventContext::new(input.ip, input.user_agent.as_deref(), trusted.is_some());
+    let mut tx = db.system_tx().await?;
+    if is_blocked(tx.conn(), path).await? {
+        record_event(tx.conn(), EventKind::LoginThrottled, trusted, &context).await?;
+        tx.commit().await?;
+        return Err(AppError::RateLimited);
+    }
+    tx.commit().await?;
+    let account = find_account(db, &input.email).await?;
     let stored = account
         .as_ref()
         .map_or_else(|| DUMMY_HASH.to_string(), |(_, hash)| hash.clone());
-    let verified = verify_password(password.to_string(), stored).await?;
+    let verified = verify_password(input.password.clone(), stored.clone()).await?;
     let user = match account {
-        Some((user, _)) if verified => user,
-        _ => {
-            record_failure(db, email, ip).await?;
+        Some((user, _)) if verified => UserId::from_uuid(user),
+        account => {
+            let known = account.map(|(user, _)| UserId::from_uuid(user));
+            let mut tx = db.system_tx().await?;
+            record_failure_in(tx.conn(), path).await?;
+            record_event(tx.conn(), EventKind::LoginFailed, known, &context).await?;
+            tx.commit().await?;
             return Err(AppError::Unauthorized);
         }
     };
-    clear_email(db, email).await?;
-    let active_organization_id = oldest_organization(db, user).await?;
-    let user_id = UserId::from_uuid(user);
-    let session = create_session(db, user_id, active_organization_id).await?;
+    let rehashed = if needs_rehash(&stored) {
+        Some(hash_password(input.password.clone()).await?)
+    } else {
+        None
+    };
+    let active_organization_id = oldest_organization(db, user.as_uuid()).await?;
+    let mut tx = db.system_tx().await?;
+    clear_success(tx.conn(), path).await?;
+    if let Some(hash) = rehashed {
+        store_hash(tx.conn(), user, &hash).await?;
+        record_event(tx.conn(), EventKind::PasswordRehashed, Some(user), &context).await?;
+    }
+    let device = match trusted {
+        Some(_) => None,
+        None => {
+            let token = issue_device(tx.conn(), user).await?;
+            record_event(tx.conn(), EventKind::DeviceTrusted, Some(user), &context).await?;
+            Some(token)
+        }
+    };
+    let session = insert_session(tx.conn(), user, active_organization_id).await?;
+    record_event(tx.conn(), EventKind::LoginSucceeded, Some(user), &context).await?;
+    tx.commit().await?;
     Ok(LoginResult {
-        user_id,
+        user_id: user,
         active_organization_id,
         session,
+        device,
     })
+}
+
+pub struct LogoutInput<'a> {
+    pub session: &'a Token,
+    pub user: UserId,
+    pub ip: IpAddr,
+    pub user_agent: Option<&'a str>,
+    pub device: Option<&'a Token>,
+}
+
+pub async fn logout(db: &Db, input: LogoutInput<'_>) -> Result<(), AppError> {
+    revoke_session(db, input.session).await?;
+    let mut tx = db.system_tx().await?;
+    let device = match input.device {
+        Some(token) => owns_device(tx.conn(), token, input.user).await?,
+        None => false,
+    };
+    let context = EventContext::new(input.ip, input.user_agent, device);
+    record_event(tx.conn(), EventKind::Logout, Some(input.user), &context).await?;
+    tx.commit().await?;
+    Ok(())
 }

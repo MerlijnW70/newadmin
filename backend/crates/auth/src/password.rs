@@ -65,6 +65,20 @@ where
         .map_err(|error| AppError::Internal(format!("blocking task: {error}")))?
 }
 
+pub fn needs_rehash(stored: &str) -> bool {
+    let Ok(parsed) = PasswordHash::new(stored) else {
+        return true;
+    };
+    let Ok(params) = Params::try_from(&parsed) else {
+        return true;
+    };
+    parsed.algorithm != Algorithm::Argon2id.ident()
+        || parsed.version != Some(u32::from(Version::V0x13))
+        || params.m_cost() != MEMORY_KIB
+        || params.t_cost() != ITERATIONS
+        || params.p_cost() != PARALLELISM
+}
+
 pub async fn hash_password(password: String) -> Result<String, AppError> {
     blocking(move || hash_blocking(&password)).await
 }
@@ -123,6 +137,41 @@ mod tests {
         assert_eq!(ok, Ok(true));
         let bad = verify_password("correct horse batterz".into(), first).await;
         assert_eq!(bad, Ok(false));
+    }
+
+    fn hash_with(algorithm: Algorithm, version: Version, m: u32, t: u32, p: u32) -> String {
+        let params = Params::new(m, t, p, None).unwrap();
+        let salt = SaltString::generate(&mut OsRng);
+        Argon2::new(algorithm, version, params)
+            .hash_password(b"correct horse battery", &salt)
+            .unwrap()
+            .to_string()
+    }
+
+    #[test]
+    fn rehash_is_needed_when_any_parameter_differs() {
+        let (id, v13) = (Algorithm::Argon2id, Version::V0x13);
+        assert!(!needs_rehash(DUMMY_HASH));
+        assert!(!needs_rehash(&hash_with(id, v13, MEMORY_KIB, 2, 1)));
+        assert!(needs_rehash(&hash_with(
+            Algorithm::Argon2i,
+            v13,
+            MEMORY_KIB,
+            2,
+            1
+        )));
+        assert!(needs_rehash(&hash_with(
+            id,
+            Version::V0x10,
+            MEMORY_KIB,
+            2,
+            1
+        )));
+        assert!(needs_rehash(&hash_with(id, v13, 8192, 2, 1)));
+        assert!(needs_rehash(&hash_with(id, v13, MEMORY_KIB, 1, 1)));
+        assert!(needs_rehash(&hash_with(id, v13, MEMORY_KIB, 2, 2)));
+        assert!(needs_rehash("not-a-hash"));
+        assert!(needs_rehash("$argon2id$v=19$m=1,t=2,p=1$c2FsdHNhbHQ"));
     }
 
     #[tokio::test]

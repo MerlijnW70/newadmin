@@ -1,0 +1,202 @@
+use std::net::IpAddr;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use db::{Db, DbError};
+use kernel::{AppError, UserId};
+use sqlx::PgConnection;
+
+pub const EVENT_RETENTION: Duration = Duration::from_secs(180 * 24 * 60 * 60);
+pub const PRUNE_INTERVAL: Duration = Duration::from_secs(60 * 60);
+pub const MAX_USER_AGENT_CHARS: usize = 200;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EventKind {
+    LoginSucceeded,
+    LoginFailed,
+    LoginThrottled,
+    Logout,
+    DeviceTrusted,
+    PasswordRehashed,
+}
+
+impl EventKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            EventKind::LoginSucceeded => "login_succeeded",
+            EventKind::LoginFailed => "login_failed",
+            EventKind::LoginThrottled => "login_throttled",
+            EventKind::Logout => "logout",
+            EventKind::DeviceTrusted => "device_trusted",
+            EventKind::PasswordRehashed => "password_rehashed",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EventContext {
+    pub ip: IpAddr,
+    pub user_agent: Option<String>,
+    pub device: bool,
+}
+
+impl EventContext {
+    pub fn new(ip: IpAddr, user_agent: Option<&str>, device: bool) -> EventContext {
+        EventContext {
+            ip,
+            user_agent: user_agent.map(cut_user_agent),
+            device,
+        }
+    }
+}
+
+pub fn cut_user_agent(user_agent: &str) -> String {
+    user_agent.chars().take(MAX_USER_AGENT_CHARS).collect()
+}
+
+pub async fn record_event(
+    conn: &mut PgConnection,
+    kind: EventKind,
+    user: Option<UserId>,
+    context: &EventContext,
+) -> Result<(), AppError> {
+    sqlx::query(
+        "INSERT INTO auth_events (user_id, kind, ip, user_agent, device) \
+         VALUES ($1, $2, $3::inet, $4, $5)",
+    )
+    .bind(user.map(|user| user.as_uuid()))
+    .bind(kind.as_str())
+    .bind(context.ip.to_string())
+    .bind(context.user_agent.as_deref())
+    .bind(context.device)
+    .execute(conn)
+    .await
+    .map_err(DbError::from)?;
+    Ok(())
+}
+
+pub async fn record(
+    db: &Db,
+    kind: EventKind,
+    user: Option<UserId>,
+    context: &EventContext,
+) -> Result<(), AppError> {
+    let mut tx = db.system_tx().await?;
+    record_event(tx.conn(), kind, user, context).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+pub async fn prune(db: &Db) -> Result<(), AppError> {
+    let mut tx = db.system_tx().await?;
+    sqlx::query("DELETE FROM auth_events WHERE created_at <= now() - make_interval(secs => $1)")
+        .bind(EVENT_RETENTION.as_secs_f64())
+        .execute(tx.conn())
+        .await
+        .map_err(DbError::from)?;
+    sqlx::query("DELETE FROM trusted_devices WHERE expires_at <= now()")
+        .execute(tx.conn())
+        .await
+        .map_err(DbError::from)?;
+    tx.commit().await?;
+    Ok(())
+}
+
+#[derive(Debug, Default)]
+pub struct PruneGate {
+    last: AtomicU64,
+}
+
+impl PruneGate {
+    pub const fn new() -> PruneGate {
+        PruneGate {
+            last: AtomicU64::new(0),
+        }
+    }
+
+    pub fn claim(&self, now_secs: u64) -> bool {
+        let last = self.last.load(Ordering::Acquire);
+        if now_secs.saturating_sub(last) < PRUNE_INTERVAL.as_secs() {
+            return false;
+        }
+        self.last
+            .compare_exchange(last, now_secs, Ordering::AcqRel, Ordering::Acquire)
+            .is_ok()
+    }
+}
+
+static PRUNE_GATE: PruneGate = PruneGate::new();
+
+fn now_secs() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_secs())
+}
+
+pub async fn prune_if_due(db: &Db) -> Result<bool, AppError> {
+    if !PRUNE_GATE.claim(now_secs()) {
+        return Ok(false);
+    }
+    prune(db).await?;
+    Ok(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn policy_constants() {
+        assert_eq!(EVENT_RETENTION.as_secs(), 15_552_000);
+        assert_eq!(PRUNE_INTERVAL.as_secs(), 3600);
+        assert_eq!(MAX_USER_AGENT_CHARS, 200);
+    }
+
+    #[test]
+    fn kinds_have_their_database_names() {
+        let kinds = [
+            (EventKind::LoginSucceeded, "login_succeeded"),
+            (EventKind::LoginFailed, "login_failed"),
+            (EventKind::LoginThrottled, "login_throttled"),
+            (EventKind::Logout, "logout"),
+            (EventKind::DeviceTrusted, "device_trusted"),
+            (EventKind::PasswordRehashed, "password_rehashed"),
+        ];
+        for (kind, name) in kinds {
+            assert_eq!(kind.as_str(), name);
+        }
+    }
+
+    #[test]
+    fn user_agents_are_cut_on_a_character_boundary() {
+        assert_eq!(cut_user_agent(&"é".repeat(201)), "é".repeat(200));
+        assert_eq!(cut_user_agent(&"a".repeat(200)), "a".repeat(200));
+        assert_eq!(cut_user_agent("Mozilla"), "Mozilla");
+        let ip = IpAddr::from([192, 0, 2, 1]);
+        let context = EventContext::new(ip, Some(&"€".repeat(250)), true);
+        let expected = EventContext {
+            ip,
+            user_agent: Some("€".repeat(200)),
+            device: true,
+        };
+        assert_eq!(context, expected);
+        assert_eq!(EventContext::new(ip, None, false).user_agent, None);
+    }
+
+    #[test]
+    fn the_gate_opens_at_most_once_per_hour() {
+        let gate = PruneGate::new();
+        assert!(gate.claim(10_000));
+        assert!(!gate.claim(10_000));
+        assert!(!gate.claim(13_599));
+        assert!(gate.claim(13_600));
+        assert!(!gate.claim(13_601));
+        assert!(!gate.claim(5));
+        assert!(gate.claim(17_200));
+    }
+
+    #[test]
+    fn the_clock_is_past_the_epoch() {
+        assert!(now_secs() > 1_700_000_000);
+    }
+}

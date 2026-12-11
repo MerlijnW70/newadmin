@@ -5,7 +5,6 @@ use std::collections::HashMap;
 use api::session::{CurrentTenant, CurrentUser};
 use api::{AppState, apply_layers, build_router};
 use auth::Token;
-use auth::throttle::ip_key;
 use axum::body::Body;
 use axum::extract::ConnectInfo;
 use axum::http::{HeaderValue, Request, header};
@@ -184,7 +183,7 @@ async fn add_member(db: &Db, org: TenantId, user: UserId, role: &str, age_days: 
 
 async fn attempts(db: &Db, ip: &str) -> i64 {
     let sql = "SELECT count(*) FROM login_attempts WHERE key_hash = $1";
-    let query = sqlx::query_scalar(sql).bind(ip_key(ip).to_vec());
+    let query = sqlx::query_scalar(sql).bind(auth::throttle::ip_key(ip.parse().unwrap()).to_vec());
     query.fetch_one(db.pool()).await.unwrap()
 }
 
@@ -304,8 +303,9 @@ async fn e5_login_failures_are_throttled() {
     login(&app, "bob@example.com", WRONG, "")
         .await
         .fails(401, "unauthorized");
-    let reply = login(&app, "bob@example.com", PASSWORD, "").await;
+    let mut reply = login(&app, "bob@example.com", PASSWORD, "").await;
     assert_eq!(reply.status, 200, "{}", reply.text);
+    assert!(reply.set_cookies.pop().unwrap().starts_with("device="));
     reply.assert_issued("", "");
     let account = &signed_up.body["account"];
     let org = &signed_up.body["active_organization_id"];
@@ -324,19 +324,19 @@ async fn e5_login_failures_are_throttled() {
 }
 
 #[tokio::test]
-async fn login_records_the_peer_ip_or_unknown() {
+async fn login_records_the_peer_ip_or_unspecified() {
     let test_db = TestDb::create().await.unwrap();
     let (db, app) = (test_db.db(), app(test_db.db()));
     let body = json!({ "email": "x@example.com", "password": WRONG });
     let mut peer = request("POST", LOGIN, "", "", body);
-    let addr: std::net::SocketAddr = "10.9.8.7:5000".parse().unwrap();
+    let addr = std::net::SocketAddr::from(([192, 0, 2, 10], 5000));
     peer.extensions_mut().insert(ConnectInfo(addr));
     assert_eq!(send(&app, peer).await.status, 401);
-    assert_eq!(attempts(db, "10.9.8.7").await, 1);
-    assert_eq!(attempts(db, "unknown").await, 0);
+    assert_eq!(attempts(db, "192.0.2.10").await, 1);
+    assert_eq!(attempts(db, "0.0.0.0").await, 0);
     login(&app, "x@example.com", WRONG, "").await;
-    assert_eq!(attempts(db, "10.9.8.7").await, 1);
-    assert_eq!(attempts(db, "unknown").await, 1);
+    assert_eq!(attempts(db, "192.0.2.10").await, 1);
+    assert_eq!(attempts(db, "0.0.0.0").await, 1);
     test_db.drop_db().await.unwrap();
 }
 

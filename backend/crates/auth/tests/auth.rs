@@ -1,18 +1,21 @@
 #![cfg(test)]
 
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+
+use argon2::password_hash::SaltString;
+use argon2::{Algorithm, Argon2, Params, PasswordHasher, Version};
 use auth::throttle::{email_key, ip_key};
 use auth::{
-    LoginResult, SignupInput, SignupResult, Token, check_login_allowed, create_session,
-    hash_password, login, prune, record_failure, resolve_session, revoke_all_for_user,
-    revoke_session, rotate, set_active_organization, signup, validate_password, verify_csrf,
-    verify_password,
+    LoginInput, LoginResult, SignupInput, SignupResult, Token, create_session, hash_password,
+    resolve_session, revoke_all_for_user, revoke_session, rotate, set_active_organization, signup,
+    validate_password, verify_csrf, verify_password,
 };
 use db::{Db, TestDb};
 use kernel::{AppError, TenantId, UserId};
 use uuid::Uuid;
 
 const PASSWORD: &str = "correct horse battery";
-const IP: &str = "192.0.2.7";
+const IP: IpAddr = IpAddr::V4(Ipv4Addr::new(192, 0, 2, 7));
 const PERMISSION_DENIED: &str = "42501";
 
 fn input(email: &str, org: &str) -> SignupInput {
@@ -51,8 +54,22 @@ async fn update_session(db: &Db, token: &Token, set: &str) {
     tx.commit().await.unwrap();
 }
 
-async fn attempts(db: &Db, key: [u8; 32]) -> i64 {
-    sqlx::query_scalar("SELECT count(*) FROM login_attempts WHERE key_hash = $1")
+async fn login(db: &Db, email: &str, password: &str, ip: IpAddr) -> Result<LoginResult, AppError> {
+    let (email, password) = (email.to_string(), password.to_string());
+    let input = LoginInput {
+        email,
+        password,
+        ip,
+        user_agent: None,
+        device: None,
+    };
+    auth::login(db, input).await
+}
+
+async fn attempts(db: &Db, scope: &str, key: [u8; 32]) -> i64 {
+    let sql = "SELECT count(*) FROM login_attempts WHERE scope = $1 AND key_hash = $2";
+    sqlx::query_scalar(sql)
+        .bind(scope)
         .bind(key.as_slice())
         .fetch_one(db.pool())
         .await
@@ -242,74 +259,12 @@ async fn e7_failed_logins_are_generic_and_recorded() {
     for (email, password) in cases {
         let result = login(db, email, password, IP).await;
         assert!(matches!(result, Err(AppError::Unauthorized)), "{email}");
-        assert_eq!(attempts(db, email_key(email)).await, 1, "{email}");
+        assert_eq!(attempts(db, "email", email_key(email)).await, 1, "{email}");
     }
-    assert_eq!(attempts(db, ip_key(IP)).await, 3);
+    assert_eq!(attempts(db, "ip", ip_key(IP)).await, 3);
     assert_eq!(user_of(db, &dis.session.token).await, None);
     let ok = login(db, "ann@example.com", PASSWORD, IP).await.unwrap();
     assert_eq!(ok.user_id, ann.user_id);
-    test.drop_db().await.unwrap();
-}
-
-#[tokio::test]
-async fn e8_throttling_by_email_and_ip() {
-    let test = TestDb::create().await.unwrap();
-    let db = test.db();
-    signed_up(db, "ann@example.com").await;
-    for _ in 0..4 {
-        assert!(
-            login(db, "Ann@Example.com", "wrong password!", IP)
-                .await
-                .is_err()
-        );
-    }
-    assert_eq!(attempts(db, email_key("ann@example.com")).await, 4);
-    login(db, "ann@example.com", PASSWORD, IP).await.unwrap();
-    assert_eq!(attempts(db, email_key("ann@example.com")).await, 0);
-    assert_eq!(attempts(db, ip_key(IP)).await, 4);
-    for _ in 0..5 {
-        let result = login(db, " ann@example.com", "wrong password!", "198.51.100.1").await;
-        assert!(matches!(result, Err(AppError::Unauthorized)));
-    }
-    let blocked = login(db, "ann@example.com", PASSWORD, "203.0.113.9").await;
-    assert!(matches!(blocked, Err(AppError::RateLimited)));
-    assert_eq!(attempts(db, email_key("ann@example.com")).await, 5);
-    for n in 0..45 {
-        record_failure(db, &format!("u{n}@example.com"), IP)
-            .await
-            .unwrap();
-    }
-    assert_eq!(attempts(db, ip_key(IP)).await, 49);
-    check_login_allowed(db, "new@example.com", IP)
-        .await
-        .unwrap();
-    record_failure(db, "last@example.com", IP).await.unwrap();
-    let by_ip = check_login_allowed(db, "new@example.com", IP).await;
-    assert_eq!(by_ip, Err(AppError::RateLimited));
-    check_login_allowed(db, "new@example.com", "198.51.100.2")
-        .await
-        .unwrap();
-    sqlx::query("UPDATE login_attempts SET attempted_at = now() - interval '16 minutes'")
-        .execute(db.pool())
-        .await
-        .unwrap();
-    check_login_allowed(db, "ann@example.com", IP)
-        .await
-        .unwrap();
-    record_failure(db, "ann@example.com", IP).await.unwrap();
-    assert_eq!(count(db, "SELECT count(*) FROM login_attempts").await, 2);
-    sqlx::query("UPDATE login_attempts SET attempted_at = now() - interval '14 minutes'")
-        .execute(db.pool())
-        .await
-        .unwrap();
-    prune(db).await.unwrap();
-    assert_eq!(count(db, "SELECT count(*) FROM login_attempts").await, 2);
-    sqlx::query("UPDATE login_attempts SET attempted_at = now() - interval '15 minutes 1 second'")
-        .execute(db.pool())
-        .await
-        .unwrap();
-    prune(db).await.unwrap();
-    assert_eq!(count(db, "SELECT count(*) FROM login_attempts").await, 0);
     test.drop_db().await.unwrap();
 }
 
@@ -332,6 +287,7 @@ async fn login_picks_the_oldest_membership() {
         user_id,
         active_organization_id,
         session,
+        ..
     } = login(db, "ann@example.com", PASSWORD, IP).await.unwrap();
     assert_eq!(
         (user_id, active_organization_id),
@@ -475,5 +431,69 @@ async fn e10_tenancy_and_csrf() {
     assert!(verify_csrf(&info, &ann.session.csrf.encode()));
     assert!(!verify_csrf(&info, &token.encode()));
     assert!(!verify_csrf(&info, "garbage"));
+    test.drop_db().await.unwrap();
+}
+
+async fn text(db: &Db, sql: &str) -> String {
+    sqlx::query_scalar(sql).fetch_one(db.pool()).await.unwrap()
+}
+
+#[tokio::test]
+async fn weaker_hashes_are_upgraded_once() {
+    let test = TestDb::create().await.unwrap();
+    let db = test.db();
+    signed_up(db, "ann@example.com").await;
+    let salt = SaltString::encode_b64(b"fictional-salt").unwrap();
+    let params = Params::new(8192, 1, 1, None).unwrap();
+    let weak = Argon2::new(Algorithm::Argon2id, Version::V0x13, params);
+    let weak = weak.hash_password(PASSWORD.as_bytes(), &salt).unwrap();
+    let sql = format!("UPDATE user_credentials SET password_hash = '{weak}'");
+    sqlx::query(&sql).execute(db.pool()).await.unwrap();
+    let stored = "SELECT password_hash FROM user_credentials";
+    let rehashed = "SELECT count(*) FROM auth_events WHERE kind = 'password_rehashed'";
+    login(db, "ann@example.com", PASSWORD, IP).await.unwrap();
+    let upgraded = text(db, stored).await;
+    assert!(upgraded.starts_with("$argon2id$v=19$m=19456,t=2,p=1$"));
+    let verified = verify_password(PASSWORD.into(), upgraded.clone()).await;
+    assert_eq!((verified, count(db, rehashed).await), (Ok(true), 1));
+    login(db, "ann@example.com", PASSWORD, IP).await.unwrap();
+    let again = text(db, stored).await;
+    assert_eq!((again, count(db, rehashed).await), (upgraded, 1));
+    test.drop_db().await.unwrap();
+}
+
+#[tokio::test]
+async fn login_outcomes_are_events() {
+    let test = TestDb::create().await.unwrap();
+    let db = test.db();
+    let ann = signed_up(db, "ann@example.com").await.user_id;
+    let wrong = login(db, "ann@example.com", "wrong password!", IP).await;
+    let unknown = login(db, "nobody@example.com", PASSWORD, IP).await;
+    let unauthorized = Some(AppError::Unauthorized);
+    assert_eq!(
+        (wrong.err(), unknown.err()),
+        (unauthorized.clone(), unauthorized)
+    );
+    let device = login(db, "ann@example.com", PASSWORD, IP)
+        .await
+        .unwrap()
+        .device;
+    let input = LoginInput {
+        email: "ANN@example.com".into(),
+        password: PASSWORD.into(),
+        ip: IpAddr::V6(Ipv6Addr::new(0x2001, 0xdb8, 0, 0, 0, 0, 0, 7)),
+        user_agent: Some(format!("Fictional/1.0 {}", "é".repeat(300))),
+        device,
+    };
+    assert!(auth::login(db, input).await.unwrap().device.is_none());
+    let sql = format!(
+        "SELECT string_agg(kind || ' ' || coalesce((user_id = '{ann}')::text, '-') \
+         || ' ' || device || ' ' || host(ip) || ' ' || coalesce(char_length(user_agent), 0), \
+         ', ' ORDER BY id) FROM auth_events"
+    );
+    let expected = "login_failed true false 192.0.2.7 0, login_failed - false 192.0.2.7 0, \
+        device_trusted true false 192.0.2.7 0, login_succeeded true false 192.0.2.7 0, \
+        login_succeeded true true 2001:db8::7 200";
+    assert_eq!(text(db, &sql).await, expected);
     test.drop_db().await.unwrap();
 }

@@ -1,3 +1,4 @@
+pub mod client;
 pub mod error_response;
 pub mod openapi;
 pub mod request_id;

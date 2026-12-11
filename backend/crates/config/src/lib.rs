@@ -1,11 +1,13 @@
 pub mod ai;
 pub mod identity;
+pub mod network;
 pub mod settings;
 
 use std::path::PathBuf;
 
 pub use ai::{AiSettings, SecretKey};
 pub use identity::AppIdentity;
+pub use network::{IpRange, TrustedProxies, client_ip};
 pub use settings::{Environment, SecretUrl, Settings};
 
 #[derive(Debug, thiserror::Error)]

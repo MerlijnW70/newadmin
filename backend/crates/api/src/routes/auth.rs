@@ -1,6 +1,6 @@
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 
-use auth::{Account, NewSession, SignupInput, load_account};
+use auth::{Account, LoginInput, LogoutInput, NewSession, SignupInput, Token, load_account};
 use axum::extract::{ConnectInfo, State};
 use axum::http::header::SET_COOKIE;
 use axum::http::{HeaderMap, StatusCode};
@@ -12,10 +12,12 @@ use kernel::{AppError, TenantId, UserId};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
+use crate::client::{client_ip, user_agent};
 use crate::error_response::ErrorResponse;
 use crate::session::CurrentSession;
 use crate::session::cookies::{
-    clear_csrf_cookie, clear_session_cookie, csrf_cookie, session_cookie,
+    clear_csrf_cookie, clear_session_cookie, csrf_cookie, device_cookie, device_token,
+    session_cookie,
 };
 use crate::session::extract::cookie_token;
 use crate::{ApiError, AppState};
@@ -73,11 +75,13 @@ fn db_of(state: &AppState) -> Result<&Db, AppError> {
     state.db.as_ref().ok_or(AppError::Unavailable)
 }
 
-pub fn client_ip(connect: Option<ConnectInfo<SocketAddr>>) -> String {
-    connect.map_or_else(
-        || "unknown".to_string(),
-        |ConnectInfo(addr)| addr.ip().to_string(),
-    )
+fn caller(
+    state: &AppState,
+    connect: Option<Extension<ConnectInfo<SocketAddr>>>,
+    headers: &HeaderMap,
+) -> IpAddr {
+    let connect = connect.map(|Extension(info)| info);
+    client_ip(connect, headers, &state.settings.trusted_proxies)
 }
 
 async fn revoke_existing(db: &Db, headers: &HeaderMap, state: &AppState) -> Result<(), AppError> {
@@ -94,16 +98,20 @@ async fn issued(
     user: UserId,
     active_organization_id: Option<TenantId>,
     session: NewSession,
+    device: Option<Token>,
 ) -> Result<Response, ApiError> {
     let account = load_account(db, user).await?;
     let csrf_token = session.csrf.encode();
-    let cookies = AppendHeaders([
+    let settings = &state.settings;
+    let mut cookies = vec![
         (
             SET_COOKIE,
-            session_cookie(&state.settings, &session.token.encode()),
+            session_cookie(settings, &session.token.encode()),
         ),
-        (SET_COOKIE, csrf_cookie(&state.settings, &csrf_token)),
-    ]);
+        (SET_COOKIE, csrf_cookie(settings, &csrf_token)),
+    ];
+    cookies.extend(device.map(|token| (SET_COOKIE, device_cookie(settings, &token.encode()))));
+    let cookies = AppendHeaders(cookies);
     let body = IssuedBody {
         account,
         active_organization_id,
@@ -150,6 +158,7 @@ async fn register(
         result.user_id,
         active,
         result.session,
+        None,
     )
     .await
 }
@@ -172,8 +181,14 @@ async fn login(
 ) -> Result<Response, ApiError> {
     let db = db_of(&state)?;
     revoke_existing(db, &headers, &state).await?;
-    let ip = client_ip(connect.map(|Extension(info)| info));
-    let result = auth::login(db, &body.email, &body.password, &ip).await?;
+    let input = LoginInput {
+        email: body.email,
+        password: body.password,
+        ip: caller(&state, connect, &headers),
+        user_agent: user_agent(&headers).map(str::to_string),
+        device: device_token(&headers, &state.settings),
+    };
+    let result = auth::login(db, input).await?;
     let active = result.active_organization_id;
     issued(
         &state,
@@ -182,6 +197,7 @@ async fn login(
         result.user_id,
         active,
         result.session,
+        result.device,
     )
     .await
 }
@@ -198,9 +214,19 @@ async fn login(
 )]
 async fn logout(
     State(state): State<AppState>,
+    connect: Option<Extension<ConnectInfo<SocketAddr>>>,
+    headers: HeaderMap,
     current: CurrentSession,
 ) -> Result<Response, ApiError> {
-    auth::revoke_session(db_of(&state)?, &current.token).await?;
+    let device = device_token(&headers, &state.settings);
+    let input = LogoutInput {
+        session: &current.token,
+        user: current.info.user_id,
+        ip: caller(&state, connect, &headers),
+        user_agent: user_agent(&headers),
+        device: device.as_ref(),
+    };
+    auth::logout(db_of(&state)?, input).await?;
     let cookies = AppendHeaders([
         (SET_COOKIE, clear_session_cookie(&state.settings)),
         (SET_COOKIE, clear_csrf_cookie(&state.settings)),
@@ -256,6 +282,7 @@ async fn switch_organization(
         current.info.user_id,
         Some(org),
         rotated,
+        None,
     )
     .await
 }
@@ -263,13 +290,6 @@ async fn switch_organization(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn client_ip_falls_back_to_unknown() {
-        assert_eq!(client_ip(None), "unknown");
-        let addr: SocketAddr = "10.1.2.3:4567".parse().unwrap();
-        assert_eq!(client_ip(Some(ConnectInfo(addr))), "10.1.2.3");
-    }
 
     #[test]
     fn handlers_without_a_database_are_unavailable() {

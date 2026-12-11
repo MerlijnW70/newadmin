@@ -1,3 +1,4 @@
+use auth::{DEVICE_TTL, Token};
 use axum::http::HeaderMap;
 use axum::http::header::COOKIE;
 use config::Settings;
@@ -21,9 +22,45 @@ pub fn csrf_name(settings: &Settings) -> &'static str {
 }
 
 fn build(name: &str, value: &str, http_only: bool, max_age: u64, secure: bool) -> String {
+    with_same_site(name, value, http_only, "Lax", max_age, secure)
+}
+
+fn with_same_site(
+    name: &str,
+    value: &str,
+    http_only: bool,
+    same_site: &str,
+    max_age: u64,
+    secure: bool,
+) -> String {
     let http_only = if http_only { "; HttpOnly" } else { "" };
     let secure = if secure { "; Secure" } else { "" };
-    format!("{name}={value}{http_only}; SameSite=Lax; Path=/; Max-Age={max_age}{secure}")
+    format!("{name}={value}{http_only}; SameSite={same_site}; Path=/; Max-Age={max_age}{secure}")
+}
+
+pub fn device_name(settings: &Settings) -> &'static str {
+    if settings.is_production() {
+        "__Host-device"
+    } else {
+        "device"
+    }
+}
+
+pub fn device_cookie(settings: &Settings, value: &str) -> String {
+    let max_age = DEVICE_TTL.as_secs();
+    let secure = settings.is_production();
+    with_same_site(
+        device_name(settings),
+        value,
+        true,
+        "Strict",
+        max_age,
+        secure,
+    )
+}
+
+pub fn device_token(headers: &HeaderMap, settings: &Settings) -> Option<Token> {
+    read_cookie(headers, device_name(settings)).and_then(Token::decode)
 }
 
 pub fn session_cookie(settings: &Settings, value: &str) -> String {
@@ -154,6 +191,26 @@ mod tests {
         let map = headers(&["a=1", "session=late"]);
         assert_eq!(read_cookie(&map, "a"), Some("1"));
         assert_eq!(read_cookie(&map, "session"), None);
+    }
+
+    #[test]
+    fn device_cookies_are_strict_and_last_a_year() {
+        assert_eq!(
+            device_cookie(&settings("development"), "abc"),
+            "device=abc; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000"
+        );
+        assert_eq!(
+            device_cookie(&settings("production"), "abc"),
+            "__Host-device=abc; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000; Secure"
+        );
+        let token = Token::generate();
+        let dev = settings("test");
+        let cookie = format!("session=x; device={}", token.encode());
+        let map = headers(&[cookie.as_str()]);
+        assert_eq!(device_token(&map, &dev), Some(token.clone()));
+        assert_eq!(device_token(&map, &settings("production")), None);
+        assert_eq!(device_token(&headers(&["device=garbage"]), &dev), None);
+        assert_eq!(device_name(&settings("production")), "__Host-device");
     }
 
     #[test]
