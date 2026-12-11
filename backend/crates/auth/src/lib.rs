@@ -1,4 +1,5 @@
 pub mod account;
+pub mod breach;
 pub mod ceremony;
 pub mod device;
 pub mod events;
@@ -10,6 +11,7 @@ pub mod passkey_login;
 pub mod password;
 pub mod password_change;
 pub mod reauth;
+pub mod screening;
 pub mod sealed;
 pub mod security;
 pub mod session;
@@ -21,10 +23,14 @@ pub mod token;
 pub mod totp;
 
 pub use account::{Account, AccountOrganization, AccountUser, load_account};
+pub use breach::{BreachList, BreachListError};
 pub use ceremony::{CEREMONY_TTL, CeremonyKind};
 pub use device::{DEVICE_TTL, MAX_DEVICES, check_device, issue_device, owns_device};
 pub use events::{EventContext, EventKind};
-pub use login::{LoginInput, LoginOutcome, LoginResult, LogoutInput, login, logout};
+pub use login::{
+    LoginInput, LoginOutcome, LoginResult, LogoutInput, login, logout, mark_password_compromised,
+    password_change_required,
+};
 pub use mfa::{
     MfaStatus, RecoveryCodes, TotpSetup, confirm_totp, disable_totp, mfa_status,
     regenerate_recovery_codes, start_totp,
@@ -40,6 +46,7 @@ pub use passkey_login::{
 pub use password::{DUMMY_HASH, hash_password, needs_rehash, validate_password, verify_password};
 pub use password_change::{ChangePassword, change_password};
 pub use reauth::{STEP_UP_WINDOW, is_fresh, reauthenticate};
+pub use screening::{PasswordContext, PasswordPolicy};
 pub use security::{
     DeviceView, EventPage, EventView, SessionView, list_devices, list_events, list_sessions,
     request_context, revoke_device, revoke_other_sessions, revoke_session_by_id,

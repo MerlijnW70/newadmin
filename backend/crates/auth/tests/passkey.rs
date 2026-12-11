@@ -4,8 +4,8 @@ use std::net::IpAddr;
 
 use auth::testing::{TEST_ORIGIN, TestPasskey};
 use auth::{
-    EventContext, MAX_PASSKEYS, NewPasskey, PasskeyView, SignupInput, Token, finish_registration,
-    list_passkeys, remove_passkey, rename_passkey, signup, start_registration,
+    EventContext, MAX_PASSKEYS, NewPasskey, PasskeyView, PasswordPolicy, SignupInput, Token,
+    finish_registration, list_passkeys, remove_passkey, rename_passkey, signup, start_registration,
 };
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -40,7 +40,10 @@ async fn person(db: &Db, email: &str) -> UserId {
         display_name: "Ann Fictional".into(),
         organization_name: "Fictional Works".into(),
     };
-    signup(db, input, &ctx()).await.unwrap().user_id
+    signup(db, &PasswordPolicy::default(), input, &ctx())
+        .await
+        .unwrap()
+        .user_id
 }
 
 async fn finish(

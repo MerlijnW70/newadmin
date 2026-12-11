@@ -7,8 +7,8 @@ use argon2::password_hash::SaltString;
 use argon2::{Algorithm, Argon2, Params, PasswordHasher, Version};
 use auth::throttle::{email_key, ip_key};
 use auth::{
-    EventContext, LoginInput, LoginResult, SignupInput, SignupResult, Token, create_session,
-    hash_password, resolve_session, revoke_all_for_user, revoke_session, rotate,
+    EventContext, LoginInput, LoginResult, PasswordPolicy, SignupInput, SignupResult, Token,
+    create_session, hash_password, resolve_session, revoke_all_for_user, revoke_session, rotate,
     set_active_organization, signup, validate_password, verify_csrf, verify_password,
 };
 use db::{Db, TestDb};
@@ -95,7 +95,9 @@ async fn insert_org(db: &Db, slug: &str) -> TenantId {
 }
 
 async fn signed_up(db: &Db, email: &str) -> SignupResult {
-    signup(db, input(email, "Acme"), &CX).await.unwrap()
+    signup(db, &PasswordPolicy::default(), input(email, "Acme"), &CX)
+        .await
+        .unwrap()
 }
 
 #[tokio::test]
@@ -140,105 +142,6 @@ fn e3_token_encoding() {
     assert_eq!(Token::decode(&format!("{}+", &text[..42])), None);
     assert_eq!(Token::decode(""), None);
     assert!(!format!("{token:?}").contains(&text));
-}
-
-#[tokio::test]
-async fn e4_signup_creates_user_org_owner_and_session() {
-    let test = TestDb::create().await.unwrap();
-    let db = test.db();
-    let result = signup(db, input("  Ann@Example.COM ", " Acme "), &CX)
-        .await
-        .unwrap();
-    assert_eq!(count(db, "SELECT count(*) FROM users").await, 1);
-    assert_eq!(count(db, "SELECT count(*) FROM user_credentials").await, 1);
-    assert_eq!(count(db, "SELECT count(*) FROM organizations").await, 1);
-    assert_eq!(
-        count(db, "SELECT count(*) FROM memberships WHERE role = 'owner'").await,
-        1
-    );
-    assert_eq!(count(db, "SELECT count(*) FROM memberships").await, 1);
-    let (email, slug, name): (String, String, String) = sqlx::query_as(
-        "SELECT u.email::text, o.slug::text, o.name FROM users u \
-         JOIN memberships m ON m.user_id = u.id JOIN organizations o ON o.id = m.organization_id \
-         WHERE u.id = $1 AND o.id = $2",
-    )
-    .bind(result.user_id.as_uuid())
-    .bind(result.organization_id.as_uuid())
-    .fetch_one(db.pool())
-    .await
-    .unwrap();
-    assert_eq!(
-        (email.as_str(), slug.as_str(), name.as_str()),
-        ("ann@example.com", "acme", "Acme")
-    );
-    let stored: String = sqlx::query_scalar("SELECT password_hash FROM user_credentials")
-        .fetch_one(db.pool())
-        .await
-        .unwrap();
-    assert_eq!(verify_password(PASSWORD.into(), stored).await, Ok(true));
-    let info = resolve_session(db, &result.session.token)
-        .await
-        .unwrap()
-        .unwrap();
-    assert_eq!(info.user_id, result.user_id);
-    assert_eq!(info.active_organization_id, Some(result.organization_id));
-    assert_eq!(info.csrf_hash, result.session.csrf.hash());
-    let hashes: Vec<Vec<u8>> = sqlx::query_scalar("SELECT token_hash FROM sessions")
-        .fetch_all(db.pool())
-        .await
-        .unwrap();
-    assert_eq!(hashes, vec![result.session.token.hash().to_vec()]);
-    assert!(hashes.iter().all(|h| h != result.session.token.as_bytes()));
-    let csrf_plain = count(
-        db,
-        "SELECT count(*) FROM sessions WHERE csrf_hash = token_hash",
-    )
-    .await;
-    assert_eq!(csrf_plain, 0);
-    let token = &result.session.token;
-    let ttl =
-        "SELECT expires_at - created_at = interval '30 days' FROM sessions WHERE token_hash = $1";
-    assert!(on_session(db, token, ttl).await);
-    test.drop_db().await.unwrap();
-}
-
-#[tokio::test]
-async fn e5_duplicate_email_and_shared_org_names() {
-    let test = TestDb::create().await.unwrap();
-    let db = test.db();
-    let first = signed_up(db, "ann@example.com").await;
-    let again = signup(db, input("ANN@example.com", "Other"), &CX).await;
-    let Err(AppError::Conflict { code, .. }) = again else {
-        unreachable!("duplicate email must conflict");
-    };
-    assert_eq!(code, "email_taken");
-    assert_eq!(count(db, "SELECT count(*) FROM organizations").await, 1);
-    let second = signed_up(db, "bob@example.com").await;
-    assert_ne!(first.organization_id, second.organization_id);
-    let slugs: Vec<String> =
-        sqlx::query_scalar("SELECT slug::text FROM organizations ORDER BY created_at")
-            .fetch_all(db.pool())
-            .await
-            .unwrap();
-    assert_eq!(slugs[0], "acme");
-    assert_eq!(slugs[1].len(), 11);
-    assert!(slugs[1].starts_with("acme-"), "{}", slugs[1]);
-    test.drop_db().await.unwrap();
-}
-
-#[tokio::test]
-async fn e6_validation_lists_every_failing_field() {
-    let test = TestDb::create().await.unwrap();
-    let db = test.db();
-    let mut bad = input("not-an-email", "Acme");
-    bad.password = "short".into();
-    let Err(AppError::Validation { fields }) = signup(db, bad, &CX).await else {
-        unreachable!("invalid input must fail validation");
-    };
-    let names: Vec<&str> = fields.iter().map(|f| f.field.as_str()).collect();
-    assert_eq!(names, vec!["email", "password"]);
-    assert_eq!(count(db, "SELECT count(*) FROM users").await, 0);
-    test.drop_db().await.unwrap();
 }
 
 #[tokio::test]

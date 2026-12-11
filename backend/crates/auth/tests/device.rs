@@ -2,7 +2,8 @@
 
 use auth::events::{EventContext, EventKind, prune, prune_if_due, record};
 use auth::{
-    LoginInput, SignupInput, SignupResult, Token, check_device, issue_device, owns_device, signup,
+    LoginInput, PasswordPolicy, SignupInput, SignupResult, Token, check_device, issue_device,
+    owns_device, signup,
 };
 use db::{Db, TestDb};
 use kernel::{TenantId, UserId};
@@ -17,7 +18,9 @@ async fn person(db: &Db, email: &str) -> SignupResult {
         organization_name: "Fictional Works".into(),
     };
     let context = EventContext::new([192, 0, 2, 3].into(), None, false);
-    signup(db, input, &context).await.unwrap()
+    signup(db, &PasswordPolicy::default(), input, &context)
+        .await
+        .unwrap()
 }
 
 async fn issue(db: &Db, user: UserId) -> Token {

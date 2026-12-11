@@ -7,8 +7,9 @@ use auth::sealed::{open, seal};
 use auth::throttle::mfa_key;
 use auth::totp::{base32_decode, format_code, otpauth_uri, totp};
 use auth::{
-    EventContext, LoginInput, LoginOutcome, MfaStatus, RecoveryCodes, SignupInput, complete_mfa,
-    confirm_totp, disable_totp, login, mfa_status, regenerate_recovery_codes, signup, start_totp,
+    EventContext, LoginInput, LoginOutcome, MfaStatus, PasswordPolicy, RecoveryCodes, SignupInput,
+    complete_mfa, confirm_totp, disable_totp, login, mfa_status, regenerate_recovery_codes, signup,
+    start_totp,
 };
 use config::DataKey;
 use db::{Db, TestDb};
@@ -36,10 +37,15 @@ async fn person(db: &Db, email: &str) -> UserId {
         display_name: "Kim Fictional".into(),
         organization_name: "Fictional Works".into(),
     };
-    signup(db, input, &EventContext::new(ip("192.0.2.30"), None, false))
-        .await
-        .unwrap()
-        .user_id
+    signup(
+        db,
+        &PasswordPolicy::default(),
+        input,
+        &EventContext::new(ip("192.0.2.30"), None, false),
+    )
+    .await
+    .unwrap()
+    .user_id
 }
 
 async fn begin(db: &Db, user: UserId) -> [u8; 20] {
@@ -209,7 +215,7 @@ async fn e3_without_a_key_everything_is_unavailable() {
         user_agent: None,
         device: None,
     };
-    let LoginOutcome::MfaRequired { challenge } = login(db, input).await.unwrap() else {
+    let LoginOutcome::MfaRequired { challenge, .. } = login(db, input).await.unwrap() else {
         unreachable!("the password alone signed in");
     };
     let completed = complete_mfa(db, None, &challenge, &code_now(&secret), &ctx()).await;

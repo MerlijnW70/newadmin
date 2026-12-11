@@ -1875,6 +1875,7 @@ export interface components {
             account: components["schemas"]["Account"];
             active_organization_id?: components["schemas"]["TenantId"] | null;
             csrf_token: string;
+            password_change_required: boolean;
         };
         Kind: "invoice" | "quote" | "credit_note";
         LineBody: {
@@ -2204,6 +2205,7 @@ export interface components {
         SessionBody: {
             account: components["schemas"]["Account"];
             active_organization_id?: components["schemas"]["TenantId"] | null;
+            password_change_required: boolean;
         };
         SessionView: {
             created_at: string;

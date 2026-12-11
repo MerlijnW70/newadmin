@@ -7,8 +7,8 @@ use auth::mfa::current_step;
 use auth::throttle::{mfa_key, reauth_key};
 use auth::totp::{base32_decode, format_code, totp};
 use auth::{
-    EventContext, LoginInput, RecoveryCodes, SignupInput, Token, confirm_totp, is_fresh, login,
-    reauthenticate, resolve_session, revoke_session, rotate, signup, start_totp,
+    EventContext, LoginInput, PasswordPolicy, RecoveryCodes, SignupInput, Token, confirm_totp,
+    is_fresh, login, reauthenticate, resolve_session, revoke_session, rotate, signup, start_totp,
 };
 use config::DataKey;
 use db::{Db, TestDb};
@@ -37,7 +37,9 @@ async fn person(db: &Db, email: &str) -> Person {
         display_name: "Kim Fictional".into(),
         organization_name: "Fictional Works".into(),
     };
-    let made = signup(db, input, &ctx()).await.unwrap();
+    let made = signup(db, &PasswordPolicy::default(), input, &ctx())
+        .await
+        .unwrap();
     Person {
         user: made.user_id,
         token: made.session.token,

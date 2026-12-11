@@ -4,8 +4,9 @@ use std::net::IpAddr;
 
 use auth::throttle::password_change_key;
 use auth::{
-    ChangePassword, EventContext, LoginInput, LoginResult, SignupInput, SignupResult, Token,
-    change_password, login, resolve_session, revoke_session, signup, verify_password,
+    ChangePassword, EventContext, LoginInput, LoginResult, PasswordPolicy, SignupInput,
+    SignupResult, Token, change_password, login, resolve_session, revoke_session, signup,
+    verify_password,
 };
 use db::{Db, TestDb};
 use kernel::{AppError, FieldError, UserId};
@@ -30,9 +31,14 @@ async fn person(db: &Db, email: &str) -> SignupResult {
         display_name: "Ann Fictional".into(),
         organization_name: "Fictional Works".into(),
     };
-    signup(db, input, &EventContext::new(ip("192.0.2.10"), None, false))
-        .await
-        .unwrap()
+    signup(
+        db,
+        &PasswordPolicy::default(),
+        input,
+        &EventContext::new(ip("192.0.2.10"), None, false),
+    )
+    .await
+    .unwrap()
 }
 
 async fn sign_in(db: &Db, email: &str, password: &str, device: Option<Token>) -> LoginResult {
@@ -76,7 +82,7 @@ async fn attempt(
         new: new.into(),
         ctx: ctx(),
     };
-    change_password(db, input).await
+    change_password(db, &PasswordPolicy::default(), input).await
 }
 
 fn invalid(field: &str, code: &'static str, message: &str) -> AppError {

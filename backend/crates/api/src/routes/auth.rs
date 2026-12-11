@@ -68,6 +68,7 @@ pub struct SwitchBody {
 pub struct SessionBody {
     account: Account,
     active_organization_id: Option<TenantId>,
+    password_change_required: bool,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -75,6 +76,7 @@ pub struct IssuedBody {
     account: Account,
     active_organization_id: Option<TenantId>,
     csrf_token: String,
+    password_change_required: bool,
 }
 
 pub fn router() -> Router<AppState> {
@@ -122,6 +124,7 @@ pub(crate) async fn issued(
 ) -> Result<Response, ApiError> {
     let account = load_account(db, user).await?;
     let csrf_token = session.csrf.encode();
+    let password_change_required = auth::password_change_required(db, user).await?;
     let settings = &state.settings;
     let mut cookies = vec![
         (
@@ -136,6 +139,7 @@ pub(crate) async fn issued(
         account,
         active_organization_id,
         csrf_token,
+        password_change_required,
     };
     Ok((status, cookies, Json(body)).into_response())
 }
@@ -172,7 +176,7 @@ async fn register(
     };
     let ip = caller(&state, connect, &headers);
     let context = EventContext::new(ip, user_agent(&headers), false);
-    let result = auth::signup(db, input, &context).await?;
+    let result = auth::signup(db, &state.password_policy, input, &context).await?;
     let active = Some(result.organization_id);
     issued(
         &state,
@@ -184,6 +188,23 @@ async fn register(
         None,
     )
     .await
+}
+
+async fn screen_login(
+    state: &AppState,
+    db: &Db,
+    user: UserId,
+    password: &str,
+    ip: IpAddr,
+    headers: &HeaderMap,
+) -> Result<(), AppError> {
+    if !state.password_policy.is_breached(password).await? {
+        return Ok(());
+    }
+    let device = device_token(headers, &state.settings);
+    let agent = user_agent(headers);
+    let ctx = auth::request_context(db, user, ip, agent, device.as_ref()).await?;
+    auth::mark_password_compromised(db, user, &ctx).await
 }
 
 #[utoipa::path(
@@ -205,16 +226,24 @@ async fn login(
 ) -> Result<Response, ApiError> {
     let db = db_of(&state)?;
     revoke_existing(db, &headers, &state).await?;
+    let ip = caller(&state, connect, &headers);
+    let password = body.password.clone();
     let input = LoginInput {
         email: body.email,
         password: body.password,
-        ip: caller(&state, connect, &headers),
+        ip,
         user_agent: user_agent(&headers).map(str::to_string),
         device: device_token(&headers, &state.settings),
     };
-    let result = match auth::login(db, input).await? {
+    let outcome = auth::login(db, input).await?;
+    let user = match &outcome {
+        LoginOutcome::SignedIn(result) => result.user_id,
+        LoginOutcome::MfaRequired { user, .. } => *user,
+    };
+    screen_login(&state, db, user, &password, ip, &headers).await?;
+    let result = match outcome {
         LoginOutcome::SignedIn(result) => result,
-        LoginOutcome::MfaRequired { challenge } => {
+        LoginOutcome::MfaRequired { challenge, .. } => {
             let body = MfaChallengeBody {
                 challenge: challenge.encode(),
             };
@@ -315,10 +344,13 @@ async fn session(
     State(state): State<AppState>,
     current: CurrentSession,
 ) -> Result<Json<SessionBody>, ApiError> {
-    let account = load_account(db_of(&state)?, current.info.user_id).await?;
+    let db = db_of(&state)?;
+    let user = current.info.user_id;
+    let account = load_account(db, user).await?;
     Ok(Json(SessionBody {
         account,
         active_organization_id: current.info.active_organization_id,
+        password_change_required: auth::password_change_required(db, user).await?,
     }))
 }
 

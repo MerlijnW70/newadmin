@@ -4,8 +4,8 @@ use std::net::IpAddr;
 
 use auth::throttle::{device_key, email_ip_key, email_key, ip_key};
 use auth::{
-    LoginInput, LoginPath, LoginResult, SignupInput, Token, check_login_allowed, prune,
-    record_failure, signup,
+    LoginInput, LoginPath, LoginResult, PasswordPolicy, SignupInput, Token, check_login_allowed,
+    prune, record_failure, signup,
 };
 use db::{Db, TestDb};
 use kernel::AppError;
@@ -26,7 +26,9 @@ async fn owner(db: &Db) {
         organization_name: "Fictional Works".into(),
     };
     let context = auth::EventContext::new(ip("192.0.2.3"), None, false);
-    signup(db, input, &context).await.unwrap();
+    signup(db, &PasswordPolicy::default(), input, &context)
+        .await
+        .unwrap();
 }
 
 async fn login(

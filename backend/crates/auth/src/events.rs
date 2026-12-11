@@ -37,6 +37,7 @@ pub enum EventKind {
     PasskeyRemoved,
     PasskeyLoginSucceeded,
     PasskeyLoginFailed,
+    PasswordBreachDetected,
 }
 
 impl EventKind {
@@ -67,6 +68,7 @@ impl EventKind {
             EventKind::PasskeyRemoved => "passkey_removed",
             EventKind::PasskeyLoginSucceeded => "passkey_login_succeeded",
             EventKind::PasskeyLoginFailed => "passkey_login_failed",
+            EventKind::PasswordBreachDetected => "password_breach_detected",
         }
     }
 }
@@ -229,6 +231,10 @@ mod tests {
             (EventKind::PasskeyRemoved, "passkey_removed"),
             (EventKind::PasskeyLoginSucceeded, "passkey_login_succeeded"),
             (EventKind::PasskeyLoginFailed, "passkey_login_failed"),
+            (
+                EventKind::PasswordBreachDetected,
+                "password_breach_detected",
+            ),
         ];
         for (kind, name) in kinds {
             assert_eq!(kind.as_str(), name);

@@ -7263,7 +7263,8 @@
         "type": "object",
         "required": [
           "account",
-          "csrf_token"
+          "csrf_token",
+          "password_change_required"
         ],
         "properties": {
           "account": {
@@ -7281,6 +7282,9 @@
           },
           "csrf_token": {
             "type": "string"
+          },
+          "password_change_required": {
+            "type": "boolean"
           }
         }
       },
@@ -8792,7 +8796,8 @@
       "SessionBody": {
         "type": "object",
         "required": [
-          "account"
+          "account",
+          "password_change_required"
         ],
         "properties": {
           "account": {
@@ -8807,6 +8812,9 @@
                 "type": "null"
               }
             ]
+          },
+          "password_change_required": {
+            "type": "boolean"
           }
         }
       },

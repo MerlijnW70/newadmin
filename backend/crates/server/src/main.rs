@@ -1,9 +1,10 @@
 use std::net::SocketAddr;
+use std::path::Path;
 use std::process::ExitCode;
 use std::sync::Arc;
 
 use ai::{ClaudeProvider, DemoProvider, SharedProvider};
-
+use api::{BreachList, PasswordPolicy};
 use config::settings::DATABASE_URL_VAR;
 use config::{AiSettings, Environment, SecretUrl, Settings};
 use db::Db;
@@ -52,6 +53,8 @@ async fn run() -> Result<(), String> {
         }
     };
     init_tracing(&settings)?;
+    let breached = open_breach_list(settings.breached_passwords.as_deref())?;
+    let policy = PasswordPolicy::new(identity.name.clone(), breached);
     let lookup = |name: &str| std::env::var(name).ok();
     let ai_settings =
         AiSettings::from_lookup(&lookup, settings.env).map_err(|error| error.to_string())?;
@@ -78,7 +81,8 @@ async fn run() -> Result<(), String> {
     }
     let state = api::AppState::new(identity, settings, Some(db))
         .with_ai(provider)
-        .with_ai_settings(ai_settings);
+        .with_ai_settings(ai_settings)
+        .with_password_policy(policy);
     let router = api::build_router(state);
     let listener = tokio::net::TcpListener::bind(bind)
         .await
@@ -93,6 +97,16 @@ async fn run() -> Result<(), String> {
     .map_err(|error| format!("server error: {error}"))?;
     tracing::info!("stopped");
     Ok(())
+}
+
+fn open_breach_list(path: Option<&Path>) -> Result<Option<Arc<BreachList>>, String> {
+    let Some(path) = path else {
+        return Ok(None);
+    };
+    let list = BreachList::open(path)
+        .map_err(|error| format!("invalid breached password list {}: {error}", path.display()))?;
+    tracing::info!(path = %path.display(), bytes = list.size(), "breached password list active");
+    Ok(Some(Arc::new(list)))
 }
 
 fn ai_provider(settings: &AiSettings) -> Result<SharedProvider, String> {
@@ -222,5 +236,34 @@ mod tests {
             error.starts_with(&format!("cannot write {text}: ")),
             "{error}"
         );
+    }
+
+    #[test]
+    fn no_breach_list_is_opened_when_none_is_configured() {
+        assert!(open_breach_list(None).unwrap().is_none());
+    }
+
+    #[test]
+    fn a_valid_breach_list_is_opened_with_its_size() {
+        let path = std::env::temp_dir().join(format!("breach-ok-{}.txt", std::process::id()));
+        let text = format!("{}:3\n{}:1\n", "0".repeat(40), "F".repeat(40));
+        std::fs::write(&path, &text).unwrap();
+        let list = open_breach_list(Some(&path)).unwrap().unwrap();
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(list.size(), 86);
+        assert_eq!(list.path(), path.as_path());
+    }
+
+    #[test]
+    fn an_invalid_breach_list_is_a_startup_error_naming_the_path() {
+        let path = std::env::temp_dir().join(format!("breach-bad-{}.txt", std::process::id()));
+        std::fs::write(&path, "not a hash\n").unwrap();
+        let error = open_breach_list(Some(&path)).unwrap_err();
+        std::fs::remove_file(&path).unwrap();
+        let expected = format!(
+            "invalid breached password list {}: the first line is not 40 hex characters optionally followed by :count",
+            path.display()
+        );
+        assert_eq!(error, expected);
     }
 }

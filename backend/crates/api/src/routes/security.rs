@@ -114,7 +114,7 @@ async fn change_password(
         new: body.new_password,
         ctx,
     };
-    auth::change_password(db_of(&state)?, input).await?;
+    auth::change_password(db_of(&state)?, &state.password_policy, input).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

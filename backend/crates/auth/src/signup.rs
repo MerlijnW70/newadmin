@@ -6,7 +6,8 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::events::EventContext;
-use crate::password::{hash_password, password_error};
+use crate::password::hash_password;
+use crate::screening::{PasswordContext, PasswordPolicy};
 use crate::session::{NewSession, insert_session};
 
 pub use kernel::email::normalize_email;
@@ -55,7 +56,7 @@ fn field(field: &str, code: &'static str, message: &str) -> FieldError {
     }
 }
 
-fn validate(input: &SignupInput) -> Result<Valid, AppError> {
+fn validate(input: &SignupInput, password: Option<FieldError>) -> Result<Valid, AppError> {
     let email = normalize_email(&input.email);
     let display_name = name(&input.display_name);
     let organization_name = name(&input.organization_name);
@@ -63,7 +64,7 @@ fn validate(input: &SignupInput) -> Result<Valid, AppError> {
     if email.is_none() {
         fields.push(field("email", "invalid_email", "Email address is invalid"));
     }
-    fields.extend(password_error(&input.password));
+    fields.extend(password);
     if display_name.is_none() {
         fields.push(field(
             "display_name",
@@ -139,10 +140,17 @@ async fn insert_organization(conn: &mut PgConnection, name: &str) -> Result<Tena
 
 pub async fn signup(
     db: &Db,
+    policy: &PasswordPolicy,
     input: SignupInput,
     context: &EventContext,
 ) -> Result<SignupResult, AppError> {
-    let valid = validate(&input)?;
+    let password_context = PasswordContext {
+        email: input.email.clone(),
+        display_name: input.display_name.clone(),
+        organization_names: vec![input.organization_name.clone()],
+    };
+    let password = policy.screen(&input.password, &password_context).await?;
+    let valid = validate(&input, password)?;
     let password_hash = hash_password(input.password).await?;
     let mut tx = db.system_tx().await?;
     let user: Option<Uuid> = sqlx::query_scalar(
@@ -188,6 +196,7 @@ pub async fn signup(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::password::password_error;
 
     fn input(email: &str, password: &str, display: &str, org: &str) -> SignupInput {
         SignupInput {
@@ -199,7 +208,7 @@ mod tests {
     }
 
     fn failing(input: &SignupInput) -> Vec<(String, &'static str)> {
-        match validate(input) {
+        match validate(input, password_error(&input.password)) {
             Err(AppError::Validation { fields }) => {
                 fields.into_iter().map(|f| (f.field, f.code)).collect()
             }
@@ -227,12 +236,12 @@ mod tests {
 
     #[test]
     fn valid_input_is_normalized() {
-        let valid = validate(&input(" A@B.nl ", "twelve chars", " Ann ", " Acme ")).unwrap();
+        let valid = validate(&input(" A@B.nl ", "twelve chars", " Ann ", " Acme "), None).unwrap();
         assert_eq!(valid.email, "a@b.nl");
         assert_eq!(valid.display_name, "Ann");
         assert_eq!(valid.organization_name, "Acme");
         let long = "n".repeat(120);
-        let valid = validate(&input("a@b.nl", "twelve chars", &long, "é")).unwrap();
+        let valid = validate(&input("a@b.nl", "twelve chars", &long, "é"), None).unwrap();
         assert_eq!(valid.display_name, long);
     }
 

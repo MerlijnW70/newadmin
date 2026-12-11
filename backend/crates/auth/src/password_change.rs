@@ -3,7 +3,8 @@ use kernel::{AppError, FieldError, UserId};
 use sqlx::PgConnection;
 
 use crate::events::{EventContext, EventKind, record_event};
-use crate::password::{hash_password, validate_password, verify_password};
+use crate::password::{hash_password, verify_password};
+use crate::screening::{PasswordContext, PasswordPolicy};
 use crate::throttle::{LoginPath, clear_success, is_blocked, record_failure_in};
 use crate::token::Token;
 
@@ -36,6 +37,30 @@ async fn stored_hash(db: &Db, user: UserId) -> Result<String, AppError> {
             .map_err(DbError::from)?;
     tx.commit().await?;
     stored.ok_or(AppError::Unauthorized)
+}
+
+async fn password_context(db: &Db, user: UserId) -> Result<PasswordContext, AppError> {
+    let mut tx = db.system_tx().await?;
+    let (email, display_name): (String, String) =
+        sqlx::query_as("SELECT email, display_name FROM users WHERE id = $1")
+            .bind(user.as_uuid())
+            .fetch_one(tx.conn())
+            .await
+            .map_err(DbError::from)?;
+    let organization_names: Vec<String> = sqlx::query_scalar(
+        "SELECT o.name FROM memberships m JOIN organizations o ON o.id = m.organization_id \
+         WHERE m.user_id = $1 ORDER BY o.name",
+    )
+    .bind(user.as_uuid())
+    .fetch_all(tx.conn())
+    .await
+    .map_err(DbError::from)?;
+    tx.commit().await?;
+    Ok(PasswordContext {
+        email,
+        display_name,
+        organization_names,
+    })
 }
 
 async fn reject_if_blocked(db: &Db, input: &ChangePassword<'_>) -> Result<(), AppError> {
@@ -75,6 +100,11 @@ async fn apply(
     .execute(&mut *conn)
     .await
     .map_err(DbError::from)?;
+    sqlx::query("UPDATE users SET password_compromised_at = NULL WHERE id = $1")
+        .bind(user)
+        .execute(&mut *conn)
+        .await
+        .map_err(DbError::from)?;
     sqlx::query(
         "DELETE FROM trusted_devices WHERE user_id = $1 AND token_hash IS DISTINCT FROM ( \
              SELECT device_hash FROM sessions WHERE token_hash = $2 AND user_id = $1)",
@@ -100,7 +130,11 @@ async fn apply(
     .await
 }
 
-pub async fn change_password(db: &Db, input: ChangePassword<'_>) -> Result<(), AppError> {
+pub async fn change_password(
+    db: &Db,
+    policy: &PasswordPolicy,
+    input: ChangePassword<'_>,
+) -> Result<(), AppError> {
     reject_if_blocked(db, &input).await?;
     let stored = stored_hash(db, input.user).await?;
     if !verify_password(input.current.clone(), stored).await? {
@@ -111,7 +145,12 @@ pub async fn change_password(db: &Db, input: ChangePassword<'_>) -> Result<(), A
             "Current password is incorrect",
         ));
     }
-    validate_password(&input.new)?;
+    let context = password_context(db, input.user).await?;
+    if let Some(error) = policy.screen(&input.new, &context).await? {
+        return Err(AppError::Validation {
+            fields: vec![error],
+        });
+    }
     if input.new == input.current {
         return Err(invalid(
             "password",

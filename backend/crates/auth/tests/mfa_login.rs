@@ -7,8 +7,8 @@ use auth::throttle::{email_ip_key, mfa_key};
 use auth::totp::{base32_decode, format_code, totp};
 use auth::{
     CHALLENGE_TTL, EventContext, LoginInput, LoginOutcome, LoginResult, MAX_CHALLENGE_ATTEMPTS,
-    MfaStatus, RecoveryCodes, SignupInput, Token, complete_mfa, confirm_totp, login, mfa_status,
-    resolve_session, signup, start_totp,
+    MfaStatus, PasswordPolicy, RecoveryCodes, SignupInput, Token, complete_mfa, confirm_totp,
+    login, mfa_status, resolve_session, signup, start_totp,
 };
 use config::DataKey;
 use db::{Db, TestDb};
@@ -42,10 +42,15 @@ async fn person(db: &Db, email: &str) -> UserId {
         display_name: "Sam Fictional".into(),
         organization_name: "Fictional Works".into(),
     };
-    signup(db, input, &EventContext::new(ip("192.0.2.50"), None, false))
-        .await
-        .unwrap()
-        .user_id
+    signup(
+        db,
+        &PasswordPolicy::default(),
+        input,
+        &EventContext::new(ip("192.0.2.50"), None, false),
+    )
+    .await
+    .unwrap()
+    .user_id
 }
 
 async fn enable(db: &Db, user: UserId) -> ([u8; 20], RecoveryCodes) {
@@ -79,7 +84,7 @@ async fn sign_in(db: &Db, password: &str, device: Option<Token>) -> Result<Login
 
 async fn challenge(db: &Db, device: Option<Token>) -> Token {
     match sign_in(db, PASSWORD, device).await.unwrap() {
-        LoginOutcome::MfaRequired { challenge } => challenge,
+        LoginOutcome::MfaRequired { challenge, .. } => challenge,
         LoginOutcome::SignedIn(_) => unreachable!("signed in without a second factor"),
     }
 }

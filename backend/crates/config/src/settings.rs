@@ -1,8 +1,10 @@
 use std::fmt;
 use std::net::SocketAddr;
+use std::path::PathBuf;
 use std::time::Duration;
 
 use crate::ConfigError;
+use crate::breach::breached_passwords;
 use crate::network::TrustedProxies;
 use crate::secrets::DataKey;
 use crate::webauthn::WebauthnSettings;
@@ -77,6 +79,7 @@ pub struct Settings {
     pub trusted_proxies: TrustedProxies,
     pub data_key: Option<DataKey>,
     pub webauthn: Option<WebauthnSettings>,
+    pub breached_passwords: Option<PathBuf>,
 }
 
 impl Settings {
@@ -134,6 +137,7 @@ impl Settings {
             trusted_proxies: TrustedProxies::from_lookup(lookup)?,
             data_key: DataKey::from_lookup(lookup)?,
             webauthn: None,
+            breached_passwords: breached_passwords(lookup),
         })
     }
 
@@ -235,6 +239,7 @@ mod tests {
                 trusted_proxies: TrustedProxies::default(),
                 data_key: None,
                 webauthn: None,
+                breached_passwords: None,
             }
         );
         assert!(!settings.is_production());

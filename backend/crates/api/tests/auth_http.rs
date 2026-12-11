@@ -201,7 +201,7 @@ async fn e1_register_sets_dev_cookies_and_returns_the_account() {
             "default_locale": "nl" }],
     });
     let csrf = reply.cookie("csrf");
-    let expected = json!({ "account": account, "active_organization_id": org, "csrf_token": csrf });
+    let expected = json!({ "account": account, "active_organization_id": org, "csrf_token": csrf, "password_change_required": false });
     assert_eq!(reply.body, expected);
     test_db.drop_db().await.unwrap();
 }
@@ -238,7 +238,7 @@ async fn e3_session_needs_a_valid_cookie() {
     assert_eq!(current.status, 200);
     let account = &reply.body["account"];
     let org = &reply.body["active_organization_id"];
-    let expected = json!({ "account": account, "active_organization_id": org });
+    let expected = json!({ "account": account, "active_organization_id": org, "password_change_required": false });
     assert_eq!(current.body, expected);
     let unknown = format!("session={}", Token::generate().encode());
     let renamed = reply.session().replace("session=", "other=");
@@ -310,7 +310,7 @@ async fn e5_login_failures_are_throttled() {
     let account = &signed_up.body["account"];
     let org = &signed_up.body["active_organization_id"];
     let csrf = reply.cookie("csrf");
-    let expected = json!({ "account": account, "active_organization_id": org, "csrf_token": csrf });
+    let expected = json!({ "account": account, "active_organization_id": org, "csrf_token": csrf, "password_change_required": false });
     assert_eq!(reply.body, expected);
     assert_eq!(status_of(&app, &reply.session()).await, 200);
     assert_eq!(status_of(&app, &signed_up.session()).await, 200);

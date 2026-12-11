@@ -25,6 +25,7 @@ use tracing::Span;
 
 use crate::routes::imports::IMPORT_BODY_LIMIT_BYTES;
 
+pub use auth::{BreachList, PasswordPolicy};
 pub use error_response::ApiError;
 pub use request_id::RequestId;
 
@@ -38,10 +39,12 @@ pub struct AppState {
     pub db: Option<Db>,
     pub ai: SharedProvider,
     pub ai_settings: AiSettings,
+    pub password_policy: Arc<PasswordPolicy>,
 }
 
 impl AppState {
     pub fn new(identity: AppIdentity, settings: Settings, db: Option<Db>) -> Self {
+        let password_policy = Arc::new(PasswordPolicy::new(identity.name.clone(), None));
         AppState {
             identity,
             settings,
@@ -49,6 +52,7 @@ impl AppState {
             db,
             ai: Arc::new(DemoProvider),
             ai_settings: AiSettings::default(),
+            password_policy,
         }
     }
 
@@ -59,6 +63,11 @@ impl AppState {
 
     pub fn with_ai_settings(mut self, settings: AiSettings) -> Self {
         self.ai_settings = settings;
+        self
+    }
+
+    pub fn with_password_policy(mut self, policy: PasswordPolicy) -> Self {
+        self.password_policy = Arc::new(policy);
         self
     }
 }

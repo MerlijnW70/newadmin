@@ -6,8 +6,8 @@ use auth::testing::{TEST_ORIGIN, TestPasskey};
 use auth::throttle::passkey_key;
 use auth::{
     EventContext, LoginInput, LoginOutcome, LoginResult, MAX_PASSKEY, NewPasskey, PasskeyContext,
-    SignupInput, Token, finish_login, finish_registration, login, remove_passkey, resolve_session,
-    signup, start_login, start_registration,
+    PasswordPolicy, SignupInput, Token, finish_login, finish_registration, login, remove_passkey,
+    resolve_session, signup, start_login, start_registration,
 };
 use config::WebauthnSettings;
 use db::{Db, TestDb};
@@ -48,7 +48,10 @@ async fn person(db: &Db, email: &str) -> UserId {
         display_name: "Ann Fictional".into(),
         organization_name: "Fictional Works".into(),
     };
-    signup(db, input, &ctx()).await.unwrap().user_id
+    signup(db, &PasswordPolicy::default(), input, &ctx())
+        .await
+        .unwrap()
+        .user_id
 }
 
 async fn enroll(db: &Db, key: &mut TestPasskey, user: UserId) -> Uuid {

@@ -4,9 +4,9 @@ use std::net::IpAddr;
 
 use auth::security::{DEFAULT_EVENT_LIMIT, MAX_EVENT_LIMIT, event_limit};
 use auth::{
-    EventContext, LoginInput, LoginResult, SignupInput, SignupResult, Token, create_session,
-    list_devices, list_events, list_sessions, login, request_context, resolve_session,
-    revoke_device, revoke_other_sessions, revoke_session_by_id, rotate, signup,
+    EventContext, LoginInput, LoginResult, PasswordPolicy, SignupInput, SignupResult, Token,
+    create_session, list_devices, list_events, list_sessions, login, request_context,
+    resolve_session, revoke_device, revoke_other_sessions, revoke_session_by_id, rotate, signup,
 };
 use db::{Db, TestDb};
 use kernel::{AppError, UserId};
@@ -30,7 +30,9 @@ async fn person(db: &Db, email: &str) -> SignupResult {
         organization_name: "Fictional Works".into(),
     };
     let context = EventContext::new(ip("192.0.2.20"), Some("Signup/1.0"), false);
-    signup(db, input, &context).await.unwrap()
+    signup(db, &PasswordPolicy::default(), input, &context)
+        .await
+        .unwrap()
 }
 
 async fn sign_in(db: &Db, email: &str, from: &str, device: Option<Token>) -> LoginResult {

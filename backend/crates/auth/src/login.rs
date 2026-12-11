@@ -33,7 +33,7 @@ pub struct LoginResult {
 #[derive(Debug)]
 pub enum LoginOutcome {
     SignedIn(LoginResult),
-    MfaRequired { challenge: Token },
+    MfaRequired { challenge: Token, user: UserId },
 }
 
 impl LoginOutcome {
@@ -148,7 +148,7 @@ pub async fn login(db: &Db, input: LoginInput) -> Result<LoginOutcome, AppError>
         let device_hash = trusted.and(input.device.as_ref()).map(Token::hash);
         let challenge = issue_challenge(tx.conn(), user, &context, device_hash).await?;
         tx.commit().await?;
-        return Ok(LoginOutcome::MfaRequired { challenge });
+        return Ok(LoginOutcome::MfaRequired { challenge, user });
     }
     let active_organization_id = oldest_organization(tx.conn(), user).await?;
     let (device, device_hash) = match (trusted, &input.device) {
@@ -191,4 +191,39 @@ pub async fn logout(db: &Db, input: LogoutInput<'_>) -> Result<(), AppError> {
     record_event(tx.conn(), EventKind::Logout, Some(input.user), &context).await?;
     tx.commit().await?;
     Ok(())
+}
+
+pub async fn mark_password_compromised(
+    db: &Db,
+    user: UserId,
+    ctx: &EventContext,
+) -> Result<(), AppError> {
+    let mut tx = db.system_tx().await?;
+    let marked = sqlx::query(
+        "UPDATE users SET password_compromised_at = now() \
+         WHERE id = $1 AND password_compromised_at IS NULL",
+    )
+    .bind(user.as_uuid())
+    .execute(tx.conn())
+    .await
+    .map_err(DbError::from)?
+    .rows_affected();
+    if marked > 0 {
+        let kind = EventKind::PasswordBreachDetected;
+        record_event(tx.conn(), kind, Some(user), ctx).await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
+pub async fn password_change_required(db: &Db, user: UserId) -> Result<bool, AppError> {
+    let mut tx = db.system_tx().await?;
+    let required: Option<bool> =
+        sqlx::query_scalar("SELECT password_compromised_at IS NOT NULL FROM users WHERE id = $1")
+            .bind(user.as_uuid())
+            .fetch_optional(tx.conn())
+            .await
+            .map_err(DbError::from)?;
+    tx.commit().await?;
+    Ok(required == Some(true))
 }

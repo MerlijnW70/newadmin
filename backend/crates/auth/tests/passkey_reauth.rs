@@ -3,8 +3,8 @@
 use auth::testing::{TEST_ORIGIN, TestPasskey};
 use auth::throttle::reauth_key;
 use auth::{
-    EventContext, LoginInput, LoginOutcome, NewPasskey, PasskeyReauth, SignupInput, Token,
-    finish_reauth, finish_registration, login, signup, start_reauth, start_registration,
+    EventContext, LoginInput, LoginOutcome, NewPasskey, PasskeyReauth, PasswordPolicy, SignupInput,
+    Token, finish_reauth, finish_registration, login, signup, start_reauth, start_registration,
 };
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -36,7 +36,10 @@ async fn person(db: &Db, email: &str) -> UserId {
         display_name: "Ann Fictional".into(),
         organization_name: "Fictional Works".into(),
     };
-    signup(db, input, &ctx()).await.unwrap().user_id
+    signup(db, &PasswordPolicy::default(), input, &ctx())
+        .await
+        .unwrap()
+        .user_id
 }
 
 async fn enroll(db: &Db, key: &mut TestPasskey, user: UserId) -> Uuid {
