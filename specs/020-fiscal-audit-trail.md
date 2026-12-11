@@ -55,6 +55,11 @@ backend/crates/proposals/tests/trail.rs
 backend/crates/ai/src/agent.rs
 backend/crates/ai/tests/agent_trail.rs
 backend/crates/documents/tests/immutability.rs
+backend/crates/documents/tests/due.rs
+backend/crates/payments/tests/payments.rs
+backend/crates/payments/tests/receivables.rs
+backend/crates/api/tests/payments_http.rs
+backend/crates/tools/tests/dispatch.rs
 backend/crates/api/src/routes/audit.rs
 backend/crates/api/src/routes/proposals.rs
 backend/crates/api/src/openapi.rs
@@ -110,6 +115,8 @@ Each trigger raises with SQLSTATE `P0001` and a message starting with `immutable
 - **Status changes:** allowed only for `sent → accepted` and `sent → declined`. Any other status change of a non-draft document is refused.
 
 **`document_lines_finalized_guard`** (BEFORE INSERT OR UPDATE OR DELETE on `document_lines`) refuses when the parent document is not `draft`. The same guard applies to `document_line_tiers`, through the tier's line.
+
+**Exception: an import creating its own document.** An INSERT is allowed when the parent document has `status = 'imported'`, `version = 1`, and `xmin = pg_current_xact_id()::xid`, which means it was created in the current transaction and has not been updated since. This lets the importer insert an imported document together with its lines and tiers in one transaction. Rows that are already committed stay immutable. There is no other exception, and the documents guard has none.
 
 **`payments_guard`** (BEFORE UPDATE OR DELETE on `payments`) refuses:
 - any DELETE;
@@ -216,6 +223,12 @@ E3: Payments.
 - Updating `amount` on a payment fails, and `DELETE` fails.
 - Voiding (setting the three void columns from NULL) succeeds.
 - Voiding again at the SQL level, changing `void_reason`, fails.
+
+E4b: Test fixtures. Fixtures that built finalized documents with separate direct-SQL statements are changed:
+- an issued fixture is inserted as `draft`, gets its lines and tiers, then is finalized with one UPDATE from draft;
+- an imported fixture inserts the document, its source totals and its lines in one transaction.
+
+Their assertions do not change. This applies to `documents/tests/due.rs`, `payments/tests/payments.rs`, `payments/tests/receivables.rs`, `api/tests/payments_http.rs` and `tools/tests/dispatch.rs`.
 
 E4: Draft freedom. A draft document can be updated and deleted, and its lines changed, exactly as before. The whole existing test suite passes unchanged except where R3 allows it.
 
