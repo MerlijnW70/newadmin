@@ -50,27 +50,36 @@ impl World {
 
     async fn document_in(&mut self, org: TenantId, kind: &str, status: &str) -> Uuid {
         self.numbers += 1;
-        let issued = status != "draft";
-        let number = issued.then(|| format!("F-{:04}", self.numbers));
+        let number = format!("F-{:04}", self.numbers);
+        let imported = status == "imported";
+        let mut tx = self.db().pool().begin().await.unwrap();
         let sql = "INSERT INTO documents (organization_id, kind, status, client_id, locale, \
                    number, issue_date, seller, buyer) \
-                   SELECT $1, $2, $3, id, 'nl', $4, CASE WHEN $5 THEN DATE '2026-03-01' END, \
-                   CASE WHEN $5 THEN '{}'::jsonb END, CASE WHEN $5 THEN '{}'::jsonb END \
+                   SELECT $1, $2, CASE WHEN $4 THEN 'imported' ELSE 'draft' END, id, 'nl', \
+                   CASE WHEN $4 THEN $3 END, CASE WHEN $4 THEN DATE '2026-03-01' END, \
+                   CASE WHEN $4 THEN '{}'::jsonb END, CASE WHEN $4 THEN '{}'::jsonb END \
                    FROM clients WHERE organization_id = $1 RETURNING id";
         let id: Uuid = sqlx::query_scalar(sql)
             .bind(org.as_uuid())
             .bind(kind)
-            .bind(status)
-            .bind(number)
-            .bind(issued)
-            .fetch_one(self.db().pool())
+            .bind(&number)
+            .bind(imported)
+            .fetch_one(&mut *tx)
             .await
             .unwrap();
         let sql = "INSERT INTO document_lines (organization_id, document_id, position, \
                    description, quantity, unit, unit_price, vat_category, vat_basis_points) \
                    VALUES ($1, $2, 1, 'Fictional design', 1, 'piece', 100, 'S', 2100)";
         let query = sqlx::query(sql).bind(org.as_uuid()).bind(id);
-        query.execute(self.db().pool()).await.unwrap();
+        query.execute(&mut *tx).await.unwrap();
+        if status != "draft" && !imported {
+            let sql = "UPDATE documents SET status = $2, number = $3, \
+                       issue_date = DATE '2026-03-01', seller = '{}'::jsonb, \
+                       buyer = '{}'::jsonb WHERE id = $1";
+            let query = sqlx::query(sql).bind(id).bind(status).bind(&number);
+            query.execute(&mut *tx).await.unwrap();
+        }
+        tx.commit().await.unwrap();
         id
     }
 

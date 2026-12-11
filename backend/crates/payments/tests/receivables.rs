@@ -7,6 +7,7 @@ use payments::{
     Payment, ReceivablesPage, ReceivablesQuery, RecordPayment, VoidPayment, document_payments,
     receivables,
 };
+use sqlx::PgConnection;
 use sqlx::types::Uuid;
 
 struct World {
@@ -24,6 +25,8 @@ struct Invoice<'a> {
     client: usize,
     price: &'a str,
     due_in: Option<i32>,
+    extra: Option<&'a str>,
+    source: Option<[&'a str; 3]>,
 }
 
 const PLAIN: Invoice<'static> = Invoice {
@@ -32,6 +35,8 @@ const PLAIN: Invoice<'static> = Invoice {
     client: 0,
     price: "100.00",
     due_in: Some(14),
+    extra: None,
+    source: None,
 };
 
 impl World {
@@ -81,25 +86,47 @@ impl World {
             .number
             .map_or_else(|| format!("F-{:04}", self.numbers), String::from);
         let client = self.clients[spec.client];
+        let imported = spec.status == "imported";
+        let [tax_exclusive, vat_total, payable] = spec.source.map_or([None; 3], |s| s.map(Some));
+        let mut tx = self.db().pool().begin().await.unwrap();
         let sql = "INSERT INTO documents (organization_id, kind, status, client_id, locale, \
-                   number, issue_date, due_date, seller, buyer) \
-                   SELECT organization_id, 'invoice', $2, id, 'nl', $3, \
-                   CASE WHEN $3 IS NOT NULL THEN DATE '2026-01-05' END, \
+                   number, issue_date, due_date, seller, buyer, source_tax_exclusive, \
+                   source_vat_total, source_payable) \
+                   SELECT organization_id, 'invoice', \
+                   CASE WHEN $3 THEN 'imported' ELSE 'draft' END, id, 'nl', \
+                   CASE WHEN $3 THEN $2 END, CASE WHEN $3 THEN DATE '2026-01-05' END, \
                    (now() AT TIME ZONE 'Europe/Amsterdam')::date + $4, \
-                   CASE WHEN $3 IS NOT NULL THEN '{}'::jsonb END, \
-                   CASE WHEN $3 IS NOT NULL THEN '{}'::jsonb END \
+                   CASE WHEN $3 THEN '{}'::jsonb END, CASE WHEN $3 THEN '{}'::jsonb END, \
+                   $5::numeric, $6::numeric, $7::numeric \
                    FROM clients WHERE id = $1 RETURNING id";
         let query = sqlx::query_scalar(sql)
             .bind(client)
-            .bind(spec.status)
-            .bind((spec.status != "draft").then_some(number))
-            .bind(spec.due_in);
-        let id: Uuid = query.fetch_one(self.db().pool()).await.unwrap();
-        self.line(id, spec.price, "S", 2100).await;
+            .bind(&number)
+            .bind(imported)
+            .bind(spec.due_in)
+            .bind(tax_exclusive)
+            .bind(vat_total)
+            .bind(payable);
+        let id: Uuid = query.fetch_one(&mut *tx).await.unwrap();
+        Self::line(&mut tx, id, spec.price, "S", 2100).await;
+        if let Some(price) = spec.extra {
+            Self::line(&mut tx, id, price, "Z", 0).await;
+        }
+        if spec.status == "issued" {
+            Self::finalize(&mut tx, id, &number, "2026-01-05").await;
+        }
+        tx.commit().await.unwrap();
         id
     }
 
-    async fn line(&self, id: Uuid, price: &str, category: &str, basis_points: i32) {
+    async fn finalize(conn: &mut PgConnection, id: Uuid, number: &str, date: &str) {
+        let sql = "UPDATE documents SET status = 'issued', number = $2, issue_date = $3::date, \
+                   seller = '{}'::jsonb, buyer = '{}'::jsonb WHERE id = $1";
+        let query = sqlx::query(sql).bind(id).bind(number).bind(date);
+        query.execute(conn).await.unwrap();
+    }
+
+    async fn line(conn: &mut PgConnection, id: Uuid, price: &str, category: &str, points: i32) {
         let sql = "INSERT INTO document_lines (organization_id, document_id, position, \
                    description, quantity, unit, unit_price, vat_category, vat_basis_points) \
                    SELECT organization_id, id, \
@@ -110,22 +137,23 @@ impl World {
             .bind(id)
             .bind(price)
             .bind(category)
-            .bind(basis_points);
-        query.execute(self.db().pool()).await.unwrap();
+            .bind(points);
+        query.execute(conn).await.unwrap();
     }
 
     async fn credit(&mut self, invoice: Uuid, price: &str) {
         self.numbers += 1;
-        let sql = "INSERT INTO documents (organization_id, kind, status, client_id, locale, \
-                   number, issue_date, seller, buyer, related_document_id, relation) \
-                   SELECT organization_id, 'credit_note', 'issued', client_id, 'nl', $2, \
-                   DATE '2026-02-01', '{}', '{}', id, 'credits' FROM documents WHERE id = $1 \
-                   RETURNING id";
-        let query = sqlx::query_scalar(sql)
-            .bind(invoice)
-            .bind(format!("C-{:04}", self.numbers));
-        let id: Uuid = query.fetch_one(self.db().pool()).await.unwrap();
-        self.line(id, price, "S", 2100).await;
+        let mut tx = self.db().pool().begin().await.unwrap();
+        let sql = "INSERT INTO documents (organization_id, kind, client_id, locale, \
+                   related_document_id, relation) \
+                   SELECT organization_id, 'credit_note', client_id, 'nl', id, 'credits' \
+                   FROM documents WHERE id = $1 RETURNING id";
+        let query = sqlx::query_scalar(sql).bind(invoice);
+        let id: Uuid = query.fetch_one(&mut *tx).await.unwrap();
+        Self::line(&mut tx, id, price, "S", 2100).await;
+        let number = format!("C-{:04}", self.numbers);
+        Self::finalize(&mut tx, id, &number, "2026-02-01").await;
+        tx.commit().await.unwrap();
     }
 
     async fn run<C: Command>(&self, cmd: C) -> AppResult<C::Output> {
@@ -270,14 +298,11 @@ async fn e4_an_imported_invoice_owes_its_source_payable() {
         .invoice(Invoice {
             status: "imported",
             price: "82.64",
+            extra: Some("0.01"),
+            source: Some(["82.65", "17.36", "100.01"]),
             ..PLAIN
         })
         .await;
-    w.line(imported, "0.01", "Z", 0).await;
-    let sql = "UPDATE documents SET source_tax_exclusive = 82.65, source_vat_total = 17.36, \
-               source_payable = 100.01 WHERE id = $1";
-    let query = sqlx::query(sql).bind(imported);
-    query.execute(w.db().pool()).await.unwrap();
     let found = document_payments(w.db(), w.org, imported).await.unwrap();
     assert_eq!(found.summary.due, "100.01");
     w.pay(imported, "100.00").await;

@@ -175,7 +175,8 @@ async fn e1_create_takes_the_client_language_and_starts_empty() {
         "client_id": client.to_string(), "locale": "nl",
         "discount_basis_points": 250, "notes": "Thanks", "buyer_reference": null,
     }});
-    assert_eq!(audit, expected);
+    assert_eq!(audit["input"], expected);
+    assert_eq!(audit["output"], serde_json::to_value(&invoice).unwrap());
     let archived = w.client_in(w.org, "Old", "nl", true).await;
     let foreign = w.client_in(w.other, "Theirs", "nl", false).await;
     for (client, code) in [

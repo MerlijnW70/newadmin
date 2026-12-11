@@ -13,6 +13,34 @@ use serde_json::{Value, json};
 use sqlx::types::Uuid;
 
 const CHECK_VIOLATION: &str = "23514";
+const RAISE_EXCEPTION: &str = "P0001";
+
+fn copy_imported(totals: &str, number: &str) -> String {
+    format!(
+        "INSERT INTO documents (organization_id, kind, status, client_id, locale, number, \
+         issue_date, due_date, seller, buyer, source_tax_exclusive, source_vat_total, \
+         source_payable) SELECT organization_id, kind, status, client_id, locale, '{number}', \
+         issue_date, due_date, seller, buyer, {totals} FROM documents WHERE id = $1 RETURNING id"
+    )
+}
+
+async fn attempt(conn: &mut sqlx::PgConnection, sql: &str, id: Uuid) -> Result<(), String> {
+    sqlx::query("SAVEPOINT attempt")
+        .execute(&mut *conn)
+        .await
+        .unwrap();
+    let done = sqlx::query(sql).bind(id).execute(&mut *conn).await;
+    let undo = if done.is_ok() {
+        "RELEASE SAVEPOINT attempt"
+    } else {
+        "ROLLBACK TO SAVEPOINT attempt"
+    };
+    sqlx::query(undo).execute(&mut *conn).await.unwrap();
+    done.map(|_| ()).map_err(|error| {
+        let code = error.as_database_error().and_then(|e| e.code());
+        code.map(String::from).unwrap_or_default()
+    })
+}
 const SOURCE: ImportSource = ImportSource::RompslompXlsx;
 
 struct World {
@@ -250,14 +278,26 @@ async fn r1_the_database_guards_descriptions_and_source_totals() {
     let blank = "UPDATE document_lines SET description = '' WHERE document_id = $1";
     assert_eq!(world.sql(blank, draft).await, violation);
     let long = "x".repeat(2001);
-    assert_eq!(world.sql(&insert(&long, 2), imported).await, violation);
-    assert_eq!(world.sql(&insert("", 2), imported).await, Ok(()));
-    assert_eq!(world.sql(blank, imported).await, Ok(()));
+    let immutable = Err(RAISE_EXCEPTION.to_string());
+    assert_eq!(world.sql(&insert(&long, 2), imported).await, immutable);
+    assert_eq!(world.sql(&insert("", 2), imported).await, immutable);
+    assert_eq!(world.sql(blank, imported).await, immutable);
     let partial = "UPDATE documents SET source_payable = NULL WHERE id = $1";
-    assert_eq!(world.sql(partial, imported).await, violation);
+    assert_eq!(world.sql(partial, imported).await, immutable);
     let cleared = "UPDATE documents SET source_tax_exclusive = NULL, source_vat_total = NULL, \
                    source_payable = NULL WHERE id = $1";
-    assert_eq!(world.sql(cleared, imported).await, Ok(()));
+    assert_eq!(world.sql(cleared, imported).await, immutable);
+    let mut tx = world.db().pool().begin().await.unwrap();
+    let fresh: Uuid = sqlx::query_scalar(&copy_imported("10.00, 2.10, 12.10", "2026010098"))
+        .bind(imported)
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap();
+    assert_eq!(attempt(&mut tx, &insert("", 1), fresh).await, Ok(()));
+    assert_eq!(attempt(&mut tx, &insert(&long, 2), fresh).await, violation);
+    let partial = copy_imported("NULL, NULL, 12.10", "2026010099");
+    assert_eq!(attempt(&mut tx, &partial, imported).await, violation);
+    tx.rollback().await.unwrap();
     let refs = "INSERT INTO import_refs (organization_id, source, record_kind, external_id, \
                 target_id) SELECT organization_id, 'other', 'client', 'k2', id FROM clients \
                 WHERE id = $1";

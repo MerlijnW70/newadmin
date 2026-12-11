@@ -16,7 +16,7 @@ pub use commands::{
     AcknowledgeProposal, CreateProposal, NOTHING_TO_ACKNOWLEDGE, RejectProposal, UpdateProposal,
     proposal_not_open, stale_version,
 };
-pub use model::{Proposal, ProposalList, ProposalStep, ProposalStepInput, STATUSES};
+pub use model::{Origin, Proposal, ProposalList, ProposalStep, ProposalStepInput, STATUSES};
 pub use policy::{AutonomyPolicy, Decision, Level, ToolPolicy, evaluate};
 pub use query::{get_proposal, list_proposals};
 pub use refs::INVALID_STEP_REFERENCE;

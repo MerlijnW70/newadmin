@@ -59,6 +59,8 @@ impl Modify for SecuritySchemes {
         organization::update_profile,
         account::set_locale,
         audit::list,
+        audit::subject,
+        audit::export,
         ai::list_tools,
         ai::status,
         ai_chat::chat,

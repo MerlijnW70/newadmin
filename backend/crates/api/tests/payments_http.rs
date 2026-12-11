@@ -129,26 +129,26 @@ async fn send(
 }
 
 async fn document(db: &Db, org: &str, kind: &str, status: &str) -> String {
-    let issued = status != "draft";
+    let mut tx = db.pool().begin().await.unwrap();
     let sql = "WITH client AS (INSERT INTO clients (organization_id, kind, name) \
                VALUES ($1::uuid, 'company', 'Fictional Buyer BV') RETURNING id) \
-               INSERT INTO documents (organization_id, kind, status, client_id, locale, number, \
-               issue_date, due_date, seller, buyer) \
-               SELECT $1::uuid, $2, $3, id, 'nl', CASE WHEN $4 THEN 'F-2026-0001' END, \
-               CASE WHEN $4 THEN DATE '2026-01-05' END, DATE '2026-01-19', \
-               CASE WHEN $4 THEN '{}'::jsonb END, CASE WHEN $4 THEN '{}'::jsonb END \
-               FROM client RETURNING id::text";
-    let query = sqlx::query_scalar(sql)
-        .bind(org)
-        .bind(kind)
-        .bind(status)
-        .bind(issued);
-    let id: String = query.fetch_one(db.pool()).await.unwrap();
+               INSERT INTO documents (organization_id, kind, client_id, locale, due_date) \
+               SELECT $1::uuid, $2, id, 'nl', DATE '2026-01-19' FROM client RETURNING id::text";
+    let query = sqlx::query_scalar(sql).bind(org).bind(kind);
+    let id: String = query.fetch_one(&mut *tx).await.unwrap();
     let sql = "INSERT INTO document_lines (organization_id, document_id, position, description, \
                quantity, unit, unit_price, vat_category, vat_basis_points) \
                VALUES ($1::uuid, $2::uuid, 1, 'Fictional design', 1, 'piece', 100, 'S', 2100)";
     let query = sqlx::query(sql).bind(org).bind(&id);
-    query.execute(db.pool()).await.unwrap();
+    query.execute(&mut *tx).await.unwrap();
+    if status != "draft" {
+        let sql = "UPDATE documents SET status = $2, number = 'F-2026-0001', \
+                   issue_date = DATE '2026-01-05', seller = '{}'::jsonb, buyer = '{}'::jsonb \
+                   WHERE id = $1::uuid";
+        let query = sqlx::query(sql).bind(&id).bind(status);
+        query.execute(&mut *tx).await.unwrap();
+    }
+    tx.commit().await.unwrap();
     id
 }
 

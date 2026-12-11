@@ -1,4 +1,4 @@
-use commands::{Command, CommandCtx};
+use commands::{Command, CommandCtx, SubjectType, after_state};
 use db::DbError;
 use kernel::{AppError, AppResult, Permission};
 use serde::{Deserialize, Serialize};
@@ -149,6 +149,14 @@ impl Command for CreateClient {
     const PERMISSION: Permission = Permission::ClientsWrite;
     type Output = Client;
 
+    fn audit_output(output: &Client) -> Option<Value> {
+        after_state(output)
+    }
+
+    fn audit_subject(output: &Client) -> Option<(SubjectType, Uuid)> {
+        Some((SubjectType::Client, output.id))
+    }
+
     fn audit_input(&self) -> Value {
         json!({ "input": normalized(&self.input) })
     }
@@ -177,6 +185,14 @@ impl Command for UpdateClient {
     const NAME: &'static str = "clients.update";
     const PERMISSION: Permission = Permission::ClientsWrite;
     type Output = Client;
+
+    fn audit_output(output: &Client) -> Option<Value> {
+        after_state(output)
+    }
+
+    fn audit_subject(output: &Client) -> Option<(SubjectType, Uuid)> {
+        Some((SubjectType::Client, output.id))
+    }
 
     fn audit_input(&self) -> Value {
         json!({
@@ -212,6 +228,14 @@ impl Command for ArchiveClient {
     const PERMISSION: Permission = Permission::ClientsWrite;
     type Output = Client;
 
+    fn audit_output(output: &Client) -> Option<Value> {
+        after_state(output)
+    }
+
+    fn audit_subject(output: &Client) -> Option<(SubjectType, Uuid)> {
+        Some((SubjectType::Client, output.id))
+    }
+
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Client> {
         transition(ctx, self.id, self.expected_version, true).await
     }
@@ -221,6 +245,14 @@ impl Command for RestoreClient {
     const NAME: &'static str = "clients.restore";
     const PERMISSION: Permission = Permission::ClientsWrite;
     type Output = Client;
+
+    fn audit_output(output: &Client) -> Option<Value> {
+        after_state(output)
+    }
+
+    fn audit_subject(output: &Client) -> Option<(SubjectType, Uuid)> {
+        Some((SubjectType::Client, output.id))
+    }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Client> {
         transition(ctx, self.id, self.expected_version, false).await

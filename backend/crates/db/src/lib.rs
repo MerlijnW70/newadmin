@@ -12,6 +12,9 @@ pub use testing::TestDb;
 use kernel::AppError;
 
 pub const UNIQUE_VIOLATION: &str = "23505";
+pub const RAISE_EXCEPTION: &str = "P0001";
+pub const IMMUTABLE_PREFIX: &str = "immutable:";
+pub const FINALIZED_IMMUTABLE: &str = "finalized_immutable";
 
 #[derive(Debug, thiserror::Error)]
 pub enum DbError {
@@ -23,6 +26,8 @@ pub enum DbError {
     UniqueViolation(String),
     #[error("database error: {0}")]
     Query(String),
+    #[error("immutable record: {0}")]
+    Immutable(String),
     #[error("migration failed: {0}")]
     Migrate(String),
 }
@@ -34,6 +39,12 @@ impl From<sqlx::Error> for DbError {
                 if db_error.code().as_deref() == Some(UNIQUE_VIOLATION) =>
             {
                 DbError::UniqueViolation(db_error.message().to_string())
+            }
+            sqlx::Error::Database(db_error)
+                if db_error.code().as_deref() == Some(RAISE_EXCEPTION)
+                    && db_error.message().starts_with(IMMUTABLE_PREFIX) =>
+            {
+                DbError::Immutable(db_error.message().to_string())
             }
             sqlx::Error::Io(_)
             | sqlx::Error::Tls(_)
@@ -58,6 +69,10 @@ impl From<DbError> for AppError {
             DbError::UniqueViolation(_) => AppError::Conflict {
                 code: "conflict",
                 message: "Resource already exists".into(),
+            },
+            DbError::Immutable(_) => AppError::Conflict {
+                code: FINALIZED_IMMUTABLE,
+                message: "A finalized record cannot be changed".into(),
             },
             DbError::Query(_) | DbError::Migrate(_) => AppError::Internal(error.to_string()),
         }
@@ -123,6 +138,23 @@ mod tests {
                 message: "Resource already exists".into(),
             }
         );
+    }
+
+    #[test]
+    fn immutable_errors_are_finalized_conflicts() {
+        let db_error = DbError::Immutable("immutable: document 1 is finalized".into());
+        assert_eq!(
+            db_error.to_string(),
+            "immutable record: immutable: document 1 is finalized"
+        );
+        assert_eq!(
+            AppError::from(db_error),
+            AppError::Conflict {
+                code: "finalized_immutable",
+                message: "A finalized record cannot be changed".into(),
+            }
+        );
+        assert_eq!((RAISE_EXCEPTION, IMMUTABLE_PREFIX), ("P0001", "immutable:"));
     }
 
     #[test]

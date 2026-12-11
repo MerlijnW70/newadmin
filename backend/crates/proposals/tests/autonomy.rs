@@ -286,6 +286,7 @@ async fn the_deadline_follows_the_policy_and_e6_settlement_happens_only_at_creat
     let create = || CreateProposal {
         summary: "Add a bakery".into(),
         steps: vec![client_step()],
+        ..Default::default()
     };
     let days = "SELECT to_json(extract(day FROM due_at - created_at)::int)::text \
                 FROM ai_proposals ORDER BY created_at DESC LIMIT 1";

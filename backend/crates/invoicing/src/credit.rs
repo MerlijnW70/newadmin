@@ -1,9 +1,9 @@
-use commands::{Command, CommandCtx};
+use commands::{Command, CommandCtx, SubjectType, after_state};
 use db::DbError;
 use documents::{CREDIT_NOTE, CREDITS, Document, INVOICE, ISSUED, load_document};
 use kernel::{AppResult, Permission};
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::Value;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
@@ -21,7 +21,11 @@ impl Command for CreditInvoice {
     type Output = Document;
 
     fn audit_output(output: &Document) -> Option<Value> {
-        Some(json!({ "credit_note_id": output.id }))
+        after_state(output)
+    }
+
+    fn audit_subject(output: &Document) -> Option<(SubjectType, Uuid)> {
+        Some((SubjectType::Document, output.id))
     }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Document> {

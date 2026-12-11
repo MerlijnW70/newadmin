@@ -2,8 +2,9 @@ use db::Db;
 use kernel::{Actor, AppError, AppResult, MembershipRole, TenantId, role_allows};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
+use sqlx::types::Uuid;
 
-use crate::audit::{AuditRecord, Outcome, record};
+use crate::audit::{AuditRecord, AuditTrail, Outcome, record_with};
 use crate::command::{Command, CommandCtx};
 
 pub const PERMISSION_DENIED: &str = "permission_denied";
@@ -31,15 +32,15 @@ pub(crate) fn audit<'a>(
     }
 }
 
-async fn record_apart(db: &Db, entry: &AuditRecord<'_>) -> AppResult<()> {
+async fn record_apart(db: &Db, entry: &AuditRecord<'_>, trail: &AuditTrail) -> AppResult<()> {
     let mut tx = db.tenant_tx(entry.tenant).await?;
-    record(tx.conn(), entry).await?;
+    record_with(tx.conn(), entry, trail).await?;
     tx.commit().await?;
     Ok(())
 }
 
-pub(crate) async fn record_failure(db: &Db, entry: AuditRecord<'_>) {
-    if let Err(failure) = record_apart(db, &entry).await {
+pub(crate) async fn record_failure(db: &Db, entry: AuditRecord<'_>, trail: &AuditTrail) {
+    if let Err(failure) = record_apart(db, &entry, trail).await {
         tracing::error!(
             command = entry.command,
             outcome = entry.outcome.as_str(),
@@ -65,6 +66,7 @@ pub(crate) fn failure<'a>(
 pub struct Batch<'a> {
     db: &'a Db,
     ctx: CommandCtx<'a>,
+    trail: AuditTrail,
 }
 
 impl<'a> Batch<'a> {
@@ -78,7 +80,19 @@ impl<'a> Batch<'a> {
         Ok(Batch {
             db,
             ctx: CommandCtx::new(actor, role, tx),
+            trail: AuditTrail::default(),
         })
+    }
+
+    pub fn with_trail(self, proposal_id: Uuid, ai_model: Option<String>) -> Batch<'a> {
+        Batch {
+            trail: AuditTrail {
+                subject: None,
+                proposal_id: Some(proposal_id),
+                ai_model,
+            },
+            ..self
+        }
     }
 
     pub(crate) async fn attempt<C: Command>(&mut self, cmd: C) -> AppResult<AppResult<C::Output>> {
@@ -96,7 +110,11 @@ impl<'a> Batch<'a> {
         };
         let (tenant, actor) = (self.ctx.tenant(), self.ctx.actor());
         let entry = audit(tenant, actor, C::NAME, Outcome::Ok, &recorded);
-        record(self.ctx.conn(), &entry).await?;
+        let trail = AuditTrail {
+            subject: C::audit_subject(&output),
+            ..self.trail.clone()
+        };
+        record_with(self.ctx.conn(), &entry, &trail).await?;
         Ok(Ok(output))
     }
 
@@ -117,7 +135,7 @@ impl<'a> Batch<'a> {
         if let Err(failure) = self.ctx.into_tx().rollback().await {
             tracing::error!(command = entry.command, error = %failure, "rollback failed");
         }
-        record_failure(self.db, entry).await;
+        record_failure(self.db, entry, &self.trail).await;
     }
 
     pub async fn fail(self, command: &str, input: &Value, error: &AppError) {

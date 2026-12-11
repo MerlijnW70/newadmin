@@ -1,6 +1,6 @@
 use db::{Db, DbError};
 use kernel::{Actor, AppError, AppResult, TenantId, UserId};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
@@ -24,6 +24,46 @@ impl Outcome {
             Outcome::Error => "error",
         }
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SubjectType {
+    Client,
+    Document,
+    Payment,
+    Proposal,
+}
+
+pub const SUBJECT_TYPES: [SubjectType; 4] = [
+    SubjectType::Client,
+    SubjectType::Document,
+    SubjectType::Payment,
+    SubjectType::Proposal,
+];
+
+impl SubjectType {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            SubjectType::Client => "client",
+            SubjectType::Document => "document",
+            SubjectType::Payment => "payment",
+            SubjectType::Proposal => "proposal",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<SubjectType> {
+        SUBJECT_TYPES
+            .into_iter()
+            .find(|subject| subject.as_str() == text)
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AuditTrail {
+    pub subject: Option<(SubjectType, Uuid)>,
+    pub proposal_id: Option<Uuid>,
+    pub ai_model: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -50,7 +90,7 @@ pub struct AuditEntry {
     pub created_at: String,
 }
 
-type AuditRow = (
+pub(crate) type AuditRow = (
     i64,
     Option<Uuid>,
     String,
@@ -62,10 +102,19 @@ type AuditRow = (
 );
 
 pub async fn record(conn: &mut PgConnection, entry: &AuditRecord<'_>) -> Result<(), DbError> {
+    record_with(conn, entry, &AuditTrail::default()).await
+}
+
+pub async fn record_with(
+    conn: &mut PgConnection,
+    entry: &AuditRecord<'_>,
+    trail: &AuditTrail,
+) -> Result<(), DbError> {
     sqlx::query(
         "INSERT INTO audit_log \
-         (organization_id, actor_user_id, actor_kind, command, outcome, error_code, input) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)",
+         (organization_id, actor_user_id, actor_kind, command, outcome, error_code, input, \
+         subject_type, subject_id, proposal_id, ai_model) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11)",
     )
     .bind(entry.tenant.as_uuid())
     .bind(entry.actor.user_id.as_uuid())
@@ -74,6 +123,10 @@ pub async fn record(conn: &mut PgConnection, entry: &AuditRecord<'_>) -> Result<
     .bind(entry.outcome.as_str())
     .bind(entry.error_code)
     .bind(entry.input.to_string())
+    .bind(trail.subject.map(|(subject, _)| subject.as_str()))
+    .bind(trail.subject.map(|(_, id)| id))
+    .bind(trail.proposal_id)
+    .bind(trail.ai_model.as_deref())
     .execute(conn)
     .await?;
     Ok(())
@@ -83,7 +136,7 @@ pub fn clamp_limit(limit: i64) -> i64 {
     limit.clamp(MIN_LIMIT, MAX_LIMIT)
 }
 
-fn entry(row: AuditRow) -> AppResult<AuditEntry> {
+pub(crate) fn entry(row: AuditRow) -> AppResult<AuditEntry> {
     let (id, actor, actor_kind, command, outcome, error_code, input, created_at) = row;
     let input = serde_json::from_str(&input).map_err(|e| AppError::Internal(e.to_string()))?;
     Ok(AuditEntry {
@@ -122,6 +175,20 @@ mod tests {
         assert_eq!(Outcome::Ok.as_str(), "ok");
         assert_eq!(Outcome::Denied.as_str(), "denied");
         assert_eq!(Outcome::Error.as_str(), "error");
+    }
+
+    #[test]
+    fn subject_types_have_their_strings_and_parse_back() {
+        let names: Vec<&str> = SUBJECT_TYPES.iter().map(SubjectType::as_str).collect();
+        assert_eq!(names, ["client", "document", "payment", "proposal"]);
+        for subject in SUBJECT_TYPES {
+            assert_eq!(SubjectType::parse(subject.as_str()), Some(subject));
+            let json = serde_json::to_value(subject).unwrap();
+            assert_eq!(json, serde_json::json!(subject.as_str()));
+        }
+        assert_eq!(SubjectType::parse("invoice"), None);
+        assert_eq!(SubjectType::parse("Client"), None);
+        assert_eq!(SubjectType::parse(""), None);
     }
 
     #[test]

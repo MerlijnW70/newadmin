@@ -5,6 +5,9 @@ use kernel::{Actor, AppResult, MembershipRole, Permission, TenantId};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use sqlx::PgConnection;
+use sqlx::types::Uuid;
+
+use crate::audit::SubjectType;
 
 pub trait Command: Serialize + Send {
     const NAME: &'static str;
@@ -19,7 +22,15 @@ pub trait Command: Serialize + Send {
         None
     }
 
+    fn audit_subject(_output: &Self::Output) -> Option<(SubjectType, Uuid)> {
+        None
+    }
+
     fn run(self, ctx: &mut CommandCtx<'_>) -> impl Future<Output = AppResult<Self::Output>> + Send;
+}
+
+pub fn after_state<T: Serialize>(output: &T) -> Option<Value> {
+    serde_json::to_value(output).ok()
 }
 
 pub struct CommandCtx<'a> {

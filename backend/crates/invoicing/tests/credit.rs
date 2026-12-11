@@ -273,7 +273,7 @@ async fn e1_a_full_credit_reverses_the_invoice() {
                             "payable": "-175.50" }]);
     assert_eq!(entries, expected);
     assert_eq!(after.version, invoice.version);
-    let output = json!({ "credit_note_id": draft.id });
+    let output = serde_json::to_value(&draft).unwrap();
     assert_eq!(
         w.audit("documents.credit_invoice").await[0]["output"],
         output

@@ -1,5 +1,6 @@
 use db::{Db, DbError};
 use kernel::{AppError, AppResult, TenantId, UserId};
+use uuid::Uuid;
 
 use crate::provider::{Mode, Usage};
 
@@ -17,13 +18,13 @@ fn tokens(value: u64) -> AppResult<i64> {
     i64::try_from(value).map_err(|error| AppError::Internal(error.to_string()))
 }
 
-pub async fn record_usage(db: &Db, record: &UsageRecord<'_>) -> AppResult<()> {
+pub async fn record_usage(db: &Db, record: &UsageRecord<'_>) -> AppResult<Uuid> {
     let usage = &record.usage;
     let mut tx = db.tenant_tx(record.tenant).await?;
-    sqlx::query(
+    let id = sqlx::query_scalar(
         "INSERT INTO ai_usage (organization_id, user_id, mode, model, rounds, input_tokens, \
          output_tokens, cache_read_input_tokens, cache_creation_input_tokens) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id",
     )
     .bind(record.tenant.as_uuid())
     .bind(record.user.as_uuid())
@@ -34,9 +35,9 @@ pub async fn record_usage(db: &Db, record: &UsageRecord<'_>) -> AppResult<()> {
     .bind(tokens(usage.output_tokens)?)
     .bind(tokens(usage.cache_read_input_tokens)?)
     .bind(tokens(usage.cache_creation_input_tokens)?)
-    .execute(tx.conn())
+    .fetch_one(tx.conn())
     .await
     .map_err(DbError::from)?;
     tx.commit().await?;
-    Ok(())
+    Ok(id)
 }

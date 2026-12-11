@@ -176,6 +176,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/audit/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit/subjects/{subject_type}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["subject"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -1071,10 +1103,6 @@ export interface components {
             header: components["schemas"]["HeaderInput"];
             kind: string;
         };
-        CreateProposal: {
-            steps: components["schemas"]["ProposalStepInput"][];
-            summary: string;
-        };
         CreditNoteEntry: {
             id: string;
             number?: string | null;
@@ -1448,12 +1476,21 @@ export interface components {
             error_message?: string | null;
             failed_step?: number | null;
             id: string;
+            model?: string | null;
+            origin: string;
             overdue: boolean;
             policy_version?: number | null;
+            rationale?: string | null;
             status: string;
             steps: components["schemas"]["ProposalStep"][];
             summary: string;
+            usage_id?: string | null;
             version: number;
+        };
+        ProposalCreateBody: {
+            rationale?: string | null;
+            steps: components["schemas"]["ProposalStepInput"][];
+            summary: string;
         };
         ProposalList: {
             proposals: components["schemas"]["Proposal"][];
@@ -1583,6 +1620,7 @@ export interface components {
         StatusBody: {
             status: string;
         };
+        SubjectType: "client" | "document" | "payment" | "proposal";
         SwitchBody: {
             organization_id: components["schemas"]["TenantId"];
         };
@@ -1601,6 +1639,19 @@ export interface components {
             level: string;
             max_amount?: string | null;
             tool: string;
+        };
+        TrailBody: {
+            entries: components["schemas"]["TrailEntry"][];
+        };
+        TrailEntry: components["schemas"]["AuditEntry"] & {
+            ai_model?: string | null;
+            proposal_id?: string | null;
+            subject_id?: string | null;
+            subject_type?: components["schemas"]["SubjectType"] | null;
+        };
+        TrailPage: {
+            entries: components["schemas"]["TrailEntry"][];
+            next_after_id?: number | null;
         };
         Unit: "piece" | "hour" | "day" | "week" | "month" | "year" | "kilometre" | "metre" | "square_metre" | "cubic_metre" | "kilogram" | "litre" | "lump_sum";
         UpdateAutonomy: {
@@ -1805,7 +1856,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateProposal"];
+                "application/json": components["schemas"]["ProposalCreateBody"];
             };
         };
         responses: {
@@ -2059,6 +2110,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditBody"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export: {
+        parameters: {
+            query?: {
+                after_id?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrailPage"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    subject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subject_type: components["schemas"]["SubjectType"];
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrailBody"];
                 };
             };
             default: {

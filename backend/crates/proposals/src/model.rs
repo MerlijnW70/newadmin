@@ -14,6 +14,25 @@ pub const PENDING_REVIEW: &str = "pending_review";
 pub const HUMAN_APPROVED: &str = "human_approved";
 pub const AUTO_APPROVED: &str = "auto_approved";
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Origin {
+    Chat,
+    #[default]
+    Api,
+    Mcp,
+}
+
+impl Origin {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Origin::Chat => "chat",
+            Origin::Api => "api",
+            Origin::Mcp => "mcp",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct ProposalStepInput {
     pub tool: String,
@@ -55,6 +74,10 @@ pub struct Proposal {
     #[schema(format = DateTime)]
     pub acknowledged_at: Option<String>,
     pub acknowledged_by: Option<UserId>,
+    pub origin: String,
+    pub model: Option<String>,
+    pub rationale: Option<String>,
+    pub usage_id: Option<Uuid>,
     pub steps: Vec<ProposalStep>,
 }
 
@@ -89,6 +112,10 @@ pub(crate) struct ProposalRow {
     pub(crate) overdue: bool,
     pub(crate) acknowledged_at: Option<String>,
     pub(crate) acknowledged_by: Option<Uuid>,
+    pub(crate) origin: String,
+    pub(crate) model: Option<String>,
+    pub(crate) rationale: Option<String>,
+    pub(crate) usage_id: Option<Uuid>,
 }
 
 #[derive(Debug, Clone, sqlx::FromRow)]
@@ -108,7 +135,7 @@ pub(crate) const PROPOSAL_COLUMNS: &str = "id, summary, status, version, created
      to_char(due_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS due_at, \
      (status = 'pending' AND due_at < now()) AS overdue, \
      to_char(acknowledged_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') \
-     AS acknowledged_at, acknowledged_by";
+     AS acknowledged_at, acknowledged_by, origin, model, rationale, usage_id";
 
 pub(crate) const STEP_COLUMNS: &str =
     "proposal_id, position, tool, input::text AS input, output::text AS output";
@@ -133,7 +160,27 @@ impl ProposalRow {
             overdue: self.overdue,
             acknowledged_at: self.acknowledged_at,
             acknowledged_by: self.acknowledged_by.map(UserId::from_uuid),
+            origin: self.origin,
+            model: self.model,
+            rationale: self.rationale,
+            usage_id: self.usage_id,
             steps,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn origins_have_their_strings() {
+        assert_eq!(Origin::Chat.as_str(), "chat");
+        assert_eq!(Origin::Api.as_str(), "api");
+        assert_eq!(Origin::Mcp.as_str(), "mcp");
+        assert_eq!(Origin::default(), Origin::Api);
+        for origin in [Origin::Chat, Origin::Api, Origin::Mcp] {
+            assert_eq!(serde_json::to_value(origin).unwrap(), origin.as_str());
         }
     }
 }

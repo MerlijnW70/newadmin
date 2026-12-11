@@ -250,7 +250,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateProposal"
+                "$ref": "#/components/schemas/ProposalCreateBody"
               }
             }
           },
@@ -658,6 +658,119 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AuditBody"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/audit/export": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "operationId": "export",
+        "parameters": [
+          {
+            "name": "after_id",
+            "in": "query",
+            "description": "Only entries with a larger id; the previous page's next_after_id",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size, clamped to 1..=5000, default 1000",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries by ascending id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrailPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/audit/subjects/{subject_type}/{id}": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "operationId": "subject",
+        "parameters": [
+          {
+            "name": "subject_type",
+            "in": "path",
+            "description": "Subject type: client, document, payment or proposal",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/SubjectType"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Subject id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every audit entry of the subject, oldest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrailBody"
                 }
               }
             }
@@ -4224,24 +4337,6 @@
           }
         }
       },
-      "CreateProposal": {
-        "type": "object",
-        "required": [
-          "summary",
-          "steps"
-        ],
-        "properties": {
-          "steps": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ProposalStepInput"
-            }
-          },
-          "summary": {
-            "type": "string"
-          }
-        }
-      },
       "CreditNoteEntry": {
         "type": "object",
         "required": [
@@ -5973,6 +6068,7 @@
           "approval",
           "due_at",
           "overdue",
+          "origin",
           "steps"
         ],
         "properties": {
@@ -6047,6 +6143,15 @@
             "type": "string",
             "format": "uuid"
           },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "origin": {
+            "type": "string"
+          },
           "overdue": {
             "type": "boolean"
           },
@@ -6056,6 +6161,12 @@
               "null"
             ],
             "format": "int32"
+          },
+          "rationale": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "status": {
             "type": "string"
@@ -6069,9 +6180,40 @@
           "summary": {
             "type": "string"
           },
+          "usage_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
           "version": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "ProposalCreateBody": {
+        "type": "object",
+        "required": [
+          "summary",
+          "steps"
+        ],
+        "properties": {
+          "rationale": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalStepInput"
+            }
+          },
+          "summary": {
+            "type": "string"
           }
         }
       },
@@ -6644,6 +6786,15 @@
           }
         }
       },
+      "SubjectType": {
+        "type": "string",
+        "enum": [
+          "client",
+          "document",
+          "payment",
+          "proposal"
+        ]
+      },
       "SwitchBody": {
         "type": "object",
         "required": [
@@ -6717,6 +6868,83 @@
           },
           "tool": {
             "type": "string"
+          }
+        }
+      },
+      "TrailBody": {
+        "type": "object",
+        "required": [
+          "entries"
+        ],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrailEntry"
+            }
+          }
+        }
+      },
+      "TrailEntry": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AuditEntry"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "ai_model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "proposal_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              },
+              "subject_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              },
+              "subject_type": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/SubjectType"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "TrailPage": {
+        "type": "object",
+        "required": [
+          "entries"
+        ],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrailEntry"
+            }
+          },
+          "next_after_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
           }
         }
       },

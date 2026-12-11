@@ -1,4 +1,4 @@
-use commands::{Command, CommandCtx};
+use commands::{Command, CommandCtx, SubjectType, after_state};
 use db::DbError;
 use kernel::{AppError, AppResult, FieldError, Locale, Permission};
 use serde::{Deserialize, Serialize};
@@ -183,6 +183,14 @@ impl Command for CreateDocument {
     const PERMISSION: Permission = Permission::DocumentsWrite;
     type Output = Document;
 
+    fn audit_output(output: &Document) -> Option<Value> {
+        after_state(output)
+    }
+
+    fn audit_subject(output: &Document) -> Option<(SubjectType, Uuid)> {
+        Some((SubjectType::Document, output.id))
+    }
+
     fn audit_input(&self) -> Value {
         json!({ "kind": self.kind, "header": normalized_header(&self.header) })
     }
@@ -213,6 +221,14 @@ impl Command for UpdateHeader {
     const NAME: &'static str = "documents.update_header";
     const PERMISSION: Permission = Permission::DocumentsWrite;
     type Output = Document;
+
+    fn audit_output(output: &Document) -> Option<Value> {
+        after_state(output)
+    }
+
+    fn audit_subject(output: &Document) -> Option<(SubjectType, Uuid)> {
+        Some((SubjectType::Document, output.id))
+    }
 
     fn audit_input(&self) -> Value {
         json!({

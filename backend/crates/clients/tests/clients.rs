@@ -135,7 +135,8 @@ async fn e1_create_normalizes_and_audits_the_stored_values() {
         .await
         .unwrap();
     let audit: Value = serde_json::from_str(&audit).unwrap();
-    let stored = &audit["input"];
+    let stored = &audit["input"]["input"];
+    assert_eq!(audit["output"], serde_json::to_value(&client).unwrap());
     assert_eq!(stored["vat_number"], "NL123456789B01");
     assert_eq!(stored["coc_number"], "12345678");
     assert_eq!(stored["address"]["postal_code"], "1234 AB");
@@ -486,6 +487,6 @@ async fn document_locale_is_validated_with_the_other_fields() {
         .await
         .unwrap();
     let audit: Value = serde_json::from_str(&audit).unwrap();
-    assert_eq!(audit["input"]["document_locale"], "en");
+    assert_eq!(audit["input"]["input"]["document_locale"], "en");
     w.drop().await;
 }

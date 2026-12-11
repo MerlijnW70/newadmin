@@ -263,7 +263,7 @@ async fn e1_issuing_numbers_dates_and_freezes_the_parties() {
     assert_eq!(summary.number.as_deref(), Some("F-2026-0001"));
     assert_eq!(summary.issue_date.as_deref(), Some("2026-03-02"));
     let audit = w.audit("documents.issue").await;
-    let output = json!({ "number": "F-2026-0001", "issue_date": "2026-03-02" });
+    let output = serde_json::to_value(&issued).unwrap();
     let input = json!({ "id": draft.id, "expected_version": draft.version,
                         "issue_date": "2026-03-02" });
     assert_eq!(

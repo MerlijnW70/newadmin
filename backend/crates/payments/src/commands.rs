@@ -1,9 +1,10 @@
-use commands::{Command, CommandCtx};
+use commands::{Command, CommandCtx, SubjectType, after_state};
 use db::DbError;
 use kernel::{AppError, AppResult, Permission};
 use numbering::Date;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
@@ -67,6 +68,14 @@ impl Command for RecordPayment {
     const PERMISSION: Permission = Permission::InvoicesIssue;
     type Output = Payment;
 
+    fn audit_output(output: &Payment) -> Option<Value> {
+        after_state(output)
+    }
+
+    fn audit_subject(output: &Payment) -> Option<(SubjectType, Uuid)> {
+        Some((SubjectType::Payment, output.id))
+    }
+
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Payment> {
         let tenant = ctx.tenant();
         let user = ctx.actor().user_id;
@@ -108,6 +117,14 @@ impl Command for VoidPayment {
     const NAME: &'static str = "payments.void";
     const PERMISSION: Permission = Permission::InvoicesIssue;
     type Output = Payment;
+
+    fn audit_output(output: &Payment) -> Option<Value> {
+        after_state(output)
+    }
+
+    fn audit_subject(output: &Payment) -> Option<(SubjectType, Uuid)> {
+        Some((SubjectType::Payment, output.id))
+    }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Payment> {
         let reason = validate_reason(&self.reason)?;

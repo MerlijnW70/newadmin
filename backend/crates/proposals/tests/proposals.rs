@@ -108,6 +108,7 @@ fn create(summary: &str, steps: Vec<ProposalStepInput>) -> CreateProposal {
     CreateProposal {
         summary: summary.into(),
         steps,
+        ..Default::default()
     }
 }
 
@@ -195,7 +196,7 @@ async fn create_get_and_list_with_the_status_filter() {
     let audit = w.audit().await;
     assert_eq!(audit[0].0, "ai.create_proposal");
     assert_eq!(audit[0].1, "ok");
-    let output = json!({ "id": first.id, "status": "pending", "version": 1 });
+    let output = serde_json::to_value(&first).unwrap();
     assert_eq!(audit[0].3["output"], output);
     assert_eq!(audit[0].3["input"]["summary"], "  Add a bakery  ");
     w.drop().await;
@@ -325,7 +326,7 @@ async fn update_from_failed_returns_to_pending_and_clears_outputs_and_errors() {
     let audit = w.audit().await;
     let last = &audit[audit.len() - 1];
     assert_eq!(last.0, "ai.update_proposal");
-    let output = json!({ "id": proposal.id, "status": "pending", "version": 4 });
+    let output = serde_json::to_value(&again).unwrap();
     assert_eq!(last.3["output"], output);
     w.drop().await;
 }
@@ -354,7 +355,7 @@ async fn reject_then_update_is_not_open() {
     let stored = get_proposal(w.db(), w.org, proposal.id).await.unwrap();
     assert_eq!(stored, rejected);
     let audit = w.audit().await;
-    let output = json!({ "id": proposal.id, "status": "rejected", "version": 2 });
+    let output = serde_json::to_value(&rejected).unwrap();
     assert_eq!(audit[1].0, "ai.reject_proposal");
     assert_eq!(audit[1].3["output"], output);
     w.drop().await;
@@ -486,7 +487,8 @@ async fn attention_puts_overdue_first_and_acknowledge_clears_automatic_work() {
     assert_eq!(w.listed(None, Some(true)).await, rest);
     let audit = w.audit().await;
     let last = audit.iter().rfind(|row| row.1 == "ok").unwrap();
-    let output = json!({ "id": notified.id, "status": "applied", "version": 3 });
+    let current = get_proposal(w.db(), w.org, notified.id).await.unwrap();
+    let output = serde_json::to_value(&current).unwrap();
     assert_eq!(last.0, "ai.acknowledge_proposal");
     assert_eq!(last.3["output"], output);
     w.drop().await;

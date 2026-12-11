@@ -257,7 +257,7 @@ async fn e5_an_accepted_quote_becomes_a_draft_invoice() {
     let query = sqlx::query_scalar(sql).bind("documents.convert_quote");
     let audit: Vec<String> = query.fetch_all(w.db().pool()).await.unwrap();
     let audit: Value = serde_json::from_str(&audit[0]).unwrap();
-    assert_eq!(audit["output"], json!({ "invoice_id": invoice.id }));
+    assert_eq!(audit["output"], serde_json::to_value(&invoice).unwrap());
     w.drop().await;
 }
 

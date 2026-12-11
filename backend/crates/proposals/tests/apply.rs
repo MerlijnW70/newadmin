@@ -52,6 +52,7 @@ impl World {
         let cmd = CreateProposal {
             summary: "Draft an invoice".into(),
             steps,
+            ..Default::default()
         };
         execute(self.db(), actor, self.org, R::Owner, cmd)
             .await
@@ -211,7 +212,7 @@ async fn e1_a_chained_draft_invoice_is_applied_by_the_ai_for_the_approver() {
             (ai, "human", "ai.apply_proposal", "ok"),
         ]
     );
-    assert_eq!(audit[2].5["expected_version"], 1);
+    assert_eq!(audit[2].5["input"]["expected_version"], 1);
     assert_eq!(audit[3].4, None);
     assert_eq!(audit[3].5, apply_input(&proposal));
     w.drop().await;

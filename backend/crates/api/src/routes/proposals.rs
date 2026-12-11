@@ -6,8 +6,8 @@ use commands::{Command, PERMISSION_DENIED, execute};
 use db::Db;
 use kernel::{Actor, ActorKind, AppError, Permission, role_allows};
 use proposals::{
-    AcknowledgeProposal, CreateProposal, Proposal, ProposalList, ProposalStepInput, RejectProposal,
-    UpdateProposal, apply_proposal, settle,
+    AcknowledgeProposal, CreateProposal, Origin, Proposal, ProposalList, ProposalStepInput,
+    RejectProposal, UpdateProposal, apply_proposal, settle,
 };
 use serde::Deserialize;
 use utoipa::ToSchema;
@@ -22,6 +22,13 @@ pub const PROPOSAL_PATH: &str = "/api/v1/ai/proposals/{id}";
 pub const APPLY_PATH: &str = "/api/v1/ai/proposals/{id}/apply";
 pub const REJECT_PATH: &str = "/api/v1/ai/proposals/{id}/reject";
 pub const ACKNOWLEDGE_PATH: &str = "/api/v1/ai/proposals/{id}/acknowledge";
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ProposalCreateBody {
+    summary: String,
+    steps: Vec<ProposalStepInput>,
+    rationale: Option<String>,
+}
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct ProposalUpdateBody {
@@ -114,7 +121,7 @@ async fn list_proposals(
     post,
     path = PROPOSALS_PATH,
     tag = "ai",
-    request_body = CreateProposal,
+    request_body = ProposalCreateBody,
     responses(
         (status = 201, description = "Proposal created and settled by the autonomy policy", body = Proposal),
         (status = "default", description = "Error", body = ErrorResponse),
@@ -124,8 +131,16 @@ async fn list_proposals(
 async fn create_proposal(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Json(command): Json<CreateProposal>,
+    Json(body): Json<ProposalCreateBody>,
 ) -> Result<(StatusCode, Json<Proposal>), ApiError> {
+    let command = CreateProposal {
+        summary: body.summary,
+        steps: body.steps,
+        rationale: body.rationale,
+        origin: Origin::Api,
+        model: None,
+        usage_id: None,
+    };
     let (user, tenant, role) = (current.user_id, current.tenant, current.role);
     let created = run(&state, current, command).await?;
     let proposal = settle(db_of(&state)?, user, tenant, role, created.id).await?;

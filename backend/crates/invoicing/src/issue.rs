@@ -1,4 +1,4 @@
-use commands::{Command, CommandCtx};
+use commands::{Command, CommandCtx, SubjectType, after_state};
 use db::DbError;
 use documents::{
     CREDITS, Document, claim, invalid_transition, load_document, open_amount, payable_of,
@@ -7,7 +7,7 @@ use kernel::{AppError, AppResult, Permission};
 use numbering::{Kind, allocate};
 use org::{load_profile, missing_for_invoicing, missing_for_quotes};
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::Value;
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
@@ -36,10 +36,6 @@ pub const INVOICE_KINDS: [Kind; 2] = [Kind::Invoice, Kind::CreditNote];
 
 fn to_json<T: Serialize>(value: &T) -> AppResult<String> {
     serde_json::to_string(value).map_err(|error| AppError::Internal(error.to_string()))
-}
-
-pub(crate) fn issued_output(document: &Document) -> Option<Value> {
-    Some(json!({ "number": document.number, "issue_date": document.issue_date }))
 }
 
 pub fn accepted(planned: Kind, stored: &str) -> Option<Kind> {
@@ -120,7 +116,11 @@ impl Command for IssueInvoice {
     type Output = Document;
 
     fn audit_output(output: &Document) -> Option<Value> {
-        issued_output(output)
+        after_state(output)
+    }
+
+    fn audit_subject(output: &Document) -> Option<(SubjectType, Uuid)> {
+        Some((SubjectType::Document, output.id))
     }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Document> {

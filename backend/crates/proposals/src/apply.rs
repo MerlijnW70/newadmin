@@ -1,4 +1,4 @@
-use commands::{AuditRecord, Batch, Outcome, record};
+use commands::{AuditRecord, AuditTrail, Batch, Outcome, record_with};
 use db::{Db, DbError};
 use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole, TenantId, UserId};
 use serde_json::{Value, json};
@@ -75,14 +75,27 @@ pub fn error_message(error: &AppError) -> String {
     error.to_string().chars().take(MAX_ERROR_CHARS).collect()
 }
 
-async fn lock(conn: &mut PgConnection, id: Uuid, expected: i32) -> AppResult<Vec<Step>> {
-    let stored =
-        sqlx::query_as("SELECT version, status FROM ai_proposals WHERE id = $1 FOR UPDATE")
+fn proposal_trail(id: Uuid) -> AuditTrail {
+    AuditTrail {
+        proposal_id: Some(id),
+        ..AuditTrail::default()
+    }
+}
+
+async fn lock(
+    conn: &mut PgConnection,
+    id: Uuid,
+    expected: i32,
+) -> AppResult<(Vec<Step>, Option<String>)> {
+    let stored: Option<(i32, String, Option<String>)> =
+        sqlx::query_as("SELECT version, status, model FROM ai_proposals WHERE id = $1 FOR UPDATE")
             .bind(id)
             .fetch_optional(&mut *conn)
             .await
             .map_err(DbError::from)?;
-    if let Some(error) = locked_refusal(stored, expected) {
+    let model = stored.as_ref().and_then(|(_, _, model)| model.clone());
+    let state = stored.map(|(version, status, _)| (version, status));
+    if let Some(error) = locked_refusal(state, expected) {
         return Err(error);
     }
     let rows: Vec<(i32, String, String)> = sqlx::query_as(
@@ -93,7 +106,8 @@ async fn lock(conn: &mut PgConnection, id: Uuid, expected: i32) -> AppResult<Vec
     .fetch_all(conn)
     .await
     .map_err(DbError::from)?;
-    rows.into_iter()
+    let steps = rows
+        .into_iter()
         .map(|(position, tool, input)| {
             let input =
                 serde_json::from_str(&input).map_err(|e| AppError::Internal(e.to_string()))?;
@@ -103,7 +117,8 @@ async fn lock(conn: &mut PgConnection, id: Uuid, expected: i32) -> AppResult<Vec
                 input,
             })
         })
-        .collect()
+        .collect::<AppResult<Vec<_>>>()?;
+    Ok((steps, model))
 }
 
 async fn finish(
@@ -149,7 +164,7 @@ async fn finish(
         error_code: None,
         input: audit_input,
     };
-    record(batch.conn(), &entry).await?;
+    record_with(batch.conn(), &entry, &proposal_trail(id)).await?;
     Ok(())
 }
 
@@ -186,7 +201,7 @@ async fn mark_failed(
         error_code: Some(error.code()),
         input: audit_input,
     };
-    record(tx.conn(), &entry).await?;
+    record_with(tx.conn(), &entry, &proposal_trail(id)).await?;
     let proposal = load(tx.conn(), id).await?;
     tx.commit().await?;
     Ok(proposal)
@@ -216,7 +231,8 @@ pub(crate) async fn apply_as(
         kind: ActorKind::Ai,
     };
     let mut batch = Batch::begin(db, ai, tenant, role).await?;
-    let steps = lock(batch.conn(), id, expected_version).await?;
+    let (steps, model) = lock(batch.conn(), id, expected_version).await?;
+    let mut batch = batch.with_trail(id, model);
     let audit_input = approval.audit_input(id, expected_version, steps.len());
     let mut outputs: Vec<(i32, Value)> = Vec::new();
     for step in steps {

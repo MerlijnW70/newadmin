@@ -268,19 +268,23 @@ async fn dispatch_in_runs_writes_in_the_batch_and_refuses_reads() {
 }
 
 async fn issued_invoice(w: &World, client: &Value) -> Value {
-    let sql = "INSERT INTO documents (organization_id, kind, status, client_id, locale, number, \
-               issue_date, due_date, seller, buyer) VALUES ($1, 'invoice', 'issued', $2::uuid, \
-               'nl', 'F-2026-0001', DATE '2026-01-05', DATE '2026-01-19', '{}', '{}') \
-               RETURNING id::text";
+    let mut tx = w.db().pool().begin().await.unwrap();
+    let sql = "INSERT INTO documents (organization_id, kind, client_id, locale, due_date) \
+               VALUES ($1, 'invoice', $2::uuid, 'nl', DATE '2026-01-19') RETURNING id::text";
     let query = sqlx::query_scalar(sql)
         .bind(w.org.as_uuid())
         .bind(client["id"].as_str().unwrap());
-    let id: String = query.fetch_one(w.db().pool()).await.unwrap();
+    let id: String = query.fetch_one(&mut *tx).await.unwrap();
     let sql = "INSERT INTO document_lines (organization_id, document_id, position, description, \
                quantity, unit, unit_price, vat_category, vat_basis_points) \
                VALUES ($1, $2::uuid, 1, 'Fictional repair', 1, 'piece', 100, 'S', 2100)";
     let query = sqlx::query(sql).bind(w.org.as_uuid()).bind(&id);
-    query.execute(w.db().pool()).await.unwrap();
+    query.execute(&mut *tx).await.unwrap();
+    let sql = "UPDATE documents SET status = 'issued', number = 'F-2026-0001', \
+               issue_date = DATE '2026-01-05', seller = '{}'::jsonb, buyer = '{}'::jsonb \
+               WHERE id = $1::uuid";
+    sqlx::query(sql).bind(&id).execute(&mut *tx).await.unwrap();
+    tx.commit().await.unwrap();
     json!(id)
 }
 

@@ -1,4 +1,4 @@
-use commands::{Command, CommandCtx};
+use commands::{Command, CommandCtx, SubjectType, after_state};
 use db::DbError;
 use kernel::{AppError, AppResult, Permission};
 use serde::{Deserialize, Serialize};
@@ -177,6 +177,14 @@ impl Command for AddLine {
     const PERMISSION: Permission = Permission::DocumentsWrite;
     type Output = Document;
 
+    fn audit_output(output: &Document) -> Option<Value> {
+        after_state(output)
+    }
+
+    fn audit_subject(output: &Document) -> Option<(SubjectType, Uuid)> {
+        Some((SubjectType::Document, output.id))
+    }
+
     fn audit_input(&self) -> Value {
         json!({
             "id": self.id,
@@ -203,6 +211,14 @@ impl Command for UpdateLine {
     const NAME: &'static str = "documents.update_line";
     const PERMISSION: Permission = Permission::DocumentsWrite;
     type Output = Document;
+
+    fn audit_output(output: &Document) -> Option<Value> {
+        after_state(output)
+    }
+
+    fn audit_subject(output: &Document) -> Option<(SubjectType, Uuid)> {
+        Some((SubjectType::Document, output.id))
+    }
 
     fn audit_input(&self) -> Value {
         json!({
@@ -247,6 +263,14 @@ impl Command for RemoveLine {
     const PERMISSION: Permission = Permission::DocumentsWrite;
     type Output = Document;
 
+    fn audit_output(output: &Document) -> Option<Value> {
+        after_state(output)
+    }
+
+    fn audit_subject(output: &Document) -> Option<(SubjectType, Uuid)> {
+        Some((SubjectType::Document, output.id))
+    }
+
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Document> {
         claim(ctx.conn(), self.id, self.expected_version).await?;
         let position = line_position(ctx.conn(), self.id, self.line_id).await?;
@@ -272,6 +296,14 @@ impl Command for MoveLine {
     const NAME: &'static str = "documents.move_line";
     const PERMISSION: Permission = Permission::DocumentsWrite;
     type Output = Document;
+
+    fn audit_output(output: &Document) -> Option<Value> {
+        after_state(output)
+    }
+
+    fn audit_subject(output: &Document) -> Option<(SubjectType, Uuid)> {
+        Some((SubjectType::Document, output.id))
+    }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Document> {
         claim(ctx.conn(), self.id, self.expected_version).await?;

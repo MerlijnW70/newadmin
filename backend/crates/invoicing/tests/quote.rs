@@ -303,7 +303,7 @@ async fn e7_quotes_are_sent_then_accepted_or_declined() {
     };
     assert_eq!(w.run(ghost).await.unwrap_err(), AppError::NotFound);
     let audit = w.audit("documents.send_quote").await;
-    let output = json!({ "number": "O-2026-0001", "issue_date": "2026-03-02" });
+    let output = serde_json::to_value(&sent).unwrap();
     let input = json!({ "id": draft.id, "expected_version": draft.version,
                         "issue_date": "2026-03-02", "valid_days": 14 });
     assert_eq!(
@@ -312,7 +312,12 @@ async fn e7_quotes_are_sent_then_accepted_or_declined() {
     );
     let decisions = w.audit("documents.accept_quote").await;
     let plain = json!({ "id": sent.id, "expected_version": sent.version });
-    assert!(decisions.contains(&("ok".into(), plain)), "{decisions:?}");
+    let output = serde_json::to_value(&accepted).unwrap();
+    let recorded = json!({ "input": plain, "output": output });
+    assert!(
+        decisions.contains(&("ok".into(), recorded)),
+        "{decisions:?}"
+    );
     w.drop().await;
 }
 

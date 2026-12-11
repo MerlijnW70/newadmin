@@ -4,7 +4,8 @@ use db::{Db, DbError};
 use documents::get_document;
 use kernel::{Actor, ActorKind, AppError, AppResult, FieldError, Locale, MembershipRole};
 use kernel::{TenantId, UserId};
-use proposals::{CreateProposal, Proposal, ProposalStepInput, settle};
+use proposals::commands::MAX_RATIONALE_CHARS;
+use proposals::{CreateProposal, Origin, Proposal, ProposalStepInput, settle};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tools::{Effect, dispatch, registry, tools_for};
@@ -147,7 +148,11 @@ impl Turn<'_> {
         }
     }
 
-    async fn propose(&self, reply: &str) -> AppResult<(Option<Proposal>, Option<String>)> {
+    async fn propose(
+        &self,
+        reply: &str,
+        (model, usage_id): (&str, Uuid),
+    ) -> AppResult<(Option<Proposal>, Option<String>)> {
         if self.steps.is_empty() {
             return Ok((None, None));
         }
@@ -160,6 +165,10 @@ impl Turn<'_> {
         let command = CreateProposal {
             summary,
             steps: self.steps.clone(),
+            rationale: Some(text.chars().take(MAX_RATIONALE_CHARS).collect()),
+            origin: Origin::Chat,
+            model: Some(model.to_string()),
+            usage_id: Some(usage_id),
         };
         match execute(self.db, self.actor, self.tenant, self.role, command).await {
             Ok(proposal) => {
@@ -256,12 +265,13 @@ pub async fn run_turn(
         rounds,
         usage,
     };
-    record_usage(db, &record).await?;
+    let usage_id = record_usage(db, &record).await?;
     if let Some(error) = failure {
         return Err(error);
     }
     let reply = reply_of(&last);
-    let (proposal, proposal_error) = turn.propose(&reply).await?;
+    let provenance = (provider.model(), usage_id);
+    let (proposal, proposal_error) = turn.propose(&reply, provenance).await?;
     Ok(ChatOutcome {
         mode: provider.mode(),
         model: provider.model().to_string(),

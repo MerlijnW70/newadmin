@@ -203,8 +203,9 @@ async fn e5_update_line_keeps_its_position() {
         .await
         .unwrap();
     let audit: Value = serde_json::from_str(&audit).unwrap();
-    assert_eq!(audit["line"]["quantity"], "3.5");
-    assert_eq!(audit["line"]["unit_price"], "0.5");
+    assert_eq!(audit["input"]["line"]["quantity"], "3.5");
+    assert_eq!(audit["input"]["line"]["unit_price"], "0.5");
+    assert_eq!(audit["output"], serde_json::to_value(&updated).unwrap());
     w.drop().await;
 }
 

@@ -1,15 +1,16 @@
-use commands::{Command, CommandCtx};
+use commands::{Command, CommandCtx, SubjectType, after_state};
 use db::DbError;
-use kernel::{AppError, AppResult, Permission, TenantId};
+use kernel::{AppError, AppResult, FieldError, Permission, TenantId};
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::Value;
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
 use crate::autonomy::load_policy;
-use crate::model::{Proposal, ProposalStepInput};
+use crate::model::{Origin, Proposal, ProposalStepInput};
 use crate::query::load;
+use crate::validate::INVALID_LENGTH;
 use crate::validate::{authorize, validate};
 
 pub const OPEN: &str = "status IN ('pending', 'failed')";
@@ -17,10 +18,14 @@ pub const NOTHING_TO_ACKNOWLEDGE: &str = "nothing_to_acknowledge";
 pub const UNACKNOWLEDGED: &str =
     "status = 'applied' AND approval = 'auto_approved' AND acknowledged_at IS NULL";
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct CreateProposal {
     pub summary: String,
     pub steps: Vec<ProposalStepInput>,
+    pub rationale: Option<String>,
+    pub origin: Origin,
+    pub model: Option<String>,
+    pub usage_id: Option<Uuid>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
@@ -41,6 +46,27 @@ pub struct RejectProposal {
 pub struct AcknowledgeProposal {
     pub id: Uuid,
     pub expected_version: i32,
+}
+
+pub const MAX_RATIONALE_CHARS: usize = 4000;
+
+pub fn invalid_rationale() -> AppError {
+    AppError::Validation {
+        fields: vec![FieldError {
+            field: "rationale".into(),
+            code: INVALID_LENGTH,
+            message: format!("Rationale must be at most {MAX_RATIONALE_CHARS} characters"),
+        }],
+    }
+}
+
+pub fn normalize_rationale(rationale: Option<&str>) -> AppResult<Option<String>> {
+    let trimmed = rationale.map(str::trim).unwrap_or_default();
+    match trimmed.chars().count() {
+        0 => Ok(None),
+        count if count <= MAX_RATIONALE_CHARS => Ok(Some(trimmed.to_string())),
+        _ => Err(invalid_rationale()),
+    }
 }
 
 pub fn stale_version() -> AppError {
@@ -95,10 +121,6 @@ pub fn acknowledge_refusal(stored: Option<i32>, expected: i32) -> AppError {
     }
 }
 
-pub(crate) fn audit_summary(proposal: &Proposal) -> Value {
-    json!({ "id": proposal.id, "status": proposal.status, "version": proposal.version })
-}
-
 async fn insert_steps(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -141,22 +163,33 @@ impl Command for CreateProposal {
     type Output = Proposal;
 
     fn audit_output(output: &Proposal) -> Option<Value> {
-        Some(audit_summary(output))
+        after_state(output)
+    }
+
+    fn audit_subject(output: &Proposal) -> Option<(SubjectType, Uuid)> {
+        Some((SubjectType::Proposal, output.id))
     }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Proposal> {
         let summary = validate(&self.summary, &self.steps)?;
+        let rationale = normalize_rationale(self.rationale.as_deref())?;
         authorize(ctx.role(), &self.steps)?;
         let tenant = ctx.tenant();
         let policy = load_policy(ctx.conn()).await?;
         let id: Uuid = sqlx::query_scalar(
-            "INSERT INTO ai_proposals (organization_id, created_by, summary, status, due_at) \
-             VALUES ($1, $2, $3, 'pending', now() + make_interval(days => $4)) RETURNING id",
+            "INSERT INTO ai_proposals (organization_id, created_by, summary, status, due_at, \
+             origin, model, rationale, usage_id) \
+             VALUES ($1, $2, $3, 'pending', now() + make_interval(days => $4), $5, $6, $7, $8) \
+             RETURNING id",
         )
         .bind(tenant.as_uuid())
         .bind(ctx.actor().user_id.as_uuid())
         .bind(summary)
         .bind(policy.deadline_days)
+        .bind(self.origin.as_str())
+        .bind(self.model)
+        .bind(rationale)
+        .bind(self.usage_id)
         .fetch_one(ctx.conn())
         .await
         .map_err(DbError::from)?;
@@ -171,7 +204,11 @@ impl Command for UpdateProposal {
     type Output = Proposal;
 
     fn audit_output(output: &Proposal) -> Option<Value> {
-        Some(audit_summary(output))
+        after_state(output)
+    }
+
+    fn audit_subject(output: &Proposal) -> Option<(SubjectType, Uuid)> {
+        Some((SubjectType::Proposal, output.id))
     }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Proposal> {
@@ -207,7 +244,11 @@ impl Command for RejectProposal {
     type Output = Proposal;
 
     fn audit_output(output: &Proposal) -> Option<Value> {
-        Some(audit_summary(output))
+        after_state(output)
+    }
+
+    fn audit_subject(output: &Proposal) -> Option<(SubjectType, Uuid)> {
+        Some((SubjectType::Proposal, output.id))
     }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Proposal> {
@@ -234,7 +275,11 @@ impl Command for AcknowledgeProposal {
     type Output = Proposal;
 
     fn audit_output(output: &Proposal) -> Option<Value> {
-        Some(audit_summary(output))
+        after_state(output)
+    }
+
+    fn audit_subject(output: &Proposal) -> Option<(SubjectType, Uuid)> {
+        Some((SubjectType::Proposal, output.id))
     }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Proposal> {
@@ -257,5 +302,34 @@ impl Command for AcknowledgeProposal {
                 Err(acknowledge_refusal(stored, self.expected_version))
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rationales_are_trimmed_optional_and_limited() {
+        assert_eq!(normalize_rationale(None), Ok(None));
+        assert_eq!(normalize_rationale(Some("")), Ok(None));
+        assert_eq!(normalize_rationale(Some("  \n ")), Ok(None));
+        assert_eq!(normalize_rationale(Some(" Why ")), Ok(Some("Why".into())));
+        let longest = "é".repeat(4000);
+        assert_eq!(
+            normalize_rationale(Some(&format!(" {longest} "))),
+            Ok(Some(longest.clone()))
+        );
+        let too_long = "a".repeat(4001);
+        assert_eq!(
+            normalize_rationale(Some(&too_long)),
+            Err(invalid_rationale())
+        );
+        let AppError::Validation { fields } = invalid_rationale() else {
+            unreachable!()
+        };
+        let found: Vec<_> = fields.iter().map(|f| (f.field.as_str(), f.code)).collect();
+        assert_eq!(found, [("rationale", "invalid_length")]);
+        assert_eq!(MAX_RATIONALE_CHARS, 4000);
     }
 }
