@@ -15,6 +15,7 @@ const TOO_MANY_REQUESTS = 429;
 const FIRST_SERVER_ERROR_STATUS = 500;
 const UNKNOWN_ERROR = "unknown_error";
 const UNAVAILABLE = "unavailable";
+const MFA_REQUIRED = "mfa_required";
 
 export function fieldErrorsFrom<K extends string>(
   error: unknown,
@@ -31,6 +32,7 @@ export function fieldErrorsFrom<K extends string>(
 
 export function formErrorFrom(error: unknown): ErrorCode | undefined {
   if (!(error instanceof ApiError)) return UNAVAILABLE;
+  if (error.code === MFA_REQUIRED) return MFA_REQUIRED;
   if (error.status === UNAUTHORIZED) return "invalid_credentials";
   if (error.status === TOO_MANY_REQUESTS) return "rate_limited";
   if (error.status >= FIRST_SERVER_ERROR_STATUS || error.code === UNKNOWN_ERROR) return UNAVAILABLE;

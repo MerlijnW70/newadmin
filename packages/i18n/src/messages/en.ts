@@ -22,6 +22,7 @@ export const en = {
   "error.password_unchanged": "The new password must differ from the current password.",
   "error.session_is_current": "This is the session you are using. Sign out to end it.",
   "error.unavailable": "The service is unavailable. Please try again later.",
+  "error.mfa_required": "This account uses two-step verification. Signing in with a password alone is not enough.",
   "error.mfa_unavailable": "Two-factor authentication is not available right now. Please contact the administrator.",
   "error.mfa_already_enabled": "Two-factor authentication is already turned on.",
   "error.mfa_not_pending": "There is no two-factor setup waiting to be confirmed. Start the setup again.",

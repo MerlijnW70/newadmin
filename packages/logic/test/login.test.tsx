@@ -48,6 +48,8 @@ describe("formErrorFrom", () => {
   it("maps statuses to form-level codes", () => {
     expect(formErrorFrom(apiError(401, "unauthorized"))).toBe("invalid_credentials");
     expect(formErrorFrom(apiError(429, "rate_limited"))).toBe("rate_limited");
+    expect(formErrorFrom(apiError(202, "mfa_required"))).toBe("mfa_required");
+    expect(formErrorFrom(apiError(401, "mfa_required"))).toBe("mfa_required");
     expect(formErrorFrom(apiError(403, "signup_disabled"))).toBe("signup_disabled");
     expect(formErrorFrom(apiError(403, "unknown_error"))).toBe("unavailable");
     expect(formErrorFrom(apiError(500, "internal"))).toBe("unavailable");
@@ -211,6 +213,7 @@ describe("useLoginForm success", () => {
     await waitFor(() => expect(result.current.submitting).toBe(false));
     expect(onSuccess).not.toHaveBeenCalled();
     expect(queryClient.getQueryData(SESSION_KEY)).toBeUndefined();
+    expect(result.current.formError).toBe("mfa_required");
   });
 
   it("writes the session without an onSuccess callback", async () => {

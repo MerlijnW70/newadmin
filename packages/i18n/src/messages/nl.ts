@@ -24,6 +24,7 @@ export const nl: Messages = {
   "error.password_unchanged": "Het nieuwe wachtwoord moet verschillen van het huidige wachtwoord.",
   "error.session_is_current": "Dit is de sessie die je nu gebruikt. Meld je af om deze te beëindigen.",
   "error.unavailable": "De dienst is niet beschikbaar. Probeer het later opnieuw.",
+  "error.mfa_required": "Dit account gebruikt verificatie in twee stappen. Inloggen met alleen een wachtwoord is niet genoeg.",
   "error.mfa_unavailable": "Tweestapsverificatie is op dit moment niet beschikbaar. Neem contact op met de beheerder.",
   "error.mfa_already_enabled": "Tweestapsverificatie staat al aan.",
   "error.mfa_not_pending": "Er wacht geen instelling van tweestapsverificatie op bevestiging. Begin opnieuw.",
