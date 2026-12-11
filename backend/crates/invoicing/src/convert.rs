@@ -7,13 +7,14 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
+use utoipa::ToSchema;
 
 use crate::copy::{Lines, check_source, copy_header, copy_lines};
 
 pub const ACCEPTED: &str = "accepted";
 pub const CONVERTED_ONCE: &str = "documents_converted_once_key";
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct ConvertQuote {
     pub id: Uuid,
     pub expected_version: i32,

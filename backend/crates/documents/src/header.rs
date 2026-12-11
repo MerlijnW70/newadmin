@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
+use utoipa::ToSchema;
 
 use crate::model::{ClientInfo, ResolvedHeader};
 use crate::model::{Document, HeaderInput};
@@ -14,13 +15,13 @@ use crate::view::load_document;
 pub const DRAFT: &str = "draft";
 pub const MAX_BUYER_REFERENCE_CHARS: usize = 200;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct CreateDocument {
     pub kind: String,
     pub header: HeaderInput,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct UpdateHeader {
     pub id: Uuid,
     pub expected_version: i32,

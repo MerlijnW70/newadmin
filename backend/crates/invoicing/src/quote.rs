@@ -7,13 +7,14 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
+use utoipa::ToSchema;
 
 use crate::issue::{Issue, issue, issued_output};
 use crate::rules::valid_days;
 
 pub const SENT: &str = "sent";
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct SendQuote {
     pub id: Uuid,
     pub expected_version: i32,
@@ -21,13 +22,13 @@ pub struct SendQuote {
     pub valid_days: Option<u16>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct AcceptQuote {
     pub id: Uuid,
     pub expected_version: i32,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct DeclineQuote {
     pub id: Uuid,
     pub expected_version: i32,

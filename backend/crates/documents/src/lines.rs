@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
+use utoipa::ToSchema;
 
 use crate::extras::validate_line_for;
 use crate::header::claim;
@@ -15,7 +16,7 @@ use crate::view::load_document;
 
 pub const MAX_LINES: i64 = 500;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct AddLine {
     pub id: Uuid,
     pub expected_version: i32,
@@ -23,7 +24,7 @@ pub struct AddLine {
     pub position: Option<u32>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct UpdateLine {
     pub id: Uuid,
     pub expected_version: i32,
@@ -31,14 +32,14 @@ pub struct UpdateLine {
     pub line: LineInput,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct RemoveLine {
     pub id: Uuid,
     pub expected_version: i32,
     pub line_id: Uuid,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct MoveLine {
     pub id: Uuid,
     pub expected_version: i32,

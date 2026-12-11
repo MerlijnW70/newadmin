@@ -5,10 +5,11 @@ use kernel::{AppResult, Permission};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::types::Uuid;
+use utoipa::ToSchema;
 
 use crate::copy::{Lines, check_source, copy_header, copy_lines};
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct CreditInvoice {
     pub id: Uuid,
     pub expected_version: i32,

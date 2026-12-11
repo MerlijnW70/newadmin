@@ -4,6 +4,7 @@ use db::{Db, DbError};
 use kernel::{AppError, AppResult, TenantId};
 use serde::Deserialize;
 use sqlx::types::Uuid;
+use utoipa::ToSchema;
 
 use crate::model::{CLIENT_COLUMNS, Client, ClientPage, ClientRow};
 
@@ -12,7 +13,7 @@ pub const MIN_LIMIT: i64 = 1;
 pub const MAX_LIMIT: i64 = 100;
 const ID_BYTES: usize = 16;
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, ToSchema)]
 pub struct ListQuery {
     pub q: Option<String>,
     #[serde(default)]

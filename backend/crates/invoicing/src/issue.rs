@@ -10,11 +10,12 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
+use utoipa::ToSchema;
 
 use crate::rules::{blocking, ensure_chronological, ensure_within, problems, resolve_date};
 use crate::snapshot::{buyer, load_client, seller};
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct IssueInvoice {
     pub id: Uuid,
     pub expected_version: i32,

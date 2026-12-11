@@ -1,0 +1,102 @@
+use std::future::Future;
+use std::sync::LazyLock;
+
+use clients::{ArchiveClient, CreateClient, RestoreClient, UpdateClient};
+use documents::{AddLine, CreateDocument, MoveLine, RemoveLine, UpdateHeader, UpdateLine};
+use invoicing::{AcceptQuote, ConvertQuote, CreditInvoice, DeclineQuote, IssueInvoice, SendQuote};
+use kernel::{AppResult, MembershipRole, Permission, role_allows};
+use serde::Serialize;
+use serde_json::Value;
+use utoipa::ToSchema;
+
+use crate::dispatch::{Call, Write, unknown_tool};
+use crate::read::{ClientsGet, ClientsList, DocumentsGet, DocumentsList, Read};
+use crate::schema::input_schema;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum Effect {
+    Read,
+    Write,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolSpec {
+    pub name: &'static str,
+    pub description: &'static str,
+    pub permission: Permission,
+    pub effect: Effect,
+    pub input_schema: Value,
+}
+
+pub trait Tool {
+    const NAME: &'static str;
+    const PERMISSION: Permission;
+    const EFFECT: Effect;
+    type Input: ToSchema;
+
+    fn call(call: Call<'_>, input: Value) -> impl Future<Output = AppResult<Value>> + Send;
+}
+
+fn spec<T: Tool>(description: &'static str) -> ToolSpec {
+    ToolSpec {
+        name: T::NAME,
+        description,
+        permission: T::PERMISSION,
+        effect: T::EFFECT,
+        input_schema: input_schema::<T::Input>(),
+    }
+}
+
+macro_rules! tools {
+    ($($tool:ty => $description:literal,)*) => {
+        fn specs() -> Vec<ToolSpec> {
+            vec![$(spec::<$tool>($description),)*]
+        }
+
+        pub(crate) async fn invoke(call: Call<'_>, name: &str, input: Value) -> AppResult<Value> {
+            $(
+                if name == <$tool as Tool>::NAME {
+                    return <$tool as Tool>::call(call, input).await;
+                }
+            )*
+            Err(unknown_tool(name))
+        }
+    };
+}
+
+tools! {
+    Read<ClientsList> => "List the clients of the organization, optionally filtered by a search text, one page at a time.",
+    Read<ClientsGet> => "Get one client by its id.",
+    Write<CreateClient> => "Create a client from the given client details.",
+    Write<UpdateClient> => "Replace the details of a client. The expected version must match the stored version.",
+    Write<ArchiveClient> => "Archive an active client.",
+    Write<RestoreClient> => "Restore an archived client.",
+    Read<DocumentsList> => "List quotes, invoices and credit notes, optionally filtered by kind or client, one page at a time.",
+    Read<DocumentsGet> => "Get one document with its lines and totals by its id.",
+    Write<CreateDocument> => "Create a draft quote or invoice for a client.",
+    Write<UpdateHeader> => "Change the header of a draft document, such as its client, locale, discount or notes.",
+    Write<AddLine> => "Add a line to a draft document, optionally at a given position.",
+    Write<UpdateLine> => "Replace one line of a draft document.",
+    Write<RemoveLine> => "Remove one line from a draft document.",
+    Write<MoveLine> => "Move one line of a draft document to another position.",
+    Write<IssueInvoice> => "Issue a draft invoice, which gives it a number and makes it final.",
+    Write<CreditInvoice> => "Create a draft credit note that reverses an issued invoice.",
+    Write<ConvertQuote> => "Create a draft invoice from a quote, optionally including chosen optional lines.",
+    Write<SendQuote> => "Send a draft quote, which gives it a number and a validity period.",
+    Write<AcceptQuote> => "Mark a sent quote as accepted by the client.",
+    Write<DeclineQuote> => "Mark a sent quote as declined by the client.",
+}
+
+static REGISTRY: LazyLock<Vec<ToolSpec>> = LazyLock::new(specs);
+
+pub fn registry() -> &'static [ToolSpec] {
+    &REGISTRY
+}
+
+pub fn tools_for(role: MembershipRole) -> Vec<&'static ToolSpec> {
+    registry()
+        .iter()
+        .filter(|spec| role_allows(role, spec.permission))
+        .collect()
+}

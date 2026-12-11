@@ -6,6 +6,7 @@ use db::{Db, DbError};
 use kernel::{AppError, AppResult, TenantId};
 use serde::Deserialize;
 use sqlx::types::Uuid;
+use utoipa::ToSchema;
 
 use crate::model::{Document, DocumentPage, DocumentSummary, LineRow, SummaryRow};
 use crate::relation::CREDIT_NOTE;
@@ -16,7 +17,7 @@ pub const DEFAULT_LIMIT: i64 = 50;
 pub const MIN_LIMIT: i64 = 1;
 pub const MAX_LIMIT: i64 = 100;
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, ToSchema)]
 pub struct DocumentQuery {
     pub kind: Option<String>,
     pub client_id: Option<Uuid>,

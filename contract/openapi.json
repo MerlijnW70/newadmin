@@ -52,6 +52,41 @@
         ]
       }
     },
+    "/api/v1/ai/tools": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "operationId": "list_tools",
+        "responses": {
+          "200": {
+            "description": "The tools the current member may use",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiToolsBody"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/audit": {
       "get": {
         "tags": [
@@ -2875,6 +2910,43 @@
           }
         }
       },
+      "AiTool": {
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "effect",
+          "input_schema"
+        ],
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "effect": {
+            "$ref": "#/components/schemas/Effect"
+          },
+          "input_schema": {
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "AiToolsBody": {
+        "type": "object",
+        "required": [
+          "tools"
+        ],
+        "properties": {
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiTool"
+            }
+          }
+        }
+      },
       "AuditBody": {
         "type": "object",
         "required": [
@@ -3727,6 +3799,13 @@
             "type": "string"
           }
         }
+      },
+      "Effect": {
+        "type": "string",
+        "enum": [
+          "read",
+          "write"
+        ]
       },
       "ErrorDetail": {
         "type": "object",

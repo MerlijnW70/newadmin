@@ -16,6 +16,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/tools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_tools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit": {
         parameters: {
             query?: never;
@@ -766,6 +782,15 @@ export interface components {
             postal_code?: string | null;
             street?: string | null;
         };
+        AiTool: {
+            description: string;
+            effect: components["schemas"]["Effect"];
+            input_schema: Record<string, never>;
+            name: string;
+        };
+        AiToolsBody: {
+            tools: components["schemas"]["AiTool"][];
+        };
         AuditBody: {
             entries: components["schemas"]["AuditEntry"][];
         };
@@ -939,6 +964,7 @@ export interface components {
             tax_exclusive: string;
             vat_total: string;
         };
+        Effect: "read" | "write";
         ErrorDetail: {
             code: string;
             fields?: components["schemas"]["FieldErrorBody"][];
@@ -1313,6 +1339,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserLocale"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_tools: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiToolsBody"];
                 };
             };
             default: {

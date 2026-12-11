@@ -1,0 +1,25 @@
+[package]
+name = "tools"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+kernel.workspace = true
+db.workspace = true
+commands.workspace = true
+clients.workspace = true
+documents.workspace = true
+invoicing.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+utoipa.workspace = true
+uuid = { workspace = true, features = ["serde"] }
+
+[dev-dependencies]
+db = { workspace = true, features = ["testing"] }
+tokio.workspace = true
+sqlx.workspace = true
+
+[lints]
+workspace = true

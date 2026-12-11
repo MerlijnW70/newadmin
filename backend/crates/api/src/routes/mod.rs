@@ -1,4 +1,5 @@
 pub mod account;
+pub mod ai;
 pub mod audit;
 pub mod auth;
 pub mod clients;
@@ -31,6 +32,7 @@ pub fn router(settings: &Settings) -> Router<AppState> {
         .merge(account::router())
         .merge(organization::router())
         .merge(audit::router())
+        .merge(ai::router())
         .merge(members::router())
         .merge(clients::router())
         .merge(documents::router())

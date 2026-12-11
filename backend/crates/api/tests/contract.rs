@@ -17,7 +17,7 @@ use tower::ServiceExt;
 const REGENERATE: &str =
     "cargo run --manifest-path backend/Cargo.toml -p server -- openapi contract/openapi.json";
 
-const OPERATIONS: [(&str, &str); 53] = [
+const OPERATIONS: [(&str, &str); 54] = [
     ("get", "/health"),
     ("get", "/ready"),
     ("get", "/api/v1/meta"),
@@ -32,6 +32,7 @@ const OPERATIONS: [(&str, &str); 53] = [
     ("put", "/api/v1/organization/profile"),
     ("put", "/api/v1/account/locale"),
     ("get", "/api/v1/audit"),
+    ("get", "/api/v1/ai/tools"),
     ("get", "/api/v1/members"),
     ("get", "/api/v1/members/invitations"),
     ("post", "/api/v1/members/invitations"),
@@ -295,8 +296,7 @@ fn assert_no_examples(value: &Value) {
 fn document_contains_no_example_secrets() {
     let document = document();
     assert_no_examples(&document["components"]);
-    for (_, _, operation) in operations(&document) {
-        let mut operation = operation;
+    for (_, _, mut operation) in operations(&document) {
         if let Some(responses) = operation
             .get_mut("responses")
             .and_then(Value::as_object_mut)
