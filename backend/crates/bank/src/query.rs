@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
 use db::{Db, DbError};
-use documents::{CREDIT_NOTE, INVOICE, ISSUED, amounts_due, payable_of};
-use kernel::money::{Currency, Money, round_to_cents};
+use documents::{INVOICE, ISSUED, amounts_due};
+use kernel::money::round_to_cents;
 use kernel::{AppError, AppResult, TenantId, UserId};
 use payments::query::{IMPORTED, clamp_limit, clamp_offset};
 use rust_decimal::Decimal;
@@ -47,10 +47,8 @@ pub(crate) struct TransactionRow {
 #[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
 struct DocumentRow {
     id: Uuid,
-    kind: String,
     number: String,
     client_name: String,
-    source_payable: Option<Decimal>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
@@ -142,28 +140,14 @@ async fn paid(conn: &mut PgConnection, ids: &[Uuid]) -> AppResult<HashMap<Uuid, 
         .collect()
 }
 
-async fn due(
-    conn: &mut PgConnection,
-    row: &DocumentRow,
-    invoices: &HashMap<Uuid, Money>,
-) -> AppResult<i64> {
-    let zero = Money::zero(Currency::Eur);
-    match (row.kind.as_str(), row.source_payable) {
-        (INVOICE, _) => Ok(invoices.get(&row.id).copied().unwrap_or(zero).cents()),
-        (_, Some(source)) => decimal_cents(source),
-        (_, None) => Ok(payable_of(conn, row.id).await?.cents()),
-    }
-}
-
 pub async fn open_items(conn: &mut PgConnection) -> AppResult<Vec<OpenItem>> {
     let rows: Vec<DocumentRow> = sqlx::query_as(
-        "SELECT d.id, d.kind, d.number, c.name AS client_name, d.source_payable \
+        "SELECT d.id, d.number, c.name AS client_name \
          FROM documents d JOIN clients c ON c.id = d.client_id \
-         WHERE d.kind IN ($1, $2) AND d.status IN ($3, $4) AND d.number IS NOT NULL \
+         WHERE d.kind = $1 AND d.status IN ($2, $3) AND d.number IS NOT NULL \
          ORDER BY d.number, d.id",
     )
     .bind(INVOICE)
-    .bind(CREDIT_NOTE)
     .bind(ISSUED)
     .bind(IMPORTED)
     .fetch_all(&mut *conn)
@@ -174,8 +158,8 @@ pub async fn open_items(conn: &mut PgConnection) -> AppResult<Vec<OpenItem>> {
     let paid = paid(&mut *conn, &ids).await?;
     let mut open = Vec::new();
     for row in rows {
-        let outstanding = due(&mut *conn, &row, &invoices).await?
-            - paid.get(&row.id).copied().unwrap_or_default();
+        let due = invoices.get(&row.id).map(|money| money.cents());
+        let outstanding = due.unwrap_or_default() - paid.get(&row.id).copied().unwrap_or_default();
         if outstanding != 0 {
             open.push(OpenItem {
                 document_id: row.id,

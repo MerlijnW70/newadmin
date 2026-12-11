@@ -3,7 +3,7 @@
 pub mod support;
 
 use bank::commands::sha256_hex;
-use bank::{ImportStatement, StatementSummary, open_items};
+use bank::{ImportStatement, StatementSummary, TransactionsQuery, list_transactions, open_items};
 use commands::execute;
 use db::DbError;
 use kernel::{AppError, MembershipRole};
@@ -266,13 +266,11 @@ async fn open_items_cover_invoices_imports_and_credit_notes() {
     assert_eq!(
         found,
         [
-            ("C-0000".into(), studio.clone(), -12100),
-            ("C-0001".into(), bakery.clone(), -1210),
             ("F-0003".into(), bakery, 10890),
             ("IMP-0001".into(), studio, 3000),
         ]
     );
-    assert_eq!(open[2].document_id, invoice);
+    assert_eq!(open[0].document_id, invoice);
     w.drop().await;
 }
 
@@ -298,5 +296,25 @@ async fn imported_transactions_only_change_their_decision() {
     let seen: i64 = sqlx::query_scalar(sql).fetch_one(tx.conn()).await.unwrap();
     assert_eq!(seen, 0);
     tx.commit().await.unwrap();
+    w.drop().await;
+}
+
+#[tokio::test]
+async fn e3_a_credit_note_refund_stays_unmatched_without_suggestions() {
+    let w = World::new().await;
+    let invoice = w.invoice(0, "F-2026-0001", "100.00").await;
+    w.credit(invoice, "C-2026-0001", "-100.00").await;
+    let refund = with_tx(debit("121.00"), paying("Refund credit note C-2026-0001"));
+    let xml = document(Version::V02, &[statement("S-1", vec![refund])]);
+    let imported = w.import(&xml).await.unwrap();
+    assert_eq!(imported.statements[0].exact_matches, 0);
+    let page = list_transactions(w.db(), w.org, TransactionsQuery::default())
+        .await
+        .unwrap();
+    let item = &page.items[0];
+    assert_eq!(item.amount, "-121.00");
+    assert_eq!(item.status, "unmatched");
+    assert_eq!(item.suggestions, []);
+    assert!(!item.auto_matchable);
     w.drop().await;
 }

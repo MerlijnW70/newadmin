@@ -173,16 +173,12 @@ fn e2_numbers_match_only_as_whole_tokens() {
 }
 
 #[test]
-fn e3_a_credit_note_refund_matches_exactly() {
-    let open = [
-        item(1, "F-2026-0001", "Fictional Bakery BV", -12100),
-        item(2, "C-2026-0001", "Fictional Bakery BV", -12100),
-    ];
+fn e3_a_credit_note_refund_gets_no_suggestion() {
+    let open = [item(1, "F-2026-0001", "Fictional Bakery BV", 12100)];
     let refund = tx(-12100, Some("Refund credit note C-2026-0001"), None);
     let found = suggest(&refund, &open);
-    assert_eq!(rules(&found), [pair("C-2026-0001", MatchRule::Exact)]);
-    assert_eq!(found[0].outstanding, "-121.00");
-    assert!(auto_matchable(&found));
+    assert_eq!(found, []);
+    assert!(!auto_matchable(&found));
 }
 
 #[test]

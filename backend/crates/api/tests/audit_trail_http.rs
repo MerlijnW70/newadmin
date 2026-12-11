@@ -332,7 +332,14 @@ fn r7_the_contract_names_every_new_field() {
     let subject = &document["components"]["schemas"]["SubjectType"]["enum"];
     assert_eq!(
         *subject,
-        json!(["client", "document", "payment", "proposal"])
+        json!([
+            "client",
+            "document",
+            "payment",
+            "proposal",
+            "bank_statement",
+            "bank_transaction"
+        ])
     );
     for path in [
         "/api/v1/audit/subjects/{subject_type}/{id}",
