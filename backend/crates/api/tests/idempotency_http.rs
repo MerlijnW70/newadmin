@@ -275,7 +275,7 @@ async fn r7_documents_issue_replays_with_one_effect_and_stored_errors() {
         "address": { "street": "Teststraat 1", "postal_code": "1234 AB", "city": "Teststad" },
         "vat_number": "NL123456789B01",
         "coc_number": "12345678",
-        "iban": "NL91ABNA0417164300",
+        "iban": "BE68539007547034",
     }});
     let saved = ann.go("PUT", "/api/v1/organization/profile", None, profile);
     saved.await.ok(200);
