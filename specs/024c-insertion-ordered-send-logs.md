@@ -17,6 +17,8 @@ backend/crates/peppol/src/transmissions.rs
 backend/crates/peppol/tests/send.rs
 backend/crates/mail/src/query.rs
 backend/crates/mail/tests/send.rs
+backend/crates/mail/tests/support/mod.rs
+backend/crates/mail/tests/send_order.rs
 ```
 
 ```lightjob-gate
@@ -46,7 +48,8 @@ R3: Tests.
 - `peppol/tests/send.rs::r4_e4_only_live_transmissions_are_unique` keeps its assertions.
 - One new test per crate forces the wall-clock problem without depending on real time. It inserts a row, sets that row's `created_at` one hour into the future with SQL, sends again, and asserts that the newer send is still listed first:
   - `peppol/tests/send.rs::r2_newest_first_ignores_clock_steps`;
-  - `mail/tests/send.rs::r2_newest_first_ignores_clock_steps`.
+  - `mail/tests/send_order.rs::r2_newest_first_ignores_clock_steps`.
+- `mail/tests/send.rs` is at 492 lines, so do not squeeze it. Move its shared test fixture (the `World` type and its helpers) into `mail/tests/support/mod.rs`, used through `mod support;` by both `send.rs` and the new `send_order.rs`. The existing tests in `send.rs` stay as they are, in their current formatting.
 
 ## Edge cases
 
