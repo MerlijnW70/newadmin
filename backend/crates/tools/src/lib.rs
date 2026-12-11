@@ -1,8 +1,10 @@
+pub mod bank_read;
 pub mod dispatch;
 pub mod read;
 pub mod registry;
 pub mod schema;
 
+pub use bank_read::BankListTransactions;
 pub use dispatch::{
     Call, INVALID_TOOL_INPUT, UNKNOWN_TOOL, WRITE_TOOL_REQUIRED, Write, dispatch, dispatch_in,
 };

@@ -33,6 +33,7 @@ name = "ai"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "bank",
  "commands",
  "config",
  "db",
@@ -2920,6 +2921,7 @@ checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 name = "tools"
 version = "0.1.0"
 dependencies = [
+ "bank",
  "clients",
  "commands",
  "db",
@@ -2927,6 +2929,7 @@ dependencies = [
  "invoicing",
  "kernel",
  "payments",
+ "proposals",
  "serde",
  "serde_json",
  "sqlx",

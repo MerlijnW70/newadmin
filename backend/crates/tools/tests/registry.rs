@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 
+use bank::{IgnoreTransaction, LinkBankTransaction};
 use clients::{ArchiveClient, CreateClient, RestoreClient, UpdateClient};
 use commands::Command;
 use documents::{AddLine, CreateDocument, MoveLine, RemoveLine, UpdateHeader, UpdateLine};
@@ -11,7 +12,7 @@ use payments::{RecordPayment, VoidPayment};
 use serde_json::{Value, json};
 use tools::{Effect, IdInput, ToolSpec, input_schema, registry, tools_for};
 
-const NAMES: [&str; 24] = [
+const NAMES: [&str; 27] = [
     "clients.list",
     "clients.get",
     "clients.create",
@@ -36,15 +37,19 @@ const NAMES: [&str; 24] = [
     "payments.void",
     "payments.list",
     "receivables.list",
+    "bank.list_transactions",
+    "bank.match_transaction",
+    "bank.ignore_transaction",
 ];
 
-const READS: [(&str, Permission); 6] = [
+const READS: [(&str, Permission); 7] = [
     ("clients.list", Permission::ClientsRead),
     ("clients.get", Permission::ClientsRead),
     ("documents.list", Permission::DocumentsRead),
     ("documents.get", Permission::DocumentsRead),
     ("payments.list", Permission::DocumentsRead),
     ("receivables.list", Permission::DocumentsRead),
+    ("bank.list_transactions", Permission::InvoicesIssue),
 ];
 
 fn writes() -> Vec<(&'static str, Permission)> {
@@ -67,6 +72,8 @@ fn writes() -> Vec<(&'static str, Permission)> {
         (DeclineQuote::NAME, DeclineQuote::PERMISSION),
         (RecordPayment::NAME, RecordPayment::PERMISSION),
         (VoidPayment::NAME, VoidPayment::PERMISSION),
+        (LinkBankTransaction::NAME, LinkBankTransaction::PERMISSION),
+        (IgnoreTransaction::NAME, IgnoreTransaction::PERMISSION),
     ]
 }
 
@@ -110,11 +117,11 @@ fn resolve<'a>(schema: &'a Value, node: &'a Value) -> &'a Value {
 }
 
 #[test]
-fn the_registry_holds_exactly_the_twenty_four_tools_in_order() {
+fn the_registry_holds_exactly_the_twenty_seven_tools_in_order() {
     let all: Vec<&ToolSpec> = registry().iter().collect();
     assert_eq!(names(&all), NAMES);
     let unique: BTreeSet<&str> = registry().iter().map(|spec| spec.name).collect();
-    assert_eq!(unique.len(), 24);
+    assert_eq!(unique.len(), 27);
     for spec in registry() {
         assert!(spec.description.ends_with('.'), "{}", spec.name);
         assert!(spec.description.len() > 20, "{}", spec.name);
@@ -175,6 +182,8 @@ fn r1_only_the_non_final_write_tools_may_run_automatically() {
             "documents.accept_quote",
             "documents.decline_quote",
             "payments.void",
+            "bank.match_transaction",
+            "bank.ignore_transaction",
         ]
     );
 }
@@ -262,12 +271,12 @@ fn e2_issue_date_stays_optional() {
 fn read_only_gets_only_the_read_tools() {
     let tools = tools_for(R::ReadOnly);
     assert!(tools.iter().all(|spec| spec.effect == Effect::Read));
-    let expected: Vec<&str> = READS.iter().map(|(name, _)| *name).collect();
+    let expected: Vec<&str> = READS[..6].iter().map(|(name, _)| *name).collect();
     assert_eq!(names(&tools), expected);
 }
 
 #[test]
-fn owner_gets_all_twenty_four() {
+fn owner_gets_all_twenty_seven() {
     assert_eq!(names(&tools_for(R::Owner)), NAMES);
 }
 
@@ -293,6 +302,9 @@ fn bookkeeper_gets_what_its_role_allows() {
             "payments.void",
             "payments.list",
             "receivables.list",
+            "bank.list_transactions",
+            "bank.match_transaction",
+            "bank.ignore_transaction",
         ]
     );
 }

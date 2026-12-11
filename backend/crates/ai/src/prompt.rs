@@ -3,6 +3,13 @@ use serde_json::Value;
 
 pub const LOCALE_MARKER: &str = "locale: ";
 pub const DOCUMENT_HEADING: &str = "## Document in context";
+pub const RECONCILE_PARAGRAPH: &str = "To reconcile an unmatched bank transaction, first read \
+     bank.list_transactions and receivables.list. Then propose one payments.record step per \
+     allocation, with the booking date as paid_on, method bank_transfer, and the bank reference \
+     as the payment reference. Follow with one bank.match_transaction step whose payment_ids \
+     are step references such as {\"$step\": 0, \"$pointer\": \"/id\"}. Propose \
+     bank.ignore_transaction only with a concrete reason. Never guess when the amounts do not \
+     add up; say so in the reply instead.";
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PromptContext {
@@ -47,7 +54,9 @@ pub fn system_prompt(ctx: &PromptContext) -> String {
          {{\"$step\": n, \"$pointer\": \"/id\"}} (or \"/version\"). Step numbers start at 0, \
          in the order of the write calls.\n\
          Never claim that a change has been made. End by summarizing the proposal in one or two \
-         sentences.\n"
+         sentences.\n\
+         \n\
+         {RECONCILE_PARAGRAPH}\n"
     );
     if let Some(document) = &ctx.document {
         text.push_str(&format!("\n{DOCUMENT_HEADING}\n{document}\n"));

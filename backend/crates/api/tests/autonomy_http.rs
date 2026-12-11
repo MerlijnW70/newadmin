@@ -190,7 +190,7 @@ async fn autonomy_routes_answer_200_401_403_409_and_422() {
         (json!(0), json!(3))
     );
     let tools = initial["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 18);
+    assert_eq!(tools.len(), 20);
     let first = json!({ "tool": "clients.create", "level": "propose", "max_amount": null, "auto_allowed": true });
     assert_eq!(tools[0], first);
     let issue = tools

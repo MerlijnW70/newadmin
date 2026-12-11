@@ -12,6 +12,7 @@ commands.workspace = true
 documents.workspace = true
 tools.workspace = true
 proposals.workspace = true
+bank.workspace = true
 reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true

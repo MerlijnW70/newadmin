@@ -12,6 +12,7 @@ clients.workspace = true
 documents.workspace = true
 invoicing.workspace = true
 payments.workspace = true
+bank.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 utoipa.workspace = true
@@ -21,6 +22,7 @@ uuid = { workspace = true, features = ["serde"] }
 db = { workspace = true, features = ["testing"] }
 tokio.workspace = true
 sqlx.workspace = true
+proposals.workspace = true
 
 [lints]
 workspace = true

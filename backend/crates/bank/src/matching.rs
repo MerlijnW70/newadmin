@@ -9,6 +9,7 @@ use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
+use crate::link::LinkBankTransaction;
 use crate::matcher::{auto_matchable, suggest};
 use crate::model::{
     Allocation, AutoMatchResult, BankTransaction, IGNORED, MATCHED, MatchRule, MatchTransaction,
@@ -21,12 +22,6 @@ use crate::query::{
 
 pub const MAX_ALLOCATIONS: usize = 20;
 pub const BANK_TRANSFER: &str = "bank_transfer";
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
-pub struct LinkBankTransaction {
-    pub transaction_id: Uuid,
-    pub payment_ids: Vec<Uuid>,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct IgnoreTransaction {
@@ -76,46 +71,6 @@ async fn decided(
     match id {
         Some(id) => transaction_view(conn, id).await,
         None => Err(refusal(conn, asked).await),
-    }
-}
-
-impl Command for LinkBankTransaction {
-    const NAME: &'static str = "bank.match_transaction";
-    const PERMISSION: Permission = Permission::InvoicesIssue;
-    type Output = BankTransaction;
-
-    fn audit_output(output: &BankTransaction) -> Option<Value> {
-        after_state(output)
-    }
-
-    fn audit_subject(output: &BankTransaction) -> Option<(SubjectType, Uuid)> {
-        Some((SubjectType::BankTransaction, output.id))
-    }
-
-    async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<BankTransaction> {
-        let tenant = ctx.tenant().as_uuid();
-        let user = ctx.actor().user_id.as_uuid();
-        let conn = ctx.conn();
-        let sql = "UPDATE bank_transactions SET status = 'matched', decided_by = $2, \
-                   decided_at = now(), ignore_reason = $3 \
-                   WHERE id = $1 AND status = 'unmatched' RETURNING id";
-        let decided = decide(&mut *conn, sql, (self.transaction_id, Some(user), None)).await?;
-        let Some(id) = decided else {
-            return Err(refusal(conn, self.transaction_id).await);
-        };
-        for payment in &self.payment_ids {
-            sqlx::query(
-                "INSERT INTO bank_matches (transaction_id, payment_id, organization_id) \
-                 VALUES ($1, $2, $3)",
-            )
-            .bind(id)
-            .bind(payment)
-            .bind(tenant)
-            .execute(&mut *conn)
-            .await
-            .map_err(DbError::from)?;
-        }
-        transaction_view(conn, id).await
     }
 }
 

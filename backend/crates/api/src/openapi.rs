@@ -64,6 +64,7 @@ impl Modify for SecuritySchemes {
         ai::list_tools,
         ai::status,
         ai_chat::chat,
+        ai_chat::reconcile,
         proposals::list_proposals,
         proposals::create_proposal,
         proposals::get_proposal,

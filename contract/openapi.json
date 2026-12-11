@@ -563,6 +563,52 @@
         ]
       }
     },
+    "/api/v1/ai/reconcile": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "operationId": "reconcile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReconcileInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The assistant's reconciliation reply and the proposal it recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatOutcome"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/ai/status": {
       "get": {
         "tags": [
@@ -7054,6 +7100,18 @@
           },
           "total_overdue": {
             "type": "string"
+          }
+        }
+      },
+      "ReconcileInput": {
+        "type": "object",
+        "required": [
+          "statement_id"
+        ],
+        "properties": {
+          "statement_id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },

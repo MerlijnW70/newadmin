@@ -1,6 +1,7 @@
 use std::future::Future;
 use std::sync::LazyLock;
 
+use bank::{IgnoreTransaction, LinkBankTransaction};
 use clients::{ArchiveClient, CreateClient, RestoreClient, UpdateClient};
 use commands::Batch;
 use documents::{AddLine, CreateDocument, MoveLine, RemoveLine, UpdateHeader, UpdateLine};
@@ -11,6 +12,7 @@ use serde::Serialize;
 use serde_json::Value;
 use utoipa::ToSchema;
 
+use crate::bank_read::BankListTransactions;
 use crate::dispatch::{Call, Write, unknown_tool};
 use crate::read::{
     ClientsGet, ClientsList, DocumentsGet, DocumentsList, PaymentsList, Read, ReceivablesList,
@@ -114,6 +116,9 @@ tools! {
     Write<VoidPayment> => false, "Void a recorded payment with a reason; payments are never deleted.",
     Read<PaymentsList> => false, "List the payments of one invoice, voided ones included, with its payment status.",
     Read<ReceivablesList> => false, "List issued and imported invoices with their amount due, paid and outstanding, filtered by payment status or client.",
+    Read<BankListTransactions> => false, "List bank transactions, filtered by status or statement, each with deterministic match suggestions for open invoices.",
+    Write<LinkBankTransaction> => false, "Link an unmatched bank transaction to payments recorded for it; the payments must sum exactly to the transaction amount.",
+    Write<IgnoreTransaction> => false, "Mark an unmatched bank transaction as ignored, with a reason, when it pays no invoice.",
 }
 
 static REGISTRY: LazyLock<Vec<ToolSpec>> = LazyLock::new(specs);
