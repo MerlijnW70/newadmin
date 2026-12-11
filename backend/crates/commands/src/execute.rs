@@ -19,7 +19,7 @@ pub async fn execute<C: Command>(
         return Err(denied());
     }
     let mut batch = Batch::begin(db, actor, tenant, role).await?;
-    match batch.run(cmd).await {
+    match batch.attempt(cmd).await? {
         Ok(output) => {
             batch.commit().await?;
             Ok(output)

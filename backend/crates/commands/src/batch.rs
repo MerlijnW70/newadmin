@@ -81,12 +81,15 @@ impl<'a> Batch<'a> {
         })
     }
 
-    pub async fn run<C: Command>(&mut self, cmd: C) -> AppResult<C::Output> {
+    pub(crate) async fn attempt<C: Command>(&mut self, cmd: C) -> AppResult<AppResult<C::Output>> {
         if !role_allows(self.ctx.role(), C::PERMISSION) {
-            return Err(denied());
+            return Ok(Err(denied()));
         }
         let input = cmd.audit_input();
-        let output = cmd.run(&mut self.ctx).await?;
+        let output = match cmd.run(&mut self.ctx).await {
+            Ok(output) => output,
+            Err(error) => return Ok(Err(error)),
+        };
         let recorded = match C::audit_output(&output) {
             Some(out) => json!({ "input": input, "output": out }),
             None => input,
@@ -94,7 +97,11 @@ impl<'a> Batch<'a> {
         let (tenant, actor) = (self.ctx.tenant(), self.ctx.actor());
         let entry = audit(tenant, actor, C::NAME, Outcome::Ok, &recorded);
         record(self.ctx.conn(), &entry).await?;
-        Ok(output)
+        Ok(Ok(output))
+    }
+
+    pub async fn run<C: Command>(&mut self, cmd: C) -> AppResult<C::Output> {
+        self.attempt(cmd).await?
     }
 
     pub fn conn(&mut self) -> &mut PgConnection {
