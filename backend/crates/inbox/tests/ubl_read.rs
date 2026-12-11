@@ -1,9 +1,9 @@
 #![cfg(test)]
 
 use inbox::ubl_read::{
-    AMOUNT_INVALID, CREDIT_NOTE, CREDIT_NOTE_NAMESPACE, FIELD_MISSING, INVOICE, INVOICE_NAMESPACE,
-    MAX_BYTES, TOO_LARGE, UNSUPPORTED_DOCUMENT, XML_DOCTYPE, XML_INVALID, cents, has_doctype,
-    is_date, is_decimal,
+    AMOUNT_INVALID, CREDIT_NOTE, CREDIT_NOTE_NAMESPACE, FIELD_INVALID, FIELD_MISSING, INVOICE,
+    INVOICE_NAMESPACE, MAX_BYTES, TOO_LARGE, UNSUPPORTED_DOCUMENT, XML_DOCTYPE, XML_INVALID, cents,
+    has_doctype, is_date, is_decimal,
 };
 use inbox::{ReadDocument, ReadError, ReadFailure, ReadLine, Supplier, read_document};
 
@@ -87,6 +87,7 @@ fn r3_codes_and_limits_are_fixed() {
         XML_INVALID,
         UNSUPPORTED_DOCUMENT,
         FIELD_MISSING,
+        FIELD_INVALID,
         AMOUNT_INVALID,
     ];
     let expected = [
@@ -95,6 +96,7 @@ fn r3_codes_and_limits_are_fixed() {
         "inbox_xml_invalid",
         "inbox_unsupported_document",
         "inbox_field_missing",
+        "inbox_field_invalid",
         "inbox_amount_invalid",
     ];
     assert_eq!(codes, expected);
@@ -316,7 +318,7 @@ fn r3_a_document_without_lines_is_missing_its_line() {
 }
 
 #[test]
-fn r3_unusable_dates_and_quantities_count_as_missing() {
+fn r3_malformed_dates_and_quantities_are_invalid() {
     let cases = [
         (
             "<cbc:IssueDate>2026-03-02<",
@@ -335,7 +337,7 @@ fn r3_unusable_dates_and_quantities_count_as_missing() {
         ),
     ];
     for (from, to, path) in cases {
-        assert_eq!(rejected(&edited(from, to)), at(FIELD_MISSING, path));
+        assert_eq!(rejected(&edited(from, to)), at(FIELD_INVALID, path));
     }
     let undated = edited("<cbc:DueDate>2026-04-01</cbc:DueDate>", "");
     assert_eq!(read_document(&undated).unwrap().due_date, None);

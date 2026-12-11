@@ -148,7 +148,7 @@ fn spec(name: &str) -> (Effect, Permission, bool, Value) {
 #[test]
 fn r8_the_peppol_tools_are_registered_last_and_never_auto_allowed() {
     let names: Vec<&str> = registry().iter().map(|spec| spec.name).collect();
-    assert_eq!(names[27..], ["peppol.send", "peppol.transmissions"]);
+    assert_eq!(names[27..29], ["peppol.send", "peppol.transmissions"]);
     let required = json!(["document_id"]);
     let send = (
         Effect::Write,

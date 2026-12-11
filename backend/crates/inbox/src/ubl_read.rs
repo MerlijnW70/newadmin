@@ -10,6 +10,7 @@ pub const TOO_LARGE: &str = "inbox_too_large";
 pub const XML_INVALID: &str = "inbox_xml_invalid";
 pub const UNSUPPORTED_DOCUMENT: &str = "inbox_unsupported_document";
 pub const FIELD_MISSING: &str = "inbox_field_missing";
+pub const FIELD_INVALID: &str = "inbox_field_invalid";
 pub const AMOUNT_INVALID: &str = "inbox_amount_invalid";
 pub const INVOICE: &str = "invoice";
 pub const CREDIT_NOTE: &str = "credit_note";
@@ -250,7 +251,7 @@ impl Parser {
 
     fn checked(&self, path: &str, valid: fn(&str) -> bool) -> Result<Option<String>, ReadError> {
         match self.value() {
-            Some(value) if !valid(&value) => Err(detailed(FIELD_MISSING, self.at(path)?)),
+            Some(value) if !valid(&value) => Err(detailed(FIELD_INVALID, self.at(path)?)),
             value => Ok(value),
         }
     }
