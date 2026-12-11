@@ -55,6 +55,7 @@ backend/crates/api/src/openapi.rs
 backend/crates/api/tests/support/operations.rs
 backend/crates/api/tests/payments_http.rs
 backend/crates/api/tests/ai_tools_http.rs
+backend/crates/ai/tests/agent.rs
 contract/openapi.json
 packages/api-client/src/generated/schema.d.ts
 ```
@@ -101,7 +102,7 @@ R1: Migration `0019_payments.sql`, table `payments`.
 
 R2: Amounts due (`documents/src/due.rs`).
 
-`amounts_due(conn, ids: &[Uuid]) -> AppResult<HashMap<Uuid, Money>>`, exported from `documents`, runs **three** queries whatever the number of ids:
+`amounts_due(conn, ids: &[Uuid]) -> AppResult<HashMap<Uuid, Money>>`, exported from `documents`, runs a fixed number of queries whatever the number of ids: the document rows, the credit notes, and one `load_lines` call (which itself runs its own fixed statements):
 - the document rows;
 - all their lines, through the existing `load_lines(&ids)`;
 - all issued credit notes that `credits` them, with those credit notes' lines.
@@ -188,7 +189,7 @@ Add these to the single tool list, in this order after the invoicing tools:
 | `payments.list` | read | `IdInput`, the document id | `DocumentsRead` |
 | `receivables.list` | read | `ReceivablesQuery` | `DocumentsRead` |
 
-The registry now has 24 tools. Update the exact-name and count tests in `tools/tests/registry.rs` and `api/tests/ai_tools_http.rs` accordingly. Any other test that counts tools is listed in a question first.
+The registry now has 24 tools. Update the exact-name and count tests in `tools/tests/registry.rs` and `api/tests/ai_tools_http.rs` accordingly. `ai/tests/agent.rs` test e6 lists the read-only tool names literally. Replace that literal with a list derived from `tools_for(ReadOnly)` mapped through `to_api`. Also assert that every tool in it has `Effect::Read` and that it contains no write tool, so new read tools no longer break it. Nothing else in that file changes.
 
 R7: HTTP (`routes/payments.rs`).
 
