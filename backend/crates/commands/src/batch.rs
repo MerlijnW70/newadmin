@@ -7,6 +7,7 @@ use sqlx::types::Uuid;
 use crate::audit::{AuditRecord, AuditTrail, Outcome, record_with};
 use crate::command::{Command, CommandCtx};
 use crate::event::queue;
+use crate::idempotency::{current, mark_effect};
 
 pub const PERMISSION_DENIED: &str = "permission_denied";
 
@@ -68,6 +69,7 @@ pub struct Batch<'a> {
     db: &'a Db,
     ctx: CommandCtx<'a>,
     trail: AuditTrail,
+    last_audit: Option<i64>,
 }
 
 impl<'a> Batch<'a> {
@@ -82,6 +84,7 @@ impl<'a> Batch<'a> {
             db,
             ctx: CommandCtx::new(actor, role, tx),
             trail: AuditTrail::default(),
+            last_audit: None,
         })
     }
 
@@ -117,6 +120,7 @@ impl<'a> Batch<'a> {
         };
         let audit_id = record_with(self.ctx.conn(), &entry, &trail).await?;
         queue(self.ctx.conn(), tenant, audit_id, &C::events(&output)).await?;
+        self.last_audit = Some(audit_id);
         Ok(Ok(output))
     }
 
@@ -128,7 +132,10 @@ impl<'a> Batch<'a> {
         self.ctx.conn()
     }
 
-    pub async fn commit(self) -> AppResult<()> {
+    pub async fn commit(mut self) -> AppResult<()> {
+        if let Some(claim) = current() {
+            mark_effect(self.ctx.conn(), claim, self.last_audit).await?;
+        }
         self.ctx.into_tx().commit().await?;
         Ok(())
     }

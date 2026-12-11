@@ -6846,6 +6846,10 @@
           "request_id"
         ],
         "properties": {
+          "audit_id": {
+            "type": "integer",
+            "format": "int64"
+          },
           "code": {
             "type": "string"
           },

@@ -10,6 +10,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 
 use crate::RequestId;
+use crate::idempotency::IDEMPOTENT_REPLAYED;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ApiError(pub AppError);
@@ -27,6 +28,9 @@ pub struct ErrorResponse {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
 pub struct ErrorDetail {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub audit_id: Option<i64>,
     pub code: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
@@ -94,6 +98,7 @@ pub fn error_body(error: &AppError, request_id: &str) -> ErrorResponse {
     };
     ErrorResponse {
         error: ErrorDetail {
+            audit_id: None,
             code: error.code().to_string(),
             fields,
             message: public_message(error),
@@ -116,6 +121,7 @@ pub fn render_error(error: &AppError, request_id: &str) -> Response {
 pub fn method_not_allowed_body(request_id: &str) -> ErrorResponse {
     ErrorResponse {
         error: ErrorDetail {
+            audit_id: None,
             code: "method_not_allowed".to_string(),
             fields: None,
             message: "Method not allowed".to_string(),
@@ -138,6 +144,9 @@ pub async fn render_errors(request: Request, next: Next) -> Response {
         .map(|id| id.as_str().to_owned())
         .unwrap_or_default();
     let mut response = next.run(request).await;
+    if response.headers().contains_key(IDEMPOTENT_REPLAYED) {
+        return response;
+    }
     if let Some(PendingError(error)) = response.extensions_mut().remove::<PendingError>() {
         return render_error(&error, &request_id);
     }

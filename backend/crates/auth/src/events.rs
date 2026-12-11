@@ -146,6 +146,10 @@ pub async fn prune(db: &Db) -> Result<(), AppError> {
         .execute(tx.conn())
         .await
         .map_err(DbError::from)?;
+    sqlx::query("DELETE FROM idempotency_keys WHERE expires_at <= now()")
+        .execute(tx.conn())
+        .await
+        .map_err(DbError::from)?;
     tx.commit().await?;
     Ok(())
 }
@@ -272,5 +276,27 @@ mod tests {
     #[test]
     fn the_clock_is_past_the_epoch() {
         assert!(now_secs() > 1_700_000_000);
+    }
+
+    #[tokio::test]
+    async fn prune_deletes_expired_idempotency_keys() {
+        let test_db = db::TestDb::create().await.unwrap();
+        let db = test_db.db();
+        let sql = "WITH org AS (INSERT INTO organizations (name, slug) \
+                   VALUES ('Fictional Works', 'fictional') RETURNING id), \
+                   member AS (INSERT INTO users (email, display_name) \
+                   VALUES ('ann@example.com', 'Ann') RETURNING id) \
+                   INSERT INTO idempotency_keys (tenant_id, user_id, key, fingerprint, status, \
+                   locked_until, created_at, expires_at) \
+                   SELECT org.id, member.id, k.key, sha256(k.key::bytea), 'completed', now(), \
+                   now() - k.age, now() - k.age + interval '24 hours' FROM org, member, \
+                   (VALUES ('old', interval '24 hours'), ('fresh', interval '23 hours')) \
+                   AS k(key, age)";
+        sqlx::query(sql).execute(db.pool()).await.unwrap();
+        prune(db).await.unwrap();
+        let sql = "SELECT key FROM idempotency_keys";
+        let left: Vec<String> = sqlx::query_scalar(sql).fetch_all(db.pool()).await.unwrap();
+        assert_eq!(left, ["fresh"]);
+        test_db.drop_db().await.unwrap();
     }
 }

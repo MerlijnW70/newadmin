@@ -1780,6 +1780,7 @@ export interface components {
         };
         Effect: "read" | "write";
         ErrorDetail: {
+            audit_id?: number;
             code: string;
             fields?: components["schemas"]["FieldErrorBody"][];
             message: string;

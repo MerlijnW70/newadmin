@@ -1,5 +1,6 @@
 pub mod client;
 pub mod error_response;
+pub mod idempotency;
 pub mod openapi;
 pub mod request_id;
 pub mod routes;
@@ -23,6 +24,7 @@ use tower_http::timeout::TimeoutLayer;
 use tower_http::trace::TraceLayer;
 use tracing::Span;
 
+use crate::idempotency::Idempotency;
 use crate::routes::imports::IMPORT_BODY_LIMIT_BYTES;
 
 pub use auth::{BreachList, PasswordPolicy};
@@ -76,18 +78,30 @@ pub fn build_router(state: AppState) -> Router {
     let settings = &state.settings;
     let limit = settings.body_limit_bytes;
     let timeout = settings.request_timeout;
-    let general = group(routes::router(settings), limit, timeout);
-    let imports = group(routes::imports::router(), IMPORT_BODY_LIMIT_BYTES, timeout);
-    let rompslomp = group(routes::rompslomp::router(), limit, settings.import_timeout);
+    let general = group(routes::router(settings), &state, limit, timeout);
+    let imports = group(
+        routes::imports::router(),
+        &state,
+        IMPORT_BODY_LIMIT_BYTES,
+        timeout,
+    );
+    let rompslomp = group(
+        routes::rompslomp::router(),
+        &state,
+        limit,
+        settings.import_timeout,
+    );
     let ai_timeout = state.ai_settings.timeout + AI_TIMEOUT_MARGIN;
-    let chat = group(routes::ai_chat::router(), limit, ai_timeout);
+    let chat = group(routes::ai_chat::router(), &state, limit, ai_timeout);
     let xlsx = group(
         routes::rompslomp_xlsx::router(),
+        &state,
         IMPORT_BODY_LIMIT_BYTES,
         settings.import_timeout,
     );
     let bank = group(
         routes::bank::router(),
+        &state,
         routes::bank::BANK_BODY_LIMIT_BYTES,
         timeout,
     );
@@ -107,10 +121,17 @@ pub fn build_router(state: AppState) -> Router {
 
 fn group<S: Clone + Send + Sync + 'static>(
     router: Router<S>,
+    state: &AppState,
     limit: usize,
     timeout: Duration,
 ) -> Router<S> {
+    let idempotency = Idempotency::new(state.clone(), limit, timeout);
     router
+        .layer(middleware::from_fn(error_response::render_errors))
+        .layer(middleware::from_fn_with_state(
+            idempotency,
+            idempotency::guard,
+        ))
         .layer(RequestBodyLimitLayer::new(limit))
         .layer(TimeoutLayer::with_status_code(
             StatusCode::REQUEST_TIMEOUT,
@@ -120,7 +141,12 @@ fn group<S: Clone + Send + Sync + 'static>(
 
 pub fn apply_layers(router: Router, state: &AppState) -> Router {
     let settings = &state.settings;
-    let router = group(router, settings.body_limit_bytes, settings.request_timeout);
+    let router = group(
+        router,
+        state,
+        settings.body_limit_bytes,
+        settings.request_timeout,
+    );
     shared_layers(router, state)
 }
 
