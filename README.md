@@ -13,4 +13,4 @@ An AI-first admin app for quotes, invoices and clients. It has a Rust backend, a
 3. `cargo run --manifest-path backend/Cargo.toml -p server`
 4. `pnpm install`
 5. `pnpm --filter @app/web dev`
-6. Open `http://127.0.0.1:5173`
+6. Open `http://localhost:5180`
