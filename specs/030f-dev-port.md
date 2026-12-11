@@ -13,7 +13,6 @@ Ground rules, as before:
 apps/web/vite.config.ts
 apps/web/test/vite-config.test.ts
 README.md
-.env.example
 ```
 
 ```lightjob-gate
@@ -33,7 +32,7 @@ R1: Dev server.
 
 R2: Documentation.
 - `README.md` says to open `http://localhost:5180`.
-- `.env.example` notes that the web app runs at `http://localhost:5180`. For passkeys in development, `APP_PUBLIC_ORIGIN` is `http://localhost:5180`, written as a commented example.
+- `.env.example` is not changed here: 030e documents `APP_PUBLIC_ORIGIN` there, using `http://localhost:5180` as the development example.
 
 R3: Test. `apps/web/test/vite-config.test.ts` asserts:
 - `DEV_PORT === 5180` and `DEV_HOST === "localhost"`;
