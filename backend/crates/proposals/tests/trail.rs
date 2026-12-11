@@ -3,9 +3,10 @@
 use commands::{SubjectType, TrailEntry, execute, subject_trail};
 use db::{Db, TestDb};
 use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole as R, TenantId, UserId};
+use proposals::model::Origin;
 use proposals::{
-    CreateProposal, Origin, Proposal, ProposalStepInput, ToolAutonomyInput, UpdateAutonomy,
-    apply_proposal, settle,
+    CreateProposal, Proposal, ProposalStepInput, ToolAutonomyInput, UpdateAutonomy, apply_proposal,
+    settle,
 };
 use serde_json::{Value, json};
 use sqlx::types::Uuid;

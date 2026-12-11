@@ -5,9 +5,10 @@ use axum::{Json, Router};
 use commands::{Command, PERMISSION_DENIED, execute};
 use db::Db;
 use kernel::{Actor, ActorKind, AppError, Permission, role_allows};
+use proposals::model::Origin;
 use proposals::{
-    AcknowledgeProposal, CreateProposal, Origin, Proposal, ProposalList, ProposalStepInput,
-    RejectProposal, UpdateProposal, apply_proposal, settle,
+    AcknowledgeProposal, CreateProposal, Proposal, ProposalList, ProposalStepInput, RejectProposal,
+    UpdateProposal, apply_proposal, settle,
 };
 use serde::Deserialize;
 use utoipa::ToSchema;
