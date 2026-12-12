@@ -14,6 +14,8 @@ use axum::routing::post;
 use kernel::AppResult;
 use serde_json::{Value, json};
 
+pub mod agent;
+
 pub const KEY: &str = "test-key-not-real";
 
 pub struct Recorded {
