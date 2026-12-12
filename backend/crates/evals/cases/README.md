@@ -1,12 +1,12 @@
 # AI eval cases
 
-The golden set for the three AI pipelines: extraction, chat and bank reconciliation.
+The golden set for the four AI pipelines: extraction, chat, bank reconciliation and quote drafting.
 `cargo test -p evals` and `server eval` replay these cases offline. Replay never calls
 the API.
 
 ## Layout
 
-- `extraction/`, `chat/` and `bank/` each hold one JSON file per case. The folder must
+- `extraction/`, `chat/`, `bank/` and `quote/` each hold one JSON file per case. The folder must
   match the case `kind`.
 - `fixtures/` holds the files that the cases read: invoice PDFs, a receipt PNG and CAMT.053
   bank statements. All of their content is fictional.
@@ -16,11 +16,11 @@ the API.
 | Field | Meaning |
 |---|---|
 | `id` | A unique name, for example `chat-nl-add-line`. |
-| `kind` | `extraction`, `chat` or `bank`. |
+| `kind` | `extraction`, `chat`, `bank` or `quote`. |
 | `locale` | `nl` or `en`. It becomes the organization's and the user's locale. |
 | `setup.organization` | `name` (used for signup) and an optional `profile` (the `org.update_profile` input). |
 | `setup.steps` | Write tools that run in order through the normal commands, for example `clients.create`. A step with `"as": "bakery"` binds the id of its output to the key `bakery`. |
-| `input` | Extraction: a fixture file name. Chat: the user's message. Bank: a statement fixture file name. |
+| `input` | Extraction: a fixture file name. Chat: the user's message. Bank: a statement fixture file name. Quote: `{ "client": "{{key}}", "request": "..." }`, which runs the draft-quote command for that client. |
 | `expected` | A list of `{ "tool": ..., "input_subset": { ... } }`, or the string `"no_proposal"`. |
 | `rationale_contains` | Optional. Text that the proposal's rationale must contain. |
 | `recorded` | The model responses in order, as `MessagesResponse` JSON: `content`, `stop_reason` and `usage`. |
@@ -33,6 +33,8 @@ can appear anywhere in a string in the setup inputs, the chat input, `expected` 
 id. These keys exist:
 
 - every `as` key of a setup step;
+- `<key>_line1`, `<key>_line2`, ...: the line ids of a keyed setup step whose output is a
+  document, by line position;
 - `inbox`: the uploaded extraction fixture;
 - `statement`, and `tx1`, `tx2`, ...: the imported statement and its transactions, by
   position.

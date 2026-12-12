@@ -28,7 +28,7 @@ const SWITCH: &str = "/api/v1/auth/switch-organization";
 const REAUTH: &str = "/api/v1/account/reauth";
 const CHALLENGE: &str = "Bearer error=\"invalid_token\"";
 const NO: Value = Value::Null;
-const READONLY_TOOLS: [&str; 11] = [
+const READONLY_TOOLS: [&str; 12] = [
     "clients.list",
     "clients.get",
     "documents.list",
@@ -40,6 +40,7 @@ const READONLY_TOOLS: [&str; 11] = [
     "inbox.get",
     "mail.messages",
     "reminders.list",
+    "documents.price_history",
 ];
 
 #[derive(Clone, Default)]

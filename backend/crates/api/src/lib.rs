@@ -102,7 +102,9 @@ pub fn build_router(state: AppState) -> Router {
     );
     let ai_timeout = state.ai_settings.timeout + AI_TIMEOUT_MARGIN;
     let chat = group(
-        routes::ai_chat::router().merge(routes::inbox::extract_router()),
+        routes::ai_chat::router()
+            .merge(routes::ai_quote::router())
+            .merge(routes::inbox::extract_router()),
         &state,
         limit,
         ai_timeout,

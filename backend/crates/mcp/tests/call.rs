@@ -463,6 +463,7 @@ async fn r3_e1_e2_the_list_holds_the_allowed_tools_in_registry_order() {
         "inbox.get",
         "mail.messages",
         "reminders.list",
+        "documents.price_history",
     ];
     assert_eq!(names(&readonly), readonly_reads);
     let writer = w

@@ -1300,6 +1300,52 @@
         ]
       }
     },
+    "/api/v1/ai/draft-quote": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "operationId": "draft",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftQuoteInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The assistant's reply and the draft quote it proposed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatOutcome"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/ai/metrics": {
       "get": {
         "tags": [
@@ -6386,6 +6432,53 @@
         ]
       }
     },
+    "/api/v1/proposals/{id}/price-check": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "operationId": "check",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Proposal id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "For every proposed line, whether its price was charged before",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceCheck"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/receivables": {
       "get": {
         "tags": [
@@ -8787,6 +8880,22 @@
           }
         }
       },
+      "DraftQuoteInput": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "request"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request": {
+            "type": "string"
+          }
+        }
+      },
       "Effect": {
         "type": "string",
         "enum": [
@@ -9878,6 +9987,50 @@
           }
         }
       },
+      "LineCheck": {
+        "type": "object",
+        "required": [
+          "step",
+          "description",
+          "unit",
+          "unit_price",
+          "status"
+        ],
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "source": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PriceEntry"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/PriceStatus"
+          },
+          "step": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tiers_checked": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "unit_price": {
+            "type": "string"
+          }
+        }
+      },
       "LineInput": {
         "type": "object",
         "required": [
@@ -10826,6 +10979,115 @@
           "min_gap_days": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "PriceCheck": {
+        "type": "object",
+        "required": [
+          "proposal_id",
+          "lines",
+          "totals"
+        ],
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineCheck"
+            }
+          },
+          "proposal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/PriceTotals"
+          }
+        }
+      },
+      "PriceEntry": {
+        "type": "object",
+        "required": [
+          "description",
+          "unit",
+          "unit_price",
+          "vat",
+          "kind",
+          "document_id",
+          "document_number",
+          "document_kind",
+          "document_date",
+          "client_id"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string"
+          },
+          "document_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "document_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "document_kind": {
+            "type": "string"
+          },
+          "document_number": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/Unit"
+          },
+          "unit_price": {
+            "type": "string"
+          },
+          "vat": {
+            "$ref": "#/components/schemas/LineVat"
+          }
+        }
+      },
+      "PriceStatus": {
+        "type": "string",
+        "enum": [
+          "sourced",
+          "missing",
+          "unsourced",
+          "skipped"
+        ]
+      },
+      "PriceTotals": {
+        "type": "object",
+        "required": [
+          "lines",
+          "sourced",
+          "missing",
+          "unsourced"
+        ],
+        "properties": {
+          "lines": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "missing": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sourced": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unsourced": {
+            "type": "integer",
+            "minimum": 0
           }
         }
       },

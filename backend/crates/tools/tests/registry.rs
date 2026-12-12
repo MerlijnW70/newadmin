@@ -16,7 +16,7 @@ use reminders::DismissReminder;
 use serde_json::{Value, json};
 use tools::{Effect, IdInput, RemindersSend, Tool, ToolSpec, input_schema, registry, tools_for};
 
-const NAMES: [&str; 37] = [
+const NAMES: [&str; 38] = [
     "clients.list",
     "clients.get",
     "clients.create",
@@ -54,9 +54,10 @@ const NAMES: [&str; 37] = [
     "reminders.list",
     "reminders.send",
     "reminders.dismiss",
+    "documents.price_history",
 ];
 
-const READS: [(&str, Permission); 12] = [
+const READS: [(&str, Permission); 13] = [
     ("clients.list", Permission::ClientsRead),
     ("clients.get", Permission::ClientsRead),
     ("documents.list", Permission::DocumentsRead),
@@ -69,6 +70,7 @@ const READS: [(&str, Permission); 12] = [
     ("inbox.get", Permission::DocumentsRead),
     ("mail.messages", Permission::DocumentsRead),
     ("reminders.list", Permission::DocumentsRead),
+    ("documents.price_history", Permission::DocumentsRead),
 ];
 
 fn writes() -> Vec<(&'static str, Permission)> {
@@ -145,7 +147,7 @@ fn the_registry_holds_exactly_the_thirty_one_tools_in_order() {
     let all: Vec<&ToolSpec> = registry().iter().collect();
     assert_eq!(names(&all), NAMES);
     let unique: BTreeSet<&str> = registry().iter().map(|spec| spec.name).collect();
-    assert_eq!(unique.len(), 37);
+    assert_eq!(unique.len(), 38);
     for spec in registry() {
         assert!(spec.description.ends_with('.'), "{}", spec.name);
         assert!(spec.description.len() > 20, "{}", spec.name);
@@ -304,7 +306,7 @@ fn read_only_gets_only_the_read_tools() {
         .iter()
         .filter(|(_, permission)| *permission != Permission::InvoicesIssue);
     let expected: Vec<&str> = readable.map(|(name, _)| *name).collect();
-    assert_eq!(expected.len(), 11);
+    assert_eq!(expected.len(), 12);
     assert_eq!(names(&tools), expected);
 }
 
@@ -347,6 +349,7 @@ fn bookkeeper_gets_what_its_role_allows() {
             "reminders.list",
             "reminders.send",
             "reminders.dismiss",
+            "documents.price_history",
         ]
     );
 }

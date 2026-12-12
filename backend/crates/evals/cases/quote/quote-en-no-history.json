@@ -1,0 +1,228 @@
+{
+  "id": "quote-en-no-history",
+  "kind": "quote",
+  "locale": "en",
+  "setup": {
+    "organization": {
+      "name": "Fictional Studio North"
+    },
+    "steps": [
+      {
+        "as": "lab",
+        "tool": "clients.create",
+        "input": {
+          "input": {
+            "kind": "company",
+            "name": "Fictional Robotics Lab Ltd",
+            "email": "accounts@example.com",
+            "phone": null,
+            "vat_number": null,
+            "coc_number": null,
+            "address": {
+              "street": null,
+              "postal_code": null,
+              "city": null,
+              "country_code": "BE"
+            },
+            "payment_term_days": 30,
+            "notes": null,
+            "document_locale": "en"
+          }
+        }
+      }
+    ]
+  },
+  "input": {
+    "client": "{{lab}}",
+    "request": "Hello, could you quote 3 days of on-site training for our engineers and a printed course manual?"
+  },
+  "expected": [
+    {
+      "tool": "documents.create",
+      "input_subset": {
+        "kind": "quote",
+        "header": {
+          "client_id": "{{lab}}",
+          "locale": null,
+          "discount_basis_points": null,
+          "notes": null,
+          "buyer_reference": null
+        }
+      }
+    },
+    {
+      "tool": "documents.add_line",
+      "input_subset": {
+        "line": {
+          "description": "On-site training",
+          "quantity": "3",
+          "unit": "day",
+          "unit_price": "0",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": null,
+          "optional": null,
+          "tiers": null
+        }
+      }
+    },
+    {
+      "tool": "documents.add_line",
+      "input_subset": {
+        "line": {
+          "description": "Printed course manual",
+          "quantity": "1",
+          "unit": "piece",
+          "unit_price": "0",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": null,
+          "optional": null,
+          "tiers": null
+        }
+      }
+    }
+  ],
+  "rationale_contains": "price needed",
+  "recorded": [
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "I will look up earlier prices first."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0111Fict",
+          "name": "documents_price_history",
+          "input": {
+            "text": "on-site training",
+            "unit": "day"
+          }
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0112Fict",
+          "name": "documents_price_history",
+          "input": {
+            "text": "course manual"
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 5380,
+        "output_tokens": 104,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 5060
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "No earlier prices were found, so both lines get unit price 0."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0113Fict",
+          "name": "documents_create",
+          "input": {
+            "kind": "quote",
+            "header": {
+              "client_id": "{{lab}}",
+              "locale": null,
+              "discount_basis_points": null,
+              "notes": null,
+              "buyer_reference": null
+            }
+          }
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0114Fict",
+          "name": "documents_add_line",
+          "input": {
+            "id": {
+              "$step": 0,
+              "$pointer": "/id"
+            },
+            "expected_version": {
+              "$step": 0,
+              "$pointer": "/version"
+            },
+            "line": {
+              "description": "On-site training",
+              "quantity": "3",
+              "unit": "day",
+              "unit_price": "0",
+              "vat": {
+                "category": "S",
+                "basis_points": 2100
+              },
+              "kind": null,
+              "optional": null,
+              "tiers": null
+            },
+            "position": null
+          }
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0115Fict",
+          "name": "documents_add_line",
+          "input": {
+            "id": {
+              "$step": 0,
+              "$pointer": "/id"
+            },
+            "expected_version": {
+              "$step": 1,
+              "$pointer": "/version"
+            },
+            "line": {
+              "description": "Printed course manual",
+              "quantity": "1",
+              "unit": "piece",
+              "unit_price": "0",
+              "vat": {
+                "category": "S",
+                "basis_points": 2100
+              },
+              "kind": null,
+              "optional": null,
+              "tiers": null
+            },
+            "position": null
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 790,
+        "output_tokens": 398,
+        "cache_read_input_tokens": 5060,
+        "cache_creation_input_tokens": 0
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Proposal: a draft quote for Fictional Robotics Lab Ltd with 3 days of on-site training and a printed course manual. On-site training: price needed. Printed course manual: price needed."
+        }
+      ],
+      "stop_reason": "end_turn",
+      "usage": {
+        "input_tokens": 610,
+        "output_tokens": 58,
+        "cache_read_input_tokens": 5850,
+        "cache_creation_input_tokens": 0
+      }
+    }
+  ]
+}

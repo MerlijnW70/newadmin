@@ -176,4 +176,10 @@ export const nl: Messages = {
   "proposal.origin.extraction": "Door AI uit document gelezen",
   "error.ai_metrics_range_invalid": "Kies een geldige periode: het begin mag niet na het einde liggen en de periode mag hoogstens 366 dagen zijn.",
   "ai.metrics.corrections_basis": "Correcties zijn terugdraaiingen binnen 30 dagen na toepassen: een geboekte betaling vervallen verklaard, een bankkoppeling heropend of een uitgegeven factuur gecrediteerd. Vastgelegde documentvelden hebben nog geen terugdraaiing.",
+  "error.invalid_limit": "Kies een aantal resultaten van 1 tot en met 20.",
+  "proposal.price_check.sourced": "Eerder gerekend",
+  "proposal.price_check.missing": "Prijs nodig",
+  "proposal.price_check.unsourced": "Niet eerder gerekend",
+  "proposal.price_check.skipped": "Niet gecontroleerd: kortingsregel",
+  "proposal.price_check.tiers_unchecked": "Staffelprijzen vallen buiten deze controle.",
 };

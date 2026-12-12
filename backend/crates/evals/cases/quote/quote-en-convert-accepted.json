@@ -1,0 +1,223 @@
+{
+  "id": "quote-en-convert-accepted",
+  "kind": "quote",
+  "locale": "en",
+  "setup": {
+    "organization": {
+      "name": "Fictional Studio North",
+      "profile": {
+        "legal_name": "Fictional Studio North",
+        "address": {
+          "street": "Voorbeeldstraat 1",
+          "postal_code": "1234 AB",
+          "city": "Voorbeeldstad",
+          "country_code": "NL"
+        },
+        "vat_number": "NL123456789B01",
+        "coc_number": "12345678",
+        "iban": "BE68539007547034",
+        "email": "office@example.com"
+      }
+    },
+    "steps": [
+      {
+        "as": "studio",
+        "tool": "clients.create",
+        "input": {
+          "input": {
+            "kind": "company",
+            "name": "Fictional Garden Studio Ltd",
+            "email": "billing@example.com",
+            "phone": null,
+            "vat_number": null,
+            "coc_number": "12345678",
+            "address": {
+              "street": null,
+              "postal_code": null,
+              "city": null,
+              "country_code": "NL"
+            },
+            "payment_term_days": 14,
+            "notes": null,
+            "document_locale": "en"
+          }
+        }
+      },
+      {
+        "as": "quote",
+        "tool": "documents.create",
+        "input": {
+          "kind": "quote",
+          "header": {
+            "client_id": "{{studio}}",
+            "locale": "en",
+            "discount_basis_points": null,
+            "notes": null,
+            "buyer_reference": null
+          }
+        }
+      },
+      {
+        "tool": "documents.add_line",
+        "input": {
+          "id": "{{quote}}",
+          "expected_version": 1,
+          "line": {
+            "description": "Brand workshop",
+            "quantity": "1",
+            "unit": "piece",
+            "unit_price": "600.00",
+            "vat": {
+              "category": "S",
+              "basis_points": 2100
+            },
+            "kind": null,
+            "optional": null,
+            "tiers": null
+          }
+        }
+      },
+      {
+        "tool": "documents.add_line",
+        "input": {
+          "id": "{{quote}}",
+          "expected_version": 2,
+          "line": {
+            "description": "Follow-up session",
+            "quantity": "2",
+            "unit": "hour",
+            "unit_price": "95.00",
+            "vat": {
+              "category": "S",
+              "basis_points": 2100
+            },
+            "kind": null,
+            "optional": true,
+            "tiers": null
+          }
+        }
+      },
+      {
+        "tool": "documents.send_quote",
+        "input": {
+          "id": "{{quote}}",
+          "expected_version": 3,
+          "issue_date": "2026-11-20",
+          "valid_days": 60
+        }
+      },
+      {
+        "as": "accepted",
+        "tool": "documents.accept_quote",
+        "input": {
+          "id": "{{quote}}",
+          "expected_version": 4
+        }
+      }
+    ]
+  },
+  "input": {
+    "client": "{{studio}}",
+    "request": "Good news: we accept your quote. Please also include the optional follow-up session and send us the invoice."
+  },
+  "expected": [
+    {
+      "tool": "documents.convert_quote",
+      "input_subset": {
+        "id": "{{accepted}}",
+        "expected_version": 5,
+        "include_optional": [
+          "{{accepted_line2}}"
+        ]
+      }
+    }
+  ],
+  "rationale_contains": "follow-up session",
+  "recorded": [
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "The client accepted a quote. I will look it up."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0131Fict",
+          "name": "documents_list",
+          "input": {
+            "kind": "quote",
+            "client_id": "{{studio}}"
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 5450,
+        "output_tokens": 90,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 5120
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0132Fict",
+          "name": "documents_get",
+          "input": {
+            "id": "{{accepted}}"
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 720,
+        "output_tokens": 60,
+        "cache_read_input_tokens": 5120,
+        "cache_creation_input_tokens": 0
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "The quote is accepted. I propose converting it into a draft invoice with the optional line."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0133Fict",
+          "name": "documents_convert_quote",
+          "input": {
+            "id": "{{accepted}}",
+            "expected_version": 5,
+            "include_optional": [
+              "{{accepted_line2}}"
+            ]
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 1310,
+        "output_tokens": 140,
+        "cache_read_input_tokens": 5120,
+        "cache_creation_input_tokens": 0
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Proposal: convert the accepted quote for Fictional Garden Studio Ltd into a draft invoice, including the optional follow-up session. Issuing and sending the invoice stay separate steps."
+        }
+      ],
+      "stop_reason": "end_turn",
+      "usage": {
+        "input_tokens": 560,
+        "output_tokens": 52,
+        "cache_read_input_tokens": 6430,
+        "cache_creation_input_tokens": 0
+      }
+    }
+  ]
+}

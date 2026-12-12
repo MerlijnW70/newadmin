@@ -9,7 +9,7 @@ use kernel::{Actor, ActorKind, AppError, MembershipRole as R, TenantId, UserId};
 use sqlx::types::Uuid;
 use tools::{Effect, registry};
 
-const READONLY_TOOLS: [&str; 11] = [
+const READONLY_TOOLS: [&str; 12] = [
     "clients.list",
     "clients.get",
     "documents.list",
@@ -21,6 +21,7 @@ const READONLY_TOOLS: [&str; 11] = [
     "inbox.get",
     "mail.messages",
     "reminders.list",
+    "documents.price_history",
 ];
 
 struct World {

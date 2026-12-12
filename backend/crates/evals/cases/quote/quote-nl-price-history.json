@@ -1,0 +1,305 @@
+{
+  "id": "quote-nl-price-history",
+  "kind": "quote",
+  "locale": "nl",
+  "setup": {
+    "organization": {
+      "name": "Fictief Atelier Noord",
+      "profile": {
+        "legal_name": "Fictief Atelier Noord",
+        "address": {
+          "street": "Voorbeeldstraat 1",
+          "postal_code": "1234 AB",
+          "city": "Voorbeeldstad",
+          "country_code": "NL"
+        },
+        "vat_number": "NL123456789B01",
+        "coc_number": "12345678",
+        "iban": "BE68539007547034",
+        "email": "office@example.com"
+      }
+    },
+    "steps": [
+      {
+        "as": "bakery",
+        "tool": "clients.create",
+        "input": {
+          "input": {
+            "kind": "company",
+            "name": "Fictieve Bakkerij Noord BV",
+            "email": "administratie@example.com",
+            "phone": null,
+            "vat_number": null,
+            "coc_number": "12345678",
+            "address": {
+              "street": null,
+              "postal_code": null,
+              "city": null,
+              "country_code": "NL"
+            },
+            "payment_term_days": 30,
+            "notes": null,
+            "document_locale": "nl"
+          }
+        }
+      },
+      {
+        "as": "invoice",
+        "tool": "documents.create",
+        "input": {
+          "kind": "invoice",
+          "header": {
+            "client_id": "{{bakery}}",
+            "locale": "nl",
+            "discount_basis_points": null,
+            "notes": null,
+            "buyer_reference": null
+          }
+        }
+      },
+      {
+        "tool": "documents.add_line",
+        "input": {
+          "id": "{{invoice}}",
+          "expected_version": 1,
+          "line": {
+            "description": "Advies",
+            "quantity": "2",
+            "unit": "hour",
+            "unit_price": "85.00",
+            "vat": {
+              "category": "S",
+              "basis_points": 2100
+            },
+            "kind": null,
+            "optional": null,
+            "tiers": null
+          }
+        }
+      },
+      {
+        "tool": "documents.add_line",
+        "input": {
+          "id": "{{invoice}}",
+          "expected_version": 2,
+          "line": {
+            "description": "Workshop broodbakken",
+            "quantity": "1",
+            "unit": "piece",
+            "unit_price": "450.00",
+            "vat": {
+              "category": "S",
+              "basis_points": 2100
+            },
+            "kind": null,
+            "optional": null,
+            "tiers": null
+          }
+        }
+      },
+      {
+        "tool": "documents.issue",
+        "input": {
+          "id": "{{invoice}}",
+          "expected_version": 3,
+          "issue_date": "2026-11-02"
+        }
+      }
+    ]
+  },
+  "input": {
+    "client": "{{bakery}}",
+    "request": "Goedemiddag, wij willen graag een offerte voor 4 uur advies en een workshop broodbakken voor ons team."
+  },
+  "expected": [
+    {
+      "tool": "documents.create",
+      "input_subset": {
+        "kind": "quote",
+        "header": {
+          "client_id": "{{bakery}}",
+          "locale": null,
+          "discount_basis_points": null,
+          "notes": null,
+          "buyer_reference": null
+        }
+      }
+    },
+    {
+      "tool": "documents.add_line",
+      "input_subset": {
+        "line": {
+          "description": "Advies",
+          "quantity": "4",
+          "unit": "hour",
+          "unit_price": "85.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": null,
+          "optional": null,
+          "tiers": null
+        }
+      }
+    },
+    {
+      "tool": "documents.add_line",
+      "input_subset": {
+        "line": {
+          "description": "Workshop broodbakken",
+          "quantity": "1",
+          "unit": "piece",
+          "unit_price": "450.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": null,
+          "optional": null,
+          "tiers": null
+        }
+      }
+    }
+  ],
+  "rationale_contains": "F-2026-0001",
+  "recorded": [
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Ik zoek eerst de eerder gerekende prijzen op."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0101Fict",
+          "name": "documents_price_history",
+          "input": {
+            "text": "advies",
+            "client_id": "{{bakery}}",
+            "unit": "hour"
+          }
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0102Fict",
+          "name": "documents_price_history",
+          "input": {
+            "text": "workshop broodbakken",
+            "unit": "piece"
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 5420,
+        "output_tokens": 110,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 5100
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Beide prijzen zijn eerder gerekend. Ik stel een conceptofferte voor."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0103Fict",
+          "name": "documents_create",
+          "input": {
+            "kind": "quote",
+            "header": {
+              "client_id": "{{bakery}}",
+              "locale": null,
+              "discount_basis_points": null,
+              "notes": null,
+              "buyer_reference": null
+            }
+          }
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0104Fict",
+          "name": "documents_add_line",
+          "input": {
+            "id": {
+              "$step": 0,
+              "$pointer": "/id"
+            },
+            "expected_version": {
+              "$step": 0,
+              "$pointer": "/version"
+            },
+            "line": {
+              "description": "Advies",
+              "quantity": "4",
+              "unit": "hour",
+              "unit_price": "85.00",
+              "vat": {
+                "category": "S",
+                "basis_points": 2100
+              },
+              "kind": null,
+              "optional": null,
+              "tiers": null
+            },
+            "position": null
+          }
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0105Fict",
+          "name": "documents_add_line",
+          "input": {
+            "id": {
+              "$step": 0,
+              "$pointer": "/id"
+            },
+            "expected_version": {
+              "$step": 1,
+              "$pointer": "/version"
+            },
+            "line": {
+              "description": "Workshop broodbakken",
+              "quantity": "1",
+              "unit": "piece",
+              "unit_price": "450.00",
+              "vat": {
+                "category": "S",
+                "basis_points": 2100
+              },
+              "kind": null,
+              "optional": null,
+              "tiers": null
+            },
+            "position": null
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 830,
+        "output_tokens": 412,
+        "cache_read_input_tokens": 5100,
+        "cache_creation_input_tokens": 0
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Voorstel: een conceptofferte voor Fictieve Bakkerij Noord BV met 4 uur advies à € 85,00 en een workshop broodbakken à € 450,00. Beide prijzen komen van factuur F-2026-0001."
+        }
+      ],
+      "stop_reason": "end_turn",
+      "usage": {
+        "input_tokens": 640,
+        "output_tokens": 64,
+        "cache_read_input_tokens": 5930,
+        "cache_creation_input_tokens": 0
+      }
+    }
+  ]
+}

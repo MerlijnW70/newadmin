@@ -6,7 +6,7 @@ use kernel::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-pub const KIND_DIRS: [&str; 3] = ["extraction", "chat", "bank"];
+pub const KIND_DIRS: [&str; 4] = ["extraction", "chat", "bank", "quote"];
 pub const FIXTURES_DIR: &str = "fixtures";
 pub const OPEN: &str = "{{";
 pub const CLOSE: &str = "}}";
@@ -17,6 +17,7 @@ pub enum Kind {
     Extraction,
     Chat,
     Bank,
+    Quote,
 }
 
 impl Kind {
@@ -25,6 +26,36 @@ impl Kind {
             Kind::Extraction => "extraction",
             Kind::Chat => "chat",
             Kind::Bank => "bank",
+            Kind::Quote => "quote",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct QuoteInput {
+    pub client: String,
+    pub request: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum CaseInput {
+    Text(String),
+    Quote(QuoteInput),
+}
+
+impl CaseInput {
+    pub fn text(&self) -> Option<&str> {
+        match self {
+            CaseInput::Text(text) => Some(text),
+            CaseInput::Quote(_) => None,
+        }
+    }
+
+    pub fn quote(&self) -> Option<&QuoteInput> {
+        match self {
+            CaseInput::Text(_) => None,
+            CaseInput::Quote(quote) => Some(quote),
         }
     }
 }
@@ -92,7 +123,7 @@ pub struct Case {
     pub kind: Kind,
     pub locale: CaseLocale,
     pub setup: Setup,
-    pub input: String,
+    pub input: CaseInput,
     pub expected: Expected,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rationale_contains: Option<String>,

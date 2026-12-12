@@ -1,5 +1,6 @@
 use std::net::{IpAddr, Ipv4Addr};
 
+use ai::DraftQuoteInput;
 use auth::signup::{SignupInput, signup};
 use auth::{EventContext, PasswordPolicy};
 use bank::{ImportStatement, TransactionsQuery, list_transactions};
@@ -13,7 +14,7 @@ use serde_json::Value;
 use tools::dispatch;
 use uuid::Uuid;
 
-use crate::case::{Case, Refs, fill};
+use crate::case::{Case, QuoteInput, Refs, fill, fill_text};
 
 pub const OWNER_EMAIL: &str = "owner@example.com";
 pub const OWNER_NAME: &str = "Fictional Owner";
@@ -22,6 +23,7 @@ pub const APP_NAME: &str = "evals";
 pub const INBOX_KEY: &str = "inbox";
 pub const STATEMENT_KEY: &str = "statement";
 pub const TRANSACTION_PREFIX: &str = "tx";
+pub const LINE_INFIX: &str = "_line";
 pub const PAGE: i64 = 100;
 pub const ROLE: MembershipRole = MembershipRole::Owner;
 
@@ -41,6 +43,18 @@ fn id_of(output: &Value) -> AppResult<String> {
         .as_str()
         .map(str::to_string)
         .ok_or_else(|| internal(format!("setup output has no id: {output}")))
+}
+
+pub fn line_refs(key: &str, output: &Value) -> Vec<(String, String)> {
+    let lines = output["lines"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    lines
+        .iter()
+        .filter_map(|line| Some((line["position"].as_i64()?, line["id"].as_str()?)))
+        .map(|(position, id)| (format!("{key}{LINE_INFIX}{position}"), id.to_string()))
+        .collect()
 }
 
 impl World {
@@ -98,6 +112,7 @@ impl World {
             let output = dispatch(db, actor, tenant, ROLE, &step.tool, input).await?;
             if let Some(key) = &step.key {
                 self.refs.insert(key.clone(), id_of(&output)?);
+                self.refs.extend(line_refs(key, &output));
             }
         }
         Ok(())
@@ -146,6 +161,16 @@ impl World {
             self.refs.insert(key, item.id.to_string());
         }
         Ok(statement)
+    }
+
+    pub fn draft_input(&self, input: &QuoteInput) -> AppResult<DraftQuoteInput> {
+        let client = fill_text(&input.client, &self.refs)?;
+        let client_id = Uuid::parse_str(&client)
+            .map_err(|error| internal(format!("quote client {client}: {error}")))?;
+        Ok(DraftQuoteInput {
+            client_id,
+            request: fill_text(&input.request, &self.refs)?,
+        })
     }
 
     pub async fn proposals(&self) -> AppResult<Vec<Proposal>> {

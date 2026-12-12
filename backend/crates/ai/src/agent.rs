@@ -203,7 +203,23 @@ pub async fn run_turn(
     role: MembershipRole,
     input: ChatInput,
 ) -> AppResult<ChatOutcome> {
-    let message = validate_message(&input.message)?;
+    let input = ChatInput {
+        message: validate_message(&input.message)?,
+        document_id: input.document_id,
+    };
+    run_checked(db, provider, settings, user, tenant, role, input).await
+}
+
+pub async fn run_checked(
+    db: &Db,
+    provider: &dyn Provider,
+    settings: &AiSettings,
+    user: UserId,
+    tenant: TenantId,
+    role: MembershipRole,
+    input: ChatInput,
+) -> AppResult<ChatOutcome> {
+    let message = input.message;
     let context = load_context(db, user, tenant, input.document_id).await?;
     let mut request = MessagesRequest {
         model: provider.model().to_string(),

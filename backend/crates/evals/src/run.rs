@@ -3,8 +3,8 @@ use std::sync::{Mutex, PoisonError};
 
 use ai::provider::Completion;
 use ai::{
-    ChatInput, MessagesRequest, MessagesResponse, Mode, Provider, Usage, reconcile_statement,
-    run_turn,
+    ChatInput, DraftQuoteInput, MessagesRequest, MessagesResponse, Mode, Provider, Usage,
+    draft_quote, reconcile_statement, run_turn,
 };
 use config::AiSettings;
 use extraction::extract;
@@ -112,16 +112,34 @@ enum Target {
     Inbox(Uuid),
     Message(String),
     Statement(Uuid),
+    Quote(DraftQuoteInput),
+}
+
+pub fn wrong_input(case: &Case) -> AppError {
+    AppError::Internal(format!(
+        "case {}: the input does not fit kind {}",
+        case.id,
+        case.kind.as_str()
+    ))
+}
+
+fn text_of(case: &Case) -> AppResult<&str> {
+    case.input.text().ok_or_else(|| wrong_input(case))
 }
 
 async fn prepare(world: &mut World, dir: &Path, case: &Case) -> AppResult<Target> {
     Ok(match case.kind {
         Kind::Extraction => {
-            let bytes = fixture(dir, &case.input)?;
-            Target::Inbox(world.upload(&case.input, bytes).await?)
+            let name = text_of(case)?;
+            let bytes = fixture(dir, name)?;
+            Target::Inbox(world.upload(name, bytes).await?)
         }
-        Kind::Chat => Target::Message(fill_text(&case.input, &world.refs)?),
-        Kind::Bank => Target::Statement(world.import(&fixture(dir, &case.input)?).await?),
+        Kind::Chat => Target::Message(fill_text(text_of(case)?, &world.refs)?),
+        Kind::Bank => Target::Statement(world.import(&fixture(dir, text_of(case)?)?).await?),
+        Kind::Quote => {
+            let quote = case.input.quote().ok_or_else(|| wrong_input(case))?;
+            Target::Quote(world.draft_input(quote)?)
+        }
     })
 }
 
@@ -146,6 +164,9 @@ async fn pipeline(
         }
         Target::Statement(statement) => {
             reconcile_statement(db, provider, settings, user, tenant, ROLE, statement).await?;
+        }
+        Target::Quote(input) => {
+            draft_quote(db, provider, settings, user, tenant, ROLE, input).await?;
         }
     }
     Ok(())

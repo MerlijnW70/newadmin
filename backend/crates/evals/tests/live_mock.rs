@@ -172,7 +172,11 @@ async fn r7_a_live_extraction_sends_the_fixture_with_the_configured_models() {
     assert_eq!(models, [SMALL, LARGE]);
     let source = &requests[0].1["messages"][0]["content"][0]["source"];
     assert_eq!(source["media_type"], "application/pdf");
-    let fixture = bytes(cases_dir().join("fixtures").join(&case.input));
+    let fixture = bytes(
+        cases_dir()
+            .join("fixtures")
+            .join(case.input.text().unwrap()),
+    );
     use base64::Engine;
     let encoded = base64::engine::general_purpose::STANDARD.encode(fixture);
     assert_eq!(source["data"], json!(encoded));

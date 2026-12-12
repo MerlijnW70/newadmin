@@ -157,7 +157,7 @@ mod tests {
     }
 
     fn copy_case(dir: &Path, file: &str, change: impl Fn(&mut serde_json::Value)) {
-        for kind in ["extraction", "chat", "bank", "fixtures"] {
+        for kind in ["extraction", "chat", "bank", "quote", "fixtures"] {
             std::fs::create_dir_all(dir.join(kind)).unwrap();
         }
         let source = evals::cases_dir().join(file);

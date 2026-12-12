@@ -174,6 +174,12 @@ export const en = {
   "proposal.origin.extraction": "Read from document by AI",
   "error.ai_metrics_range_invalid": "Choose a valid period: the start may not be after the end, and the period may be at most 366 days.",
   "ai.metrics.corrections_basis": "Corrections are reversals within 30 days of applying: a recorded payment voided, a bank match reopened, or an issued invoice credited. Recorded document fields have no reversal yet.",
+  "error.invalid_limit": "Choose a number of results from 1 to 20.",
+  "proposal.price_check.sourced": "Charged before",
+  "proposal.price_check.missing": "Price needed",
+  "proposal.price_check.unsourced": "Not charged before",
+  "proposal.price_check.skipped": "Not checked: discount line",
+  "proposal.price_check.tiers_unchecked": "Tier prices are not part of this check.",
 };
 
 export type MessageKey = keyof typeof en;

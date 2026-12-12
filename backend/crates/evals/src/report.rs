@@ -91,7 +91,7 @@ fn summary(kind: Kind, cases: &[&CaseReport]) -> KindSummary {
 impl Report {
     pub fn new(model: &str, cases: Vec<CaseReport>) -> Report {
         let mut kinds = Vec::new();
-        for kind in [Kind::Extraction, Kind::Chat, Kind::Bank] {
+        for kind in [Kind::Extraction, Kind::Chat, Kind::Bank, Kind::Quote] {
             let of_kind: Vec<&CaseReport> = cases.iter().filter(|c| c.kind == kind).collect();
             if !of_kind.is_empty() {
                 kinds.push(summary(kind, &of_kind));

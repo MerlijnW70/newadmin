@@ -21,6 +21,7 @@ use crate::dispatch::{Call, Write, unknown_tool};
 use crate::inbox_tools::{InboxGet, InboxList};
 use crate::mail_tools::MailMessages;
 use crate::peppol_tools::PeppolTransmissions;
+use crate::price_tools::PriceHistory;
 use crate::read::{
     ClientsGet, ClientsList, DocumentsGet, DocumentsList, PaymentsList, Read, ReceivablesList,
 };
@@ -137,6 +138,7 @@ tools! {
     Read<RemindersList> => false, "List payment reminders, newest first, optionally filtered by status, with the invoice number, client, level and amount outstanding when prepared.",
     RemindersSend => false, "Send a pending payment reminder to the client by email, with the invoice PDF attached and the amount outstanding today.",
     Write<DismissReminder> => false, "Dismiss a pending payment reminder without sending it; the next level can follow later.",
+    Read<PriceHistory> => false, "Look up prices this organization charged before for similar lines, most recent first. Use it before setting any unit price.",
 }
 
 static REGISTRY: LazyLock<Vec<ToolSpec>> = LazyLock::new(specs);

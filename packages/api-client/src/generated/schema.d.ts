@@ -432,6 +432,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/draft-quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/metrics": {
         parameters: {
             query?: never;
@@ -1744,6 +1760,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/proposals/{id}/price-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["check"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/receivables": {
         parameters: {
             query?: never;
@@ -2273,6 +2305,10 @@ export interface components {
             tax_exclusive: string;
             vat_total: string;
         };
+        DraftQuoteInput: {
+            client_id: string;
+            request: string;
+        };
         Effect: "read" | "write";
         ErrorDetail: {
             audit_id?: number;
@@ -2494,6 +2530,15 @@ export interface components {
             line: components["schemas"]["LineInput"];
             version: number;
         };
+        LineCheck: {
+            description: string;
+            source?: components["schemas"]["PriceEntry"] | null;
+            status: components["schemas"]["PriceStatus"];
+            step: number;
+            tiers_checked?: boolean | null;
+            unit: string;
+            unit_price: string;
+        };
         LineInput: {
             description: string;
             kind?: string | null;
@@ -2699,6 +2744,30 @@ export interface components {
             level2_days: number;
             level3_days: number;
             min_gap_days: number;
+        };
+        PriceCheck: {
+            lines: components["schemas"]["LineCheck"][];
+            proposal_id: string;
+            totals: components["schemas"]["PriceTotals"];
+        };
+        PriceEntry: {
+            client_id: string;
+            description: string;
+            document_date: string;
+            document_id: string;
+            document_kind: string;
+            document_number: string;
+            kind: string;
+            unit: components["schemas"]["Unit"];
+            unit_price: string;
+            vat: components["schemas"]["LineVat"];
+        };
+        PriceStatus: "sourced" | "missing" | "unsourced" | "skipped";
+        PriceTotals: {
+            lines: number;
+            missing: number;
+            sourced: number;
+            unsourced: number;
         };
         ProfileAddress: {
             city?: string | null;
@@ -3993,6 +4062,37 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ChatInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatOutcome"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftQuoteInput"];
             };
         };
         responses: {
@@ -7111,6 +7211,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Payment"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    check: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceCheck"];
                 };
             };
             default: {

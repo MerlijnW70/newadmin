@@ -183,9 +183,9 @@ fn spec(name: &str) -> (Effect, Permission, bool, Value) {
 #[test]
 fn r7_the_reminder_tools_are_registered_last() {
     let names: Vec<&str> = registry().iter().map(|spec| spec.name).collect();
-    assert_eq!(names.len(), 37);
+    assert_eq!(names.len(), 38);
     assert_eq!(
-        names[34..],
+        names[34..37],
         ["reminders.list", "reminders.send", "reminders.dismiss"]
     );
     let list = (Effect::Read, Permission::DocumentsRead, false, Value::Null);

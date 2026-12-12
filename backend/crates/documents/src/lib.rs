@@ -3,6 +3,7 @@ pub mod extras;
 pub mod header;
 pub mod lines;
 pub mod model;
+pub mod price_history;
 pub mod query;
 pub mod relation;
 pub mod source;
@@ -22,6 +23,9 @@ pub use model::{
     BuyerSnapshot, Document, DocumentLine, DocumentPage, DocumentSummary, DocumentTotals,
     HeaderInput, LineInput, LineTier, LineVat, SellerSnapshot, SnapshotAddress, TierInput,
     VatBreakdown,
+};
+pub use price_history::{
+    PriceEntry, PriceFilter, PriceQuery, find_prices, latest_at_price, price_filter, price_history,
 };
 pub use query::{DocumentQuery, get_document, list_documents};
 pub use relation::{

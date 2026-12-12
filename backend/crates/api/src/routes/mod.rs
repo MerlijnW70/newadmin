@@ -3,6 +3,7 @@ pub mod account_mail;
 pub mod agents;
 pub mod ai;
 pub mod ai_chat;
+pub mod ai_quote;
 pub mod audit;
 pub mod auth;
 pub mod autonomy;
