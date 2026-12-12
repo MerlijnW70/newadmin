@@ -10,6 +10,7 @@ use kernel::{AppResult, MembershipRole, Permission, role_allows};
 use mail::SendDocumentMail;
 use payments::{RecordPayment, VoidPayment};
 use peppol::SendViaPeppol;
+use reminders::DismissReminder;
 use serde::Serialize;
 use serde_json::Value;
 use utoipa::ToSchema;
@@ -22,6 +23,7 @@ use crate::peppol_tools::PeppolTransmissions;
 use crate::read::{
     ClientsGet, ClientsList, DocumentsGet, DocumentsList, PaymentsList, Read, ReceivablesList,
 };
+use crate::reminder_tools::{RemindersList, RemindersSend};
 use crate::schema::input_schema;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
@@ -130,6 +132,9 @@ tools! {
     Read<InboxGet> => false, "Get one received inbox document by its id, with its parsed fields, lines and check failures.",
     Write<SendDocumentMail> => false, "Queue an email to the client of an issued invoice or credit note or a sent or accepted quote, with its PDF and optionally its UBL file attached.",
     Read<MailMessages> => false, "List the emails queued for one document, newest first, with their recipients, attachments and status.",
+    Read<RemindersList> => false, "List payment reminders, newest first, optionally filtered by status, with the invoice number, client, level and amount outstanding when prepared.",
+    RemindersSend => false, "Send a pending payment reminder to the client by email, with the invoice PDF attached and the amount outstanding today.",
+    Write<DismissReminder> => false, "Dismiss a pending payment reminder without sending it; the next level can follow later.",
 }
 
 static REGISTRY: LazyLock<Vec<ToolSpec>> = LazyLock::new(specs);

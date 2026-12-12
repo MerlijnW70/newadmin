@@ -29,6 +29,7 @@ pub mod payments;
 pub mod pdf;
 pub mod peppol;
 pub mod proposals;
+pub mod reminders;
 pub mod rompslomp;
 pub mod rompslomp_xlsx;
 pub mod security;
@@ -64,6 +65,7 @@ pub fn router(settings: &Settings) -> Router<AppState> {
         .merge(einvoice::router())
         .merge(peppol::router())
         .merge(mail::router())
+        .merge(reminders::router())
         .merge(inbox::router())
         .merge(pdf::router())
         .merge(issuing::router())

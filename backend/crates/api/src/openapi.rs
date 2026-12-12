@@ -13,8 +13,8 @@ use crate::error_response::{ErrorDetail, ErrorResponse, FieldErrorBody};
 use crate::routes::{
     account, account_mail, agents, ai, ai_chat, audit, auth, autonomy, bank, clients, documents,
     einvoice, health, imports, inbox, issuing, mail, members, meta, mfa, numbering, oauth_consent,
-    organization, outbox, passkeys, payments, pdf, peppol, proposals, rompslomp, rompslomp_xlsx,
-    security,
+    organization, outbox, passkeys, payments, pdf, peppol, proposals, reminders, rompslomp,
+    rompslomp_xlsx, security,
 };
 use crate::session::csrf::CSRF_HEADER;
 
@@ -161,6 +161,12 @@ impl Modify for SecuritySchemes {
         mail::document_mail_draft,
         mail::send_document_mail,
         mail::list_document_mail,
+        reminders::reminder_policy,
+        reminders::update_reminder_policy,
+        reminders::list_payment_reminders,
+        reminders::send_payment_reminder,
+        reminders::dismiss_payment_reminder,
+        reminders::list_document_reminders,
         inbox::list_inbox,
         inbox::get_inbox_document,
         inbox::inbox_raw,

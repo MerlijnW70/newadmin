@@ -1,0 +1,30 @@
+[package]
+name = "reminders"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+kernel.workspace = true
+db.workspace = true
+commands.workspace = true
+documents.workspace = true
+invoicing.workspace = true
+numbering.workspace = true
+payments.workspace = true
+pdf.workspace = true
+mail.workspace = true
+sqlx.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+utoipa.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+db = { workspace = true, features = ["testing"] }
+tokio.workspace = true
+org.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true

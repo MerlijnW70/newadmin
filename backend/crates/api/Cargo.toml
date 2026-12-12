@@ -31,6 +31,7 @@ outbox.workspace = true
 peppol.workspace = true
 mail.workspace = true
 inbox.workspace = true
+reminders.workspace = true
 ai.workspace = true
 axum.workspace = true
 tower.workspace = true

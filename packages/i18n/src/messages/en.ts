@@ -147,6 +147,17 @@ export const en = {
   "mail.status.sent": "Sent",
   "mail.status.failed": "Failed",
   "mail.ai_drafted": "Drafted with AI",
+  "error.reminders_auto_send_human_only": "Only a person can turn on automatic sending of payment reminders.",
+  "error.reminder_not_pending": "This payment reminder has already been handled.",
+  "error.reminder_obsolete": "This invoice is no longer outstanding, so the reminder was cancelled.",
+  "error.reminder_no_recipient": "The client has no email address. Add one before sending the reminder.",
+  "reminder.status.pending": "To review",
+  "reminder.status.sent": "Sent",
+  "reminder.status.dismissed": "Dismissed",
+  "reminder.status.cancelled": "Cancelled",
+  "reminder.level.1": "First reminder",
+  "reminder.level.2": "Second reminder",
+  "reminder.level.3": "Final reminder",
 };
 
 export type MessageKey = keyof typeof en;

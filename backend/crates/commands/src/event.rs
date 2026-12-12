@@ -19,8 +19,9 @@ pub mod topics {
     pub const PEPPOL_TRANSMISSION_QUEUED: &str = "peppol.transmission_queued";
     pub const INBOX_DOCUMENT_RECEIVED: &str = "inbox.document_received";
     pub const MAIL_QUEUED: &str = "mail.queued";
+    pub const REMINDER_PREPARED: &str = "reminder.prepared";
 
-    pub const ALL: [&str; 12] = [
+    pub const ALL: [&str; 13] = [
         DOCUMENT_ISSUED,
         DOCUMENT_CREDITED,
         QUOTE_SENT,
@@ -33,6 +34,7 @@ pub mod topics {
         PEPPOL_TRANSMISSION_QUEUED,
         INBOX_DOCUMENT_RECEIVED,
         MAIL_QUEUED,
+        REMINDER_PREPARED,
     ];
 }
 
@@ -87,6 +89,7 @@ mod tests {
                 "peppol.transmission_queued",
                 "inbox.document_received",
                 "mail.queued",
+                "reminder.prepared",
             ]
         );
     }

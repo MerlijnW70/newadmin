@@ -4334,6 +4334,56 @@
         ]
       }
     },
+    "/api/v1/documents/{id}/reminders": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "operationId": "list_document_reminders",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Invoice id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The payment reminders of the invoice, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReminderView"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/documents/{id}/send": {
       "post": {
         "tags": [
@@ -6050,6 +6100,272 @@
         },
         "security": [
           {
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/reminders": {
+      "get": {
+        "tags": [
+          "reminders"
+        ],
+        "operationId": "list_payment_reminders",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Only reminders with this status: pending, sent, dismissed or cancelled",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Payment reminders, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReminderView"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/reminders/policy": {
+      "get": {
+        "tags": [
+          "reminders"
+        ],
+        "operationId": "reminder_policy",
+        "responses": {
+          "200": {
+            "description": "The payment reminder policy, created with the defaults on first read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderPolicy"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "reminders"
+        ],
+        "operationId": "update_reminder_policy",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The updated payment reminder policy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderPolicy"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden; reauth_required when turning auto_send on more than 10 minutes after the last sign-in or re-authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/reminders/{id}/dismiss": {
+      "post": {
+        "tags": [
+          "reminders"
+        ],
+        "operationId": "dismiss_payment_reminder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Pending reminder id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The dismissed reminder",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderView"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "reminder_not_pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/reminders/{id}/send": {
+      "post": {
+        "tags": [
+          "reminders"
+        ],
+        "operationId": "send_payment_reminder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Pending reminder id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "Replays the first response for a repeated key",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The sent reminder and its queued email, without the body and attachment bytes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentReminder"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "reminder_not_pending, reminder_obsolete or reminder_no_recipient",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
             "session_cookie": []
           }
         ]
@@ -9859,6 +10175,46 @@
           "unknown"
         ]
       },
+      "PolicyInput": {
+        "type": "object",
+        "required": [
+          "expected_version",
+          "enabled",
+          "level1_days",
+          "level2_days",
+          "level3_days",
+          "min_gap_days",
+          "auto_send"
+        ],
+        "properties": {
+          "auto_send": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "expected_version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "level1_days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "level2_days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "level3_days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "min_gap_days": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "ProfileAddress": {
         "type": "object",
         "required": [
@@ -10478,6 +10834,127 @@
           }
         }
       },
+      "ReminderPolicy": {
+        "type": "object",
+        "required": [
+          "enabled",
+          "level1_days",
+          "level2_days",
+          "level3_days",
+          "min_gap_days",
+          "auto_send",
+          "updated_at",
+          "version"
+        ],
+        "properties": {
+          "auto_send": {
+            "type": "boolean"
+          },
+          "auto_send_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "level1_days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "level2_days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "level3_days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "min_gap_days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ReminderView": {
+        "type": "object",
+        "required": [
+          "id",
+          "document_id",
+          "number",
+          "client_name",
+          "level",
+          "status",
+          "outstanding",
+          "days_overdue",
+          "prepared_at"
+        ],
+        "properties": {
+          "client_name": {
+            "type": "string"
+          },
+          "days_overdue": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "decided_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decided_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "document_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mail_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string"
+          },
+          "outstanding": {
+            "type": "string"
+          },
+          "prepared_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
       "RenameBody": {
         "type": "object",
         "required": [
@@ -10699,6 +11176,21 @@
           "version": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "SentReminder": {
+        "type": "object",
+        "required": [
+          "reminder",
+          "mail"
+        ],
+        "properties": {
+          "mail": {
+            "$ref": "#/components/schemas/MailView"
+          },
+          "reminder": {
+            "$ref": "#/components/schemas/ReminderView"
           }
         }
       },

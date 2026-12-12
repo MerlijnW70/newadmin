@@ -16,6 +16,7 @@ bank.workspace = true
 peppol.workspace = true
 mail.workspace = true
 inbox.workspace = true
+reminders.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 utoipa.workspace = true

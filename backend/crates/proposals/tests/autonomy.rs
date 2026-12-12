@@ -136,7 +136,7 @@ async fn defaults_list_every_write_tool_as_propose() {
         .map(|tool| (tool.tool.as_str(), tool.auto_allowed))
         .collect();
     assert_eq!(listed, writes);
-    assert_eq!(listed.len(), 22);
+    assert_eq!(listed.len(), 24);
     assert!(
         view.tools
             .iter()

@@ -5,6 +5,7 @@ pub mod mail_tools;
 pub mod peppol_tools;
 pub mod read;
 pub mod registry;
+pub mod reminder_tools;
 pub mod schema;
 
 pub use bank_read::BankListTransactions;
@@ -16,4 +17,5 @@ pub use mail_tools::MailMessages;
 pub use peppol_tools::{DocumentIdInput, PeppolTransmissions};
 pub use read::{ClientsGet, ClientsList, DocumentsGet, DocumentsList, IdInput, Read, ReadQuery};
 pub use registry::{Effect, Tool, ToolSpec, registry, tools_for};
+pub use reminder_tools::{RemindersList, RemindersSend};
 pub use schema::input_schema;

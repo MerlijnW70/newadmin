@@ -1,5 +1,6 @@
 mod account_mail;
 mod inbound;
+mod reminders;
 mod worker;
 
 use std::net::SocketAddr;
@@ -114,6 +115,8 @@ async fn run() -> Result<(), String> {
         let poller = inbound::run(db.clone(), access_point.clone(), poll, stopped.clone());
         tokio::spawn(poller)
     });
+    let scheduler = reminders::run(db.clone(), reminders::INTERVAL, stopped.clone());
+    let reminders = tokio::spawn(scheduler);
     let outbox = tokio::spawn(worker::run(db.clone(), registry, settings.outbox, stopped));
     let state = api::AppState::new(identity, settings, Some(db))
         .with_ai(provider)
@@ -137,6 +140,9 @@ async fn run() -> Result<(), String> {
     .map_err(|error| format!("server error: {error}"))?;
     if let Err(error) = outbox.await {
         tracing::error!(error = %error, "outbox worker failed");
+    }
+    if let Err(error) = reminders.await {
+        tracing::error!(error = %error, "payment reminder scheduler failed");
     }
     if let Some(inbound) = inbound
         && let Err(error) = inbound.await
