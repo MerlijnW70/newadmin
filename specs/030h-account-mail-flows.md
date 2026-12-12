@@ -62,6 +62,7 @@ backend/crates/api/src/idempotency/middleware.rs
 backend/crates/api/src/openapi.rs
 backend/crates/api/tests/support/operations.rs
 backend/crates/api/tests/account_mail_http.rs
+backend/crates/api/tests/contract.rs
 backend/crates/server/src/main.rs
 backend/crates/server/src/account_mail.rs
 contract/openapi.json
@@ -176,7 +177,7 @@ R5b: Wiring.
 
 R6: API and contract.
 - The four routes are in the contract, and the api-client is regenerated.
-- The public routes are CSRF-exempt, like login. `/auth/` is already on the idempotency user-scoped list.
+- The public routes are CSRF-exempt, like login. The contract test's list of public paths gains the three new public routes. `/auth/` is already on the idempotency user-scoped list.
 - Add the new security event kinds to the security events listing: `email_verified`, `password_reset` and `password_reset_requested`. The last one is recorded only when the user exists.
 
 R7: i18n. Add NL and EN for:
