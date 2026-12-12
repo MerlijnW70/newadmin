@@ -1,0 +1,245 @@
+{
+  "id": "bank-nl-same-amount-reference",
+  "kind": "bank",
+  "locale": "nl",
+  "setup": {
+    "organization": {
+      "name": "Fictief Atelier Noord",
+      "profile": {
+        "legal_name": "Fictief Atelier Noord",
+        "address": {
+          "street": "Voorbeeldstraat 1",
+          "postal_code": "1234 AB",
+          "city": "Voorbeeldstad",
+          "country_code": "NL"
+        },
+        "vat_number": "NL123456789B01",
+        "coc_number": "12345678",
+        "iban": "BE68539007547034",
+        "email": "office@example.com"
+      }
+    },
+    "steps": [
+      {
+        "as": "bakery",
+        "tool": "clients.create",
+        "input": {
+          "input": {
+            "kind": "company",
+            "name": "Fictieve Bakkerij Noord BV",
+            "email": "administratie@example.com",
+            "phone": null,
+            "vat_number": null,
+            "coc_number": "12345678",
+            "address": {
+              "street": null,
+              "postal_code": null,
+              "city": null,
+              "country_code": "NL"
+            },
+            "payment_term_days": 30,
+            "notes": null,
+            "document_locale": null
+          }
+        }
+      },
+      {
+        "as": "first",
+        "tool": "documents.create",
+        "input": {
+          "kind": "invoice",
+          "header": {
+            "client_id": "{{bakery}}",
+            "locale": "nl",
+            "discount_basis_points": null,
+            "notes": null,
+            "buyer_reference": null
+          }
+        }
+      },
+      {
+        "tool": "documents.add_line",
+        "input": {
+          "id": "{{first}}",
+          "expected_version": 1,
+          "line": {
+            "description": "Advies",
+            "quantity": "1",
+            "unit": "piece",
+            "unit_price": "100.00",
+            "vat": {
+              "category": "S",
+              "basis_points": 2100
+            },
+            "kind": null,
+            "optional": null,
+            "tiers": null
+          }
+        }
+      },
+      {
+        "tool": "documents.issue",
+        "input": {
+          "id": "{{first}}",
+          "expected_version": 2,
+          "issue_date": "2026-11-02"
+        }
+      },
+      {
+        "as": "second",
+        "tool": "documents.create",
+        "input": {
+          "kind": "invoice",
+          "header": {
+            "client_id": "{{bakery}}",
+            "locale": "nl",
+            "discount_basis_points": null,
+            "notes": null,
+            "buyer_reference": null
+          }
+        }
+      },
+      {
+        "tool": "documents.add_line",
+        "input": {
+          "id": "{{second}}",
+          "expected_version": 1,
+          "line": {
+            "description": "Advies",
+            "quantity": "1",
+            "unit": "piece",
+            "unit_price": "100.00",
+            "vat": {
+              "category": "S",
+              "basis_points": 2100
+            },
+            "kind": null,
+            "optional": null,
+            "tiers": null
+          }
+        }
+      },
+      {
+        "tool": "documents.issue",
+        "input": {
+          "id": "{{second}}",
+          "expected_version": 2,
+          "issue_date": "2026-11-05"
+        }
+      }
+    ]
+  },
+  "input": "same-amount.xml",
+  "expected": [
+    {
+      "tool": "payments.record",
+      "input_subset": {
+        "document_id": "{{second}}",
+        "amount": "121.00",
+        "paid_on": "2026-11-10",
+        "method": "bank_transfer"
+      }
+    },
+    {
+      "tool": "bank.match_transaction",
+      "input_subset": {
+        "transaction_id": "{{tx1}}",
+        "payment_ids": [
+          {
+            "$step": 0,
+            "$pointer": "/id"
+          }
+        ]
+      }
+    }
+  ],
+  "recorded": [
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Ik lees de open banktransacties en de openstaande facturen."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0039Fict",
+          "name": "bank_list_transactions",
+          "input": {
+            "status": "unmatched",
+            "statement_id": "{{statement}}"
+          }
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0040Fict",
+          "name": "receivables_list",
+          "input": {}
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 5600,
+        "output_tokens": 120,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 5310
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Twee facturen staan open voor € 121,00; de omschrijving noemt 2026-0002, dus de betaling hoort bij F-2026-0002."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0037Fict",
+          "name": "payments_record",
+          "input": {
+            "document_id": "{{second}}",
+            "amount": "121.00",
+            "paid_on": "2026-11-10",
+            "method": "bank_transfer",
+            "reference": "BANKREF-SA-01",
+            "note": null
+          }
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0038Fict",
+          "name": "bank_match_transaction",
+          "input": {
+            "transaction_id": "{{tx1}}",
+            "payment_ids": [
+              {
+                "$step": 0,
+                "$pointer": "/id"
+              }
+            ]
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 1530,
+        "output_tokens": 270,
+        "cache_read_input_tokens": 5310,
+        "cache_creation_input_tokens": 0
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Voorstel: registreer € 121,00 op F-2026-0002 en koppel die aan de banktransactie; F-2026-0001 blijft openstaan."
+        }
+      ],
+      "stop_reason": "end_turn",
+      "usage": {
+        "input_tokens": 390,
+        "output_tokens": 45,
+        "cache_read_input_tokens": 6840,
+        "cache_creation_input_tokens": 0
+      }
+    }
+  ]
+}

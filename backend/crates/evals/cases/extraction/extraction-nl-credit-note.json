@@ -1,0 +1,87 @@
+{
+  "id": "extraction-nl-credit-note",
+  "kind": "extraction",
+  "locale": "nl",
+  "setup": {
+    "organization": {
+      "name": "Fictief Atelier Noord"
+    }
+  },
+  "input": "credit-note.pdf",
+  "expected": [
+    {
+      "tool": "inbox.record_fields",
+      "input_subset": {
+        "inbox_id": "{{inbox}}",
+        "fields": {
+          "kind": "credit_note",
+          "due_date": null,
+          "currency": "EUR",
+          "supplier_vat": "BE0123456749",
+          "supplier_coc": "12345678",
+          "payee_iban": null,
+          "number": "FDO-CN-2026-0007",
+          "issue_date": "2026-10-20",
+          "supplier_name": "Fictieve Drukkerij Oost BV",
+          "lines": [
+            {
+              "description": "Retour drukwerk visitekaartjes",
+              "quantity": "1",
+              "line_extension_cents": 7500
+            }
+          ],
+          "line_extension_cents": 7500,
+          "tax_exclusive_cents": 7500,
+          "tax_cents": 1575,
+          "tax_inclusive_cents": 9075,
+          "payable_cents": 9075
+        }
+      }
+    }
+  ],
+  "recorded": [
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "I read the document and record its fields."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0005Fict",
+          "name": "record_fields",
+          "input": {
+            "kind": "credit_note",
+            "due_date": null,
+            "currency": "EUR",
+            "supplier_vat": "BE0123456749",
+            "supplier_coc": "12345678",
+            "payee_iban": null,
+            "number": "FDO-CN-2026-0007",
+            "issue_date": "2026-10-20",
+            "supplier_name": "Fictieve Drukkerij Oost BV",
+            "lines": [
+              {
+                "description": "Retour drukwerk visitekaartjes",
+                "quantity": "1",
+                "line_extension_cents": 7500
+              }
+            ],
+            "line_extension_cents": 7500,
+            "tax_exclusive_cents": 7500,
+            "tax_cents": 1575,
+            "tax_inclusive_cents": 9075,
+            "payable_cents": 9075
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2140,
+        "output_tokens": 410,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      }
+    }
+  ]
+}

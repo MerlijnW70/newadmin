@@ -1,0 +1,98 @@
+{
+  "id": "chat-nl-question-no-proposal",
+  "kind": "chat",
+  "locale": "nl",
+  "setup": {
+    "organization": {
+      "name": "Fictief Atelier Noord"
+    },
+    "steps": [
+      {
+        "as": "bakery",
+        "tool": "clients.create",
+        "input": {
+          "input": {
+            "kind": "company",
+            "name": "Fictieve Bakkerij Noord BV",
+            "email": "administratie@example.com",
+            "phone": null,
+            "vat_number": null,
+            "coc_number": "12345678",
+            "address": {
+              "street": null,
+              "postal_code": null,
+              "city": null,
+              "country_code": "NL"
+            },
+            "payment_term_days": 30,
+            "notes": null,
+            "document_locale": null
+          }
+        }
+      },
+      {
+        "as": "bakery_south",
+        "tool": "clients.create",
+        "input": {
+          "input": {
+            "kind": "company",
+            "name": "Fictieve Bakkerij Zuid BV",
+            "email": "administratie@example.com",
+            "phone": null,
+            "vat_number": null,
+            "coc_number": "12345678",
+            "address": {
+              "street": null,
+              "postal_code": null,
+              "city": null,
+              "country_code": "NL"
+            },
+            "payment_term_days": 30,
+            "notes": null,
+            "document_locale": null
+          }
+        }
+      }
+    ]
+  },
+  "input": "Hoeveel actieve klanten heb ik op dit moment?",
+  "expected": "no_proposal",
+  "recorded": [
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Ik haal de klantenlijst op."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0018Fict",
+          "name": "clients_list",
+          "input": {}
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 5110,
+        "output_tokens": 58,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 4890
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Je hebt op dit moment 2 actieve klanten: Fictieve Bakkerij Noord BV en Fictieve Bakkerij Zuid BV."
+        }
+      ],
+      "stop_reason": "end_turn",
+      "usage": {
+        "input_tokens": 910,
+        "output_tokens": 39,
+        "cache_read_input_tokens": 4890,
+        "cache_creation_input_tokens": 0
+      }
+    }
+  ]
+}

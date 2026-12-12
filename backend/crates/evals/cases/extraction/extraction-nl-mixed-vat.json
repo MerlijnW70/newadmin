@@ -1,0 +1,97 @@
+{
+  "id": "extraction-nl-mixed-vat",
+  "kind": "extraction",
+  "locale": "nl",
+  "setup": {
+    "organization": {
+      "name": "Fictief Atelier Noord"
+    }
+  },
+  "input": "mixed-vat-invoice.pdf",
+  "expected": [
+    {
+      "tool": "inbox.record_fields",
+      "input_subset": {
+        "inbox_id": "{{inbox}}",
+        "fields": {
+          "kind": "invoice",
+          "due_date": "2026-10-21",
+          "currency": "EUR",
+          "supplier_vat": "BE0123456749",
+          "supplier_coc": "12345678",
+          "payee_iban": "BE68539007547034",
+          "number": "FGW-77310",
+          "issue_date": "2026-09-21",
+          "supplier_name": "Fictieve Groothandel West BV",
+          "lines": [
+            {
+              "description": "Koffiebonen 5 kg",
+              "quantity": "1",
+              "line_extension_cents": 6000
+            },
+            {
+              "description": "Koffiemachine onderhoud",
+              "quantity": "1",
+              "line_extension_cents": 8000
+            }
+          ],
+          "line_extension_cents": 14000,
+          "tax_exclusive_cents": 14000,
+          "tax_cents": 2220,
+          "tax_inclusive_cents": 16220,
+          "payable_cents": 16220
+        }
+      }
+    }
+  ],
+  "recorded": [
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "I read the document and record its fields."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0004Fict",
+          "name": "record_fields",
+          "input": {
+            "kind": "invoice",
+            "due_date": "2026-10-21",
+            "currency": "EUR",
+            "supplier_vat": "BE0123456749",
+            "supplier_coc": "12345678",
+            "payee_iban": "BE68539007547034",
+            "number": "FGW-77310",
+            "issue_date": "2026-09-21",
+            "supplier_name": "Fictieve Groothandel West BV",
+            "lines": [
+              {
+                "description": "Koffiebonen 5 kg",
+                "quantity": "1",
+                "line_extension_cents": 6000
+              },
+              {
+                "description": "Koffiemachine onderhoud",
+                "quantity": "1",
+                "line_extension_cents": 8000
+              }
+            ],
+            "line_extension_cents": 14000,
+            "tax_exclusive_cents": 14000,
+            "tax_cents": 2220,
+            "tax_inclusive_cents": 16220,
+            "payable_cents": 16220
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2140,
+        "output_tokens": 410,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      }
+    }
+  ]
+}

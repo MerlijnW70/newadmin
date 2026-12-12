@@ -1,0 +1,30 @@
+[package]
+name = "evals"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+kernel.workspace = true
+config.workspace = true
+db = { workspace = true, features = ["testing"] }
+auth.workspace = true
+org.workspace = true
+commands.workspace = true
+tools.workspace = true
+proposals.workspace = true
+inbox.workspace = true
+bank.workspace = true
+ai.workspace = true
+extraction.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+axum.workspace = true
+base64.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

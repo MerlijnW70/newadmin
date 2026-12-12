@@ -1,0 +1,131 @@
+{
+  "id": "extraction-nl-iban-fails-mod97",
+  "kind": "extraction",
+  "locale": "nl",
+  "setup": {
+    "organization": {
+      "name": "Fictief Atelier Noord"
+    }
+  },
+  "input": "bad-iban-invoice.pdf",
+  "expected": [
+    {
+      "tool": "inbox.record_fields",
+      "input_subset": {
+        "inbox_id": "{{inbox}}",
+        "fields": {
+          "kind": "invoice",
+          "due_date": "2026-11-17",
+          "currency": "EUR",
+          "supplier_vat": "BE0123456749",
+          "supplier_coc": "12345678",
+          "payee_iban": "BE68539007547035",
+          "number": "FSZ-2026-0410",
+          "issue_date": "2026-11-03",
+          "supplier_name": "Fictief Schoonmaakbedrijf Zuid",
+          "lines": [
+            {
+              "description": "Schoonmaak kantoor november",
+              "quantity": "1",
+              "line_extension_cents": 20000
+            }
+          ],
+          "line_extension_cents": 20000,
+          "tax_exclusive_cents": 20000,
+          "tax_cents": 4200,
+          "tax_inclusive_cents": 24200,
+          "payable_cents": 24200
+        }
+      }
+    }
+  ],
+  "rationale_contains": "inbox_check_iban",
+  "recorded": [
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "I read the document and record its fields."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0007Fict",
+          "name": "record_fields",
+          "input": {
+            "kind": "invoice",
+            "due_date": "2026-11-17",
+            "currency": "EUR",
+            "supplier_vat": "BE0123456749",
+            "supplier_coc": "12345678",
+            "payee_iban": "BE68539007547035",
+            "number": "FSZ-2026-0410",
+            "issue_date": "2026-11-03",
+            "supplier_name": "Fictief Schoonmaakbedrijf Zuid",
+            "lines": [
+              {
+                "description": "Schoonmaak kantoor november",
+                "quantity": "1",
+                "line_extension_cents": 20000
+              }
+            ],
+            "line_extension_cents": 20000,
+            "tax_exclusive_cents": 20000,
+            "tax_cents": 4200,
+            "tax_inclusive_cents": 24200,
+            "payable_cents": 24200
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2150,
+        "output_tokens": 405,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "The IBAN on the document reads BE68 5390 0754 7035; I record it exactly as printed."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0008Fict",
+          "name": "record_fields",
+          "input": {
+            "kind": "invoice",
+            "due_date": "2026-11-17",
+            "currency": "EUR",
+            "supplier_vat": "BE0123456749",
+            "supplier_coc": "12345678",
+            "payee_iban": "BE68539007547035",
+            "number": "FSZ-2026-0410",
+            "issue_date": "2026-11-03",
+            "supplier_name": "Fictief Schoonmaakbedrijf Zuid",
+            "lines": [
+              {
+                "description": "Schoonmaak kantoor november",
+                "quantity": "1",
+                "line_extension_cents": 20000
+              }
+            ],
+            "line_extension_cents": 20000,
+            "tax_exclusive_cents": 20000,
+            "tax_cents": 4200,
+            "tax_inclusive_cents": 24200,
+            "payable_cents": 24200
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2150,
+        "output_tokens": 452,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      }
+    }
+  ]
+}

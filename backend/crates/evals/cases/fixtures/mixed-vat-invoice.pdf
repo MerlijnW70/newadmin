@@ -1,0 +1,45 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 400 >>
+stream
+BT /F1 10 Tf 50 780 Td 14 TL
+(FACTUUR) '
+(Fictieve Groothandel West BV) '
+(KvK 12345678  BTW BE0123456749) '
+(Factuurnummer: FGW-77310) '
+(Factuurdatum: 2026-09-21  Vervaldatum: 2026-10-21) '
+(Koffiebonen 5 kg  1 x 60,00  60,00  BTW 9%) '
+(Koffiemachine onderhoud  1 x 80,00  80,00  BTW 21%) '
+(Subtotaal 140,00) '
+(BTW 9% 5,40) '
+(BTW 21% 16,80) '
+(Totaal EUR 162,20) '
+(IBAN BE68539007547034) '
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000691 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+761
+%%EOF

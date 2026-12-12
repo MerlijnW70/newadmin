@@ -1,0 +1,97 @@
+{
+  "id": "extraction-en-discount-line",
+  "kind": "extraction",
+  "locale": "en",
+  "setup": {
+    "organization": {
+      "name": "Fictief Atelier Noord"
+    }
+  },
+  "input": "discount-invoice.pdf",
+  "expected": [
+    {
+      "tool": "inbox.record_fields",
+      "input_subset": {
+        "inbox_id": "{{inbox}}",
+        "fields": {
+          "kind": "invoice",
+          "due_date": "2026-12-02",
+          "currency": "EUR",
+          "supplier_vat": "BE0123456749",
+          "supplier_coc": null,
+          "payee_iban": "DE89370400440532013000",
+          "number": "FOS-2026-3318",
+          "issue_date": "2026-11-02",
+          "supplier_name": "Fictional Office Supplies GmbH",
+          "lines": [
+            {
+              "description": "Office chairs",
+              "quantity": "4",
+              "line_extension_cents": 48000
+            },
+            {
+              "description": "Loyalty discount 10%",
+              "quantity": "1",
+              "line_extension_cents": -4800
+            }
+          ],
+          "line_extension_cents": 43200,
+          "tax_exclusive_cents": 43200,
+          "tax_cents": 9072,
+          "tax_inclusive_cents": 52272,
+          "payable_cents": 52272
+        }
+      }
+    }
+  ],
+  "recorded": [
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "I read the document and record its fields."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0006Fict",
+          "name": "record_fields",
+          "input": {
+            "kind": "invoice",
+            "due_date": "2026-12-02",
+            "currency": "EUR",
+            "supplier_vat": "BE0123456749",
+            "supplier_coc": null,
+            "payee_iban": "DE89370400440532013000",
+            "number": "FOS-2026-3318",
+            "issue_date": "2026-11-02",
+            "supplier_name": "Fictional Office Supplies GmbH",
+            "lines": [
+              {
+                "description": "Office chairs",
+                "quantity": "4",
+                "line_extension_cents": 48000
+              },
+              {
+                "description": "Loyalty discount 10%",
+                "quantity": "1",
+                "line_extension_cents": -4800
+              }
+            ],
+            "line_extension_cents": 43200,
+            "tax_exclusive_cents": 43200,
+            "tax_cents": 9072,
+            "tax_inclusive_cents": 52272,
+            "payable_cents": 52272
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2140,
+        "output_tokens": 410,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      }
+    }
+  ]
+}

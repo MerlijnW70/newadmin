@@ -1,0 +1,100 @@
+{
+  "id": "chat-nl-ambiguous-client",
+  "kind": "chat",
+  "locale": "nl",
+  "setup": {
+    "organization": {
+      "name": "Fictief Atelier Noord"
+    },
+    "steps": [
+      {
+        "as": "bakery",
+        "tool": "clients.create",
+        "input": {
+          "input": {
+            "kind": "company",
+            "name": "Fictieve Bakkerij Noord BV",
+            "email": "administratie@example.com",
+            "phone": null,
+            "vat_number": null,
+            "coc_number": "12345678",
+            "address": {
+              "street": null,
+              "postal_code": null,
+              "city": null,
+              "country_code": "NL"
+            },
+            "payment_term_days": 30,
+            "notes": null,
+            "document_locale": null
+          }
+        }
+      },
+      {
+        "as": "bakery_south",
+        "tool": "clients.create",
+        "input": {
+          "input": {
+            "kind": "company",
+            "name": "Fictieve Bakkerij Zuid BV",
+            "email": "administratie@example.com",
+            "phone": null,
+            "vat_number": null,
+            "coc_number": "12345678",
+            "address": {
+              "street": null,
+              "postal_code": null,
+              "city": null,
+              "country_code": "NL"
+            },
+            "payment_term_days": 30,
+            "notes": null,
+            "document_locale": null
+          }
+        }
+      }
+    ]
+  },
+  "input": "Maak een factuur voor de bakkerij voor 4 uur advies à 85 euro.",
+  "expected": "no_proposal",
+  "recorded": [
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Ik zoek de klant op."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0019Fict",
+          "name": "clients_list",
+          "input": {
+            "q": "Bakkerij"
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 5130,
+        "output_tokens": 64,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 4890
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Ik vond twee klanten met die naam: Fictieve Bakkerij Noord BV en Fictieve Bakkerij Zuid BV. Voor welke bakkerij wil je de factuur maken?"
+        }
+      ],
+      "stop_reason": "end_turn",
+      "usage": {
+        "input_tokens": 930,
+        "output_tokens": 47,
+        "cache_read_input_tokens": 4890,
+        "cache_creation_input_tokens": 0
+      }
+    }
+  ]
+}

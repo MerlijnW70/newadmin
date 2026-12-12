@@ -1,0 +1,139 @@
+{
+  "id": "bank-en-unknown-counterparty",
+  "kind": "bank",
+  "locale": "en",
+  "setup": {
+    "organization": {
+      "name": "Fictief Atelier Noord",
+      "profile": {
+        "legal_name": "Fictief Atelier Noord",
+        "address": {
+          "street": "Voorbeeldstraat 1",
+          "postal_code": "1234 AB",
+          "city": "Voorbeeldstad",
+          "country_code": "NL"
+        },
+        "vat_number": "NL123456789B01",
+        "coc_number": "12345678",
+        "iban": "BE68539007547034",
+        "email": "office@example.com"
+      }
+    },
+    "steps": [
+      {
+        "as": "bakery",
+        "tool": "clients.create",
+        "input": {
+          "input": {
+            "kind": "company",
+            "name": "Fictieve Bakkerij Noord BV",
+            "email": "administratie@example.com",
+            "phone": null,
+            "vat_number": null,
+            "coc_number": "12345678",
+            "address": {
+              "street": null,
+              "postal_code": null,
+              "city": null,
+              "country_code": "NL"
+            },
+            "payment_term_days": 30,
+            "notes": null,
+            "document_locale": null
+          }
+        }
+      },
+      {
+        "as": "invoice",
+        "tool": "documents.create",
+        "input": {
+          "kind": "invoice",
+          "header": {
+            "client_id": "{{bakery}}",
+            "locale": "nl",
+            "discount_basis_points": null,
+            "notes": null,
+            "buyer_reference": null
+          }
+        }
+      },
+      {
+        "tool": "documents.add_line",
+        "input": {
+          "id": "{{invoice}}",
+          "expected_version": 1,
+          "line": {
+            "description": "Advies",
+            "quantity": "1",
+            "unit": "piece",
+            "unit_price": "100.00",
+            "vat": {
+              "category": "S",
+              "basis_points": 2100
+            },
+            "kind": null,
+            "optional": null,
+            "tiers": null
+          }
+        }
+      },
+      {
+        "tool": "documents.issue",
+        "input": {
+          "id": "{{invoice}}",
+          "expected_version": 2,
+          "issue_date": "2026-11-02"
+        }
+      }
+    ]
+  },
+  "input": "unknown.xml",
+  "expected": "no_proposal",
+  "recorded": [
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "I read the unmatched bank transactions and the open invoices."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0041Fict",
+          "name": "bank_list_transactions",
+          "input": {
+            "status": "unmatched",
+            "statement_id": "{{statement}}"
+          }
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0042Fict",
+          "name": "receivables_list",
+          "input": {}
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 5600,
+        "output_tokens": 120,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 5310
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "The transfer of 75.00 from Fictional Unknown Trader with the description Order 5531 matches no client and no open invoice amount. I do not propose anything; please check this transaction yourself."
+        }
+      ],
+      "stop_reason": "end_turn",
+      "usage": {
+        "input_tokens": 1350,
+        "output_tokens": 52,
+        "cache_read_input_tokens": 5310,
+        "cache_creation_input_tokens": 0
+      }
+    }
+  ]
+}

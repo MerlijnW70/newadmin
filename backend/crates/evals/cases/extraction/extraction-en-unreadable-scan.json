@@ -1,0 +1,44 @@
+{
+  "id": "extraction-en-unreadable-scan",
+  "kind": "extraction",
+  "locale": "en",
+  "setup": {
+    "organization": {
+      "name": "Fictief Atelier Noord"
+    }
+  },
+  "input": "unreadable-scan.pdf",
+  "expected": "no_proposal",
+  "recorded": [
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "The scan contains only noise; I cannot find a supplier, number, date or amounts."
+        }
+      ],
+      "stop_reason": "end_turn",
+      "usage": {
+        "input_tokens": 1980,
+        "output_tokens": 38,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "The document is unreadable: it shows no invoice or receipt content, so I cannot record any fields."
+        }
+      ],
+      "stop_reason": "end_turn",
+      "usage": {
+        "input_tokens": 1980,
+        "output_tokens": 44,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      }
+    }
+  ]
+}

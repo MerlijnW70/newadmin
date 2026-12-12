@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02">
+  <BkToCstmrStmt>
+    <GrpHdr><MsgId>MSG-STMT-EXACT-01</MsgId><CreDtTm>2026-11-11T06:00:00</CreDtTm></GrpHdr>
+    <Stmt>
+      <Id>STMT-EXACT-01</Id>
+      <CreDtTm>2026-11-11T06:00:00</CreDtTm>
+      <Acct><Id><IBAN>BE68539007547034</IBAN></Id><Ccy>EUR</Ccy></Acct>
+      <FrToDt><FrDtTm>2026-11-10T00:00:00+01:00</FrDtTm><ToDtTm>2026-11-10T23:59:59+01:00</ToDtTm></FrToDt>
+      <Ntry>
+        <Amt Ccy="EUR">121.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-11-10</Dt></BookgDt>
+        <ValDt><Dt>2026-11-10</Dt></ValDt>
+        <AcctSvcrRef>BANKREF-EX-01</AcctSvcrRef>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><AcctSvcrRef>BANKREF-EX-01</AcctSvcrRef><EndToEndId>E2E-EX-01</EndToEndId></Refs>
+            <AmtDtls><TxAmt><Amt Ccy="EUR">121.00</Amt></TxAmt></AmtDtls>
+            <RltdPties>
+              <Dbtr><Nm>Fictieve Bakkerij Noord BV</Nm></Dbtr>
+              <DbtrAcct><Id><IBAN>DE89370400440532013000</IBAN></Id></DbtrAcct>
+              <Cdtr><Nm>Fictief Atelier</Nm></Cdtr>
+              <CdtrAcct><Id><IBAN>BE68539007547034</IBAN></Id></CdtrAcct>
+            </RltdPties>
+            <RmtInf><Ustrd>Betaling factuur 2026-0001</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

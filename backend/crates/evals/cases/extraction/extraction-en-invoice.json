@@ -1,0 +1,97 @@
+{
+  "id": "extraction-en-invoice",
+  "kind": "extraction",
+  "locale": "en",
+  "setup": {
+    "organization": {
+      "name": "Fictief Atelier Noord"
+    }
+  },
+  "input": "en-invoice.pdf",
+  "expected": [
+    {
+      "tool": "inbox.record_fields",
+      "input_subset": {
+        "inbox_id": "{{inbox}}",
+        "fields": {
+          "kind": "invoice",
+          "due_date": "2026-10-26",
+          "currency": "EUR",
+          "supplier_vat": "BE0123456749",
+          "supplier_coc": null,
+          "payee_iban": "FR1420041010050500013M02606",
+          "number": "FH-9921",
+          "issue_date": "2026-10-12",
+          "supplier_name": "Fictional Hosting Ltd",
+          "lines": [
+            {
+              "description": "Web hosting October",
+              "quantity": "1",
+              "line_extension_cents": 4000
+            },
+            {
+              "description": "Domain renewal",
+              "quantity": "1",
+              "line_extension_cents": 1200
+            }
+          ],
+          "line_extension_cents": 5200,
+          "tax_exclusive_cents": 5200,
+          "tax_cents": 1092,
+          "tax_inclusive_cents": 6292,
+          "payable_cents": 6292
+        }
+      }
+    }
+  ],
+  "recorded": [
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "I read the document and record its fields."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0002Fict",
+          "name": "record_fields",
+          "input": {
+            "kind": "invoice",
+            "due_date": "2026-10-26",
+            "currency": "EUR",
+            "supplier_vat": "BE0123456749",
+            "supplier_coc": null,
+            "payee_iban": "FR1420041010050500013M02606",
+            "number": "FH-9921",
+            "issue_date": "2026-10-12",
+            "supplier_name": "Fictional Hosting Ltd",
+            "lines": [
+              {
+                "description": "Web hosting October",
+                "quantity": "1",
+                "line_extension_cents": 4000
+              },
+              {
+                "description": "Domain renewal",
+                "quantity": "1",
+                "line_extension_cents": 1200
+              }
+            ],
+            "line_extension_cents": 5200,
+            "tax_exclusive_cents": 5200,
+            "tax_cents": 1092,
+            "tax_inclusive_cents": 6292,
+            "payable_cents": 6292
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2140,
+        "output_tokens": 410,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      }
+    }
+  ]
+}

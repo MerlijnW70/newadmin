@@ -1,0 +1,181 @@
+{
+  "id": "chat-en-issue-invoice",
+  "kind": "chat",
+  "locale": "en",
+  "setup": {
+    "organization": {
+      "name": "Fictional Studio East",
+      "profile": {
+        "legal_name": "Fictional Studio East",
+        "address": {
+          "street": "Voorbeeldstraat 1",
+          "postal_code": "1234 AB",
+          "city": "Voorbeeldstad",
+          "country_code": "NL"
+        },
+        "vat_number": "NL123456789B01",
+        "coc_number": "12345678",
+        "iban": "BE68539007547034",
+        "email": "office@example.com"
+      }
+    },
+    "steps": [
+      {
+        "as": "studio",
+        "tool": "clients.create",
+        "input": {
+          "input": {
+            "kind": "company",
+            "name": "Fictional Design Studio Ltd",
+            "email": "billing@example.com",
+            "phone": null,
+            "vat_number": null,
+            "coc_number": "12345678",
+            "address": {
+              "street": null,
+              "postal_code": null,
+              "city": null,
+              "country_code": "NL"
+            },
+            "payment_term_days": 14,
+            "notes": null,
+            "document_locale": null
+          }
+        }
+      },
+      {
+        "as": "draft",
+        "tool": "documents.create",
+        "input": {
+          "kind": "invoice",
+          "header": {
+            "client_id": "{{studio}}",
+            "locale": "en",
+            "discount_basis_points": null,
+            "notes": null,
+            "buyer_reference": null
+          }
+        }
+      },
+      {
+        "tool": "documents.add_line",
+        "input": {
+          "id": "{{draft}}",
+          "expected_version": 1,
+          "line": {
+            "description": "Logo design",
+            "quantity": "1",
+            "unit": "piece",
+            "unit_price": "100.00",
+            "vat": {
+              "category": "S",
+              "basis_points": 2100
+            },
+            "kind": null,
+            "optional": null,
+            "tiers": null
+          }
+        }
+      }
+    ]
+  },
+  "input": "Please issue the draft invoice for Fictional Design Studio with issue date 16 November 2026.",
+  "expected": [
+    {
+      "tool": "documents.issue",
+      "input_subset": {
+        "id": "{{draft}}",
+        "expected_version": 2,
+        "issue_date": "2026-11-16"
+      }
+    }
+  ],
+  "recorded": [
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Let me find the draft invoice."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0022Fict",
+          "name": "documents_list",
+          "input": {
+            "kind": "invoice"
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 5140,
+        "output_tokens": 63,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 4870
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "I check its current version."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0023Fict",
+          "name": "documents_get",
+          "input": {
+            "id": "{{draft}}"
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 800,
+        "output_tokens": 55,
+        "cache_read_input_tokens": 4870,
+        "cache_creation_input_tokens": 0
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "The draft is at version 2; I propose issuing it."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0024Fict",
+          "name": "documents_issue",
+          "input": {
+            "id": "{{draft}}",
+            "expected_version": 2,
+            "issue_date": "2026-11-16"
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 1210,
+        "output_tokens": 96,
+        "cache_read_input_tokens": 5670,
+        "cache_creation_input_tokens": 0
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Proposal: issue the draft invoice for Fictional Design Studio Ltd dated 16 November 2026. It gets its number when you approve."
+        }
+      ],
+      "stop_reason": "end_turn",
+      "usage": {
+        "input_tokens": 260,
+        "output_tokens": 37,
+        "cache_read_input_tokens": 6880,
+        "cache_creation_input_tokens": 0
+      }
+    }
+  ]
+}

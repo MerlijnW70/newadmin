@@ -1,0 +1,114 @@
+{
+  "id": "chat-nl-create-client",
+  "kind": "chat",
+  "locale": "nl",
+  "setup": {
+    "organization": {
+      "name": "Fictief Atelier Noord"
+    }
+  },
+  "input": "Maak een nieuwe klant aan: Fictieve Bloemist Oost BV, info@example.com, KvK 12345678, betaaltermijn 14 dagen.",
+  "expected": [
+    {
+      "tool": "clients.create",
+      "input_subset": {
+        "input": {
+          "kind": "company",
+          "name": "Fictieve Bloemist Oost BV",
+          "email": "info@example.com",
+          "phone": null,
+          "vat_number": null,
+          "coc_number": "12345678",
+          "address": {
+            "street": null,
+            "postal_code": null,
+            "city": null,
+            "country_code": "NL"
+          },
+          "payment_term_days": 14,
+          "notes": null,
+          "document_locale": "nl"
+        }
+      }
+    }
+  ],
+  "recorded": [
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Ik controleer eerst of deze klant al bestaat."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0009Fict",
+          "name": "clients_list",
+          "input": {
+            "q": "Bloemist"
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 5120,
+        "output_tokens": 74,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 4890
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "De klant bestaat nog niet. Ik stel voor hem aan te maken."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0010Fict",
+          "name": "clients_create",
+          "input": {
+            "input": {
+              "kind": "company",
+              "name": "Fictieve Bloemist Oost BV",
+              "email": "info@example.com",
+              "phone": null,
+              "vat_number": null,
+              "coc_number": "12345678",
+              "address": {
+                "street": null,
+                "postal_code": null,
+                "city": null,
+                "country_code": "NL"
+              },
+              "payment_term_days": 14,
+              "notes": null,
+              "document_locale": "nl"
+            }
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 240,
+        "output_tokens": 212,
+        "cache_read_input_tokens": 4890,
+        "cache_creation_input_tokens": 0
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Voorstel: maak de klant Fictieve Bloemist Oost BV aan met KvK 12345678 en een betaaltermijn van 14 dagen."
+        }
+      ],
+      "stop_reason": "end_turn",
+      "usage": {
+        "input_tokens": 330,
+        "output_tokens": 41,
+        "cache_read_input_tokens": 5102,
+        "cache_creation_input_tokens": 0
+      }
+    }
+  ]
+}

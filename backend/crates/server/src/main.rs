@@ -1,4 +1,5 @@
 mod account_mail;
+mod eval;
 mod inbound;
 mod reminders;
 mod worker;
@@ -24,6 +25,11 @@ const OPENAPI_USAGE: &str = "usage: server openapi <path>";
 #[tokio::main]
 async fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
+    if eval::is_eval_command(args.get(1).map(String::as_str)) {
+        let lookup = |name: &str| std::env::var(name).ok();
+        let rest = args.get(2..).unwrap_or_default();
+        return ExitCode::from(eval::eval(rest, &lookup, &evals::cases_dir()).await);
+    }
     let result = if is_openapi_command(args.get(1).map(String::as_str)) {
         write_openapi(args.get(2).map(String::as_str))
     } else {

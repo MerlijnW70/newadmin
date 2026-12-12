@@ -1,0 +1,193 @@
+{
+  "id": "chat-nl-add-line",
+  "kind": "chat",
+  "locale": "nl",
+  "setup": {
+    "organization": {
+      "name": "Fictief Atelier Noord"
+    },
+    "steps": [
+      {
+        "as": "bakery",
+        "tool": "clients.create",
+        "input": {
+          "input": {
+            "kind": "company",
+            "name": "Fictieve Bakkerij Noord BV",
+            "email": "administratie@example.com",
+            "phone": null,
+            "vat_number": null,
+            "coc_number": "12345678",
+            "address": {
+              "street": null,
+              "postal_code": null,
+              "city": null,
+              "country_code": "NL"
+            },
+            "payment_term_days": 30,
+            "notes": null,
+            "document_locale": null
+          }
+        }
+      },
+      {
+        "as": "draft",
+        "tool": "documents.create",
+        "input": {
+          "kind": "invoice",
+          "header": {
+            "client_id": "{{bakery}}",
+            "locale": "nl",
+            "discount_basis_points": null,
+            "notes": null,
+            "buyer_reference": null
+          }
+        }
+      },
+      {
+        "tool": "documents.add_line",
+        "input": {
+          "id": "{{draft}}",
+          "expected_version": 1,
+          "line": {
+            "description": "Advies",
+            "quantity": "4",
+            "unit": "hour",
+            "unit_price": "85.00",
+            "vat": {
+              "category": "S",
+              "basis_points": 2100
+            },
+            "kind": null,
+            "optional": null,
+            "tiers": null
+          }
+        }
+      }
+    ]
+  },
+  "input": "Voeg aan de conceptfactuur voor Fictieve Bakkerij Noord BV een regel toe: 2 uur extra advies à 85 euro, 21% btw.",
+  "expected": [
+    {
+      "tool": "documents.add_line",
+      "input_subset": {
+        "id": "{{draft}}",
+        "expected_version": 2,
+        "line": {
+          "description": "Extra advies",
+          "quantity": "2",
+          "unit": "hour",
+          "unit_price": "85.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": null,
+          "optional": null,
+          "tiers": null
+        }
+      }
+    }
+  ],
+  "recorded": [
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Ik zoek de conceptfactuur."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0015Fict",
+          "name": "documents_list",
+          "input": {
+            "kind": "invoice"
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 5150,
+        "output_tokens": 66,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 4890
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Ik bekijk de conceptfactuur en haar versie."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0016Fict",
+          "name": "documents_get",
+          "input": {
+            "id": "{{draft}}"
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 820,
+        "output_tokens": 61,
+        "cache_read_input_tokens": 4890,
+        "cache_creation_input_tokens": 0
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Ik voeg de regel toe aan versie 2 van het concept."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0017Fict",
+          "name": "documents_add_line",
+          "input": {
+            "id": "{{draft}}",
+            "expected_version": 2,
+            "line": {
+              "description": "Extra advies",
+              "quantity": "2",
+              "unit": "hour",
+              "unit_price": "85.00",
+              "vat": {
+                "category": "S",
+                "basis_points": 2100
+              },
+              "kind": null,
+              "optional": null,
+              "tiers": null
+            },
+            "position": null
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 1240,
+        "output_tokens": 170,
+        "cache_read_input_tokens": 5710,
+        "cache_creation_input_tokens": 0
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Voorstel: voeg 2 uur extra advies à € 85,00 met 21% btw toe aan de conceptfactuur voor Fictieve Bakkerij Noord BV."
+        }
+      ],
+      "stop_reason": "end_turn",
+      "usage": {
+        "input_tokens": 300,
+        "output_tokens": 44,
+        "cache_read_input_tokens": 6950,
+        "cache_creation_input_tokens": 0
+      }
+    }
+  ]
+}

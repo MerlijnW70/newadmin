@@ -1,0 +1,111 @@
+{
+  "id": "chat-en-question-no-proposal",
+  "kind": "chat",
+  "locale": "en",
+  "setup": {
+    "organization": {
+      "name": "Fictional Studio East"
+    },
+    "steps": [
+      {
+        "as": "studio",
+        "tool": "clients.create",
+        "input": {
+          "input": {
+            "kind": "company",
+            "name": "Fictional Design Studio Ltd",
+            "email": "billing@example.com",
+            "phone": null,
+            "vat_number": null,
+            "coc_number": "12345678",
+            "address": {
+              "street": null,
+              "postal_code": null,
+              "city": null,
+              "country_code": "NL"
+            },
+            "payment_term_days": 14,
+            "notes": null,
+            "document_locale": null
+          }
+        }
+      },
+      {
+        "as": "draft",
+        "tool": "documents.create",
+        "input": {
+          "kind": "invoice",
+          "header": {
+            "client_id": "{{studio}}",
+            "locale": "en",
+            "discount_basis_points": null,
+            "notes": null,
+            "buyer_reference": null
+          }
+        }
+      },
+      {
+        "tool": "documents.add_line",
+        "input": {
+          "id": "{{draft}}",
+          "expected_version": 1,
+          "line": {
+            "description": "Logo design",
+            "quantity": "1",
+            "unit": "piece",
+            "unit_price": "100.00",
+            "vat": {
+              "category": "S",
+              "basis_points": 2100
+            },
+            "kind": null,
+            "optional": null,
+            "tiers": null
+          }
+        }
+      }
+    ]
+  },
+  "input": "How many draft invoices do I have right now?",
+  "expected": "no_proposal",
+  "recorded": [
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Let me list the invoices."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0027Fict",
+          "name": "documents_list",
+          "input": {
+            "kind": "invoice"
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 5100,
+        "output_tokens": 57,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 4870
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "You have one draft invoice, for Fictional Design Studio Ltd, with a total of 121.00."
+        }
+      ],
+      "stop_reason": "end_turn",
+      "usage": {
+        "input_tokens": 890,
+        "output_tokens": 31,
+        "cache_read_input_tokens": 4870,
+        "cache_creation_input_tokens": 0
+      }
+    }
+  ]
+}

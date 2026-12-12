@@ -1012,6 +1012,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "evals"
+version = "0.1.0"
+dependencies = [
+ "ai",
+ "auth",
+ "axum",
+ "bank",
+ "base64 0.22.1",
+ "commands",
+ "config",
+ "db",
+ "extraction",
+ "inbox",
+ "kernel",
+ "org",
+ "proposals",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tools",
+ "uuid",
+]
+
+[[package]]
 name = "event-listener"
 version = "5.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3025,6 +3049,7 @@ dependencies = [
  "commands",
  "config",
  "db",
+ "evals",
  "kernel",
  "mail",
  "outbox",

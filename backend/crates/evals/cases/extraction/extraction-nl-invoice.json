@@ -1,0 +1,87 @@
+{
+  "id": "extraction-nl-invoice",
+  "kind": "extraction",
+  "locale": "nl",
+  "setup": {
+    "organization": {
+      "name": "Fictief Atelier Noord"
+    }
+  },
+  "input": "nl-invoice.pdf",
+  "expected": [
+    {
+      "tool": "inbox.record_fields",
+      "input_subset": {
+        "inbox_id": "{{inbox}}",
+        "fields": {
+          "kind": "invoice",
+          "due_date": "2026-11-04",
+          "currency": "EUR",
+          "supplier_vat": "BE0123456749",
+          "supplier_coc": "12345678",
+          "payee_iban": "DE89370400440532013000",
+          "number": "FDO-2026-0142",
+          "issue_date": "2026-10-05",
+          "supplier_name": "Fictieve Drukkerij Oost BV",
+          "lines": [
+            {
+              "description": "Drukwerk visitekaartjes",
+              "quantity": "2",
+              "line_extension_cents": 15000
+            }
+          ],
+          "line_extension_cents": 15000,
+          "tax_exclusive_cents": 15000,
+          "tax_cents": 3150,
+          "tax_inclusive_cents": 18150,
+          "payable_cents": 18150
+        }
+      }
+    }
+  ],
+  "recorded": [
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "I read the document and record its fields."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0001Fict",
+          "name": "record_fields",
+          "input": {
+            "kind": "invoice",
+            "due_date": "2026-11-04",
+            "currency": "EUR",
+            "supplier_vat": "BE0123456749",
+            "supplier_coc": "12345678",
+            "payee_iban": "DE89370400440532013000",
+            "number": "FDO-2026-0142",
+            "issue_date": "2026-10-05",
+            "supplier_name": "Fictieve Drukkerij Oost BV",
+            "lines": [
+              {
+                "description": "Drukwerk visitekaartjes",
+                "quantity": "2",
+                "line_extension_cents": 15000
+              }
+            ],
+            "line_extension_cents": 15000,
+            "tax_exclusive_cents": 15000,
+            "tax_cents": 3150,
+            "tax_inclusive_cents": 18150,
+            "payable_cents": 18150
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2140,
+        "output_tokens": 410,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "id": "chat-en-ambiguous-client",
+  "kind": "chat",
+  "locale": "en",
+  "setup": {
+    "organization": {
+      "name": "Fictional Studio East"
+    },
+    "steps": [
+      {
+        "as": "north",
+        "tool": "clients.create",
+        "input": {
+          "input": {
+            "kind": "company",
+            "name": "Fictional Design Studio North Ltd",
+            "email": "administratie@example.com",
+            "phone": null,
+            "vat_number": null,
+            "coc_number": "12345678",
+            "address": {
+              "street": null,
+              "postal_code": null,
+              "city": null,
+              "country_code": "NL"
+            },
+            "payment_term_days": 30,
+            "notes": null,
+            "document_locale": null
+          }
+        }
+      },
+      {
+        "as": "south",
+        "tool": "clients.create",
+        "input": {
+          "input": {
+            "kind": "company",
+            "name": "Fictional Design Studio South Ltd",
+            "email": "administratie@example.com",
+            "phone": null,
+            "vat_number": null,
+            "coc_number": "12345678",
+            "address": {
+              "street": null,
+              "postal_code": null,
+              "city": null,
+              "country_code": "NL"
+            },
+            "payment_term_days": 30,
+            "notes": null,
+            "document_locale": null
+          }
+        }
+      }
+    ]
+  },
+  "input": "Create an invoice for Design Studio for 2 days of workshop at 600 euros a day.",
+  "expected": "no_proposal",
+  "recorded": [
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Let me find the client."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0028Fict",
+          "name": "clients_list",
+          "input": {
+            "q": "Design Studio"
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 5120,
+        "output_tokens": 62,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 4870
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "I found two matching clients: Fictional Design Studio North Ltd and Fictional Design Studio South Ltd. Which one should the invoice be for?"
+        }
+      ],
+      "stop_reason": "end_turn",
+      "usage": {
+        "input_tokens": 940,
+        "output_tokens": 45,
+        "cache_read_input_tokens": 4870,
+        "cache_creation_input_tokens": 0
+      }
+    }
+  ]
+}

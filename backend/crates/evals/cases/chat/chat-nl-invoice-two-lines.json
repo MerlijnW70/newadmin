@@ -1,0 +1,231 @@
+{
+  "id": "chat-nl-invoice-two-lines",
+  "kind": "chat",
+  "locale": "nl",
+  "setup": {
+    "organization": {
+      "name": "Fictief Atelier Noord"
+    },
+    "steps": [
+      {
+        "as": "bakery",
+        "tool": "clients.create",
+        "input": {
+          "input": {
+            "kind": "company",
+            "name": "Fictieve Bakkerij Noord BV",
+            "email": "administratie@example.com",
+            "phone": null,
+            "vat_number": null,
+            "coc_number": "12345678",
+            "address": {
+              "street": null,
+              "postal_code": null,
+              "city": null,
+              "country_code": "NL"
+            },
+            "payment_term_days": 30,
+            "notes": null,
+            "document_locale": null
+          }
+        }
+      }
+    ]
+  },
+  "input": "Maak een factuur voor Fictieve Bakkerij Noord BV met twee regels: 3 uur advies à 85 euro en 1 workshop à 450 euro, beide 21% btw.",
+  "expected": [
+    {
+      "tool": "documents.create",
+      "input_subset": {
+        "kind": "invoice",
+        "header": {
+          "client_id": "{{bakery}}",
+          "locale": "nl",
+          "discount_basis_points": null,
+          "notes": null,
+          "buyer_reference": null
+        }
+      }
+    },
+    {
+      "tool": "documents.add_line",
+      "input_subset": {
+        "id": {
+          "$step": 0,
+          "$pointer": "/id"
+        },
+        "expected_version": {
+          "$step": 0,
+          "$pointer": "/version"
+        },
+        "line": {
+          "description": "Advies",
+          "quantity": "3",
+          "unit": "hour",
+          "unit_price": "85.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": null,
+          "optional": null,
+          "tiers": null
+        }
+      }
+    },
+    {
+      "tool": "documents.add_line",
+      "input_subset": {
+        "id": {
+          "$step": 0,
+          "$pointer": "/id"
+        },
+        "expected_version": {
+          "$step": 1,
+          "$pointer": "/version"
+        },
+        "line": {
+          "description": "Workshop",
+          "quantity": "1",
+          "unit": "piece",
+          "unit_price": "450.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": null,
+          "optional": null,
+          "tiers": null
+        }
+      }
+    }
+  ],
+  "recorded": [
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Ik zoek de klant op."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0011Fict",
+          "name": "clients_list",
+          "input": {
+            "q": "Bakkerij Noord"
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 5160,
+        "output_tokens": 70,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 4890
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Ik stel een conceptfactuur met twee regels voor."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0012Fict",
+          "name": "documents_create",
+          "input": {
+            "kind": "invoice",
+            "header": {
+              "client_id": "{{bakery}}",
+              "locale": "nl",
+              "discount_basis_points": null,
+              "notes": null,
+              "buyer_reference": null
+            }
+          }
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0013Fict",
+          "name": "documents_add_line",
+          "input": {
+            "id": {
+              "$step": 0,
+              "$pointer": "/id"
+            },
+            "expected_version": {
+              "$step": 0,
+              "$pointer": "/version"
+            },
+            "line": {
+              "description": "Advies",
+              "quantity": "3",
+              "unit": "hour",
+              "unit_price": "85.00",
+              "vat": {
+                "category": "S",
+                "basis_points": 2100
+              },
+              "kind": null,
+              "optional": null,
+              "tiers": null
+            },
+            "position": null
+          }
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01Ev0014Fict",
+          "name": "documents_add_line",
+          "input": {
+            "id": {
+              "$step": 0,
+              "$pointer": "/id"
+            },
+            "expected_version": {
+              "$step": 1,
+              "$pointer": "/version"
+            },
+            "line": {
+              "description": "Workshop",
+              "quantity": "1",
+              "unit": "piece",
+              "unit_price": "450.00",
+              "vat": {
+                "category": "S",
+                "basis_points": 2100
+              },
+              "kind": null,
+              "optional": null,
+              "tiers": null
+            },
+            "position": null
+          }
+        }
+      ],
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 610,
+        "output_tokens": 388,
+        "cache_read_input_tokens": 4890,
+        "cache_creation_input_tokens": 0
+      }
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Voorstel: een conceptfactuur voor Fictieve Bakkerij Noord BV met 3 uur advies à € 85,00 en een workshop à € 450,00, beide met 21% btw."
+        }
+      ],
+      "stop_reason": "end_turn",
+      "usage": {
+        "input_tokens": 520,
+        "output_tokens": 58,
+        "cache_read_input_tokens": 5500,
+        "cache_creation_input_tokens": 0
+      }
+    }
+  ]
+}
