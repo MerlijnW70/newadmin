@@ -1,0 +1,1 @@
+not_acceptable # only the MCP endpoint returns it, when a client refuses a JSON response; MCP clients read it, no screen shows it
