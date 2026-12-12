@@ -27,6 +27,7 @@ backend/crates/agents/tests/resolve.rs
 backend/crates/api/tests/agents_http.rs
 backend/crates/api/tests/ai_tools_http.rs
 backend/crates/api/tests/mcp_http.rs
+backend/crates/api/tests/oauth_http.rs
 backend/crates/api/tests/reminders_http.rs
 backend/crates/mcp/tests/call.rs
 backend/crates/tools/tests/mail_tools.rs
@@ -91,7 +92,7 @@ R1: Price history (`documents/src/price_history.rs`). `price_history(db, tenant,
 R2: The read tool `documents.price_history` (`tools/src/price_tools.rs`).
 - It wraps R1 with the input `{ text, client_id?, unit?, limit? }`, validated with field errors.
 - It is registered as a read tool open to every role that can read documents. Description: "Look up prices this organization charged before for similar lines, most recent first. Use it before setting any unit price."
-- The tool count goes from 37 to 38. Update `tools/tests/registry.rs` and the hard-coded tool counts and lists in the other tests in scope (agents resolve, agents_http, ai_tools_http, mcp call, mcp_http, reminders_http, mail_tools, reminder_tools). These are mechanical updates only.
+- The tool count goes from 37 to 38. Update `tools/tests/registry.rs` and the hard-coded tool counts and lists in the other tests in scope (agents resolve, agents_http, ai_tools_http, mcp call, mcp_http, oauth_http, reminders_http, mail_tools, reminder_tools). These are mechanical updates only.
 
 R3: The draft-quote command (`ai/src/quote_draft.rs`). It is called as `draft_quote(db, provider, settings, user, tenant, role, DraftQuoteInput { client_id, request })`.
 1. **Permission:** `Permission::DocumentsWrite`, the same as `documents.create`; otherwise 403 `permission_denied`.
