@@ -50,10 +50,19 @@ async function fetchSession(client: ApiClient): Promise<SessionData> {
   return authenticated(unwrap(result));
 }
 
-export function useWriteSession(): (source: SessionSource) => void {
+function useSetSession(): (source: SessionSource) => void {
   const queryClient = useQueryClient();
   return (source) => {
     queryClient.setQueryData<SessionData>(SESSION_KEY, authenticated(source));
+  };
+}
+
+export function useWriteSession(): (source: SessionSource) => void {
+  const queryClient = useQueryClient();
+  const setSession = useSetSession();
+  return (source) => {
+    setSession(source);
+    void queryClient.invalidateQueries({ queryKey: SESSION_KEY });
   };
 }
 
@@ -87,10 +96,10 @@ export function useLogout(): UseMutationResult<void, Error, void> {
 
 export function useSwitchOrganization(): UseMutationResult<IssuedBody, Error, TenantId> {
   const client = useApiClient();
-  const writeSession = useWriteSession();
+  const setSession = useSetSession();
   return useMutation({
     mutationFn: async (organizationId: TenantId) =>
       unwrap(await client.POST("/api/v1/auth/switch-organization", { body: { organization_id: organizationId } })),
-    onSuccess: writeSession,
+    onSuccess: setSession,
   });
 }

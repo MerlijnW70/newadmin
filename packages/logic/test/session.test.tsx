@@ -14,6 +14,7 @@ import {
   renderWithApi,
   sessionResponse,
 } from "./helpers";
+import { useWriteSession } from "../src/session";
 
 afterEach(cleanup);
 
@@ -183,5 +184,59 @@ describe("useSwitchOrganization", () => {
     act(() => result.current.switchTo.mutate("o2"));
     await waitFor(() => expect(result.current.switchTo.isError).toBe(true));
     expect(result.current.session).toEqual({ status: "authenticated", account, activeOrganizationId: "o1" });
+  });
+});
+
+describe("session verified flag (R6b)", () => {
+  it.each([true, false])("reads email_verified %s from the session", async (verified) => {
+    const server = fakeServer({
+      [SESSION]: () => jsonResponse(200, { account, active_organization_id: "o1", email_verified: verified }),
+    });
+    const { result } = renderWithApi(() => useSession(), server);
+    await waitFor(() =>
+      expect(result.current).toEqual({
+        status: "authenticated",
+        account,
+        activeOrganizationId: "o1",
+        emailVerified: verified,
+      }),
+    );
+  });
+
+  it("writes a login or register response at once and then refetches the session for the flag", async () => {
+    let finish: (response: Response) => void = () => undefined;
+    let calls = 0;
+    const server = fakeServer({
+      [SESSION]: () => {
+        calls += 1;
+        if (calls === 1) return errorResponse(401, "unauthorized");
+        return new Promise<Response>((done) => (finish = done));
+      },
+    });
+    const { result } = renderWithApi(() => ({ session: useSession(), write: useWriteSession() }), server);
+    await waitFor(() => expect(result.current.session).toEqual({ status: "anonymous" }));
+    act(() => result.current.write({ account, active_organization_id: "o2" }));
+    await waitFor(() =>
+      expect(result.current.session).toEqual({ status: "authenticated", account, activeOrganizationId: "o2" }),
+    );
+    expect(result.current.session).toHaveProperty("emailVerified", undefined);
+    await waitFor(() => expect(server.paths()).toEqual([SESSION, SESSION]));
+    await act(async () => finish(jsonResponse(200, { account, active_organization_id: "o2", email_verified: false })));
+    await waitFor(() => expect(result.current.session).toMatchObject({ emailVerified: false }));
+  });
+
+  it("does not refetch the session after switching organization", async () => {
+    const server = fakeServer({
+      [SESSION]: () => jsonResponse(200, { account, active_organization_id: "o1", email_verified: true }),
+      "POST /api/v1/auth/switch-organization": () =>
+        jsonResponse(200, { account, active_organization_id: "o2", csrf_token: "fresh" }),
+    });
+    const { result } = renderWithApi(() => ({ session: useSession(), switchTo: useSwitchOrganization() }), server);
+    await waitFor(() => expect(result.current.session.status).toBe("authenticated"));
+    act(() => result.current.switchTo.mutate("o2"));
+    await waitFor(() => expect(result.current.switchTo.isSuccess).toBe(true));
+    await act(async () => new Promise((done) => setTimeout(done, 20)));
+    expect(server.paths()).toEqual([SESSION, "POST /api/v1/auth/switch-organization"]);
+    expect(result.current.session).toMatchObject({ activeOrganizationId: "o2" });
   });
 });

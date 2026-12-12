@@ -14,6 +14,7 @@ type Respond = (request: Request) => Response | Promise<Response>;
 const SESSION = "GET /api/v1/auth/session";
 const META = "GET /api/v1/meta";
 const LOGIN = "POST /api/v1/auth/login";
+const REGISTER = "POST /api/v1/auth/register";
 const VERIFY = "POST /api/v1/auth/verify-email";
 const RESEND = "POST /api/v1/account/verify-email/resend";
 const RESET_REQUEST = "POST /api/v1/auth/password-reset";
@@ -255,17 +256,51 @@ describe("login and shell (R4, R6)", () => {
     expect(screen.queryByRole("region")).toBeNull();
   });
 
-  it("shows no notice right after signing in while email_verified is unknown", async () => {
+  it("shows the notice right after registering, without a reload (R6b)", async () => {
     visit("/");
-    renderApp({
-      [SESSION]: anonymous,
-      [LOGIN]: () => json(200, { account, active_organization_id: "o1", csrf_token: "fresh" }),
+    let registered = false;
+    let finishSession: (response: Response) => void = () => undefined;
+    const { count } = renderApp({
+      [SESSION]: () => {
+        if (!registered) return anonymous();
+        return new Promise<Response>((done) => (finishSession = done));
+      },
+      [REGISTER]: () => {
+        registered = true;
+        return json(201, { account, active_organization_id: "o1", csrf_token: "fresh" });
+      },
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: messages.en["auth.login.switch_to_register"] }));
+    await user.type(screen.getByLabelText(messages.en["field.email"]), "new@example.com");
+    await user.type(screen.getByLabelText(messages.en["field.password"]), crypto.randomUUID());
+    await user.type(screen.getByLabelText(messages.en["field.display_name"]), "New Person");
+    await user.type(screen.getByLabelText(messages.en["field.organization_name"]), "New Org");
+    await user.click(screen.getByRole("button", { name: messages.en["auth.register.submit"] }));
+    expect(await screen.findByRole("button", { name: messages.en["shell.sign_out"] })).toBeTruthy();
+    expect(screen.queryByRole("region")).toBeNull();
+    await waitFor(() => expect(count(SESSION)).toBe(2));
+    finishSession(session(false));
+    expect(await screen.findByRole("region", { name: messages.en["verify.title"] })).toBeTruthy();
+    expect(count(REGISTER)).toBe(1);
+  });
+
+  it("refreshes the session after signing in and hides the notice for a verified user", async () => {
+    visit("/");
+    let loggedIn = false;
+    const { count } = renderApp({
+      [SESSION]: () => (loggedIn ? session(true) : anonymous()),
+      [LOGIN]: () => {
+        loggedIn = true;
+        return json(200, { account, active_organization_id: "o1", csrf_token: "fresh" });
+      },
     });
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText(messages.en["field.email"]), "owner@example.com");
     await user.type(screen.getByLabelText(messages.en["field.password"]), crypto.randomUUID());
     await user.click(screen.getByRole("button", { name: messages.en["auth.login.submit"] }));
-    expect(await screen.findByRole("banner")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: messages.en["shell.sign_out"] })).toBeTruthy();
+    await waitFor(() => expect(count(SESSION)).toBe(2));
     expect(screen.queryByRole("region")).toBeNull();
   });
 });

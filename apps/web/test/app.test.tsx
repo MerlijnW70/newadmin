@@ -128,11 +128,18 @@ describe("App session gate", () => {
   });
 
   it("signs in, shows the active organization and signs out with the CSRF header (E4)", async () => {
+    let loggedIn = false;
     const { server } = renderApp({
-      [SESSION]: () => failure(401, "unauthorized"),
+      [SESSION]: () => (loggedIn ? json(200, { account, active_organization_id: "o2" }) : failure(401, "unauthorized")),
       [META]: meta,
-      [LOGIN]: () => json(200, { account, active_organization_id: "o2", csrf_token: "fresh" }),
-      [LOGOUT]: () => new Response(null, { status: 204 }),
+      [LOGIN]: () => {
+        loggedIn = true;
+        return json(200, { account, active_organization_id: "o2", csrf_token: "fresh" });
+      },
+      [LOGOUT]: () => {
+        loggedIn = false;
+        return new Response(null, { status: 204 });
+      },
     });
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText(messages.en["field.email"]), "owner@example.test");
@@ -143,6 +150,7 @@ describe("App session gate", () => {
     const values = within(header).getAllByRole("definition").map((value) => value.textContent);
     expect(values).toEqual(["Second Org", "Owner Person"]);
     expect(screen.getByRole("main").textContent).toBe(messages.en["shell.signed_in"]);
+    await waitFor(() => expect(server.paths().filter((path) => path === SESSION)).toHaveLength(2));
     const loginRequest = server.requests.find((request) => new URL(request.url).pathname === "/api/v1/auth/login");
     expect(await loginRequest?.clone().json()).toEqual({ email: "owner@example.test", password: "correct horse battery" });
     await user.click(screen.getByRole("button", { name: messages.en["shell.sign_out"] }));

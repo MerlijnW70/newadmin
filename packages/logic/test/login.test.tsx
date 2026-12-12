@@ -2,7 +2,7 @@ import { ApiError } from "@app/api-client";
 import { act, cleanup, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SESSION_KEY, fieldErrorsFrom, formErrorFrom, useLoginForm, useSession } from "../src/index";
-import { account, bodyOf, errorResponse, fakeServer, issuedResponse, renderWithApi } from "./helpers";
+import { account, bodyOf, errorResponse, fakeServer, issuedResponse, renderWithApi, sessionResponse } from "./helpers";
 
 afterEach(cleanup);
 
@@ -183,7 +183,14 @@ describe("useLoginForm server errors", () => {
 
 describe("useLoginForm success", () => {
   it("posts the credentials, writes the session and then calls onSuccess once", async () => {
-    const server = fakeServer({ [SESSION]: () => errorResponse(401, "unauthorized"), [LOGIN]: () => issuedResponse() });
+    let loggedIn = false;
+    const server = fakeServer({
+      [SESSION]: () => (loggedIn ? sessionResponse() : errorResponse(401, "unauthorized")),
+      [LOGIN]: () => {
+        loggedIn = true;
+        return issuedResponse();
+      },
+    });
     let sessionAtSuccess: unknown;
     const onSuccess = vi.fn(() => {
       sessionAtSuccess = rendered.queryClient.getQueryData(SESSION_KEY);
@@ -198,7 +205,7 @@ describe("useLoginForm success", () => {
     expect(sessionAtSuccess).toEqual(authenticated);
     await waitFor(() => expect(result.current.session).toEqual(authenticated));
     expect(result.current.login.submitting).toBe(false);
-    expect(server.paths()).toEqual([SESSION, LOGIN]);
+    expect(server.paths()).toEqual([SESSION, LOGIN, SESSION]);
     expect(await bodyOf(server.requests[1])).toEqual({ email: "owner@example.test", password: "correct horse battery" });
     expect(onSuccess).toHaveBeenCalledTimes(1);
   });
