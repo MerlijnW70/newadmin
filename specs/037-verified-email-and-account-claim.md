@@ -47,6 +47,8 @@ backend/crates/auth/tests/support/mod.rs
 backend/crates/api/src/routes/auth.rs
 backend/crates/api/src/routes/passkeys.rs
 backend/crates/api/tests/auth_http.rs
+backend/crates/api/tests/account_mail_http.rs
+backend/crates/api/tests/signup_http.rs
 backend/crates/api/tests/verified_signin_http.rs
 backend/crates/api/tests/support/auth_client.rs
 backend/crates/api/src/openapi.rs
@@ -140,3 +142,4 @@ None.
 ## Answers (v2)
 - q1: Yes. `auth/tests/admin_reset.rs` is in scope. In `e2_mfa_survives_an_admin_reset` only, mark the user verified before the reset through a new test helper `auth::testing::mark_verified(db, user)`, so that test keeps proving that MFA survives a reset for a verified owner.
 - q2: Option (a): the SQL revocation check in `account_claim.rs`, plus a third HTTP test in `verified_signin_http.rs` where the old agent token gets 401 after the reset.
+- q3: Yes, all three, changing only what R2 requires. `account_mail_http.rs` r3 and r4 take the unverified user's session from a router on the same database without account mail; `signup_http.rs` r4 verifies ann through her verification mail before signing in.
