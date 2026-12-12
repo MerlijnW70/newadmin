@@ -38,6 +38,21 @@ backend/crates/auth/tests/verify_email.rs
 backend/crates/auth/tests/password_reset.rs
 backend/crates/auth/tests/account_mail.rs
 backend/crates/auth/tests/login_alert.rs
+backend/crates/api/src/routes/auth.rs
+backend/crates/api/src/routes/passkeys.rs
+backend/crates/api/tests/auth_http.rs
+backend/crates/auth/tests/auth.rs
+backend/crates/auth/tests/device.rs
+backend/crates/auth/tests/mfa.rs
+backend/crates/auth/tests/mfa_login.rs
+backend/crates/auth/tests/passkey.rs
+backend/crates/auth/tests/passkey_login.rs
+backend/crates/auth/tests/passkey_reauth.rs
+backend/crates/auth/tests/password_change.rs
+backend/crates/auth/tests/reauth.rs
+backend/crates/auth/tests/security.rs
+backend/crates/auth/tests/signup.rs
+backend/crates/auth/tests/throttle.rs
 backend/crates/mail/src/lib.rs
 backend/crates/api/src/lib.rs
 backend/crates/api/src/routes/mod.rs
@@ -151,7 +166,13 @@ R5: New sign-in alert.
 - Where a login (password, MFA or passkey) trusts a new device and records `device_trusted`, enqueue a `login_alert` mail in the same transaction.
 - It holds the time (Europe/Amsterdam, formatted for the locale), the browser and OS summary from the cut user agent, and the instruction to change the password and review sessions if this was not the user.
 - It does not include the IP address.
-- No alert for the very first login right after sign-up: the sign-up session already trusts that device.
+- Sign-up issues no trusted device, so it queues only the verification mail and no alert. The first login that trusts a device does send an alert.
+
+R5b: Wiring.
+- `auth::signup`, `auth::login` and `auth::finish_login` take `mail: Option<MailSetup { key, origin }>`. The api builds it from `settings.data_key` and `settings.webauthn.origin`.
+- With `None`, sign-up and login proceed and queue nothing. Resend and reset-confirm answer 503 `unavailable`. The reset request stays 202.
+- The server poller runs only when the mail mode is not `disabled` and a data key is set.
+- Existing callers and tests only gain the extra argument. `auth_http.rs` gains `email_verified` in the exact session JSON.
 
 R6: API and contract.
 - The four routes are in the contract, and the api-client is regenerated.
