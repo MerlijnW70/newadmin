@@ -15,6 +15,7 @@ Ground rules, as before:
 - Never squeeze code to fit a size limit.
 
 ```lightjob-scope
+backend/crates/auth/src/lib.rs
 backend/crates/auth/src/session.rs
 backend/crates/auth/src/reauth.rs
 backend/crates/api/src/session/extract.rs
@@ -42,7 +43,7 @@ node tools/check-file-size.mjs
 
 R1: `SessionInfo` gets `fresh: bool`. `resolve_session` computes it in its SQL as `s.authenticated_at > now() - make_interval(secs => <STEP_UP_WINDOW>)`. A backward clock step therefore keeps a session fresh, and never makes it stale. `authenticated_at` stays in `SessionInfo`.
 
-R2: `require_fresh(info)` drops its `now` parameter and checks only `info.fresh`. All callers are updated: `extract.rs` and `routes/reminders.rs`. `reauth::is_fresh` and its unit tests are removed, because nothing uses them any more.
+R2: `require_fresh(info)` drops its `now` parameter and checks only `info.fresh`. All callers are updated: `extract.rs` and `routes/reminders.rs`. `reauth::is_fresh` and its unit tests are removed, because nothing uses them any more, and so is its re-export in `auth/src/lib.rs`.
 
 R3: Tests.
 - **`passkey_login.rs`** and **`passkey_reauth.rs`**: replace the `0.0..10.0` age assertions.
