@@ -6,6 +6,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::events::EventContext;
+use crate::reauth::STEP_UP_WINDOW;
 use crate::token::{Token, constant_time_eq};
 
 pub const SESSION_TTL: Duration = Duration::from_secs(30 * 24 * 60 * 60);
@@ -24,6 +25,7 @@ pub struct SessionInfo {
     pub active_organization_id: Option<TenantId>,
     pub csrf_hash: [u8; 32],
     pub authenticated_at: SystemTime,
+    pub fresh: bool,
 }
 
 pub fn instant_of(micros: i64) -> Result<SystemTime, AppError> {
@@ -95,7 +97,7 @@ pub(crate) async fn mark_authenticated(
     Ok(())
 }
 
-type SessionRow = (Uuid, Option<Uuid>, Vec<u8>, bool, i64);
+type SessionRow = (Uuid, Option<Uuid>, Vec<u8>, bool, i64, bool);
 
 pub async fn resolve_session(db: &Db, token: &Token) -> Result<Option<SessionInfo>, AppError> {
     let hash = token.hash();
@@ -103,7 +105,8 @@ pub async fn resolve_session(db: &Db, token: &Token) -> Result<Option<SessionInf
     let row: Option<SessionRow> = sqlx::query_as(
         "SELECT s.user_id, s.active_organization_id, s.csrf_hash, \
                 s.last_seen_at < now() - make_interval(secs => $3), \
-                (extract(epoch FROM s.authenticated_at) * 1000000)::bigint \
+                (extract(epoch FROM s.authenticated_at) * 1000000)::bigint, \
+                s.authenticated_at > now() - make_interval(secs => $4) \
          FROM sessions s JOIN users u ON u.id = s.user_id \
          WHERE s.token_hash = $1 AND s.expires_at > now() \
            AND s.last_seen_at > now() - make_interval(secs => $2) \
@@ -112,10 +115,11 @@ pub async fn resolve_session(db: &Db, token: &Token) -> Result<Option<SessionInf
     .bind(hash.as_slice())
     .bind(SESSION_IDLE.as_secs_f64())
     .bind(TOUCH_INTERVAL.as_secs_f64())
+    .bind(STEP_UP_WINDOW.as_secs_f64())
     .fetch_optional(tx.conn())
     .await
     .map_err(db::DbError::from)?;
-    let Some((user_id, active_org, csrf_hash, stale, authenticated_at)) = row else {
+    let Some((user_id, active_org, csrf_hash, stale, authenticated_at, fresh)) = row else {
         return Ok(None);
     };
     if stale {
@@ -134,6 +138,7 @@ pub async fn resolve_session(db: &Db, token: &Token) -> Result<Option<SessionInf
         active_organization_id: active_org.map(TenantId::from_uuid),
         csrf_hash,
         authenticated_at: instant_of(authenticated_at)?,
+        fresh,
     }))
 }
 
@@ -243,6 +248,7 @@ mod tests {
             active_organization_id: None,
             csrf_hash: csrf.hash(),
             authenticated_at: UNIX_EPOCH,
+            fresh: false,
         };
         assert!(verify_csrf(&info, &csrf.encode()));
         assert!(!verify_csrf(&info, &other.encode()));

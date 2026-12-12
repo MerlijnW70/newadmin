@@ -51,7 +51,7 @@ pub use passkey_login::{
 pub use password::{DUMMY_HASH, hash_password, needs_rehash, validate_password, verify_password};
 pub use password_change::{ChangePassword, change_password};
 pub use password_reset::{RESET_TTL, confirm_reset, request_reset};
-pub use reauth::{STEP_UP_WINDOW, is_fresh, reauthenticate};
+pub use reauth::{STEP_UP_WINDOW, reauthenticate};
 pub use screening::{PasswordContext, PasswordPolicy};
 pub use security::{
     DeviceView, EventPage, EventView, SessionView, list_devices, list_events, list_sessions,

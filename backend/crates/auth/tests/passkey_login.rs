@@ -6,8 +6,8 @@ use auth::testing::{TEST_ORIGIN, TestPasskey};
 use auth::throttle::passkey_key;
 use auth::{
     EventContext, LoginInput, LoginOutcome, LoginResult, MAX_PASSKEY, NewPasskey, PasskeyContext,
-    PasswordPolicy, SignupInput, Token, finish_login, finish_registration, login, remove_passkey,
-    resolve_session, signup, start_login, start_registration,
+    PasswordPolicy, SignupInput, Token, finish_login, finish_registration, instant_of, login,
+    remove_passkey, resolve_session, signup, start_login, start_registration,
 };
 use config::WebauthnSettings;
 use db::{Db, TestDb};
@@ -171,15 +171,16 @@ async fn e1_a_passkey_sign_in_skips_totp_and_is_fresh() {
         .unwrap()
         .unwrap();
     assert_eq!(info.user_id, ann);
-    let age: f64 = sqlx::query_scalar(
-        "SELECT extract(epoch FROM now() - authenticated_at)::float8 \
+    assert!(info.fresh);
+    let created: i64 = sqlx::query_scalar(
+        "SELECT (extract(epoch FROM created_at) * 1000000)::bigint \
          FROM sessions WHERE token_hash = $1",
     )
     .bind(result.session.token.hash().as_slice())
     .fetch_one(db.pool())
     .await
     .unwrap();
-    assert!((0.0..10.0).contains(&age));
+    assert_eq!(info.authenticated_at, instant_of(created).unwrap());
     let meta: (Option<String>, Option<String>, Vec<u8>) = sqlx::query_as(
         "SELECT host(ip), user_agent, device_hash FROM sessions WHERE token_hash = $1",
     )

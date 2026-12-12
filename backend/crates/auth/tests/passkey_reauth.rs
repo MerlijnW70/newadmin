@@ -3,8 +3,9 @@
 use auth::testing::{TEST_ORIGIN, TestPasskey};
 use auth::throttle::reauth_key;
 use auth::{
-    EventContext, LoginInput, LoginOutcome, NewPasskey, PasskeyReauth, PasswordPolicy, SignupInput,
-    Token, finish_reauth, finish_registration, login, signup, start_reauth, start_registration,
+    EventContext, LoginInput, LoginOutcome, NewPasskey, PasskeyReauth, PasswordPolicy, SessionInfo,
+    SignupInput, Token, finish_reauth, finish_registration, login, resolve_session, signup,
+    start_reauth, start_registration,
 };
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -119,15 +120,8 @@ async fn reauth(
     Ok(URL_SAFE_NO_PAD.decode(raw_id).unwrap())
 }
 
-async fn session_age(db: &Db, session: &Token) -> f64 {
-    sqlx::query_scalar(
-        "SELECT extract(epoch FROM now() - authenticated_at)::float8 \
-         FROM sessions WHERE token_hash = $1",
-    )
-    .bind(session.hash().as_slice())
-    .fetch_one(db.pool())
-    .await
-    .unwrap()
+async fn session_info(db: &Db, token: &Token) -> SessionInfo {
+    resolve_session(db, token).await.unwrap().unwrap()
 }
 
 #[tokio::test]
@@ -153,6 +147,8 @@ async fn r6_a_passkey_refreshes_the_session_of_its_owner_only() {
         .execute(db.pool())
         .await
         .unwrap();
+    let backdated = session_info(db, &token).await;
+    assert!(!backdated.fresh);
     let (_, options) = start_reauth(db, settings().as_ref(), ann).await.unwrap();
     let wire = serde_json::to_value(&options).unwrap();
     assert_eq!(wire["publicKey"]["userVerification"], "required");
@@ -168,11 +164,13 @@ async fn r6_a_passkey_refreshes_the_session_of_its_owner_only() {
     assert_eq!(stolen, Err(AppError::Unauthorized));
     assert_eq!(events(db).await, [kind("reauth_failed", ann)]);
     assert_eq!(failures(db, "reauth", reauth_key(ann)).await, 1);
-    assert!(session_age(db, &token).await > 3000.0);
+    assert_eq!(session_info(db, &token).await, backdated);
     clear_events(db).await;
     let signed = reauth(db, &mut ann_key, ann, &token).await.unwrap();
     assert_eq!(events(db).await, [kind("reauthenticated", ann)]);
-    assert!((0.0..10.0).contains(&session_age(db, &token).await));
+    let stepped_up = session_info(db, &token).await;
+    assert!(stepped_up.fresh);
+    assert!(stepped_up.authenticated_at > backdated.authenticated_at);
     let used: Vec<(Vec<u8>, bool)> = sqlx::query_as(
         "SELECT credential_id, (passkey #>> '{cred,counter}')::bigint > 0 FROM passkeys \
          WHERE user_id = $1 AND last_used_at IS NOT NULL",

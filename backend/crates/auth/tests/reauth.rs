@@ -1,14 +1,13 @@
 #![cfg(test)]
 
 use std::net::IpAddr;
-use std::time::SystemTime;
 
 use auth::mfa::current_step;
 use auth::throttle::{mfa_key, reauth_key};
 use auth::totp::{base32_decode, format_code, totp};
 use auth::{
     EventContext, LoginInput, PasswordPolicy, RecoveryCodes, SignupInput, Token, confirm_totp,
-    is_fresh, login, reauthenticate, resolve_session, revoke_session, rotate, signup, start_totp,
+    login, reauthenticate, resolve_session, revoke_session, rotate, signup, start_totp,
 };
 use config::DataKey;
 use db::{Db, TestDb};
@@ -95,8 +94,7 @@ async fn age(db: &Db, token: &Token) {
 }
 
 async fn fresh(db: &Db, token: &Token) -> bool {
-    let info = resolve_session(db, token).await.unwrap().unwrap();
-    is_fresh(info.authenticated_at, SystemTime::now())
+    resolve_session(db, token).await.unwrap().unwrap().fresh
 }
 
 async fn stamp(db: &Db, token: &Token) -> String {

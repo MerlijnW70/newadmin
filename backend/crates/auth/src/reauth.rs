@@ -1,4 +1,4 @@
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use config::DataKey;
 use db::{Db, DbError};
@@ -13,11 +13,6 @@ use crate::throttle::{LoginPath, clear_success, is_blocked, record_failure_in};
 use crate::token::Token;
 
 pub const STEP_UP_WINDOW: Duration = Duration::from_secs(10 * 60);
-
-pub fn is_fresh(authenticated_at: SystemTime, now: SystemTime) -> bool {
-    now.duration_since(authenticated_at)
-        .map_or(true, |age| age <= STEP_UP_WINDOW)
-}
 
 fn invalid(field: &str, code: &'static str, message: &str) -> AppError {
     AppError::Validation {
@@ -152,17 +147,5 @@ mod tests {
     #[test]
     fn the_window_is_ten_minutes() {
         assert_eq!(STEP_UP_WINDOW.as_secs(), 600);
-    }
-
-    #[test]
-    fn freshness_ends_after_exactly_the_window() {
-        let at = SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
-        assert!(is_fresh(at, at));
-        assert!(is_fresh(at, at + STEP_UP_WINDOW));
-        assert!(!is_fresh(
-            at,
-            at + STEP_UP_WINDOW + Duration::from_micros(1)
-        ));
-        assert!(is_fresh(at, at - Duration::from_secs(5)));
     }
 }

@@ -1,5 +1,3 @@
-use std::time::SystemTime;
-
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -79,7 +77,7 @@ async fn update_reminder_policy(
     current: CurrentTenant,
     Json(input): Json<PolicyInput>,
 ) -> Result<Json<ReminderPolicy>, ApiError> {
-    let recent_auth = require_fresh(&session.info, SystemTime::now()).is_ok();
+    let recent_auth = require_fresh(&session.info).is_ok();
     let command = UpdatePolicy { input, recent_auth };
     let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
     let actor = human(&current);

@@ -1,6 +1,4 @@
-use std::time::SystemTime;
-
-use auth::{SessionInfo, Token, is_fresh, resolve_session};
+use auth::{SessionInfo, Token, resolve_session};
 use axum::extract::FromRequestParts;
 use axum::http::HeaderMap;
 use axum::http::request::Parts;
@@ -39,8 +37,8 @@ pub const REAUTH_REQUIRED: AppError = AppError::Denied {
     code: "reauth_required",
 };
 
-pub fn require_fresh(info: &SessionInfo, now: SystemTime) -> Result<(), AppError> {
-    if is_fresh(info.authenticated_at, now) {
+pub fn require_fresh(info: &SessionInfo) -> Result<(), AppError> {
+    if info.fresh {
         Ok(())
     } else {
         Err(REAUTH_REQUIRED)
@@ -135,7 +133,7 @@ impl FromRequestParts<AppState> for RecentUser {
 
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, ApiError> {
         let user = CurrentUser::from_request_parts(parts, state).await?;
-        require_fresh(&user.session.info, SystemTime::now())?;
+        require_fresh(&user.session.info)?;
         Ok(RecentUser(user))
     }
 }
@@ -146,7 +144,7 @@ impl FromRequestParts<AppState> for RecentTenant {
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, ApiError> {
         let session = CurrentSession::from_request_parts(parts, state).await?;
         let tenant = tenant_of(&session, state).await?;
-        require_fresh(&session.info, SystemTime::now())?;
+        require_fresh(&session.info)?;
         Ok(RecentTenant(tenant))
     }
 }
