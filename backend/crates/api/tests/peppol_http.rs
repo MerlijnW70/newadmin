@@ -19,6 +19,9 @@ use serde_json::{Value, json};
 use tokio::time::timeout;
 use tower::ServiceExt;
 
+const AP_BUSY: kernel::Code = kernel::Code::new("ap_busy");
+const AP_DOWN: kernel::Code = kernel::Code::new("ap_down");
+
 const PASSWORD: &str = "correct horse battery";
 const NO: Value = Value::Null;
 const WAIT: Duration = Duration::from_secs(30);
@@ -354,10 +357,7 @@ async fn r7_the_client_lookup_has_three_outcomes() {
     );
     let unknown = json!({ "participant": null, "reachability": "unknown", "document_types": [] });
     assert_eq!(owner.lookup(&bare).await, unknown);
-    for error in [
-        ApError::Retryable("ap_busy".into()),
-        ApError::Permanent("ap_down".into()),
-    ] {
+    for error in [ApError::Retryable(AP_BUSY), ApError::Permanent(AP_DOWN)] {
         w.access_point.fail_lookup(error);
         let failed = owner.lookup(&listed).await;
         assert_eq!(failed["reachability"], "unknown");

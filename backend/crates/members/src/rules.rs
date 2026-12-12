@@ -1,11 +1,16 @@
 use std::sync::LazyLock;
 
+use kernel::codes::INVALID_ROLE;
 use kernel::{AppError, AppResult, FieldError, MembershipRole};
 
-pub const OWNER_ONLY: AppError = AppError::Denied { code: "owner_only" };
+use crate::codes;
+
+pub const OWNER_ONLY: AppError = AppError::Denied {
+    code: codes::OWNER_ONLY,
+};
 
 pub static LAST_OWNER: LazyLock<AppError> = LazyLock::new(|| AppError::Conflict {
-    code: "last_owner",
+    code: codes::LAST_OWNER,
     message: "An organization needs at least one owner".into(),
 });
 
@@ -39,7 +44,8 @@ pub fn check_last_owner(
 pub fn parse_role(text: &str) -> Result<MembershipRole, FieldError> {
     text.parse().map_err(|_| FieldError {
         field: "role".into(),
-        code: "invalid_role",
+        code: INVALID_ROLE,
+        detail: None,
         message: "Role must be owner, admin, member, bookkeeper or readonly".into(),
     })
 }
@@ -47,6 +53,7 @@ pub fn parse_role(text: &str) -> Result<MembershipRole, FieldError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use kernel::codes::INVALID_ROLE;
 
     use MembershipRole as R;
 
@@ -106,11 +113,16 @@ mod tests {
 
     #[test]
     fn errors_have_their_codes_and_messages() {
-        assert_eq!(OWNER_ONLY, AppError::Denied { code: "owner_only" });
+        assert_eq!(
+            OWNER_ONLY,
+            AppError::Denied {
+                code: codes::OWNER_ONLY
+            }
+        );
         assert_eq!(
             *LAST_OWNER,
             AppError::Conflict {
-                code: "last_owner",
+                code: codes::LAST_OWNER,
                 message: "An organization needs at least one owner".into(),
             }
         );
@@ -139,7 +151,8 @@ mod tests {
         }
         let error = FieldError {
             field: "role".into(),
-            code: "invalid_role",
+            code: INVALID_ROLE,
+            detail: None,
             message: "Role must be owner, admin, member, bookkeeper or readonly".into(),
         };
         assert_eq!(parse_role("king"), Err(error.clone()));

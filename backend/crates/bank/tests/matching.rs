@@ -2,6 +2,8 @@
 
 pub mod support;
 
+use bank::model::ALLOCATION_MISMATCH;
+use bank::model::TRANSACTION_NOT_OPEN;
 use bank::{
     Allocation, AutoMatchResult, IgnoreTransaction, LinkBankTransaction, MatchRule,
     MatchTransaction, SkippedTransaction, TransactionsQuery, UnmatchTransaction, auto_match,
@@ -19,7 +21,8 @@ fn mismatch() -> AppError {
     AppError::Validation {
         fields: vec![FieldError {
             field: "allocations".into(),
-            code: "allocation_mismatch",
+            code: ALLOCATION_MISMATCH,
+            detail: None,
             message: "Give 1 to 20 allocations with the sign of the transaction that add up to \
                       its amount"
                 .into(),
@@ -29,7 +32,7 @@ fn mismatch() -> AppError {
 
 fn not_open() -> AppError {
     AppError::Conflict {
-        code: "transaction_not_open",
+        code: TRANSACTION_NOT_OPEN,
         message: "The bank transaction is not in a state that allows this".into(),
     }
 }
@@ -191,7 +194,7 @@ async fn allocations_must_fit_the_transaction() {
     assert_eq!(matched.payment_ids.len(), 20);
     let member = MembershipRole::Member;
     let denied = match_transaction(w.db(), w.actor(), w.org, member, input(id, vec![])).await;
-    let code = "permission_denied";
+    let code = commands::batch::PERMISSION_DENIED;
     assert_eq!(denied, Err(AppError::Denied { code }));
     let last = w.commands().await.pop().unwrap();
     assert_eq!(last, pair("bank.match_transaction", "denied"));

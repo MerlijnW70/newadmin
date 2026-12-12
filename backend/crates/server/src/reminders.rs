@@ -30,7 +30,7 @@ pub async fn round(db: &Db) -> Result<Vec<(TenantId, Round)>, AppError> {
                 done.push((tenant, found));
             }
             Err(error) => {
-                tracing::warn!(%tenant, code = error.code(), "payment reminder round failed");
+                tracing::warn!(%tenant, code = error.code().as_str(), "payment reminder round failed");
             }
         }
     }
@@ -50,7 +50,7 @@ pub async fn run(db: Db, interval: Duration, mut stop: watch::Receiver<bool>) ->
             }
             _ = ticker.tick() => {
                 if let Err(error) = round(&db).await {
-                    tracing::warn!(code = error.code(), "payment reminder tenants unavailable");
+                    tracing::warn!(code = error.code().as_str(), "payment reminder tenants unavailable");
                 }
                 rounds += 1;
             }

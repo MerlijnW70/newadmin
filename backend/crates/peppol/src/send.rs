@@ -3,6 +3,7 @@ use db::DbError;
 use documents::{CREDIT_NOTE, Document, load_document};
 use einvoice::parties::participant_for;
 use einvoice::{inconsistent, to_ubl};
+use kernel::Code;
 use kernel::{AppError, AppResult, Permission};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -14,16 +15,16 @@ use crate::access_point::document_type;
 use crate::participant::ParticipantId;
 use crate::transmissions::{COLUMNS, QUEUED, Transmission};
 
-pub const RECEIVER_MISSING: &str = "peppol_receiver_missing";
-pub const SENDER_INVALID: &str = "peppol_sender_invalid";
-pub const ALREADY_SENT: &str = "peppol_already_sent";
+pub const RECEIVER_MISSING: Code = Code::new("peppol_receiver_missing");
+pub const SENDER_INVALID: Code = Code::new("peppol_sender_invalid");
+pub const ALREADY_SENT: Code = Code::new("peppol_already_sent");
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct SendViaPeppol {
     pub document_id: Uuid,
 }
 
-fn refused(code: &'static str, message: &str) -> AppError {
+fn refused(code: Code, message: &str) -> AppError {
     AppError::Conflict {
         code,
         message: message.into(),

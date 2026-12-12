@@ -1,3 +1,8 @@
+use kernel::Code;
+use kernel::codes::{
+    INVALID_COC_NUMBER, INVALID_COUNTRY, INVALID_EMAIL, INVALID_KIND, INVALID_LENGTH,
+    INVALID_LOCALE, INVALID_PHONE, INVALID_POSTAL_CODE, INVALID_RANGE, INVALID_VAT_NUMBER,
+};
 use kernel::contact::{
     VAT_SEPARATORS, normalize_coc_number, normalize_country, normalize_phone,
     normalize_postal_code, normalize_vat_number,
@@ -17,35 +22,35 @@ pub const MAX_NOTES_CHARS: usize = 2000;
 pub const DEFAULT_PAYMENT_TERM_DAYS: i32 = 30;
 pub const MAX_PAYMENT_TERM_DAYS: i32 = 365;
 
-type Spec = (&'static str, &'static str, &'static str);
+type Spec = (&'static str, Code, &'static str);
 
-const KIND: Spec = ("kind", "invalid_kind", "Kind must be company or person");
-const NAME: Spec = ("name", "invalid_length", "Name must be 1 to 200 characters");
-const EMAIL: Spec = ("email", "invalid_email", "Email address is invalid");
-const PHONE: Spec = ("phone", "invalid_phone", "Phone number is invalid");
-const VAT: Spec = ("vat_number", "invalid_vat_number", "VAT number is invalid");
-const COC: Spec = ("coc_number", "invalid_coc_number", "KvK number is invalid");
-const STREET: Spec = ("address.street", "invalid_length", "Street is too long");
+const KIND: Spec = ("kind", INVALID_KIND, "Kind must be company or person");
+const NAME: Spec = ("name", INVALID_LENGTH, "Name must be 1 to 200 characters");
+const EMAIL: Spec = ("email", INVALID_EMAIL, "Email address is invalid");
+const PHONE: Spec = ("phone", INVALID_PHONE, "Phone number is invalid");
+const VAT: Spec = ("vat_number", INVALID_VAT_NUMBER, "VAT number is invalid");
+const COC: Spec = ("coc_number", INVALID_COC_NUMBER, "KvK number is invalid");
+const STREET: Spec = ("address.street", INVALID_LENGTH, "Street is too long");
 const POSTAL: Spec = (
     "address.postal_code",
-    "invalid_postal_code",
+    INVALID_POSTAL_CODE,
     "Postal code is invalid",
 );
-const CITY: Spec = ("address.city", "invalid_length", "City is too long");
+const CITY: Spec = ("address.city", INVALID_LENGTH, "City is too long");
 const COUNTRY: Spec = (
     "address.country_code",
-    "invalid_country",
+    INVALID_COUNTRY,
     "Country is invalid",
 );
 const TERM: Spec = (
     "payment_term_days",
-    "invalid_range",
+    INVALID_RANGE,
     "Payment term must be 0 to 365 days",
 );
-const NOTES: Spec = ("notes", "invalid_length", "Notes are too long");
+const NOTES: Spec = ("notes", INVALID_LENGTH, "Notes are too long");
 const LOCALE: Spec = (
     "document_locale",
-    "invalid_locale",
+    INVALID_LOCALE,
     "Language must be nl or en",
 );
 
@@ -59,6 +64,7 @@ impl Errors {
                 self.0.push(FieldError {
                     field: field.into(),
                     code,
+                    detail: None,
                     message: message.into(),
                 });
                 T::default()

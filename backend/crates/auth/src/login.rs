@@ -6,6 +6,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::account_mail::{MailSetup, queue_login_alert};
+use crate::codes::MFA_REQUIRED;
 use crate::device::{check_device, issue_device, owns_device};
 use crate::events::{EventContext, EventKind, prune_if_due, record_event};
 use crate::mfa_login::{issue_challenge, totp_enabled};
@@ -41,9 +42,9 @@ impl LoginOutcome {
     pub fn signed_in(self) -> Result<LoginResult, AppError> {
         match self {
             LoginOutcome::SignedIn(result) => Ok(result),
-            LoginOutcome::MfaRequired { .. } => Err(AppError::Unauthenticated {
-                code: "mfa_required",
-            }),
+            LoginOutcome::MfaRequired { .. } => {
+                Err(AppError::Unauthenticated { code: MFA_REQUIRED })
+            }
         }
     }
 }

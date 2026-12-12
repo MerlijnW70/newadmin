@@ -1,3 +1,4 @@
+use kernel::Code;
 use kernel::{AppError, AppResult, FieldError};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -6,9 +7,9 @@ use crate::date::{Date, MAX_YEAR, MIN_YEAR};
 
 pub const MAX_TEMPLATE_CHARS: usize = 60;
 pub const MAX_RENDERED_CHARS: usize = 40;
-pub const INVALID_TEMPLATE: &str = "invalid_template";
-pub const INVALID_RESET: &str = "invalid_reset";
-pub const RESET_NEEDS_PERIOD_TOKEN: &str = "reset_needs_period_token";
+pub const INVALID_TEMPLATE: Code = Code::new("invalid_template");
+pub const INVALID_RESET: Code = Code::new("invalid_reset");
+pub const RESET_NEEDS_PERIOD_TOKEN: Code = Code::new("reset_needs_period_token");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "lowercase")]
@@ -116,10 +117,11 @@ impl Template {
     }
 }
 
-fn field_error(field: &str, code: &'static str, message: &str) -> FieldError {
+fn field_error(field: &str, code: Code, message: &str) -> FieldError {
     FieldError {
         field: field.into(),
         code,
+        detail: None,
         message: message.into(),
     }
 }
@@ -252,7 +254,7 @@ mod tests {
 
     const DAY: Date = (2026, 12, 10);
 
-    fn code(template: &str, reset: &str) -> Vec<(String, &'static str)> {
+    fn code(template: &str, reset: &str) -> Vec<(String, Code)> {
         match validate(template, reset).unwrap_err() {
             AppError::Validation { fields } => {
                 fields.into_iter().map(|f| (f.field, f.code)).collect()
@@ -261,7 +263,7 @@ mod tests {
         }
     }
 
-    fn one(field: &str, code: &'static str) -> Vec<(String, &'static str)> {
+    fn one(field: &str, code: Code) -> Vec<(String, Code)> {
         vec![(field.to_string(), code)]
     }
 

@@ -168,23 +168,26 @@ const SAME_VALUES: [(Pair, &[&str]); 7] = [
     (|_, _| {}, &[]),
     (
         |d, f| (d.line_extension_cents, f.line_extension_cents) = (25051, 25051),
-        &[LINE_SUM],
+        &[LINE_SUM.as_str()],
     ),
-    (|d, f| (d.tax_cents, f.tax_cents) = (5262, 5262), &[TAX_SUM]),
+    (
+        |d, f| (d.tax_cents, f.tax_cents) = (5262, 5262),
+        &[TAX_SUM.as_str()],
+    ),
     (
         |d, f| (d.payable_cents, f.payable_cents) = (30312, 30312),
-        &[PAYABLE],
+        &[PAYABLE.as_str()],
     ),
     (
         |d, f| {
             let iban = Some("BE68539007547035".to_string());
             (d.payee_iban, f.payee_iban) = (iban.clone(), iban);
         },
-        &[IBAN],
+        &[IBAN.as_str()],
     ),
     (
         |d, f| (d.currency, f.currency) = ("eur".into(), "eur".into()),
-        &[CURRENCY],
+        &[CURRENCY.as_str()],
     ),
     (
         |d, f| {
@@ -192,7 +195,7 @@ const SAME_VALUES: [(Pair, &[&str]); 7] = [
             f.lines[0].line_extension_cents = 1;
             (d.tax_exclusive_cents, f.tax_exclusive_cents) = (0, 0);
         },
-        &[LINE_SUM, TAX_SUM],
+        &[LINE_SUM.as_str(), TAX_SUM.as_str()],
     ),
 ];
 

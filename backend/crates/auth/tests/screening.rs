@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use auth::breach::sha1_hex;
+use auth::codes::{PASSWORD_BREACHED, PASSWORD_CONTEXT, PASSWORD_LENGTH, PASSWORD_PATTERN};
 use auth::screening::{MIN_CONTEXT_CHARS, contains_context, context_words, is_simple_pattern};
 use auth::{BreachList, PasswordContext, PasswordPolicy};
 use kernel::FieldError;
@@ -50,7 +51,7 @@ async fn code(policy: &PasswordPolicy, password: &str) -> Option<&'static str> {
     let result = policy.screen(password, &context()).await.unwrap();
     result.map(|error| {
         assert_eq!(error.field, "password");
-        error.code
+        error.code.as_str()
     })
 }
 
@@ -163,7 +164,8 @@ async fn every_rule_has_its_code_and_message() {
         length,
         Some(FieldError {
             field: "password".into(),
-            code: "password_length",
+            code: PASSWORD_LENGTH,
+            detail: None,
             message: "Password must be 12 to 128 characters".into(),
         })
     );
@@ -172,7 +174,8 @@ async fn every_rule_has_its_code_and_message() {
         pattern,
         Some(FieldError {
             field: "password".into(),
-            code: "password_pattern",
+            code: PASSWORD_PATTERN,
+            detail: None,
             message: "Password must not be one repeated character or a simple sequence".into(),
         })
     );
@@ -181,7 +184,8 @@ async fn every_rule_has_its_code_and_message() {
         context_error.unwrap(),
         Some(FieldError {
             field: "password".into(),
-            code: "password_context",
+            code: PASSWORD_CONTEXT,
+            detail: None,
             message: "Password must not contain your name, email, organization or the app name"
                 .into(),
         })
@@ -192,7 +196,8 @@ async fn every_rule_has_its_code_and_message() {
         breached.unwrap(),
         Some(FieldError {
             field: "password".into(),
-            code: "password_breached",
+            code: PASSWORD_BREACHED,
+            detail: None,
             message: "Password appears in a known data breach".into(),
         })
     );
@@ -220,7 +225,7 @@ async fn checks_run_in_order_length_pattern_context_breached() {
         ..context()
     };
     let pattern = policy.screen("aaaaaaaaaaaa", &kaas).await.unwrap();
-    assert_eq!(pattern.map(|e| e.code), Some("password_pattern"));
+    assert_eq!(pattern.map(|e| e.code.as_str()), Some("password_pattern"));
 }
 
 #[tokio::test]

@@ -11,12 +11,6 @@ export interface RustFile {
   readonly source: string;
 }
 
-interface Parsed {
-  readonly tokens: readonly Token[];
-  readonly constants: ReadonlyMap<string, string>;
-  readonly helpers: ReadonlyMap<string, number>;
-  readonly owned: ReadonlyMap<string, number>;
-}
 
 const WORD = /'?[A-Za-z0-9_]+/y;
 const RAW_STRING = /b?r(#*)"/y;
@@ -24,8 +18,6 @@ const CHAR = /'(?:\\.[^']*|[^\\'])'/y;
 const MULTI_PUNCT = ["::", "=>", "->"];
 const OPENERS: Record<string, string> = { "(": ")", "[": "]", "{": "}" };
 const CFG_TEST = ["#", "[", "cfg", "(", "test", ")", "]"];
-const CONSTANT_NAME = /^[A-Z][A-Z0-9_]*$/;
-const CODE_SHAPE = /^[a-z][a-z0-9_]*$/;
 const ERROR_BODY_KEYS = new Set(["field", "message"]);
 
 function matchAt(pattern: RegExp, source: string, at: number): RegExpExecArray | null {
@@ -140,40 +132,18 @@ function splitArguments(tokens: readonly Token[], open: number): Token[][] {
   return groups.filter((group) => group.length > 0);
 }
 
-function nextPunct(tokens: readonly Token[], from: number, value: string): number {
-  let index = from;
-  while (index < tokens.length && !isPunct(tokens[index], value)) index += 1;
-  return index;
-}
-
-function strTypeEnd(tokens: readonly Token[], at: number): number {
-  if (!isPunct(tokens[at], "&")) return -1;
-  const next = isIdent(tokens[at + 1], "'static") ? at + 2 : at + 1;
-  return isIdent(tokens[next], "str") ? next + 1 : -1;
-}
-
-function constants(tokens: readonly Token[]): Map<string, string> {
-  const found = new Map<string, string>();
-  tokens.forEach((token, index) => {
-    const name = tokens[index + 1] as Token;
-    const typeEnd = strTypeEnd(tokens, index + 3);
-    const value = tokens[typeEnd + 1];
-    const typed = isIdent(token, "const") && isPunct(tokens[index + 2], ":") && typeEnd !== -1;
-    if (typed && isPunct(tokens[typeEnd], "=") && value?.kind === "str") found.set(name.value, value.value);
+function codeLiterals(tokens: readonly Token[]): string[] {
+  return tokens.flatMap((token, index) => {
+    const call = isIdent(token, "Code") && isPunct(tokens[index + 1], "::") && isIdent(tokens[index + 2], "new");
+    const literal = tokens[index + 4];
+    const close = isPunct(tokens[index + 5], ",") ? index + 6 : index + 5;
+    const closed = isPunct(tokens[index + 3], "(") && isPunct(tokens[close], ")");
+    return call && closed && literal?.kind === "str" ? [literal.value] : [];
   });
-  return found;
 }
 
-function specTypes(tokens: readonly Token[]): Set<string> {
-  const found = new Set<string>();
-  tokens.forEach((token, index) => {
-    const name = tokens[index + 1] as Token;
-    if (!isIdent(token, "type") || !isPunct(tokens[index + 2], "=") || !isPunct(tokens[index + 3], "(")) return;
-    const parts = splitArguments(tokens, index + 3);
-    const allStr = parts.every((part) => strTypeEnd(part, 0) === part.length);
-    if (parts.length === 3 && allStr) found.add(name.value);
-  });
-  return found;
+export function scanCodes(files: readonly RustFile[]): Set<string> {
+  return new Set(files.flatMap((file) => codeLiterals(withoutTestItems(tokenize(file.source)))));
 }
 
 function enclosingOpen(tokens: readonly Token[], at: number): number {
@@ -185,137 +155,6 @@ function enclosingOpen(tokens: readonly Token[], at: number): number {
     if (depth < 0) return index;
   }
   return -1;
-}
-
-function ownerOf(tokens: readonly Token[], fnIndex: number): string | undefined {
-  const open = enclosingOpen(tokens, fnIndex - 1);
-  let index = open - 1;
-  let depth = 0;
-  while (index > 0 && (depth > 0 || isPunct(tokens[index], ">"))) {
-    if (isPunct(tokens[index], ">")) depth += 1;
-    if (isPunct(tokens[index], "<")) depth -= 1;
-    index -= 1;
-  }
-  return open === -1 ? undefined : tokens[index]?.value;
-}
-
-interface Helper {
-  readonly name: string;
-  readonly owner: string | undefined;
-  readonly position: number;
-}
-
-function helpers(tokens: readonly Token[]): Helper[] {
-  return tokens.flatMap((token, index) => {
-    if (!isIdent(token, "fn")) return [];
-    const params = splitArguments(tokens, nextPunct(tokens, index, "(")).filter((param) =>
-      param.some((part) => isPunct(part, ":")),
-    );
-    const position = params.findIndex(
-      (param) => isIdent(param[0], "code") && isPunct(param[1], ":") && strTypeEnd(param, 2) === param.length,
-    );
-    const name = (tokens[index + 1] as Token).value;
-    return position === -1 ? [] : [{ name, owner: ownerOf(tokens, index), position }];
-  });
-}
-
-function parseFile(source: string): Parsed {
-  const tokens = withoutTestItems(tokenize(source));
-  const found = helpers(tokens);
-  const owned = found.flatMap((helper) =>
-    helper.owner ? [[`${helper.owner}::${helper.name}`, helper.position] as const] : [],
-  );
-  return {
-    tokens,
-    constants: constants(tokens),
-    helpers: new Map(found.map((helper) => [helper.name, helper.position])),
-    owned: new Map(owned),
-  };
-}
-
-class Resolver {
-  private readonly global = new Map<string, Set<string>>();
-
-  constructor(files: readonly Parsed[]) {
-    for (const file of files) {
-      for (const [name, value] of file.constants) {
-        this.global.set(name, (this.global.get(name) ?? new Set<string>()).add(value));
-      }
-    }
-  }
-
-  values(file: Parsed, expression: readonly Token[], start: number): string[] {
-    const first = expression[start];
-    if (first?.kind === "str") return [first.value];
-    let index = start;
-    while (isPunct(expression[index + 1], "::")) index += 2;
-    const name = expression[index];
-    if (name?.kind !== "ident" || !CONSTANT_NAME.test(name.value)) return [];
-    const local = file.constants.get(name.value);
-    return local === undefined ? [...(this.global.get(name.value) ?? [])] : [local];
-  }
-}
-
-function armValues(file: Parsed, resolver: Resolver, open: number): string[] {
-  const end = closingIndex(file.tokens, open);
-  return file.tokens
-    .slice(open, end)
-    .flatMap((token, at) => (isPunct(token, "=>") ? resolver.values(file, file.tokens, open + at + 1) : []));
-}
-
-function fieldCodes(file: Parsed, resolver: Resolver, index: number): string[] {
-  const named = isIdent(file.tokens[index], "code") && isPunct(file.tokens[index + 1], ":");
-  return named ? resolver.values(file, file.tokens, index + 2) : [];
-}
-
-function helperCodes(file: Parsed, resolver: Resolver, owned: ReadonlyMap<string, number>, index: number): string[] {
-  const token = file.tokens[index] as Token;
-  const path = isPunct(file.tokens[index - 1], "::") ? `${file.tokens[index - 2]?.value}::${token.value}` : "";
-  const position = file.helpers.get(token.value) ?? owned.get(path);
-  if (position === undefined || isIdent(file.tokens[index - 1], "fn")) return [];
-  if (!isPunct(file.tokens[index + 1], "(")) return [];
-  const argument = splitArguments(file.tokens, index + 1)[position] ?? [];
-  return resolver.values(file, argument, 0);
-}
-
-function specCodes(file: Parsed, types: ReadonlySet<string>, index: number): string[] {
-  const type = file.tokens[index + 3] as Token;
-  if (!isIdent(file.tokens[index], "const") || !types.has(type.value)) return [];
-  if (!isPunct(file.tokens[index + 4], "=") || !isPunct(file.tokens[index + 5], "(")) return [];
-  const code = splitArguments(file.tokens, index + 5)[1]?.[0];
-  return code?.kind === "str" ? [code.value] : [];
-}
-
-function codeMethodCodes(file: Parsed, resolver: Resolver, index: number): string[] {
-  if (!isIdent(file.tokens[index], "fn") || !isIdent(file.tokens[index + 1], "code")) return [];
-  const close = closingIndex(file.tokens, index + 2);
-  const body = strTypeEnd(file.tokens, close + 2);
-  if (!isPunct(file.tokens[close + 1], "->") || !isPunct(file.tokens[body], "{")) return [];
-  return armValues(file, resolver, body).filter((code) => CODE_SHAPE.test(code));
-}
-
-function bindingCodes(file: Parsed, resolver: Resolver, index: number): string[] {
-  const bound = isIdent(file.tokens[index], "let") && isIdent(file.tokens[index + 1], "code");
-  if (!bound || !isPunct(file.tokens[index + 2], "=")) return [];
-  if (!isIdent(file.tokens[index + 3], "match")) return resolver.values(file, file.tokens, index + 3);
-  return armValues(file, resolver, nextPunct(file.tokens, index, "{"));
-}
-
-export function scanCodes(files: readonly RustFile[]): Set<string> {
-  const parsed = files.map((file) => parseFile(file.source));
-  const resolver = new Resolver(parsed);
-  const types = new Set(parsed.flatMap((file) => [...specTypes(file.tokens)]));
-  const owned = new Map(parsed.flatMap((file) => [...file.owned]));
-  const codes = parsed.flatMap((file) =>
-    file.tokens.flatMap((_, index) => [
-      ...fieldCodes(file, resolver, index),
-      ...helperCodes(file, resolver, owned, index),
-      ...specCodes(file, types, index),
-      ...codeMethodCodes(file, resolver, index),
-      ...bindingCodes(file, resolver, index),
-    ]),
-  );
-  return new Set(codes);
 }
 
 function isErrorBody(tokens: readonly Token[], open: number): boolean {

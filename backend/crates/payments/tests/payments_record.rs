@@ -1,7 +1,9 @@
 #![cfg(test)]
 
 use commands::list_recent;
+use kernel::codes::{INVALID_AMOUNT, INVALID_DATE, INVALID_LENGTH};
 use payment_world::{World, fields, one, record};
+use payments::validate::INVALID_METHOD;
 use payments::{METHODS, RecordPayment};
 
 #[path = "support/payment_world.rs"]
@@ -61,7 +63,7 @@ async fn r3_amounts_are_non_zero_two_decimal_strings_within_the_limit() {
     let invalid = "0|0.00|-0|-0.0|1.234|1.|.5|+1|1e3| 1|1,00||-|1000000000|1000000000.00|-1000000000.00|abc|1.2.3|--1|1000000000000|1.+5|1.-5|92233720368547758|99999999999999999999";
     for text in invalid.split('|') {
         let result = w.run(record(invoice, text)).await;
-        assert_eq!(fields(result), one("amount", "invalid_amount"), "{text}");
+        assert_eq!(fields(result), one("amount", INVALID_AMOUNT), "{text}");
     }
     w.drop().await;
 }
@@ -88,7 +90,7 @@ async fn r3_paid_on_lies_between_2000_and_today_in_amsterdam() {
         let mut input = record(invoice, "1.00");
         input.paid_on = date.clone();
         let result = w.run(input).await;
-        assert_eq!(fields(result), one("paid_on", "invalid_date"), "{date}");
+        assert_eq!(fields(result), one("paid_on", INVALID_DATE), "{date}");
     }
     w.drop().await;
 }
@@ -117,7 +119,7 @@ async fn r3_methods_come_from_the_list() {
         let mut input = record(invoice, "1.00");
         input.method = method.into();
         let result = w.run(input).await;
-        assert_eq!(fields(result), one("method", "invalid_method"), "{method}");
+        assert_eq!(fields(result), one("method", INVALID_METHOD), "{method}");
     }
     w.drop().await;
 }
@@ -138,13 +140,10 @@ async fn r3_reference_and_note_are_trimmed_and_limited() {
     assert_eq!((payment.reference, payment.note), (None, None));
     let mut input = record(invoice, "1.00");
     input.reference = Some("r".repeat(141));
-    assert_eq!(
-        fields(w.run(input).await),
-        one("reference", "invalid_length")
-    );
+    assert_eq!(fields(w.run(input).await), one("reference", INVALID_LENGTH));
     let mut input = record(invoice, "1.00");
     input.note = Some("n".repeat(501));
-    assert_eq!(fields(w.run(input).await), one("note", "invalid_length"));
+    assert_eq!(fields(w.run(input).await), one("note", INVALID_LENGTH));
     let input = RecordPayment {
         document_id: invoice,
         amount: "0".into(),

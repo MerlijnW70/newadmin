@@ -4,6 +4,7 @@ use agents::AgentScope;
 use authorize_world::{CB, CHALLENGE, ISS, ORIGIN, World};
 use config::{OauthIssuer, OauthSettings};
 use kernel::{AppError, TenantId};
+use oauth::OAUTH_REQUEST_EXPIRED;
 use oauth::codes::{CODE_TTL_SECS, chosen_scopes};
 use oauth::{Approval, approve, deny};
 use sqlx::types::Uuid;
@@ -12,7 +13,7 @@ use sqlx::types::Uuid;
 pub mod authorize_world;
 
 const EXPIRED: AppError = AppError::Gone {
-    code: "oauth_request_expired",
+    code: OAUTH_REQUEST_EXPIRED,
 };
 
 #[tokio::test]
@@ -182,7 +183,7 @@ fn r6_chosen_scopes_are_a_non_empty_subset_of_the_requested() {
         unreachable!("expected a validation error");
     };
     assert_eq!(
-        (fields[0].field.as_str(), fields[0].code),
+        (fields[0].field.as_str(), fields[0].code.as_str()),
         ("scopes", "scopes_invalid")
     );
 }

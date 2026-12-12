@@ -1,5 +1,6 @@
 use commands::{Command, CommandCtx, SubjectType, after_state};
 use db::DbError;
+use kernel::codes::{INVALID_LENGTH, STALE_VERSION};
 use kernel::{AppError, AppResult, FieldError, Locale, Permission};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -7,6 +8,7 @@ use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
+use crate::codes::{INVALID_TRANSITION, NOT_EDITABLE};
 use crate::model::{ClientInfo, ResolvedHeader};
 use crate::model::{Document, HeaderInput};
 use crate::validate::{normalize_header, validate_header};
@@ -30,14 +32,14 @@ pub struct UpdateHeader {
 
 pub fn stale_version() -> AppError {
     AppError::Conflict {
-        code: "stale_version",
+        code: STALE_VERSION,
         message: "The document was changed by someone else".into(),
     }
 }
 
 pub fn not_editable() -> AppError {
     AppError::Conflict {
-        code: "not_editable",
+        code: NOT_EDITABLE,
         message: "The document is no longer a draft".into(),
     }
 }
@@ -48,7 +50,8 @@ pub fn buyer_reference(value: Option<&str>) -> AppResult<Option<String>> {
             Err(AppError::Validation {
                 fields: vec![FieldError {
                     field: "buyer_reference".into(),
-                    code: "invalid_length",
+                    code: INVALID_LENGTH,
+                    detail: None,
                     message: "Buyer reference is too long".into(),
                 }],
             })
@@ -73,7 +76,7 @@ pub(crate) fn normalized_header(input: &HeaderInput) -> Value {
 
 pub fn invalid_transition() -> AppError {
     AppError::Conflict {
-        code: "invalid_transition",
+        code: INVALID_TRANSITION,
         message: "The document cannot make this change in its current status".into(),
     }
 }
@@ -261,6 +264,7 @@ impl Command for UpdateHeader {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use kernel::codes::INVALID_LENGTH;
 
     fn input(locale: &str) -> HeaderInput {
         HeaderInput {
@@ -276,7 +280,8 @@ mod tests {
         AppError::Validation {
             fields: vec![FieldError {
                 field: "buyer_reference".into(),
-                code: "invalid_length",
+                code: INVALID_LENGTH,
+                detail: None,
                 message: "Buyer reference is too long".into(),
             }],
         }
@@ -307,7 +312,8 @@ mod tests {
         assert_eq!(both, Ok((header.clone(), reference.clone())));
         let first = FieldError {
             field: "notes".into(),
-            code: "invalid_length",
+            code: INVALID_LENGTH,
+            detail: None,
             message: "Notes are too long".into(),
         };
         let invalid = AppError::Validation {

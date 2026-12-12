@@ -3,6 +3,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use config::PeppolSettings;
+use kernel::Code;
 use sqlx::types::Uuid;
 
 use crate::file_ap::FileAccessPoint;
@@ -11,7 +12,7 @@ use crate::participant::ParticipantId;
 pub const INVOICE_DOCUMENT_TYPE: &str = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1";
 pub const CREDIT_NOTE_DOCUMENT_TYPE: &str = "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1";
 pub const BILLING_PROCESS: &str = "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0";
-pub const DISABLED: &str = "peppol_disabled";
+pub const DISABLED: Code = Code::new("peppol_disabled");
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Reachability {
@@ -42,8 +43,8 @@ pub struct InboundMessage {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ApError {
-    Retryable(String),
-    Permanent(String),
+    Retryable(Code),
+    Permanent(Code),
 }
 
 pub type ApFuture<'a, T> = Pin<Box<dyn Future<Output = Result<T, ApError>> + Send + 'a>>;
@@ -75,7 +76,7 @@ pub fn document_type(credit: bool) -> &'static str {
 pub struct DisabledAccessPoint;
 
 fn disabled<'a, T: 'a>() -> ApFuture<'a, T> {
-    Box::pin(async { Err(ApError::Permanent(DISABLED.into())) })
+    Box::pin(async { Err(ApError::Permanent(DISABLED)) })
 }
 
 impl AccessPoint for DisabledAccessPoint {

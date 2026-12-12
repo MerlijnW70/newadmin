@@ -10,11 +10,13 @@ pub use tenant::{SystemTx, TenantTx};
 pub use testing::TestDb;
 
 use kernel::AppError;
+use kernel::Code;
 
 pub const UNIQUE_VIOLATION: &str = "23505";
 pub const RAISE_EXCEPTION: &str = "P0001";
 pub const IMMUTABLE_PREFIX: &str = "immutable:";
-pub const FINALIZED_IMMUTABLE: &str = "finalized_immutable";
+pub const FINALIZED_IMMUTABLE: Code = Code::new("finalized_immutable");
+pub const CONFLICT: Code = Code::new("conflict");
 
 #[derive(Debug, thiserror::Error)]
 pub enum DbError {
@@ -67,7 +69,7 @@ impl From<DbError> for AppError {
         match error {
             DbError::Unavailable(_) | DbError::Timeout => AppError::Unavailable,
             DbError::UniqueViolation(_) => AppError::Conflict {
-                code: "conflict",
+                code: CONFLICT,
                 message: "Resource already exists".into(),
             },
             DbError::Immutable(_) => AppError::Conflict {
@@ -134,7 +136,7 @@ mod tests {
         assert_eq!(
             error,
             AppError::Conflict {
-                code: "conflict",
+                code: CONFLICT,
                 message: "Resource already exists".into(),
             }
         );
@@ -150,7 +152,7 @@ mod tests {
         assert_eq!(
             AppError::from(db_error),
             AppError::Conflict {
-                code: "finalized_immutable",
+                code: FINALIZED_IMMUTABLE,
                 message: "A finalized record cannot be changed".into(),
             }
         );

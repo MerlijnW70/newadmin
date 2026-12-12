@@ -105,7 +105,7 @@ fn words(value: &str) -> String {
 }
 
 fn invalid() -> MailError {
-    MailError::Permanent(HEADER_INVALID.into())
+    MailError::Permanent(HEADER_INVALID)
 }
 
 #[test]
@@ -237,10 +237,10 @@ fn r2_invalid_addresses_and_types_are_refused() {
 fn r2_smtp_errors_map_to_retryable_or_permanent_codes() {
     let code = |severity| Code::new(severity, Category::MailSystem, Detail::Zero);
     let rejected = classify(Some(code(Severity::PermanentNegativeCompletion)));
-    assert_eq!(rejected, MailError::Permanent(SMTP_REJECTED.into()));
+    assert_eq!(rejected, MailError::Permanent(SMTP_REJECTED));
     let deferred = classify(Some(code(Severity::TransientNegativeCompletion)));
-    assert_eq!(deferred, MailError::Retryable(SMTP_DEFERRED.into()));
-    let unavailable = MailError::Retryable(SMTP_UNAVAILABLE.into());
+    assert_eq!(deferred, MailError::Retryable(SMTP_DEFERRED));
+    let unavailable = MailError::Retryable(SMTP_UNAVAILABLE);
     assert_eq!(classify(None), unavailable);
     assert_eq!(
         classify(Some(code(Severity::PositiveCompletion))),
@@ -298,9 +298,9 @@ async fn r2_the_memory_mailer_records_only_what_it_delivered() {
     let refused = tokio::time::timeout(wait, memory.send(&nameless)).await;
     assert_eq!(refused.unwrap(), Err(invalid()));
     assert!(memory.sent().is_empty());
-    memory.fail(MailError::Retryable("mail_smtp_deferred".into()));
+    memory.fail(MailError::Retryable(mail::mailer::SMTP_DEFERRED));
     let deferred = tokio::time::timeout(wait, memory.send(&mail())).await;
-    let expected = MailError::Retryable("mail_smtp_deferred".into());
+    let expected = MailError::Retryable(mail::mailer::SMTP_DEFERRED);
     assert_eq!(deferred.unwrap(), Err(expected));
     assert!(memory.sent().is_empty());
     let delivered = tokio::time::timeout(wait, memory.send(&mail())).await;

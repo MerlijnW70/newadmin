@@ -6,6 +6,7 @@ use db::{Db, DbError};
 use inbox::DocumentFields;
 use inbox::record::{RECORD_COMMAND, not_pending};
 use inbox::store::PENDING_EXTRACTION;
+use kernel::Code;
 use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole, TenantId};
 use proposals::commands::OPEN;
 use proposals::model::Origin;
@@ -17,9 +18,9 @@ use crate::parse::{Parsed, parse};
 use crate::prompt::{file_block, request};
 
 pub const EXTRACT_COMMAND: &str = "inbox.extract";
-pub const EXTRACTION_OPEN: &str = "inbox_extraction_open";
-pub const UNAVAILABLE: &str = "ai_extraction_unavailable";
-pub const FAILED: &str = "inbox_extraction_failed";
+pub const EXTRACTION_OPEN: Code = Code::new("inbox_extraction_open");
+pub const UNAVAILABLE: Code = Code::new("ai_extraction_unavailable");
+pub const FAILED: Code = Code::new("inbox_extraction_failed");
 pub const ALL_PASSED: &str = "All checks passed";
 pub const PROPOSED: &str = "proposed";
 
@@ -50,11 +51,12 @@ pub fn failed(reasons: &[(String, String)]) -> AppError {
     }
 }
 
-pub fn rationale(failures: &[&str]) -> String {
+pub fn rationale(failures: &[Code]) -> String {
     if failures.is_empty() {
         ALL_PASSED.to_string()
     } else {
-        format!("Failed checks: {}", failures.join(", "))
+        let names: Vec<&str> = failures.iter().map(|code| code.as_str()).collect();
+        format!("Failed checks: {}", names.join(", "))
     }
 }
 
@@ -97,7 +99,7 @@ struct Chosen {
     model: String,
     usage_id: Uuid,
     fields: Box<DocumentFields>,
-    failures: Vec<&'static str>,
+    failures: Vec<Code>,
 }
 
 type Attempt = Result<Chosen, (String, String)>;
@@ -184,7 +186,7 @@ impl Run<'_> {
     async fn audit(&self, inbox_id: Uuid, result: &AppResult<Proposal>) -> AppResult<()> {
         let (outcome, error_code, proposal_id) = match result {
             Ok(proposal) => (Outcome::Ok, None, Some(proposal.id)),
-            Err(error) => (Outcome::Error, Some(error.code()), None),
+            Err(error) => (Outcome::Error, Some(error.code().as_str()), None),
         };
         let input = json!({
             "inbox_id": inbox_id,

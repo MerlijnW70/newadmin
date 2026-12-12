@@ -1,0 +1,24 @@
+use kernel::Code;
+
+pub const MFA_ALREADY_ENABLED: Code = Code::new("mfa_already_enabled");
+pub const MFA_NOT_PENDING: Code = Code::new("mfa_not_pending");
+pub const MFA_CODE_INVALID: Code = Code::new("mfa_code_invalid");
+pub const SESSION_IS_CURRENT: Code = Code::new("session_is_current");
+pub const SLUG_TAKEN: Code = Code::new("slug_taken");
+pub const EMAIL_TAKEN: Code = Code::new("email_taken");
+pub const EMAIL_ALREADY_VERIFIED: Code = Code::new("email_already_verified");
+pub const MFA_REQUIRED: Code = Code::new("mfa_required");
+pub const MFA_UNAVAILABLE: Code = Code::new("mfa_unavailable");
+pub const PASSKEYS_UNAVAILABLE: Code = Code::new("passkeys_unavailable");
+pub const CEREMONY_INVALID: Code = Code::new("ceremony_invalid");
+pub const PASSWORD_LENGTH: Code = Code::new("password_length");
+pub const TOKEN_INVALID: Code = Code::new("token_invalid");
+pub const CURRENT_PASSWORD_INVALID: Code = Code::new("current_password_invalid");
+pub const PASSKEY_EXISTS: Code = Code::new("passkey_exists");
+pub const PASSWORD_UNCHANGED: Code = Code::new("password_unchanged");
+pub const PASSWORD_PATTERN: Code = Code::new("password_pattern");
+pub const PASSWORD_CONTEXT: Code = Code::new("password_context");
+pub const PASSWORD_BREACHED: Code = Code::new("password_breached");
+pub const PASSKEY_INVALID: Code = Code::new("passkey_invalid");
+pub const PASSKEY_LIMIT: Code = Code::new("passkey_limit");
+pub const MFA_CODE_REQUIRED: Code = Code::new("mfa_code_required");

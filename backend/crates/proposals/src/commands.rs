@@ -1,5 +1,7 @@
 use commands::{Command, CommandCtx, DomainEvent, SubjectType, after_state, topics};
 use db::DbError;
+use kernel::Code;
+use kernel::codes::STALE_VERSION;
 use kernel::{ActorKind, AppError, AppResult, FieldError, Permission, TenantId};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -8,13 +10,14 @@ use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
 use crate::autonomy::load_policy;
+use crate::codes::PROPOSAL_NOT_OPEN;
 use crate::model::{Origin, Proposal, ProposalStep, ProposalStepInput};
 use crate::query::load;
 use crate::validate::INVALID_LENGTH;
 use crate::validate::{authorize, validate};
 
 pub const OPEN: &str = "status IN ('pending', 'failed')";
-pub const NOTHING_TO_ACKNOWLEDGE: &str = "nothing_to_acknowledge";
+pub const NOTHING_TO_ACKNOWLEDGE: Code = Code::new("nothing_to_acknowledge");
 pub const UNACKNOWLEDGED: &str =
     "status = 'applied' AND approval = 'auto_approved' AND acknowledged_at IS NULL";
 
@@ -55,6 +58,7 @@ pub fn invalid_rationale() -> AppError {
         fields: vec![FieldError {
             field: "rationale".into(),
             code: INVALID_LENGTH,
+            detail: None,
             message: format!("Rationale must be at most {MAX_RATIONALE_CHARS} characters"),
         }],
     }
@@ -71,14 +75,14 @@ pub fn normalize_rationale(rationale: Option<&str>) -> AppResult<Option<String>>
 
 pub fn stale_version() -> AppError {
     AppError::Conflict {
-        code: "stale_version",
+        code: STALE_VERSION,
         message: "The proposal was changed by someone else".into(),
     }
 }
 
 pub fn proposal_not_open() -> AppError {
     AppError::Conflict {
-        code: "proposal_not_open",
+        code: PROPOSAL_NOT_OPEN,
         message: "The proposal is no longer open".into(),
     }
 }
@@ -357,7 +361,10 @@ mod tests {
         let AppError::Validation { fields } = invalid_rationale() else {
             unreachable!()
         };
-        let found: Vec<_> = fields.iter().map(|f| (f.field.as_str(), f.code)).collect();
+        let found: Vec<_> = fields
+            .iter()
+            .map(|f| (f.field.as_str(), f.code.as_str()))
+            .collect();
         assert_eq!(found, [("rationale", "invalid_length")]);
         assert_eq!(MAX_RATIONALE_CHARS, 4000);
     }

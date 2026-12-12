@@ -3,6 +3,7 @@
 use commands::{Command, execute};
 use db::{Db, TestDb};
 use documents::{AddLine, CreateDocument, Document, HeaderInput, LineInput, LineVat, UpdateHeader};
+use importer::documents::INVALID_NUMBER;
 use importer::{
     Action, CommitImport, CounterRaise, ImportBatch, ImportError, ImportReport, ImportResult,
     ImportSource, ImportWarning, RecordKind, dry_run,
@@ -428,7 +429,7 @@ async fn documents_are_checked_field_by_field() {
         triple("d3", "number", "invalid_number"),
     ];
     assert_eq!(errors(&report), expected);
-    let error = ImportError::new(RecordKind::Document, "d3", "number", "invalid_number");
+    let error = ImportError::new(RecordKind::Document, "d3", "number", INVALID_NUMBER);
     assert_eq!(report.errors.last(), Some(&error));
     let actions: Vec<Action> = report.documents.iter().map(|d| d.action).collect();
     assert_eq!(actions, [Action::Error, Action::Create, Action::Error]);

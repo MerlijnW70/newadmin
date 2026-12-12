@@ -142,7 +142,7 @@ fn r6_codes_and_labels_are_fixed() {
     assert_eq!(Outcome::Duplicate { tenant }.label(), DUPLICATE);
     assert_eq!(
         Outcome::Unroutable(RECEIVER_UNKNOWN).label(),
-        RECEIVER_UNKNOWN
+        RECEIVER_UNKNOWN.as_str()
     );
     assert_eq!(Outcome::Deferred.label(), DEFERRED);
 }
@@ -244,7 +244,7 @@ async fn r6_ambiguous_receivers_are_recorded_and_acked() {
     let done = world.poll_memory().await;
     let ambiguous = Outcome::Unroutable(RECEIVER_AMBIGUOUS);
     assert_eq!(done, [handled("twice.xml", ambiguous, true)]);
-    assert_eq!(world.unroutable().await[0].3, RECEIVER_AMBIGUOUS);
+    assert_eq!(world.unroutable().await[0].3, RECEIVER_AMBIGUOUS.as_str());
     assert_eq!(world.inbox_rows().await, Vec::new());
     world.drop().await;
 }
@@ -263,7 +263,7 @@ async fn r6_unreadable_input_is_unroutable() {
         "bomb.xml".into(),
         None,
         None,
-        UNREADABLE.into(),
+        UNREADABLE.to_string(),
         sha256(bomb),
     );
     assert_eq!(world.unroutable().await, [row]);
@@ -372,10 +372,10 @@ async fn r6_an_ack_failure_is_refetched_and_stays_single() {
         .receive(message("lost.xml", "<!DOCTYPE x><x/>"));
     world
         .memory
-        .fail_ack(ApError::Retryable("peppol_file_io_failed".into()));
+        .fail_ack(ApError::Retryable(peppol::file_ap::FILE_IO_FAILED));
     world
         .memory
-        .fail_ack(ApError::Retryable("peppol_file_io_failed".into()));
+        .fail_ack(ApError::Retryable(peppol::file_ap::FILE_IO_FAILED));
     let first = world.poll_memory().await;
     assert!(!first[0].acked && !first[1].acked, "{first:?}");
     assert_eq!(world.memory.pending().len(), 2);
@@ -399,7 +399,7 @@ async fn r6_an_ack_failure_is_refetched_and_stays_single() {
 async fn r6_a_retryable_fetch_ends_the_round() {
     let world = World::new().await;
     world.memory.receive(message("later.xml", INVOICE_XML));
-    let failure = ApError::Retryable("peppol_file_io_failed".into());
+    let failure = ApError::Retryable(peppol::file_ap::FILE_IO_FAILED);
     world.memory.fail_fetch(failure.clone());
     let polled = poll_once(world.db(), world.memory.as_ref(), 10);
     assert_eq!(timeout(WAIT, polled).await.unwrap(), Err(failure));

@@ -11,7 +11,7 @@ use crate::model::{
 
 pub const DEFAULT_LIMIT: i64 = 50;
 pub const MAX_LIMIT: i64 = 100;
-pub const INVALID_STATUS: &str = "invalid_status";
+pub use kernel::codes::INVALID_STATUS;
 pub const ATTENTION: &str = "(status IN ('pending', 'failed') \
      OR (status = 'applied' AND approval = 'auto_approved' AND acknowledged_at IS NULL))";
 

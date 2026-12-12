@@ -1,5 +1,6 @@
 pub mod batch;
 pub mod clients;
+pub mod codes;
 pub mod commit;
 pub mod counters;
 pub mod documents;

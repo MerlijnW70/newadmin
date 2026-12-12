@@ -74,6 +74,12 @@ describe("backend error codes", () => {
     expect(scanned).toContain("too_many_tiers");
   });
 
+  it("sees the codes that only flow through lists and delivery failures", () => {
+    for (const code of ["inbox_check_iban", "invalid_number", "mail_smtp_rejected", "peppol_not_registered", "missing_column"]) {
+      expect(scanned).toContain(code);
+    }
+  });
+
   it("finds every code the backend tests assert", () => {
     const missed = [...assertedCodes(readCrateFiles(CRATES, "tests"))].filter((code) => !scanned.has(code));
     expect(missed).toEqual([]);

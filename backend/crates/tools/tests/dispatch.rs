@@ -1,6 +1,7 @@
 #![cfg(test)]
 
 use commands::Batch;
+use commands::batch::PERMISSION_DENIED;
 use commands::{AuditEntry, list_recent};
 use db::{Db, TestDb};
 use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole as R, TenantId, UserId};
@@ -68,7 +69,7 @@ impl World {
 }
 
 fn code(result: AppResult<Value>) -> &'static str {
-    result.unwrap_err().code()
+    result.unwrap_err().code().as_str()
 }
 
 #[tokio::test]
@@ -177,7 +178,7 @@ async fn read_only_is_denied_writes_but_may_read() {
     assert_eq!(
         denied,
         AppError::Denied {
-            code: "permission_denied"
+            code: PERMISSION_DENIED
         }
     );
     let audit = w.audit().await;

@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use db::CONFLICT;
 use db::{Db, DbError, TestDb};
 use kernel::{AppError, MembershipRole, TenantId, UserId};
 use sqlx::PgConnection;
@@ -362,7 +363,7 @@ async fn e7_dropping_a_tenant_tx_rolls_back() {
 
 fn conflict() -> AppError {
     AppError::Conflict {
-        code: "conflict",
+        code: CONFLICT,
         message: "Resource already exists".into(),
     }
 }

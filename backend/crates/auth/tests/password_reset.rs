@@ -3,6 +3,7 @@
 use std::net::IpAddr;
 use std::sync::Arc;
 
+use auth::codes::TOKEN_INVALID;
 use auth::mfa::current_step;
 use auth::totp::{base32_decode, format_code, totp};
 use auth::{
@@ -41,7 +42,7 @@ fn ctx() -> EventContext {
 
 fn invalid() -> AppError {
     AppError::BadRequest {
-        code: "token_invalid",
+        code: TOKEN_INVALID,
         message: "The link is invalid or has expired".into(),
     }
 }
@@ -113,9 +114,10 @@ async fn count(db: &Db, sql: &str) -> i64 {
 
 fn field(error: Result<(), AppError>) -> Vec<&'static str> {
     match error {
-        Err(AppError::Validation { fields }) => {
-            fields.iter().map(|f: &FieldError| f.code).collect()
-        }
+        Err(AppError::Validation { fields }) => fields
+            .iter()
+            .map(|f: &FieldError| f.code.as_str())
+            .collect(),
         other => unreachable!("{other:?}"),
     }
 }

@@ -6,6 +6,7 @@ pub mod totals;
 pub mod writer;
 
 use documents::{CREDIT_NOTE, Document, INVOICE, ISSUED};
+use kernel::Code;
 use kernel::{AppError, AppResult};
 use serde::Serialize;
 
@@ -14,11 +15,11 @@ use crate::parties::{buyer_endpoint, participant_for};
 use crate::totals::{Sign, amounts};
 use crate::writer::{Export, day_number, write};
 
-pub const UBL_INCONSISTENT: &str = "ubl_inconsistent";
-pub const NOT_EXPORTABLE_STATUS: &str = "not_exportable_status";
-pub const NOT_EXPORTABLE_KIND: &str = "not_exportable_kind";
-pub const SELLER_IBAN_MISSING: &str = "seller_iban_missing";
-pub const SELLER_IDENTIFIER_MISSING: &str = "seller_identifier_missing";
+pub const UBL_INCONSISTENT: Code = Code::new("ubl_inconsistent");
+pub const NOT_EXPORTABLE_STATUS: Code = Code::new("not_exportable_status");
+pub const NOT_EXPORTABLE_KIND: Code = Code::new("not_exportable_kind");
+pub const SELLER_IBAN_MISSING: Code = Code::new("seller_iban_missing");
+pub const SELLER_IDENTIFIER_MISSING: Code = Code::new("seller_identifier_missing");
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct UblFile {
@@ -32,7 +33,7 @@ pub fn inconsistent(detail: &str) -> AppError {
     AppError::Internal(format!("{UBL_INCONSISTENT}: {detail}"))
 }
 
-fn refused(code: &'static str, message: &str) -> AppError {
+fn refused(code: Code, message: &str) -> AppError {
     AppError::Conflict {
         code,
         message: message.into(),
@@ -174,7 +175,7 @@ mod tests {
         );
         let error = refused(SELLER_IBAN_MISSING, "m");
         assert_eq!(
-            (error.status_code(), error.code()),
+            (error.status_code(), error.code().as_str()),
             (409, "seller_iban_missing")
         );
     }

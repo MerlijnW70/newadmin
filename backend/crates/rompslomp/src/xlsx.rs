@@ -5,6 +5,7 @@ use std::str::FromStr;
 use calamine::{Data, ExcelDateTime, ExcelDateTimeType, Reader, Xlsx};
 use importer::batch::MAX_DOCUMENTS;
 use importer::batch_too_large;
+use kernel::Code;
 use kernel::{AppError, AppResult, FieldError};
 use rust_decimal::{Decimal, RoundingStrategy};
 
@@ -30,19 +31,21 @@ pub const VAT_NUMBER: &str = "Klant btw-nummer";
 pub const DUE_DATE: &str = "Vervaldatum";
 pub const NOTES: &str = "Opmerking op factuur";
 pub const PAID: &str = "Betaald Totaal";
-pub const INVALID_FILE: &str = "invalid_file";
+pub const INVALID_FILE: Code = Code::new("invalid_file");
 pub const LAST_SERIAL: f64 = 2_958_466.0;
 
-pub const REQUIRED: [(&str, &str); 9] = [
-    (NUMBER, "missing_column:Factuurnummer"),
-    (DATE, "missing_column:Datum"),
-    (TAX_EXCLUSIVE, "missing_column:Bedrag excl. BTW"),
-    (PAYABLE, "missing_column:Bedrag incl. BTW"),
-    (VAT_TOTAL, "missing_column:BTW"),
-    (LINES, "missing_column:Factuurregels"),
-    (CLIENT_NUMBER, "missing_column:Klantnummer"),
-    (COMPANY, "missing_column:Klant bedrijfsnaam"),
-    (COUNTRY, "missing_column:Klant land"),
+pub const MISSING_COLUMN: Code = Code::new("missing_column");
+
+pub const REQUIRED: [&str; 9] = [
+    NUMBER,
+    DATE,
+    TAX_EXCLUSIVE,
+    PAYABLE,
+    VAT_TOTAL,
+    LINES,
+    CLIENT_NUMBER,
+    COMPANY,
+    COUNTRY,
 ];
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -69,18 +72,23 @@ pub struct ExportRow {
     pub paid_total: Option<String>,
 }
 
-fn file_error(code: &'static str, message: &str) -> AppError {
+fn file_error(code: Code, detail: Option<&'static str>, message: &str) -> AppError {
     AppError::Validation {
         fields: vec![FieldError {
             field: "file".into(),
             code,
+            detail,
             message: message.into(),
         }],
     }
 }
 
 fn invalid_file() -> AppError {
-    file_error(INVALID_FILE, "The file is not a readable xlsx workbook")
+    file_error(
+        INVALID_FILE,
+        None,
+        "The file is not a readable xlsx workbook",
+    )
 }
 
 pub fn float_text(value: f64) -> String {
@@ -166,11 +174,12 @@ impl Columns {
                 columns.entry(name.clone()).or_insert(index);
             }
         }
-        match REQUIRED
-            .iter()
-            .find(|(name, _)| !columns.contains_key(*name))
-        {
-            Some((name, code)) => Err(file_error(code, &format!("The column {name} is missing"))),
+        match REQUIRED.iter().find(|name| !columns.contains_key(**name)) {
+            Some(name) => Err(file_error(
+                MISSING_COLUMN,
+                Some(name),
+                &format!("The column {name} is missing"),
+            )),
             None => Ok(Columns(columns)),
         }
     }

@@ -2,6 +2,10 @@
 
 use std::net::IpAddr;
 
+use auth::codes::{
+    CURRENT_PASSWORD_INVALID, MFA_ALREADY_ENABLED, MFA_CODE_INVALID, MFA_NOT_PENDING,
+    MFA_UNAVAILABLE,
+};
 use auth::mfa::{current_step, normalize_code, recovery_hash};
 use auth::sealed::{open, seal};
 use auth::throttle::mfa_key;
@@ -13,6 +17,7 @@ use auth::{
 };
 use config::DataKey;
 use db::{Db, TestDb};
+use kernel::Code;
 use kernel::{AppError, FieldError, UserId};
 
 const PASSWORD: &str = "correct horse battery";
@@ -110,23 +115,24 @@ async fn sealed_of(db: &Db, user: UserId) -> Vec<u8> {
         .unwrap()
 }
 
-fn field_error(field: &str, code: &'static str, message: &str) -> AppError {
+fn field_error(field: &str, code: Code, message: &str) -> AppError {
     AppError::Validation {
         fields: vec![FieldError {
             field: field.into(),
             code,
+            detail: None,
             message: message.into(),
         }],
     }
 }
 
 fn wrong_code() -> AppError {
-    field_error("code", "mfa_code_invalid", "The code is not valid")
+    field_error("code", MFA_CODE_INVALID, "The code is not valid")
 }
 
 fn unavailable() -> AppError {
     AppError::ServiceUnavailable {
-        code: "mfa_unavailable",
+        code: MFA_UNAVAILABLE,
     }
 }
 
@@ -269,7 +275,7 @@ async fn r5_confirm_needs_a_pending_setup_and_a_valid_code() {
     let db = test.db();
     let ann = person(db, "ann@example.com").await;
     let not_pending = AppError::Conflict {
-        code: "mfa_not_pending",
+        code: MFA_NOT_PENDING,
         message: "No two-factor setup is waiting for confirmation".into(),
     };
     let early = confirm_totp(db, Some(&key()), ann, "123456", &ctx()).await;
@@ -324,7 +330,7 @@ async fn r5_confirm_needs_a_pending_setup_and_a_valid_code() {
     assert_eq!(again, Err(not_pending));
     let already = start_totp(db, Some(&key()), ann, ISSUER).await;
     let conflict = AppError::Conflict {
-        code: "mfa_already_enabled",
+        code: MFA_ALREADY_ENABLED,
         message: "Two-factor authentication is already enabled".into(),
     };
     assert_eq!(already, Err(conflict));
@@ -372,7 +378,7 @@ async fn r5_disable_needs_the_password_and_a_code() {
     let wrong_password = disable_totp(db, k, ann, "wrong password!", &code, &ctx()).await;
     let invalid = field_error(
         "current_password",
-        "current_password_invalid",
+        CURRENT_PASSWORD_INVALID,
         "Current password is incorrect",
     );
     assert_eq!(wrong_password, Err(invalid));

@@ -22,9 +22,9 @@ pub struct SmtpMailer {
 
 pub fn classify(status: Option<Code>) -> MailError {
     match status.map(|code| code.severity) {
-        Some(Severity::PermanentNegativeCompletion) => MailError::Permanent(SMTP_REJECTED.into()),
-        Some(Severity::TransientNegativeCompletion) => MailError::Retryable(SMTP_DEFERRED.into()),
-        _ => MailError::Retryable(SMTP_UNAVAILABLE.into()),
+        Some(Severity::PermanentNegativeCompletion) => MailError::Permanent(SMTP_REJECTED),
+        Some(Severity::TransientNegativeCompletion) => MailError::Retryable(SMTP_DEFERRED),
+        _ => MailError::Retryable(SMTP_UNAVAILABLE),
     }
 }
 

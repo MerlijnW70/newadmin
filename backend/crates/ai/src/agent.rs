@@ -2,6 +2,7 @@ use commands::execute;
 use config::AiSettings;
 use db::{Db, DbError};
 use documents::get_document;
+use kernel::codes::INVALID_LENGTH;
 use kernel::{Actor, ActorKind, AppError, AppResult, FieldError, Locale, MembershipRole};
 use kernel::{TenantId, UserId};
 use proposals::commands::MAX_RATIONALE_CHARS;
@@ -22,7 +23,7 @@ pub const MAX_ROUNDS: u32 = 8;
 pub const MAX_MESSAGE_CHARS: usize = 4000;
 pub const MAX_SUMMARY_CHARS: usize = 500;
 pub const DEFAULT_SUMMARY: &str = "AI proposal";
-pub const UNKNOWN_TOOL: &str = "unknown_tool";
+pub use tools::dispatch::UNKNOWN_TOOL;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct ChatInput {
@@ -58,7 +59,8 @@ fn validate_message(message: &str) -> AppResult<String> {
     Err(AppError::Validation {
         fields: vec![FieldError {
             field: "message".into(),
-            code: "invalid_length",
+            code: INVALID_LENGTH,
+            detail: None,
             message: "Message must be 1 to 4000 characters".into(),
         }],
     })
@@ -132,7 +134,7 @@ impl Turn<'_> {
         let id = &block["id"];
         let input = block["input"].clone();
         let Some(name) = block["name"].as_str().and_then(from_api) else {
-            return tool_result(id, UNKNOWN_TOOL.into(), true);
+            return tool_result(id, UNKNOWN_TOOL.to_string(), true);
         };
         let effect = registry().iter().find(|spec| spec.name == name);
         if effect.map(|spec| spec.effect) == Some(Effect::Write) {

@@ -1,10 +1,13 @@
 #![cfg(test)]
 
+use std::collections::BTreeSet;
+
 use kernel::MembershipRole as R;
+use kernel::codes::INVALID_DATE;
+use numbering::series::INVALID_NEXT;
 use numbering::series::would_reuse_number;
 use numbering::{Kind, Reset, allocate, get_numbering};
 use numbering_world::{World, field_codes, one, set_next, update, view};
-use std::collections::BTreeSet;
 
 #[path = "support/numbering_world.rs"]
 pub mod numbering_world;
@@ -33,7 +36,7 @@ async fn e4_allocation_counts_per_period_and_rolls_back_without_a_gap() {
     let bad_kind = w.allocate(w.org, "foo", "2027-01-02").await.unwrap_err();
     assert_eq!(bad_kind.code(), "invalid_kind");
     let bad_date = w.allocate(w.org, "invoice", "2027-02-29").await;
-    assert_eq!(field_codes(bad_date), one("date", "invalid_date"));
+    assert_eq!(field_codes(bad_date), one("date", INVALID_DATE));
     w.drop().await;
 }
 
@@ -139,7 +142,7 @@ async fn e6_set_next_moves_the_counter_forward_only() {
     w.run(w.org, R::Owner, max).await.unwrap();
     let huge = set_next(Kind::Invoice, Some("2030-01-01"), 2_147_483_648);
     let huge = w.run(w.org, R::Owner, huge).await;
-    assert_eq!(field_codes(huge), one("next", "invalid_next"));
+    assert_eq!(field_codes(huge), one("next", INVALID_NEXT));
     let bad = w
         .run(
             w.org,
@@ -147,7 +150,7 @@ async fn e6_set_next_moves_the_counter_forward_only() {
             set_next(Kind::Invoice, Some("2026-02-30"), 5),
         )
         .await;
-    assert_eq!(field_codes(bad), one("period_date", "invalid_date"));
+    assert_eq!(field_codes(bad), one("period_date", INVALID_DATE));
     w.drop().await;
 }
 

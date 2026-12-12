@@ -2,6 +2,7 @@ use inbox::DocumentFields;
 use inbox::checks::check;
 use inbox::record::validate;
 use kernel::AppError;
+use kernel::Code;
 use serde_json::Value;
 
 use crate::prompt::TOOL_NAME;
@@ -12,7 +13,7 @@ pub const NO_TOOL_CALL: &str = "no record_fields tool call";
 pub enum Parsed {
     Valid {
         fields: Box<DocumentFields>,
-        failures: Vec<&'static str>,
+        failures: Vec<Code>,
     },
     Invalid(String),
 }

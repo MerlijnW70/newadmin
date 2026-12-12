@@ -1,5 +1,6 @@
 use commands::{Command, CommandCtx, DomainEvent, SubjectType, after_state, topics};
 use db::DbError;
+use kernel::Code;
 use kernel::{AppError, AppResult, Permission};
 use numbering::Date;
 use rust_decimal::Decimal;
@@ -13,8 +14,8 @@ use crate::model::{PAYMENT_COLUMNS, Payment, PaymentRow};
 use crate::query::{payable_target, today};
 use crate::validate::{validate_payment, validate_reason};
 
-pub const NOT_PAYABLE_DOCUMENT: &str = "not_payable_document";
-pub const PAYMENT_VOIDED: &str = "payment_voided";
+pub const NOT_PAYABLE_DOCUMENT: Code = Code::new("not_payable_document");
+pub const PAYMENT_VOIDED: Code = Code::new("payment_voided");
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct RecordPayment {

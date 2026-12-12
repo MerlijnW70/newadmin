@@ -3,6 +3,7 @@
 pub mod support;
 
 use bank::commands::sha256_hex;
+use bank::model::STATEMENT_ALREADY_IMPORTED;
 use bank::{ImportStatement, StatementSummary, TransactionsQuery, list_transactions, open_items};
 use commands::execute;
 use db::DbError;
@@ -15,7 +16,7 @@ use support::{
 
 fn conflict() -> AppError {
     AppError::Conflict {
-        code: "statement_already_imported",
+        code: STATEMENT_ALREADY_IMPORTED,
         message: "This bank statement has already been imported".into(),
     }
 }

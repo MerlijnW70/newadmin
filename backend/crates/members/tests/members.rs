@@ -127,7 +127,7 @@ fn change(user: UserId, role: &str) -> ChangeMemberRole {
 }
 
 fn code<T>(result: AppResult<T>) -> Option<&'static str> {
-    result.err().map(|error| error.code())
+    result.err().map(|error| error.code().as_str())
 }
 
 #[tokio::test]

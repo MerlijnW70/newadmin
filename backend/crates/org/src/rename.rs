@@ -1,5 +1,6 @@
 use commands::{Command, CommandCtx};
 use db::DbError;
+use kernel::codes::INVALID_LENGTH;
 use kernel::{AppError, AppResult, FieldError, Permission, TenantId};
 use serde::{Deserialize, Serialize};
 use sqlx::types::Uuid;
@@ -27,7 +28,8 @@ pub fn valid_name(name: &str) -> AppResult<String> {
     Err(AppError::Validation {
         fields: vec![FieldError {
             field: "name".into(),
-            code: "invalid_length",
+            code: INVALID_LENGTH,
+            detail: None,
             message: "Organization name must be 1 to 120 characters".into(),
         }],
     })
@@ -61,12 +63,14 @@ impl Command for RenameOrganization {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use kernel::codes::INVALID_LENGTH;
 
     fn invalid() -> AppResult<String> {
         Err(AppError::Validation {
             fields: vec![FieldError {
                 field: "name".into(),
-                code: "invalid_length",
+                code: INVALID_LENGTH,
+                detail: None,
                 message: "Organization name must be 1 to 120 characters".into(),
             }],
         })

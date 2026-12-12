@@ -6,6 +6,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
+use crate::codes::SESSION_IS_CURRENT;
 use crate::device::owns_device;
 use crate::events::{EventContext, EventKind, record_event};
 use crate::session::SESSION_IDLE;
@@ -128,7 +129,7 @@ pub async fn revoke_session_by_id(
         None => return Err(AppError::NotFound),
         Some(true) => {
             return Err(AppError::Conflict {
-                code: "session_is_current",
+                code: SESSION_IS_CURRENT,
                 message: "Sign out to end the current session".into(),
             });
         }

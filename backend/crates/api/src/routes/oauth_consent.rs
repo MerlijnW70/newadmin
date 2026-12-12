@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use tools::registry;
 use utoipa::ToSchema;
 
+use crate::codes::ORGANIZATION_REQUIRED;
 use crate::error_response::ErrorResponse;
 use crate::routes::members::path_id;
 use crate::routes::oauth::issuer_of;
@@ -68,7 +69,8 @@ fn missing_organization() -> AppError {
     AppError::Validation {
         fields: vec![FieldError {
             field: "organization_id".into(),
-            code: "organization_required",
+            code: ORGANIZATION_REQUIRED,
+            detail: None,
             message: "Choose the organization to connect".into(),
         }],
     }

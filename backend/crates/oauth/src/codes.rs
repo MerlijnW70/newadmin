@@ -3,6 +3,7 @@ use auth::Token;
 use commands::{Batch, Command};
 use config::{OauthIssuer, OauthSettings};
 use db::{Db, DbError, SystemTx};
+use kernel::codes::SCOPES_INVALID;
 use kernel::{Actor, ActorKind, AppError, AppResult, FieldError, MembershipRole, TenantId, UserId};
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -69,7 +70,8 @@ pub fn chosen_scopes(
         _ => Err(AppError::Validation {
             fields: vec![FieldError {
                 field: "scopes".into(),
-                code: "scopes_invalid",
+                code: SCOPES_INVALID,
+                detail: None,
                 message: "Scopes must be a non-empty subset of the requested scopes".into(),
             }],
         }),

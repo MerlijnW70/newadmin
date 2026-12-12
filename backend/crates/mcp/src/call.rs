@@ -61,7 +61,7 @@ pub fn error_result(error: &AppError) -> Value {
     if let AppError::Validation { fields } = error {
         let fields: Vec<Value> = fields
             .iter()
-            .map(|f| json!({ "field": f.field, "code": f.code, "message": f.message }))
+            .map(|f| json!({ "field": f.field, "code": f.wire_code(), "message": f.message }))
             .collect();
         body["fields"] = Value::Array(fields);
     }
@@ -173,6 +173,11 @@ mod tests {
     use kernel::FieldError;
 
     use super::*;
+    use kernel::Code;
+
+    const X: Code = Code::new("x");
+    const FILE_TYPE_UNSUPPORTED: Code = Code::new("inbox_file_type_unsupported");
+    use kernel::codes::REQUIRED;
 
     fn keys(value: &Value) -> Vec<&str> {
         let mut keys: Vec<&str> = value
@@ -223,17 +228,29 @@ mod tests {
             json!({ "code": "internal", "message": "Internal server error" })
         );
         let validation = AppError::Validation {
-            fields: vec![FieldError {
-                field: "name".into(),
-                code: "required",
-                message: "Name is required".into(),
-            }],
+            fields: vec![
+                FieldError {
+                    field: "name".into(),
+                    code: REQUIRED,
+                    detail: None,
+                    message: "Name is required".into(),
+                },
+                FieldError {
+                    field: "file".into(),
+                    code: REQUIRED,
+                    detail: Some("Datum"),
+                    message: "Datum is required".into(),
+                },
+            ],
         };
         let body = text_of(&error_result(&validation));
         let expected = json!({
             "code": "validation_failed",
             "message": "Validation failed",
-            "fields": [{ "field": "name", "code": "required", "message": "Name is required" }],
+            "fields": [
+                { "field": "name", "code": "required", "message": "Name is required" },
+                { "field": "file", "code": "required:Datum", "message": "Datum is required" },
+            ],
         });
         assert_eq!(body, expected);
     }
@@ -243,21 +260,21 @@ mod tests {
         let cases = [
             (
                 AppError::BadRequest {
-                    code: "x",
+                    code: X,
                     message: "Bad input".into(),
                 },
                 "Bad input",
             ),
             (
                 AppError::Conflict {
-                    code: "x",
+                    code: X,
                     message: "Taken".into(),
                 },
                 "Taken",
             ),
             (
                 AppError::Unprocessable {
-                    code: "x",
+                    code: X,
                     message: "Unreadable".into(),
                 },
                 "Unreadable",
@@ -265,18 +282,18 @@ mod tests {
             (AppError::Validation { fields: vec![] }, "Validation failed"),
             (AppError::Unauthorized, "Authentication required"),
             (
-                AppError::Unauthenticated { code: "x" },
+                AppError::Unauthenticated { code: X },
                 "Authentication required",
             ),
             (AppError::Forbidden, "Access denied"),
-            (AppError::Denied { code: "x" }, "Access denied"),
+            (AppError::Denied { code: X }, "Access denied"),
             (AppError::NotFound, "Resource not found"),
-            (AppError::Gone { code: "x" }, "Resource is gone"),
+            (AppError::Gone { code: X }, "Resource is gone"),
             (AppError::PayloadTooLarge, "Request body too large"),
             (AppError::UnsupportedMediaType, "Unsupported media type"),
             (
                 AppError::Unsupported {
-                    code: "inbox_file_type_unsupported",
+                    code: FILE_TYPE_UNSUPPORTED,
                 },
                 "Unsupported media type",
             ),
@@ -284,7 +301,7 @@ mod tests {
             (AppError::Timeout, "Request timed out"),
             (AppError::Unavailable, "Service unavailable"),
             (
-                AppError::ServiceUnavailable { code: "x" },
+                AppError::ServiceUnavailable { code: X },
                 "Service unavailable",
             ),
             (

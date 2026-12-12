@@ -2,6 +2,7 @@
 
 use commands::{Command, execute};
 use db::{Db, TestDb};
+use kernel::codes::INVALID_LOCALE;
 use kernel::{Actor, ActorKind, AppError, AppResult, FieldError, Locale, MembershipRole as R};
 use kernel::{TenantId, UserId};
 use org::{OrganizationLocale, SetDefaultLocale, SetUserLocale, UserLocale};
@@ -109,7 +110,8 @@ fn invalid_locale<T>() -> AppResult<T> {
     Err(AppError::Validation {
         fields: vec![FieldError {
             field: "locale".into(),
-            code: "invalid_locale",
+            code: INVALID_LOCALE,
+            detail: None,
             message: "Language must be nl or en".into(),
         }],
     })

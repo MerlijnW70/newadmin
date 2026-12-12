@@ -1,5 +1,6 @@
 pub mod apply;
 pub mod autonomy;
+pub mod codes;
 pub mod commands;
 pub mod metrics;
 pub mod model;

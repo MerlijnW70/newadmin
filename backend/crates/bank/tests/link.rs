@@ -4,9 +4,14 @@ pub mod support;
 
 use std::time::Duration;
 
+use bank::link::PAYMENT_ALREADY_LINKED;
+use bank::model::ALLOCATION_MISMATCH;
+use bank::model::TRANSACTION_NOT_OPEN;
 use bank::{BankTransaction, IgnoreTransaction, LinkBankTransaction};
 use commands::execute;
+use kernel::Code;
 use kernel::{AppError, AppResult, FieldError, MembershipRole};
+use payments::commands::PAYMENT_VOIDED;
 use payments::{RecordPayment, VoidPayment};
 use sqlx::types::Uuid;
 use support::{Version, World, credit, document, statement};
@@ -15,7 +20,8 @@ fn mismatch() -> AppError {
     AppError::Validation {
         fields: vec![FieldError {
             field: "payment_ids".into(),
-            code: "allocation_mismatch",
+            code: ALLOCATION_MISMATCH,
+            detail: None,
             message: "Give 1 to 20 distinct payments with the sign of the transaction that add \
                       up to its amount"
                 .into(),
@@ -23,7 +29,7 @@ fn mismatch() -> AppError {
     }
 }
 
-fn conflict(code: &'static str, message: &str) -> AppError {
+fn conflict(code: Code, message: &str) -> AppError {
     AppError::Conflict {
         code,
         message: message.into(),
@@ -31,19 +37,19 @@ fn conflict(code: &'static str, message: &str) -> AppError {
 }
 
 fn voided() -> AppError {
-    conflict("payment_voided", "The payment is already voided")
+    conflict(PAYMENT_VOIDED, "The payment is already voided")
 }
 
 fn linked() -> AppError {
     conflict(
-        "payment_already_linked",
+        PAYMENT_ALREADY_LINKED,
         "The payment is already linked to a bank transaction",
     )
 }
 
 fn not_open() -> AppError {
     conflict(
-        "transaction_not_open",
+        TRANSACTION_NOT_OPEN,
         "The bank transaction is not in a state that allows this",
     )
 }

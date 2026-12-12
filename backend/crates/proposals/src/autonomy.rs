@@ -2,6 +2,7 @@ use std::collections::BTreeSet;
 
 use commands::{Command, CommandCtx};
 use db::{Db, DbError};
+use kernel::Code;
 use kernel::money::{Currency, Money};
 use kernel::{AppError, AppResult, FieldError, Permission, TenantId};
 use payments::validate::parse_cents;
@@ -17,11 +18,11 @@ use crate::policy::{AutonomyPolicy, Level, ToolPolicy, spec_of};
 pub const UPDATE_AUTONOMY: &str = "ai.update_autonomy";
 pub const MIN_DEADLINE_DAYS: i32 = 1;
 pub const MAX_DEADLINE_DAYS: i32 = 10;
-pub const INVALID_RANGE: &str = "invalid_range";
-pub const INVALID_LEVEL: &str = "invalid_level";
-pub const APPROVAL_REQUIRED: &str = "approval_required";
-pub const INVALID_AMOUNT: &str = "invalid_amount";
-pub const DUPLICATE_TOOL: &str = "duplicate_tool";
+pub use kernel::codes::INVALID_RANGE;
+pub const INVALID_LEVEL: Code = Code::new("invalid_level");
+pub const APPROVAL_REQUIRED: Code = Code::new("approval_required");
+pub use kernel::codes::INVALID_AMOUNT;
+pub const DUPLICATE_TOOL: Code = Code::new("duplicate_tool");
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
 pub struct ToolAutonomy {
@@ -113,10 +114,11 @@ pub async fn autonomy_view(db: &Db, tenant: TenantId) -> AppResult<AutonomyView>
     Ok(view_of(&policy))
 }
 
-fn field(field: String, code: &'static str, message: &str) -> FieldError {
+fn field(field: String, code: Code, message: &str) -> FieldError {
     FieldError {
         field,
         code,
+        detail: None,
         message: message.into(),
     }
 }

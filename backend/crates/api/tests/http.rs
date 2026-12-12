@@ -11,6 +11,7 @@ use axum::routing::{get, post};
 use config::{AppIdentity, Settings};
 use http_body_util::BodyExt;
 use kernel::AppError;
+use kernel::codes::REQUIRED;
 use serde_json::Value;
 use tower::ServiceExt;
 
@@ -63,7 +64,8 @@ async fn fail_validation() -> Result<(), ApiError> {
     Err(ApiError(AppError::Validation {
         fields: vec![kernel::FieldError {
             field: "email".into(),
-            code: "required",
+            code: REQUIRED,
+            detail: None,
             message: "Email is required".into(),
         }],
     }))

@@ -1,6 +1,7 @@
 #![cfg(test)]
 
 use commands::list_recent;
+use kernel::codes::{INVALID_AMOUNT, INVALID_LENGTH};
 use kernel::money::{Currency, Money};
 use kernel::{AppError, AppResult, MembershipRole as R};
 use payment_world::{World, fields, one, record};
@@ -20,7 +21,7 @@ fn void(id: Uuid, reason: &str) -> VoidPayment {
 
 fn conflict<T: std::fmt::Debug>(result: AppResult<T>) -> &'static str {
     match result {
-        Err(AppError::Conflict { code, .. }) => code,
+        Err(AppError::Conflict { code, .. }) => code.as_str(),
         other => unreachable!("{other:?}"),
     }
 }
@@ -48,7 +49,7 @@ async fn r3_only_issued_or_imported_invoices_take_payments() {
         assert!(matches!(result, Err(AppError::NotFound)), "{result:?}");
     }
     let result = w.run(record(refused[0], "0")).await;
-    assert_eq!(fields(result), one("amount", "invalid_amount"));
+    assert_eq!(fields(result), one("amount", INVALID_AMOUNT));
     w.drop().await;
 }
 
@@ -74,7 +75,7 @@ async fn r3_void_marks_the_payment_once() {
     assert!(matches!(foreign, Err(AppError::NotFound)), "{foreign:?}");
     for reason in ["", "   ", &"r".repeat(201)] {
         let result = w.run(void(other.id, reason)).await;
-        assert_eq!(fields(result), one("reason", "invalid_length"), "{reason}");
+        assert_eq!(fields(result), one("reason", INVALID_LENGTH), "{reason}");
     }
     let kept = w.run(void(other.id, &"r".repeat(200))).await.unwrap();
     assert_eq!(kept.void_reason.unwrap().len(), 200);

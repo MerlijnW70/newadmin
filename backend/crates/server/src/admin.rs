@@ -100,6 +100,7 @@ pub async fn reset_password(rest: &[String]) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use auth::codes::TOKEN_INVALID;
 
     fn args(values: &[&str]) -> Vec<String> {
         values.iter().map(|value| value.to_string()).collect()
@@ -187,7 +188,7 @@ mod tests {
     fn r2_unknown_accounts_and_other_errors_are_described() {
         assert_eq!(describe(&auth::account_not_found()), NO_ACCOUNT);
         let other = AppError::BadRequest {
-            code: "token_invalid",
+            code: TOKEN_INVALID,
             message: "bad".into(),
         };
         assert_eq!(describe(&other), "bad request: bad");

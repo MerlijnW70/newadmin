@@ -1,5 +1,6 @@
 use commands::{Command, execute};
 use db::{Db, TestDb};
+use kernel::Code;
 use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole as R};
 use kernel::{TenantId, UserId};
 use numbering::{Kind, Reset, SeriesView, SetNext, UpdateSeries, allocate};
@@ -13,13 +14,16 @@ pub struct World {
 
 pub fn field_codes<T: std::fmt::Debug>(result: AppResult<T>) -> Vec<(String, &'static str)> {
     match result.unwrap_err() {
-        AppError::Validation { fields } => fields.into_iter().map(|f| (f.field, f.code)).collect(),
+        AppError::Validation { fields } => fields
+            .into_iter()
+            .map(|f| (f.field, f.code.as_str()))
+            .collect(),
         _ => Vec::new(),
     }
 }
 
-pub fn one(field: &str, code: &'static str) -> Vec<(String, &'static str)> {
-    vec![(field.to_string(), code)]
+pub fn one(field: &str, code: Code) -> Vec<(String, &'static str)> {
+    vec![(field.to_string(), code.as_str())]
 }
 
 pub fn update(kind: Kind, version: i32, template: &str, reset: &str) -> UpdateSeries {

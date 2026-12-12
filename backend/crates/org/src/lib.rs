@@ -1,3 +1,4 @@
+pub mod codes;
 pub mod locale;
 pub mod profile;
 pub mod rename;

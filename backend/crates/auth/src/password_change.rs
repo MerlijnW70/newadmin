@@ -1,7 +1,9 @@
 use db::{Db, DbError};
+use kernel::Code;
 use kernel::{AppError, FieldError, UserId};
 use sqlx::PgConnection;
 
+use crate::codes::{CURRENT_PASSWORD_INVALID, PASSWORD_UNCHANGED};
 use crate::events::{EventContext, EventKind, record_event};
 use crate::password::{hash_password, verify_password};
 use crate::screening::{PasswordContext, PasswordPolicy};
@@ -17,11 +19,12 @@ pub struct ChangePassword<'a> {
     pub ctx: EventContext,
 }
 
-fn invalid(field: &str, code: &'static str, message: &str) -> AppError {
+fn invalid(field: &str, code: Code, message: &str) -> AppError {
     AppError::Validation {
         fields: vec![FieldError {
             field: field.into(),
             code,
+            detail: None,
             message: message.into(),
         }],
     }
@@ -141,7 +144,7 @@ pub async fn change_password(
         record_wrong_current(db, &input).await?;
         return Err(invalid(
             "current_password",
-            "current_password_invalid",
+            CURRENT_PASSWORD_INVALID,
             "Current password is incorrect",
         ));
     }
@@ -154,7 +157,7 @@ pub async fn change_password(
     if input.new == input.current {
         return Err(invalid(
             "password",
-            "password_unchanged",
+            PASSWORD_UNCHANGED,
             "New password must differ from the current password",
         ));
     }

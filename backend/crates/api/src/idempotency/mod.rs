@@ -4,8 +4,13 @@ pub mod store;
 use axum::Json;
 use axum::http::{HeaderName, StatusCode};
 use axum::response::{IntoResponse, Response};
+use kernel::Code;
 use sha2::{Digest, Sha256};
 
+use crate::codes::{
+    IDEMPOTENCY_KEY_INVALID, IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_NOT_SUPPORTED,
+    IDEMPOTENCY_OUTCOME_UNKNOWN, IDEMPOTENCY_REPLAY_UNAVAILABLE,
+};
 use crate::error_response::{ErrorDetail, ErrorResponse};
 
 pub use middleware::{Idempotency, guard};
@@ -36,14 +41,14 @@ impl Refusal {
         }
     }
 
-    pub fn code(self) -> &'static str {
+    pub fn code(self) -> Code {
         match self {
-            Refusal::NotSupported => "idempotency_not_supported",
-            Refusal::KeyInvalid => "idempotency_key_invalid",
-            Refusal::KeyReused => "idempotency_key_reused",
+            Refusal::NotSupported => IDEMPOTENCY_NOT_SUPPORTED,
+            Refusal::KeyInvalid => IDEMPOTENCY_KEY_INVALID,
+            Refusal::KeyReused => IDEMPOTENCY_KEY_REUSED,
             Refusal::InProgress => commands::idempotency::IN_PROGRESS,
-            Refusal::OutcomeUnknown(_) => "idempotency_outcome_unknown",
-            Refusal::ReplayUnavailable => "idempotency_replay_unavailable",
+            Refusal::OutcomeUnknown(_) => IDEMPOTENCY_OUTCOME_UNKNOWN,
+            Refusal::ReplayUnavailable => IDEMPOTENCY_REPLAY_UNAVAILABLE,
         }
     }
 

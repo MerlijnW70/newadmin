@@ -161,7 +161,10 @@ fn fields<T: std::fmt::Debug>(result: AppResult<T>) -> Found {
     let Err(AppError::Validation { fields }) = result else {
         unreachable!("{result:?}")
     };
-    fields.into_iter().map(|f| (f.field, f.code)).collect()
+    fields
+        .into_iter()
+        .map(|f| (f.field, f.code.as_str()))
+        .collect()
 }
 
 fn pairs(expected: &[(&str, &'static str)]) -> Found {

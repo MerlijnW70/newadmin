@@ -12,7 +12,7 @@ pub const UNSETTLED: &str = "unsettled";
 pub const OVERDUE: &str = "overdue";
 pub const ALL: &str = "all";
 pub const FILTERS: [&str; 7] = [UNSETTLED, OPEN, PARTIAL, OVERDUE, OVERPAID, SETTLED, ALL];
-pub const INVALID_STATUS: &str = "invalid_status";
+pub use kernel::codes::INVALID_STATUS;
 
 pub fn days_from_civil((year, month, day): Date) -> i64 {
     let year = i64::from(year) - i64::from(month <= 2);

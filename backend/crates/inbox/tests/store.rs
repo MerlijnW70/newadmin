@@ -1,6 +1,7 @@
 #![cfg(test)]
 
 use db::{Db, TestDb};
+use inbox::checks::IBAN;
 use inbox::store::{
     Body, INVALID, InboxRow, MANUAL, PENDING_EXTRACTION, PEPPOL, RECEIVED, UBL, UPLOAD, Uploaded,
     insert, sha256, sha256_bytes,
@@ -39,7 +40,7 @@ fn received<'a>(external_id: &'a str, document: &'a inbox::ReadDocument) -> NewI
         raw: INVOICE_XML,
         arrival: Arrival::Read {
             document,
-            failures: vec!["inbox_check_iban"],
+            failures: vec![IBAN],
         },
     }
 }
@@ -130,7 +131,7 @@ async fn r6_an_invalid_document_keeps_only_its_code() {
     let id = receive(db, alpha, &new).await.unwrap().unwrap();
     let stored = get_inbox_document(db, alpha, id).await.unwrap();
     assert_eq!(stored.status, "invalid");
-    assert_eq!(stored.error_code.as_deref(), Some(XML_INVALID));
+    assert_eq!(stored.error_code.as_deref(), Some(XML_INVALID.as_str()));
     assert_eq!(stored.check_failures, Vec::<String>::new());
     assert_eq!(stored.lines, Vec::<ReadLine>::new());
     let empty = [
@@ -267,7 +268,7 @@ async fn r7_lists_page_newest_first_and_filter_by_status() {
     assert_eq!(invalid.documents.len(), 1);
     assert_eq!(
         invalid.documents[0].error_code.as_deref(),
-        Some(XML_INVALID)
+        Some(XML_INVALID.as_str())
     );
     let fine = list_inbox(db, alpha, query(Some(InboxStatus::Received), None, None));
     let fine = fine.await.unwrap();
@@ -412,7 +413,7 @@ async fn fields_probe(
     status: &str,
     source: Option<&str>,
 ) -> Option<String> {
-    let error_code = (status == INVALID).then_some(XML_INVALID);
+    let error_code = (status == INVALID).then_some(XML_INVALID.as_str());
     let sql = "INSERT INTO inbox_documents (tenant_id, source, external_id, raw, raw_sha256, \
                status, error_code, fields_source) \
                VALUES ($1, $2, gen_random_uuid()::text, $3, $4, $5, $6, $7)";

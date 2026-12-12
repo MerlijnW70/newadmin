@@ -2,6 +2,7 @@
 
 use std::net::IpAddr;
 
+use auth::codes::TOKEN_INVALID;
 use auth::mfa::current_step;
 use auth::totp::{base32_decode, format_code, totp};
 use auth::{
@@ -38,7 +39,7 @@ fn password() -> String {
 
 fn invalid() -> AppError {
     AppError::BadRequest {
-        code: "token_invalid",
+        code: TOKEN_INVALID,
         message: "The link is invalid or has expired".into(),
     }
 }

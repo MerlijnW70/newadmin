@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use commands::batch::PERMISSION_DENIED;
 use commands::{Command, execute};
 use db::{Db, TestDb};
 use kernel::UserId;
@@ -150,7 +151,10 @@ async fn e5_every_field_error_is_reported_at_once() {
     let Err(AppError::Validation { fields }) = result else {
         unreachable!()
     };
-    let found: Vec<(&str, &str)> = fields.iter().map(|f| (f.field.as_str(), f.code)).collect();
+    let found: Vec<(&str, &str)> = fields
+        .iter()
+        .map(|f| (f.field.as_str(), f.code.as_str()))
+        .collect();
     let expected = [
         ("vat_number", "invalid_vat_number"),
         ("coc_number", "invalid_coc_number"),
@@ -175,7 +179,7 @@ async fn e6_only_managers_update_and_tenants_stay_apart() {
     for role in [R::Member, R::Bookkeeper, R::ReadOnly] {
         let denied = w.update(w.org, role, 1, complete()).await;
         let code = AppError::Denied {
-            code: "permission_denied",
+            code: PERMISSION_DENIED,
         };
         assert_eq!(denied, Err(code), "{role:?}");
     }

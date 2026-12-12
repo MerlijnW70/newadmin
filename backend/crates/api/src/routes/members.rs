@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
+use crate::codes::INVALID_ID;
 use crate::error_response::ErrorResponse;
 use crate::session::{CurrentTenant, CurrentUser, RecentTenant};
 use crate::{ApiError, AppState};
@@ -58,7 +59,7 @@ fn db_of(state: &AppState) -> Result<&Db, AppError> {
 
 pub fn path_id(text: &str) -> Result<Uuid, AppError> {
     Uuid::parse_str(text).map_err(|_| AppError::BadRequest {
-        code: "invalid_id",
+        code: INVALID_ID,
         message: "The id in the path must be a UUID".into(),
     })
 }

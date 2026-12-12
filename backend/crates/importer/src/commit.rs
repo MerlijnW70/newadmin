@@ -16,6 +16,7 @@ use utoipa::ToSchema;
 
 use crate::batch::{ImportBatch, ImportDocument, ImportSource, client_input};
 use crate::clients::lenient;
+use crate::codes::IMPORT_HAS_ERRORS;
 use crate::counters::apply;
 use crate::documents::ValidDocument;
 use crate::plan::prepare;
@@ -29,7 +30,7 @@ pub struct CommitImport {
 
 pub fn import_has_errors() -> AppError {
     AppError::Conflict {
-        code: "import_has_errors",
+        code: IMPORT_HAS_ERRORS,
         message: "The import has errors; nothing was written".into(),
     }
 }

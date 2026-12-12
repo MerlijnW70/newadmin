@@ -2,6 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use commands::{Command, CommandCtx, SubjectType, after_state};
 use db::DbError;
+use kernel::Code;
 use kernel::{AppError, AppResult, FieldError, Permission};
 use payments::commands::payment_voided;
 use rust_decimal::Decimal;
@@ -16,7 +17,7 @@ use crate::model::{ALLOCATION_MISMATCH, BankTransaction, UNMATCHED, transaction_
 use crate::query::{decimal_cents, transaction_row, transaction_view};
 
 pub const PAYMENT_IDS: &str = "payment_ids";
-pub const PAYMENT_ALREADY_LINKED: &str = "payment_already_linked";
+pub const PAYMENT_ALREADY_LINKED: Code = Code::new("payment_already_linked");
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct LinkBankTransaction {
@@ -29,6 +30,7 @@ pub fn payment_mismatch() -> AppError {
         fields: vec![FieldError {
             field: PAYMENT_IDS.into(),
             code: ALLOCATION_MISMATCH,
+            detail: None,
             message: "Give 1 to 20 distinct payments with the sign of the transaction that add \
                       up to its amount"
                 .into(),

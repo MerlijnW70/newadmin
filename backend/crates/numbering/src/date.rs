@@ -1,6 +1,6 @@
 use kernel::{AppError, FieldError};
 
-pub const INVALID_DATE: &str = "invalid_date";
+pub use kernel::codes::INVALID_DATE;
 pub const MIN_YEAR: i32 = 2000;
 pub const MAX_YEAR: i32 = 2999;
 
@@ -46,6 +46,7 @@ pub fn invalid_date(field: &str) -> AppError {
         fields: vec![FieldError {
             field: field.into(),
             code: INVALID_DATE,
+            detail: None,
             message: "Date must be a valid YYYY-MM-DD date".into(),
         }],
     }
@@ -126,7 +127,8 @@ mod tests {
         let expected = AppError::Validation {
             fields: vec![FieldError {
                 field: "period_date".into(),
-                code: "invalid_date",
+                code: INVALID_DATE,
+                detail: None,
                 message: "Date must be a valid YYYY-MM-DD date".into(),
             }],
         };

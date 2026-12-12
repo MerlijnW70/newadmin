@@ -1,5 +1,6 @@
 use config::DataKey;
 use db::{Db, DbError};
+use kernel::Code;
 use kernel::{AppError, Locale, UserId};
 use mail::{MailError, Mailbox, Mailer, OutgoingMail};
 use outbox::backoff::backoff;
@@ -16,7 +17,7 @@ use crate::sealed::{open, seal};
 pub const BATCH: i64 = 20;
 pub const MAX_ATTEMPTS: i32 = 8;
 pub const BACKOFF_KEY: &str = "account_mail";
-pub const UNREADABLE: &str = "account_mail_unreadable";
+pub const UNREADABLE: Code = Code::new("account_mail_unreadable");
 pub const TIME_ZONE: &str = "Europe/Amsterdam";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -163,7 +164,7 @@ pub async fn queue_signup_existing(
 type DueRow = (Uuid, Uuid, String, String, String, Option<Vec<u8>>, i32);
 
 fn unreadable() -> MailError {
-    MailError::Permanent(UNREADABLE.into())
+    MailError::Permanent(UNREADABLE)
 }
 
 fn outgoing(key: &DataKey, from: &Mailbox, row: &DueRow) -> Result<OutgoingMail, MailError> {
@@ -197,7 +198,7 @@ async fn finish(
     result: &Result<(), MailError>,
 ) -> Result<Outcome, AppError> {
     let outcome = outcome(result, attempts);
-    let error = result.as_ref().err().map(|error| error.code().to_string());
+    let error = result.as_ref().err().map(|error| error.code().as_str());
     let retry_after = backoff(attempts.unsigned_abs(), id, BACKOFF_KEY).as_secs_f64();
     sqlx::query(
         "UPDATE account_mails SET status = $2, attempts = $3, error_code = $4, \
@@ -287,8 +288,8 @@ mod tests {
 
     #[test]
     fn retries_stop_at_the_eighth_attempt() {
-        let retry = Err(MailError::Retryable("mail_smtp_deferred".into()));
-        let permanent = Err(MailError::Permanent("mail_smtp_rejected".into()));
+        let retry = Err(MailError::Retryable(mail::mailer::SMTP_DEFERRED));
+        let permanent = Err(MailError::Permanent(mail::mailer::SMTP_REJECTED));
         assert_eq!(outcome(&Ok(()), 1), Outcome::Sent);
         assert_eq!(outcome(&Ok(()), 8), Outcome::Sent);
         assert_eq!(outcome(&retry, 1), Outcome::Retry);

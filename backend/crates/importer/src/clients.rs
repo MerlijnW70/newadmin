@@ -2,6 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use clients::{ValidClient, validate};
 use db::DbError;
+use kernel::Code;
 use kernel::{AppError, AppResult};
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
@@ -11,8 +12,8 @@ use crate::report::{
     Action, ClientPlan, DROPPED_INVALID, ImportError, ImportWarning, MatchField, RecordKind,
 };
 
-pub const INVALID_EXTERNAL_ID: &str = "invalid_external_id";
-pub const DUPLICATE_EXTERNAL_ID: &str = "duplicate_external_id";
+pub const INVALID_EXTERNAL_ID: Code = Code::new("invalid_external_id");
+pub const DUPLICATE_EXTERNAL_ID: Code = Code::new("duplicate_external_id");
 pub const POSTAL_CODE_FIELD: &str = "address.postal_code";
 
 pub(crate) fn lenient(client: &ImportClient) -> (ImportClient, Option<ImportWarning>) {
@@ -24,7 +25,7 @@ pub(crate) fn lenient(client: &ImportClient) -> (ImportClient, Option<ImportWarn
         return (kept, None);
     }
     let warning = ImportWarning {
-        code: DROPPED_INVALID.into(),
+        code: DROPPED_INVALID.to_string(),
         external_id: client.external_id.clone(),
         field: POSTAL_CODE_FIELD.into(),
         ours: String::new(),

@@ -36,8 +36,8 @@ fn envelope(ubl: &str) -> Envelope {
     }
 }
 
-fn permanent(code: &str) -> ApError {
-    ApError::Permanent(code.into())
+fn permanent(code: kernel::Code) -> ApError {
+    ApError::Permanent(code)
 }
 
 #[test]
@@ -62,9 +62,9 @@ fn r2_identifiers_and_codes_are_fixed() {
     );
     assert_eq!(
         [
-            DISABLED,
-            DIR_MISSING,
-            FILE_IO_FAILED,
+            DISABLED.as_str(),
+            DIR_MISSING.as_str(),
+            FILE_IO_FAILED.as_str(),
             PARTICIPANTS_FILE,
             SENT_DIR
         ],
@@ -122,7 +122,7 @@ async fn r2_lookup_reads_participants_txt() {
     std::fs::remove_file(dir.join(PARTICIPANTS_FILE)).unwrap();
     std::fs::create_dir(dir.join(PARTICIPANTS_FILE)).unwrap();
     let unreadable = file.lookup(&listed_id).await;
-    assert_eq!(unreadable, Err(ApError::Retryable(FILE_IO_FAILED.into())));
+    assert_eq!(unreadable, Err(ApError::Retryable(FILE_IO_FAILED)));
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -155,7 +155,7 @@ async fn r2_send_writes_sent_atomically() {
 
 #[tokio::test]
 async fn r2_write_failures_are_retryable() {
-    let io = Err(ApError::Retryable(FILE_IO_FAILED.into()));
+    let io = Err(ApError::Retryable(FILE_IO_FAILED));
     let dir = scratch();
     let file = FileAccessPoint::new(dir.clone());
     std::fs::write(dir.join(SENT_DIR), "not a directory").unwrap();
@@ -266,7 +266,7 @@ async fn r1_ack_moves_the_file_to_processed() {
     assert_eq!(moved, "<a/>");
     let left = file.fetch_inbound(10).await.unwrap();
     assert_eq!(left, [inbound("b.xml", "<b/>")]);
-    let io = Err(ApError::Retryable(FILE_IO_FAILED.into()));
+    let io = Err(ApError::Retryable(FILE_IO_FAILED));
     assert_eq!(file.ack("a.xml").await, io);
     for escape in ["../b.xml", "processed/a.xml", "..", ""] {
         let refused = file.ack(escape).await;
@@ -288,7 +288,7 @@ async fn r1_inbox_failures_are_reported() {
     assert_eq!(missing.ack("a.xml").await, Err(permanent(DIR_MISSING)));
     std::fs::write(dir.join(INBOX_DIR), "not a directory").unwrap();
     let file = FileAccessPoint::new(dir.clone());
-    let io = Err(ApError::Retryable(FILE_IO_FAILED.into()));
+    let io = Err(ApError::Retryable(FILE_IO_FAILED));
     assert_eq!(file.fetch_inbound(1).await, io);
     std::fs::remove_dir_all(&dir).unwrap();
 }

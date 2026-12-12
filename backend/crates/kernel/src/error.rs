@@ -1,38 +1,51 @@
+use crate::Code;
+use crate::codes;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FieldError {
     pub field: String,
-    pub code: &'static str,
+    pub code: Code,
+    pub detail: Option<&'static str>,
     pub message: String,
+}
+
+impl FieldError {
+    pub fn wire_code(&self) -> String {
+        match self.detail {
+            Some(detail) => format!("{}:{detail}", self.code),
+            None => self.code.to_string(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum AppError {
     #[error("bad request: {message}")]
-    BadRequest { code: &'static str, message: String },
+    BadRequest { code: Code, message: String },
     #[error("validation failed")]
     Validation { fields: Vec<FieldError> },
     #[error("unauthorized")]
     Unauthorized,
     #[error("unauthenticated: {code}")]
-    Unauthenticated { code: &'static str },
+    Unauthenticated { code: Code },
     #[error("forbidden")]
     Forbidden,
     #[error("denied: {code}")]
-    Denied { code: &'static str },
+    Denied { code: Code },
     #[error("not found")]
     NotFound,
     #[error("gone: {code}")]
-    Gone { code: &'static str },
+    Gone { code: Code },
     #[error("conflict: {message}")]
-    Conflict { code: &'static str, message: String },
+    Conflict { code: Code, message: String },
     #[error("unprocessable: {message}")]
-    Unprocessable { code: &'static str, message: String },
+    Unprocessable { code: Code, message: String },
     #[error("payload too large")]
     PayloadTooLarge,
     #[error("unsupported media type")]
     UnsupportedMediaType,
     #[error("unsupported: {code}")]
-    Unsupported { code: &'static str },
+    Unsupported { code: Code },
     #[error("rate limited")]
     RateLimited,
     #[error("timeout")]
@@ -40,7 +53,7 @@ pub enum AppError {
     #[error("service unavailable")]
     Unavailable,
     #[error("service unavailable: {code}")]
-    ServiceUnavailable { code: &'static str },
+    ServiceUnavailable { code: Code },
     #[error("internal error: {0}")]
     Internal(String),
 }
@@ -65,7 +78,7 @@ impl AppError {
         }
     }
 
-    pub fn code(&self) -> &'static str {
+    pub fn code(&self) -> Code {
         match self {
             AppError::BadRequest { code, .. }
             | AppError::Conflict { code, .. }
@@ -74,17 +87,17 @@ impl AppError {
             | AppError::Unauthenticated { code }
             | AppError::Gone { code }
             | AppError::Unsupported { code }
-            | AppError::ServiceUnavailable { code } => code,
-            AppError::Validation { .. } => "validation_failed",
-            AppError::Unauthorized => "unauthorized",
-            AppError::Forbidden => "forbidden",
-            AppError::NotFound => "not_found",
-            AppError::PayloadTooLarge => "payload_too_large",
-            AppError::UnsupportedMediaType => "unsupported_media_type",
-            AppError::RateLimited => "rate_limited",
-            AppError::Timeout => "timeout",
-            AppError::Unavailable => "unavailable",
-            AppError::Internal(_) => "internal",
+            | AppError::ServiceUnavailable { code } => *code,
+            AppError::Validation { .. } => codes::VALIDATION_FAILED,
+            AppError::Unauthorized => codes::UNAUTHORIZED,
+            AppError::Forbidden => codes::FORBIDDEN,
+            AppError::NotFound => codes::NOT_FOUND,
+            AppError::PayloadTooLarge => codes::PAYLOAD_TOO_LARGE,
+            AppError::UnsupportedMediaType => codes::UNSUPPORTED_MEDIA_TYPE,
+            AppError::RateLimited => codes::RATE_LIMITED,
+            AppError::Timeout => codes::TIMEOUT,
+            AppError::Unavailable => codes::UNAVAILABLE,
+            AppError::Internal(_) => codes::INTERNAL,
         }
     }
 }
@@ -92,12 +105,22 @@ impl AppError {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::codes::REQUIRED;
+
+    const BAD_INPUT: Code = Code::new("bad_input");
+    const MFA_CODE_INVALID: Code = Code::new("mfa_code_invalid");
+    const CSRF_FAILED: Code = Code::new("csrf_failed");
+    const REQUEST_EXPIRED: Code = Code::new("oauth_request_expired");
+    const EMAIL_TAKEN: Code = Code::new("email_taken");
+    const EXTRACTION_FAILED: Code = Code::new("inbox_extraction_failed");
+    const FILE_TYPE_UNSUPPORTED: Code = Code::new("inbox_file_type_unsupported");
+    const MFA_UNAVAILABLE: Code = Code::new("mfa_unavailable");
 
     fn all() -> Vec<(AppError, u16, &'static str)> {
         vec![
             (
                 AppError::BadRequest {
-                    code: "bad_input",
+                    code: BAD_INPUT,
                     message: "Bad input".into(),
                 },
                 400,
@@ -107,7 +130,8 @@ mod tests {
                 AppError::Validation {
                     fields: vec![FieldError {
                         field: "email".into(),
-                        code: "required",
+                        code: REQUIRED,
+                        detail: None,
                         message: "Email is required".into(),
                     }],
                 },
@@ -117,30 +141,24 @@ mod tests {
             (AppError::Unauthorized, 401, "unauthorized"),
             (
                 AppError::Unauthenticated {
-                    code: "mfa_code_invalid",
+                    code: MFA_CODE_INVALID,
                 },
                 401,
                 "mfa_code_invalid",
             ),
             (AppError::Forbidden, 403, "forbidden"),
-            (
-                AppError::Denied {
-                    code: "csrf_failed",
-                },
-                403,
-                "csrf_failed",
-            ),
+            (AppError::Denied { code: CSRF_FAILED }, 403, "csrf_failed"),
             (AppError::NotFound, 404, "not_found"),
             (
                 AppError::Gone {
-                    code: "oauth_request_expired",
+                    code: REQUEST_EXPIRED,
                 },
                 410,
                 "oauth_request_expired",
             ),
             (
                 AppError::Conflict {
-                    code: "email_taken",
+                    code: EMAIL_TAKEN,
                     message: "Email taken".into(),
                 },
                 409,
@@ -148,7 +166,7 @@ mod tests {
             ),
             (
                 AppError::Unprocessable {
-                    code: "inbox_extraction_failed",
+                    code: EXTRACTION_FAILED,
                     message: "Unreadable".into(),
                 },
                 422,
@@ -162,7 +180,7 @@ mod tests {
             ),
             (
                 AppError::Unsupported {
-                    code: "inbox_file_type_unsupported",
+                    code: FILE_TYPE_UNSUPPORTED,
                 },
                 415,
                 "inbox_file_type_unsupported",
@@ -172,7 +190,7 @@ mod tests {
             (AppError::Unavailable, 503, "unavailable"),
             (
                 AppError::ServiceUnavailable {
-                    code: "mfa_unavailable",
+                    code: MFA_UNAVAILABLE,
                 },
                 503,
                 "mfa_unavailable",
@@ -193,6 +211,19 @@ mod tests {
         for (error, _, code) in all() {
             assert_eq!(error.code(), code, "{error:?}");
         }
+    }
+
+    #[test]
+    fn a_field_code_renders_its_detail_after_a_colon() {
+        let mut field = FieldError {
+            field: "file".into(),
+            code: REQUIRED,
+            detail: None,
+            message: "Missing".into(),
+        };
+        assert_eq!(field.wire_code(), "required");
+        field.detail = Some("Klant land");
+        assert_eq!(field.wire_code(), "required:Klant land");
     }
 
     #[test]

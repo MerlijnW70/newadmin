@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::client::{client_ip, user_agent};
+use crate::codes::SIGNUP_DISABLED;
 use crate::error_response::ErrorResponse;
 use crate::routes::account_mail::mail_setup;
 use crate::session::CurrentSession;
@@ -165,7 +166,7 @@ async fn register(
 ) -> Result<Response, ApiError> {
     if !state.settings.allow_signup {
         return Err(AppError::Denied {
-            code: "signup_disabled",
+            code: SIGNUP_DISABLED,
         }
         .into());
     }

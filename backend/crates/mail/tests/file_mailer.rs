@@ -89,7 +89,7 @@ async fn r2_the_message_is_written_atomically_as_eml() {
 async fn r2_a_missing_directory_is_permanent() {
     let dir = scratch("missing");
     let gone = FileMailer::new(dir.join("nowhere"));
-    let missing = MailError::Permanent(DIR_MISSING.into());
+    let missing = MailError::Permanent(DIR_MISSING);
     assert_eq!(send(&gone, &mail(1)).await, Err(missing.clone()));
     let plain = dir.join("plain.txt");
     std::fs::write(&plain, "x").unwrap();
@@ -105,7 +105,7 @@ async fn r2_other_io_failures_are_retryable() {
     std::fs::create_dir(dir.join(file_name(&blocked))).unwrap();
     let mailer = FileMailer::new(dir.clone());
     let failed = send(&mailer, &blocked).await;
-    assert_eq!(failed, Err(MailError::Retryable(IO_FAILED.into())));
+    assert_eq!(failed, Err(MailError::Retryable(IO_FAILED)));
     assert_eq!(IO_FAILED, "mail_io_failed");
     std::fs::remove_dir_all(&dir).unwrap();
 }
@@ -117,7 +117,7 @@ async fn e2_a_header_with_a_line_break_writes_nothing() {
     let mut broken = mail(3);
     broken.subject = "Factuur\r\nBcc: spy@example.com".into();
     let refused = send(&mailer, &broken).await;
-    assert_eq!(refused, Err(MailError::Permanent(HEADER_INVALID.into())));
+    assert_eq!(refused, Err(MailError::Permanent(HEADER_INVALID)));
     assert!(names(&dir).is_empty());
     std::fs::remove_dir_all(&dir).unwrap();
 }
@@ -138,6 +138,6 @@ async fn r2_the_factory_builds_the_configured_mailer() {
     assert_eq!(names(&dir).len(), 1);
     let disabled = mailer(&MailSettings::Disabled).unwrap();
     let refused = timeout(WAIT, disabled.send(&mail(5))).await.unwrap();
-    assert_eq!(refused, Err(MailError::Permanent("mail_disabled".into())));
+    assert_eq!(refused, Err(MailError::Permanent(mail::mailer::DISABLED)));
     std::fs::remove_dir_all(&dir).unwrap();
 }

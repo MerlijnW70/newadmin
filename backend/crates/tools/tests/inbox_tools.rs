@@ -134,7 +134,7 @@ async fn r8_inbox_list_filters_by_status_and_never_exposes_raw() {
         .await
         .unwrap();
     assert_eq!(ids(&invalid), [json!(w.invalid)]);
-    assert_eq!(invalid["documents"][0]["error_code"], XML_INVALID);
+    assert_eq!(invalid["documents"][0]["error_code"], XML_INVALID.as_str());
     let received = w.call("inbox.list", json!({ "status": "received" })).await;
     let received = received.unwrap();
     assert_eq!(ids(&received), [json!(w.received)]);
@@ -236,7 +236,10 @@ async fn r4_record_fields_is_a_write_tool_that_is_never_autonomous() {
     let Err(AppError::Validation { fields }) = refused else {
         unreachable!("{refused:?}")
     };
-    let codes: Vec<(&str, &str)> = fields.iter().map(|f| (f.field.as_str(), f.code)).collect();
+    let codes: Vec<(&str, &str)> = fields
+        .iter()
+        .map(|f| (f.field.as_str(), f.code.as_str()))
+        .collect();
     assert_eq!(codes, [("tools[0].level", "approval_required")]);
     w.drop().await;
 }

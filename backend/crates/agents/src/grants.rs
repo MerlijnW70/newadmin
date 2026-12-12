@@ -2,6 +2,8 @@ use std::collections::BTreeSet;
 
 use commands::{Command, CommandCtx, after_state};
 use db::{Db, DbError};
+use kernel::Code;
+use kernel::codes::SCOPES_INVALID;
 use kernel::{AppError, AppResult, FieldError, Permission, TenantId, UserId, role_allows};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -10,6 +12,7 @@ use sqlx::types::Uuid;
 use tools::registry;
 use utoipa::ToSchema;
 
+use crate::codes::{EXPIRY_INVALID, NAME_INVALID, TOOL_UNKNOWN};
 use crate::model::{
     AgentScope, GRANT_LIMIT, GrantKind, GrantView, MAX_ACTIVE_GRANTS, MAX_EXPIRY_DAYS,
     MAX_NAME_CHARS, MIN_EXPIRY_DAYS, Viewer, stored_scopes,
@@ -72,10 +75,11 @@ pub struct ValidGrant {
     pub expires_in_days: i32,
 }
 
-fn field(field: &str, code: &'static str, message: &str) -> FieldError {
+fn field(field: &str, code: Code, message: &str) -> FieldError {
     FieldError {
         field: field.into(),
         code,
+        detail: None,
         message: message.into(),
     }
 }
@@ -119,21 +123,21 @@ pub fn validate(input: &CreateGrant) -> AppResult<ValidGrant> {
     if name.is_none() {
         fields.push(field(
             "name",
-            "name_invalid",
+            NAME_INVALID,
             "Name must be 1 to 60 characters",
         ));
     }
     if scopes.is_none() {
         let message = "Scopes must be a non-empty list of tools:read and tools:propose";
-        fields.push(field("scopes", "scopes_invalid", message));
+        fields.push(field("scopes", SCOPES_INVALID, message));
     }
     if allowlist.is_none() {
         let message = "Every tool in the allowlist must be a known tool";
-        fields.push(field("tool_allowlist", "tool_unknown", message));
+        fields.push(field("tool_allowlist", TOOL_UNKNOWN, message));
     }
     if days.is_none() {
         let message = "The grant must expire in 1 to 90 days";
-        fields.push(field("expires_in_days", "expiry_invalid", message));
+        fields.push(field("expires_in_days", EXPIRY_INVALID, message));
     }
     match (name, scopes, allowlist, days) {
         (Some(name), Some(scopes), Some(tool_allowlist), Some(expires_in_days)) => Ok(ValidGrant {
@@ -274,11 +278,11 @@ pub fn validate_oauth(input: &CreateOauthGrant) -> AppResult<ValidGrant> {
     let allowlist = valid_allowlist(&input.tool_allowlist);
     if input.scopes.is_empty() {
         let message = "Scopes must be a non-empty list of tools:read and tools:propose";
-        fields.push(field("scopes", "scopes_invalid", message));
+        fields.push(field("scopes", SCOPES_INVALID, message));
     }
     if allowlist.is_none() {
         let message = "Every tool in the allowlist must be a known tool";
-        fields.push(field("tool_allowlist", "tool_unknown", message));
+        fields.push(field("tool_allowlist", TOOL_UNKNOWN, message));
     }
     match allowlist {
         Some(tool_allowlist) if fields.is_empty() => Ok(ValidGrant {
@@ -432,7 +436,7 @@ mod tests {
         let Err(AppError::Validation { fields }) = validate_oauth(&empty) else {
             unreachable!("expected a validation error");
         };
-        let codes: Vec<&str> = fields.iter().map(|field| field.code).collect();
+        let codes: Vec<&str> = fields.iter().map(|field| field.code.as_str()).collect();
         assert_eq!(codes, ["scopes_invalid", "tool_unknown"]);
         let no_scopes = CreateOauthGrant {
             scopes: Vec::new(),
@@ -455,7 +459,7 @@ mod tests {
         assert_eq!(check_limit(0), Ok(()));
         assert_eq!(check_limit(24), Ok(()));
         let conflict = AppError::Conflict {
-            code: "grant_limit",
+            code: GRANT_LIMIT,
             message: "You already have 25 active agent grants in this organization".into(),
         };
         assert_eq!(check_limit(25), Err(conflict.clone()));

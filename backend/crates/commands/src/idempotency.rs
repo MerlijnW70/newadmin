@@ -1,11 +1,12 @@
 use std::future::Future;
 
 use db::DbError;
+use kernel::Code;
 use kernel::{AppError, AppResult};
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
 
-pub const IN_PROGRESS: &str = "idempotency_in_progress";
+pub const IN_PROGRESS: Code = Code::new("idempotency_in_progress");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct IdempotencyClaim {

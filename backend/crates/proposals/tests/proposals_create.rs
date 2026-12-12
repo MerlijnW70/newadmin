@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use commands::batch::PERMISSION_DENIED;
 use kernel::{AppError, AppResult, FieldError, MembershipRole as R};
 use proposal_world::{World, client_step, create, reject, step, update};
 use proposals::{Proposal, apply_proposal, get_proposal, list_proposals};
@@ -16,13 +17,13 @@ fn fields(result: AppResult<Proposal>) -> Vec<(String, &'static str)> {
     };
     fields
         .into_iter()
-        .map(|FieldError { field, code, .. }| (field, code))
+        .map(|FieldError { field, code, .. }| (field, code.as_str()))
         .collect()
 }
 
 fn denied() -> AppError {
     AppError::Denied {
-        code: "permission_denied",
+        code: PERMISSION_DENIED,
     }
 }
 

@@ -1,18 +1,19 @@
+use kernel::Code;
 use kernel::money::{Currency, Money};
 use kernel::{AppError, FieldError, UserId};
 use serde::{Deserialize, Serialize};
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
-pub const INVALID_CAMT: &str = "invalid_camt";
-pub const FILE_TOO_LARGE: &str = "file_too_large";
-pub const UNSUPPORTED_CURRENCY: &str = "unsupported_currency";
-pub const BALANCE_MISMATCH: &str = "balance_mismatch";
-pub const INCONSISTENT_ENTRY: &str = "inconsistent_entry";
-pub const STATEMENT_ALREADY_IMPORTED: &str = "statement_already_imported";
-pub const TRANSACTION_NOT_OPEN: &str = "transaction_not_open";
-pub const ALLOCATION_MISMATCH: &str = "allocation_mismatch";
-pub const INVALID_STATUS: &str = "invalid_status";
+pub const INVALID_CAMT: Code = Code::new("invalid_camt");
+pub const FILE_TOO_LARGE: Code = Code::new("file_too_large");
+pub use kernel::codes::UNSUPPORTED_CURRENCY;
+pub const BALANCE_MISMATCH: Code = Code::new("balance_mismatch");
+pub const INCONSISTENT_ENTRY: Code = Code::new("inconsistent_entry");
+pub const STATEMENT_ALREADY_IMPORTED: Code = Code::new("statement_already_imported");
+pub const TRANSACTION_NOT_OPEN: Code = Code::new("transaction_not_open");
+pub const ALLOCATION_MISMATCH: Code = Code::new("allocation_mismatch");
+pub use kernel::codes::INVALID_STATUS;
 pub const UNMATCHED: &str = "unmatched";
 pub const MATCHED: &str = "matched";
 pub const IGNORED: &str = "ignored";
@@ -28,7 +29,7 @@ pub enum CamtError {
 }
 
 impl CamtError {
-    pub fn code(&self) -> &'static str {
+    pub fn code(&self) -> Code {
         match self {
             CamtError::Invalid(_) => INVALID_CAMT,
             CamtError::FileTooLarge => FILE_TOO_LARGE,
@@ -89,6 +90,7 @@ pub fn allocation_mismatch() -> AppError {
         fields: vec![FieldError {
             field: "allocations".into(),
             code: ALLOCATION_MISMATCH,
+            detail: None,
             message: "Give 1 to 20 allocations with the sign of the transaction that add up to \
                       its amount"
                 .into(),

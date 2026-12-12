@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
+use crate::codes::INVALID_ID;
 use crate::error_response::ErrorResponse;
 use crate::routes::imports::managing;
 use crate::session::CurrentTenant;
@@ -55,7 +56,8 @@ fn client(state: &AppState, body: &RompslompImportRequest) -> Result<RompslompCl
         return Err(AppError::Validation {
             fields: vec![FieldError {
                 field: "company_id".into(),
-                code: "invalid_id",
+                code: INVALID_ID,
+                detail: None,
                 message: "The company id is a number".into(),
             }],
         }

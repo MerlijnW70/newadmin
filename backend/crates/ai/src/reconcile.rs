@@ -2,6 +2,7 @@ use bank::{TransactionsQuery, list_transactions};
 use commands::PERMISSION_DENIED;
 use config::AiSettings;
 use db::{Db, DbError};
+use kernel::Code;
 use kernel::role_allows;
 use kernel::{AppError, AppResult, Locale, MembershipRole, Permission, TenantId, UserId};
 use uuid::Uuid;
@@ -9,7 +10,7 @@ use uuid::Uuid;
 use crate::agent::{ChatInput, ChatOutcome, run_turn};
 use crate::provider::Provider;
 
-pub const NOTHING_TO_RECONCILE: &str = "nothing_to_reconcile";
+pub const NOTHING_TO_RECONCILE: Code = Code::new("nothing_to_reconcile");
 pub const PAGE: i64 = 200;
 
 pub fn nothing_to_reconcile() -> AppError {

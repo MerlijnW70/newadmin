@@ -120,7 +120,7 @@ fn file_error(error: AppError) -> (String, String) {
         unreachable!("{error:?}")
     };
     assert_eq!(fields.len(), 1);
-    (fields[0].field.clone(), fields[0].code.to_string())
+    (fields[0].field.clone(), fields[0].wire_code())
 }
 
 #[test]
@@ -146,7 +146,7 @@ fn e3_every_required_column_must_be_present() {
         "Klant bedrijfsnaam",
         "Klant land",
     ];
-    assert_eq!(REQUIRED.map(|(name, _)| name), required);
+    assert_eq!(REQUIRED, required);
     for name in required {
         let columns: Vec<_> = record().into_iter().filter(|(n, _)| *n != name).collect();
         let error = read_invoice_export(&workbook(&[sheet(&columns, 1)])).unwrap_err();
@@ -204,14 +204,14 @@ fn r2_empty_rows_are_skipped_and_only_the_first_sheet_counts() {
 fn r2_more_than_twenty_thousand_rows_is_too_large() {
     let columns: Vec<_> = record()
         .into_iter()
-        .filter(|(n, _)| REQUIRED.iter().any(|(r, _)| r == n))
+        .filter(|(n, _)| REQUIRED.iter().any(|r| r == n))
         .map(|(n, cell)| (n, if n == "Factuurregels" { t("x") } else { cell }))
         .collect();
     let fits = read_invoice_export(&workbook(&[sheet(&columns, 20_000)])).unwrap();
     assert_eq!(fits.len(), 20_000);
     let error = read_invoice_export(&workbook(&[sheet(&columns, 20_001)])).unwrap_err();
     assert_eq!(
-        (error.code(), error.status_code()),
+        (error.code().as_str(), error.status_code()),
         ("batch_too_large", 409)
     );
 }

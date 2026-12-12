@@ -3,6 +3,7 @@ pub mod account_mail;
 pub mod account_mail_text;
 pub mod breach;
 pub mod ceremony;
+pub mod codes;
 pub mod device;
 pub mod events;
 pub mod login;

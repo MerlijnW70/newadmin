@@ -1,4 +1,6 @@
 use db::{Db, DbError};
+use kernel::Code;
+use kernel::codes::{INVALID_EMAIL, INVALID_LENGTH};
 use kernel::{AppError, FieldError, MembershipRole, TenantId, UserId};
 use rand::Rng;
 use rand::rngs::OsRng;
@@ -6,6 +8,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::account_mail::{MailSetup, queue_signup_existing};
+use crate::codes::{EMAIL_TAKEN, SLUG_TAKEN};
 use crate::events::{EventContext, EventKind, record_event};
 use crate::password::hash_password;
 use crate::screening::{PasswordContext, PasswordPolicy};
@@ -66,10 +69,11 @@ fn name(value: &str) -> Option<String> {
         .then(|| value.to_string())
 }
 
-fn field(field: &str, code: &'static str, message: &str) -> FieldError {
+fn field(field: &str, code: Code, message: &str) -> FieldError {
     FieldError {
         field: field.into(),
         code,
+        detail: None,
         message: message.into(),
     }
 }
@@ -80,20 +84,20 @@ fn validate(input: &SignupInput, password: Option<FieldError>) -> Result<Valid, 
     let organization_name = name(&input.organization_name);
     let mut fields = Vec::new();
     if email.is_none() {
-        fields.push(field("email", "invalid_email", "Email address is invalid"));
+        fields.push(field("email", INVALID_EMAIL, "Email address is invalid"));
     }
     fields.extend(password);
     if display_name.is_none() {
         fields.push(field(
             "display_name",
-            "invalid_length",
+            INVALID_LENGTH,
             "Display name must be 1 to 120 characters",
         ));
     }
     if organization_name.is_none() {
         fields.push(field(
             "organization_name",
-            "invalid_length",
+            INVALID_LENGTH,
             "Organization name must be 1 to 120 characters",
         ));
     }
@@ -151,7 +155,7 @@ async fn insert_organization(conn: &mut PgConnection, name: &str) -> Result<Tena
         slug = format!("{base}-{}", slug_suffix());
     }
     Err(AppError::Conflict {
-        code: "slug_taken",
+        code: SLUG_TAKEN,
         message: "No free organization slug was found".into(),
     })
 }
@@ -224,7 +228,7 @@ async fn signed_in(
     let Some((user_id, organization_id)) = create_account(tx.conn(), valid, password_hash).await?
     else {
         return Err(AppError::Conflict {
-            code: "email_taken",
+            code: EMAIL_TAKEN,
             message: "Email address is already registered".into(),
         });
     };
@@ -306,9 +310,10 @@ mod tests {
 
     fn failing(input: &SignupInput) -> Vec<(String, &'static str)> {
         match validate(input, password_error(&input.password)) {
-            Err(AppError::Validation { fields }) => {
-                fields.into_iter().map(|f| (f.field, f.code)).collect()
-            }
+            Err(AppError::Validation { fields }) => fields
+                .into_iter()
+                .map(|f| (f.field, f.code.as_str()))
+                .collect(),
             _ => Vec::new(),
         }
     }

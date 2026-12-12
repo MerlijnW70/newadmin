@@ -6,6 +6,7 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::AppError;
+use crate::codes::INVALID_ROLE;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, ToSchema)]
 #[serde(transparent)]
@@ -100,7 +101,7 @@ impl FromStr for MembershipRole {
             "bookkeeper" => Ok(MembershipRole::Bookkeeper),
             "readonly" => Ok(MembershipRole::ReadOnly),
             _ => Err(AppError::BadRequest {
-                code: "invalid_role",
+                code: INVALID_ROLE,
                 message: format!("Unknown membership role: {value}"),
             }),
         }
@@ -278,7 +279,7 @@ mod tests {
             assert_eq!(
                 text.parse::<MembershipRole>(),
                 Err(AppError::BadRequest {
-                    code: "invalid_role",
+                    code: INVALID_ROLE,
                     message: format!("Unknown membership role: {text}"),
                 })
             );

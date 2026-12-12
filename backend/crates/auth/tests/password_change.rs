@@ -2,6 +2,7 @@
 
 use std::net::IpAddr;
 
+use auth::codes::{CURRENT_PASSWORD_INVALID, PASSWORD_LENGTH, PASSWORD_UNCHANGED};
 use auth::throttle::password_change_key;
 use auth::{
     ChangePassword, EventContext, LoginInput, LoginResult, PasswordPolicy, SignupInput,
@@ -9,6 +10,7 @@ use auth::{
     verify_password,
 };
 use db::{Db, TestDb};
+use kernel::Code;
 use kernel::{AppError, FieldError, UserId};
 
 const PASSWORD: &str = "correct horse battery";
@@ -88,11 +90,12 @@ async fn attempt(
     change_password(db, &PasswordPolicy::default(), input).await
 }
 
-fn invalid(field: &str, code: &'static str, message: &str) -> AppError {
+fn invalid(field: &str, code: Code, message: &str) -> AppError {
     AppError::Validation {
         fields: vec![FieldError {
             field: field.into(),
             code,
+            detail: None,
             message: message.into(),
         }],
     }
@@ -101,7 +104,7 @@ fn invalid(field: &str, code: &'static str, message: &str) -> AppError {
 fn wrong_current() -> AppError {
     invalid(
         "current_password",
-        "current_password_invalid",
+        CURRENT_PASSWORD_INVALID,
         "Current password is incorrect",
     )
 }
@@ -264,7 +267,7 @@ async fn e3_the_same_password_is_rejected_and_changes_nothing() {
     let before = stored(db, ann.user_id).await;
     let error = change(db, ann.user_id, &ann.session.token, PASSWORD, PASSWORD).await;
     let message = "New password must differ from the current password";
-    assert_eq!(error, invalid("password", "password_unchanged", message));
+    assert_eq!(error, invalid("password", PASSWORD_UNCHANGED, message));
     assert_eq!(stored(db, ann.user_id).await, before);
     assert!(live(db, &other.session.token).await);
     assert_eq!(count(db, SESSIONS, ann.user_id).await, 2);
@@ -284,7 +287,7 @@ async fn invalid_new_passwords_and_wrong_current_passwords_fail() {
     let before = stored(db, ann.user_id).await;
     let short = change(db, ann.user_id, token, PASSWORD, "short").await;
     let length = "Password must be 12 to 128 characters";
-    assert_eq!(short, invalid("password", "password_length", length));
+    assert_eq!(short, invalid("password", PASSWORD_LENGTH, length));
     assert_eq!(failures(db, ann.user_id).await, 0);
     let both = change(db, ann.user_id, token, WRONG, "short").await;
     assert_eq!(both, wrong_current());

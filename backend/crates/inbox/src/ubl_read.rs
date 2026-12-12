@@ -1,3 +1,4 @@
+use kernel::Code;
 use quick_xml::events::{BytesRef, BytesStart, Event};
 use quick_xml::name::ResolveResult;
 use quick_xml::{NsReader, XmlVersion};
@@ -5,13 +6,13 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 pub const MAX_BYTES: usize = 10 * 1024 * 1024;
-pub const XML_DOCTYPE: &str = "inbox_xml_doctype";
-pub const TOO_LARGE: &str = "inbox_too_large";
-pub const XML_INVALID: &str = "inbox_xml_invalid";
-pub const UNSUPPORTED_DOCUMENT: &str = "inbox_unsupported_document";
-pub const FIELD_MISSING: &str = "inbox_field_missing";
-pub const FIELD_INVALID: &str = "inbox_field_invalid";
-pub const AMOUNT_INVALID: &str = "inbox_amount_invalid";
+pub const XML_DOCTYPE: Code = Code::new("inbox_xml_doctype");
+pub const TOO_LARGE: Code = Code::new("inbox_too_large");
+pub const XML_INVALID: Code = Code::new("inbox_xml_invalid");
+pub const UNSUPPORTED_DOCUMENT: Code = Code::new("inbox_unsupported_document");
+pub const FIELD_MISSING: Code = Code::new("inbox_field_missing");
+pub const FIELD_INVALID: Code = Code::new("inbox_field_invalid");
+pub const AMOUNT_INVALID: Code = Code::new("inbox_amount_invalid");
 pub const INVOICE: &str = "invoice";
 pub const CREDIT_NOTE: &str = "credit_note";
 pub const INVOICE_NAMESPACE: &str = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2";
@@ -66,7 +67,7 @@ pub struct ReadDocument {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReadError {
-    pub code: &'static str,
+    pub code: Code,
     pub detail: Option<String>,
 }
 
@@ -139,11 +140,11 @@ struct Parser {
     draft: Draft,
 }
 
-fn error(code: &'static str) -> ReadError {
+fn error(code: Code) -> ReadError {
     ReadError { code, detail: None }
 }
 
-fn detailed(code: &'static str, path: String) -> ReadError {
+fn detailed(code: Code, path: String) -> ReadError {
     ReadError {
         code,
         detail: Some(path),

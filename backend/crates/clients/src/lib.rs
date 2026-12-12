@@ -1,3 +1,4 @@
+pub mod codes;
 pub mod commands;
 pub mod model;
 pub mod query;

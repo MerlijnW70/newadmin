@@ -475,6 +475,7 @@ fn nl_error(document: &Document) -> &'static str {
     build(document, &parties("Koper Test BV"), Locale::Nl)
         .unwrap_err()
         .code()
+        .as_str()
 }
 
 #[test]

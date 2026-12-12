@@ -1,4 +1,5 @@
 pub mod client;
+pub mod codes;
 pub mod countries;
 pub mod fetch;
 pub mod map;

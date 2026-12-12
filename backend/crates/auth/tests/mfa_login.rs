@@ -2,6 +2,7 @@
 
 use std::net::IpAddr;
 
+use auth::codes::{MFA_CODE_INVALID, MFA_REQUIRED};
 use auth::mfa::current_step;
 use auth::throttle::{email_ip_key, mfa_key};
 use auth::totp::{base32_decode, format_code, totp};
@@ -31,7 +32,7 @@ fn ctx() -> EventContext {
 
 fn invalid() -> AppError {
     AppError::Unauthenticated {
-        code: "mfa_code_invalid",
+        code: MFA_CODE_INVALID,
     }
 }
 
@@ -191,9 +192,7 @@ async fn e1_the_password_alone_is_not_enough() {
     let reused = complete(db, &token, &format_code(totp(&secret, current_step() + 1))).await;
     assert_eq!(reused.unwrap_err(), AppError::Unauthorized);
     let outcome = sign_in(db, PASSWORD, None).await.unwrap();
-    let required = AppError::Unauthenticated {
-        code: "mfa_required",
-    };
+    let required = AppError::Unauthenticated { code: MFA_REQUIRED };
     assert_eq!(outcome.signed_in().unwrap_err(), required);
     test.drop_db().await.unwrap();
 }

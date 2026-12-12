@@ -1,7 +1,9 @@
 use kernel::AppResult;
+use kernel::codes::INVALID_KIND;
 use kernel::money::UnitPrice;
 use rust_decimal::Decimal;
 
+use crate::codes::{DISCOUNT_MUST_BE_NEGATIVE, OPTIONAL_NOT_ALLOWED};
 use crate::model::{LineInput, ValidLine};
 use crate::tiers::{Tier, validate_tiers};
 use crate::validate::{Errors, Spec, line_rules};
@@ -10,17 +12,17 @@ pub const QUOTE: &str = "quote";
 
 const KIND: Spec = (
     "line.kind",
-    "invalid_kind",
+    INVALID_KIND,
     "Line kind must be item or discount",
 );
 const NEGATIVE: Spec = (
     "line.unit_price",
-    "discount_must_be_negative",
+    DISCOUNT_MUST_BE_NEGATIVE,
     "A discount line needs a negative unit price",
 );
 const OPTIONAL: Spec = (
     "line.optional",
-    "optional_not_allowed",
+    OPTIONAL_NOT_ALLOWED,
     "Only item lines on a quote can be optional",
 );
 
@@ -114,12 +116,15 @@ pub fn validate_line_with(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::codes::{TIERS_NOT_ALLOWED, TIERS_NOT_ASCENDING, TOO_MANY_TIERS};
     use crate::model::{LineVat, TierInput};
     use crate::validate::validate_line;
     use kernel::AppError;
+    use kernel::Code;
+    use kernel::codes::{INVALID_LENGTH, INVALID_PRICE, INVALID_QUANTITY};
     use kernel::money::{Currency, Quantity};
 
-    type Found = Vec<(String, &'static str)>;
+    type Found = Vec<(String, Code)>;
 
     fn line(edit: impl Fn(&mut LineInput)) -> LineInput {
         let mut input = LineInput {
@@ -154,7 +159,7 @@ mod tests {
         fields.into_iter().map(|f| (f.field, f.code)).collect()
     }
 
-    fn pairs(expected: &[(&str, &'static str)]) -> Found {
+    fn pairs(expected: &[(&str, Code)]) -> Found {
         expected.iter().map(|(f, c)| (f.to_string(), *c)).collect()
     }
 
@@ -174,7 +179,7 @@ mod tests {
             let valid = validate_line_with(Some("invoice"), &empty, Descriptions::MayBeEmpty);
             assert_eq!(valid.unwrap().description, "");
             let required = errors(Some("invoice"), empty.clone());
-            assert_eq!(required, pairs(&[("line.description", "invalid_length")]));
+            assert_eq!(required, pairs(&[("line.description", INVALID_LENGTH)]));
             let found = validate_line_with(Some("invoice"), &empty, Descriptions::Required);
             assert_eq!(found, validate_line_for(Some("invoice"), &empty));
         }
@@ -214,7 +219,7 @@ mod tests {
                 .is_empty()
         );
         let bad = line(|i| i.kind = Some("credit".into()));
-        assert_eq!(errors(None, bad), pairs(&[("line.kind", "invalid_kind")]));
+        assert_eq!(errors(None, bad), pairs(&[("line.kind", INVALID_KIND)]));
     }
 
     #[test]
@@ -223,11 +228,11 @@ mod tests {
         assert_eq!(valid.kind, LineKind::Discount);
         assert_eq!(valid.unit_price.amount().to_string(), "-50.00");
         for bad in ["50.00", "0", "0.0001"] {
-            let expected = pairs(&[("line.unit_price", "discount_must_be_negative")]);
+            let expected = pairs(&[("line.unit_price", DISCOUNT_MUST_BE_NEGATIVE)]);
             assert_eq!(errors(Some("invoice"), discount(bad)), expected, "{bad}");
         }
         let unparsed = errors(None, discount("x"));
-        assert_eq!(unparsed, pairs(&[("line.unit_price", "invalid_price")]));
+        assert_eq!(unparsed, pairs(&[("line.unit_price", INVALID_PRICE)]));
         let item = validate_line_for(None, &line(|i| i.unit_price = "-5".into()));
         assert_eq!(item.unwrap().kind, LineKind::Item);
     }
@@ -241,7 +246,7 @@ mod tests {
                 .optional
         );
         assert!(validate_line_for(None, &optional).unwrap().optional);
-        let expected = pairs(&[("line.optional", "optional_not_allowed")]);
+        let expected = pairs(&[("line.optional", OPTIONAL_NOT_ALLOWED)]);
         assert_eq!(errors(Some("invoice"), optional.clone()), expected);
         let both = LineInput {
             optional: Some(true),
@@ -258,7 +263,7 @@ mod tests {
             i.optional = Some(true);
         });
         let found = errors(Some("quote"), unknown);
-        assert_eq!(found, pairs(&[("line.kind", "invalid_kind")]));
+        assert_eq!(found, pairs(&[("line.kind", INVALID_KIND)]));
     }
 
     #[test]
@@ -284,19 +289,19 @@ mod tests {
             i.tiers = tiers(&[("100", "0.90"), ("100", "0.80"), ("0", "1"), ("x", "y")]);
         });
         let expected = pairs(&[
-            ("line.tiers[2].from_quantity", "invalid_quantity"),
-            ("line.tiers[3].from_quantity", "invalid_quantity"),
-            ("line.tiers[3].unit_price", "invalid_price"),
-            ("line.tiers", "tiers_not_ascending"),
+            ("line.tiers[2].from_quantity", INVALID_QUANTITY),
+            ("line.tiers[3].from_quantity", INVALID_QUANTITY),
+            ("line.tiers[3].unit_price", INVALID_PRICE),
+            ("line.tiers", TIERS_NOT_ASCENDING),
         ]);
         assert_eq!(errors(None, input), expected);
         for bad in ["-1", "0.0000", "1,5", "0.00001"] {
             let input = line(|i| i.tiers = tiers(&[(bad, "1")]));
-            let expected = pairs(&[("line.tiers[0].from_quantity", "invalid_quantity")]);
+            let expected = pairs(&[("line.tiers[0].from_quantity", INVALID_QUANTITY)]);
             assert_eq!(errors(None, input), expected, "{bad}");
         }
         let input = line(|i| i.tiers = tiers(&[("5", "1"), ("1", "1")]));
-        let expected = pairs(&[("line.tiers", "tiers_not_ascending")]);
+        let expected = pairs(&[("line.tiers", TIERS_NOT_ASCENDING)]);
         assert_eq!(errors(None, input), expected);
         let input = line(|i| i.tiers = tiers(&[("0.0001", "1"), ("1", "1")]));
         assert_eq!(validate_line(&input).unwrap().tiers.len(), 2);
@@ -309,13 +314,13 @@ mod tests {
         let twenty = line(|i| i.tiers = tiers(&many[..20]));
         assert_eq!(validate_line(&twenty).unwrap().tiers.len(), 20);
         let input = line(|i| i.tiers = tiers(&many));
-        let expected = pairs(&[("line.tiers", "too_many_tiers")]);
+        let expected = pairs(&[("line.tiers", TOO_MANY_TIERS)]);
         assert_eq!(errors(None, input), expected);
         let input = LineInput {
             tiers: tiers(&[("10", "-1")]),
             ..discount("-5")
         };
-        let expected = pairs(&[("line.tiers", "tiers_not_allowed")]);
+        let expected = pairs(&[("line.tiers", TIERS_NOT_ALLOWED)]);
         assert_eq!(errors(None, input), expected);
     }
 
@@ -329,10 +334,10 @@ mod tests {
             i.tiers = tiers(&[("1", "1")]);
         });
         let expected = pairs(&[
-            ("line.description", "invalid_length"),
-            ("line.unit_price", "discount_must_be_negative"),
-            ("line.optional", "optional_not_allowed"),
-            ("line.tiers", "tiers_not_allowed"),
+            ("line.description", INVALID_LENGTH),
+            ("line.unit_price", DISCOUNT_MUST_BE_NEGATIVE),
+            ("line.optional", OPTIONAL_NOT_ALLOWED),
+            ("line.tiers", TIERS_NOT_ALLOWED),
         ]);
         assert_eq!(errors(Some("invoice"), input), expected);
     }

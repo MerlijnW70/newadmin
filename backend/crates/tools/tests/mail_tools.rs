@@ -193,7 +193,10 @@ async fn r9_mail_send_is_always_a_proposal_and_marks_the_mail_ai_drafted() {
     let kernel::AppError::Validation { fields } = refused else {
         unreachable!("{refused:?}")
     };
-    let codes: Vec<(&str, &str)> = fields.iter().map(|f| (f.field.as_str(), f.code)).collect();
+    let codes: Vec<(&str, &str)> = fields
+        .iter()
+        .map(|f| (f.field.as_str(), f.code.as_str()))
+        .collect();
     assert_eq!(codes, [("tools[0].level", "approval_required")]);
     let input = json!({
         "document_id": w.invoice,

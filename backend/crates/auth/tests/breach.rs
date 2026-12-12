@@ -337,7 +337,7 @@ async fn e4_screening_reads_only_the_local_file_and_works_offline() {
     let context = PasswordContext::default();
     let error = policy.screen(listed, &context).await.unwrap().unwrap();
     assert_eq!(
-        (error.field.as_str(), error.code),
+        (error.field.as_str(), error.code.as_str()),
         ("password", "password_breached")
     );
     assert_eq!(policy.is_breached(listed).await, Ok(true));

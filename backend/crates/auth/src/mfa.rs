@@ -2,6 +2,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use config::DataKey;
 use db::{Db, DbError, SystemTx};
+use kernel::Code;
 use kernel::{AppError, FieldError, UserId};
 use rand::RngCore;
 use rand::rngs::OsRng;
@@ -10,6 +11,10 @@ use sha2::{Digest, Sha256};
 use sqlx::PgConnection;
 use utoipa::ToSchema;
 
+use crate::codes::{
+    CURRENT_PASSWORD_INVALID, MFA_ALREADY_ENABLED, MFA_CODE_INVALID, MFA_NOT_PENDING,
+    MFA_UNAVAILABLE,
+};
 use crate::events::{EventContext, EventKind, record_event};
 use crate::password::verify_password;
 use crate::sealed::{open, seal};
@@ -45,22 +50,23 @@ pub enum Factor {
 
 pub fn unavailable() -> AppError {
     AppError::ServiceUnavailable {
-        code: "mfa_unavailable",
+        code: MFA_UNAVAILABLE,
     }
 }
 
-fn invalid(field: &str, code: &'static str, message: &str) -> AppError {
+fn invalid(field: &str, code: Code, message: &str) -> AppError {
     AppError::Validation {
         fields: vec![FieldError {
             field: field.into(),
             code,
+            detail: None,
             message: message.into(),
         }],
     }
 }
 
 fn invalid_code() -> AppError {
-    invalid("code", "mfa_code_invalid", "The code is not valid")
+    invalid("code", MFA_CODE_INVALID, "The code is not valid")
 }
 
 pub fn current_step() -> i64 {
@@ -242,7 +248,7 @@ pub async fn start_totp(
     .rows_affected();
     if stored == 0 {
         return Err(AppError::Conflict {
-            code: "mfa_already_enabled",
+            code: MFA_ALREADY_ENABLED,
             message: "Two-factor authentication is already enabled".into(),
         });
     }
@@ -276,7 +282,7 @@ pub async fn confirm_totp(
     .map_err(DbError::from)?;
     if !pending {
         return Err(AppError::Conflict {
-            code: "mfa_not_pending",
+            code: MFA_NOT_PENDING,
             message: "No two-factor setup is waiting for confirmation".into(),
         });
     }
@@ -317,7 +323,7 @@ pub async fn disable_totp(
         tx.commit().await?;
         return Err(invalid(
             "current_password",
-            "current_password_invalid",
+            CURRENT_PASSWORD_INVALID,
             "Current password is incorrect",
         ));
     }

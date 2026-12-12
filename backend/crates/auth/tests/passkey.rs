@@ -2,6 +2,7 @@
 
 use std::net::IpAddr;
 
+use auth::codes::{CEREMONY_INVALID, PASSKEY_EXISTS, PASSKEY_INVALID, PASSKEY_LIMIT};
 use auth::testing::{TEST_ORIGIN, TestPasskey};
 use auth::{
     EventContext, MAX_PASSKEYS, NewPasskey, PasskeyView, PasswordPolicy, SignupInput, Token,
@@ -91,7 +92,7 @@ async fn count(db: &Db, sql: &str) -> i64 {
 
 fn ceremony_invalid() -> AppError {
     AppError::BadRequest {
-        code: "ceremony_invalid",
+        code: CEREMONY_INVALID,
         message: "The passkey request has expired or was already used".into(),
     }
 }
@@ -100,7 +101,8 @@ fn passkey_invalid() -> AppError {
     AppError::Validation {
         fields: vec![FieldError {
             field: "credential".into(),
-            code: "passkey_invalid",
+            code: PASSKEY_INVALID,
+            detail: None,
             message: "The passkey could not be verified".into(),
         }],
     }
@@ -255,7 +257,7 @@ async fn fill(db: &Db, user: UserId, total: i64) {
 
 fn limit() -> AppError {
     AppError::Conflict {
-        code: "passkey_limit",
+        code: PASSKEY_LIMIT,
         message: "The maximum number of passkeys is reached".into(),
     }
 }
@@ -313,7 +315,7 @@ async fn r4_a_credential_that_is_already_registered_is_a_conflict() {
     .await
     .unwrap();
     let exists = AppError::Conflict {
-        code: "passkey_exists",
+        code: PASSKEY_EXISTS,
         message: "This passkey is already registered".into(),
     };
     assert_eq!(

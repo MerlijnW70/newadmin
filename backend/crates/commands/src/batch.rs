@@ -1,4 +1,5 @@
 use db::Db;
+use kernel::Code;
 use kernel::{Actor, AppError, AppResult, MembershipRole, TenantId, role_allows};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -9,7 +10,7 @@ use crate::command::{Command, CommandCtx};
 use crate::event::queue;
 use crate::idempotency::{current, mark_effect};
 
-pub const PERMISSION_DENIED: &str = "permission_denied";
+pub const PERMISSION_DENIED: Code = Code::new("permission_denied");
 
 pub(crate) fn denied() -> AppError {
     AppError::Denied {
@@ -60,7 +61,7 @@ pub(crate) fn failure<'a>(
     error: &AppError,
 ) -> AuditRecord<'a> {
     AuditRecord {
-        error_code: Some(error.code()),
+        error_code: Some(error.code().as_str()),
         ..audit(tenant, actor, command, Outcome::Error, input)
     }
 }

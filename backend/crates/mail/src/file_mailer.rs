@@ -11,7 +11,7 @@ pub struct FileMailer {
 }
 
 fn io_failed(_error: io::Error) -> MailError {
-    MailError::Retryable(IO_FAILED.into())
+    MailError::Retryable(IO_FAILED)
 }
 
 pub fn file_name(mail: &OutgoingMail) -> String {
@@ -30,7 +30,7 @@ impl FileMailer {
     async fn present(&self) -> Result<(), MailError> {
         match tokio::fs::metadata(&self.dir).await {
             Ok(metadata) if metadata.is_dir() => Ok(()),
-            _ => Err(MailError::Permanent(DIR_MISSING.into())),
+            _ => Err(MailError::Permanent(DIR_MISSING)),
         }
     }
 

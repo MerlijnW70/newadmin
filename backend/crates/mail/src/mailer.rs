@@ -3,18 +3,19 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use config::MailSettings;
+use kernel::Code;
 use sqlx::types::Uuid;
 
 use crate::file_mailer::FileMailer;
 use crate::smtp_mailer::SmtpMailer;
 
-pub const DISABLED: &str = "mail_disabled";
-pub const DIR_MISSING: &str = "mail_dir_missing";
-pub const IO_FAILED: &str = "mail_io_failed";
-pub const SMTP_UNAVAILABLE: &str = "mail_smtp_unavailable";
-pub const SMTP_REJECTED: &str = "mail_smtp_rejected";
-pub const SMTP_DEFERRED: &str = "mail_smtp_deferred";
-pub const HEADER_INVALID: &str = "mail_header_invalid";
+pub const DISABLED: Code = Code::new("mail_disabled");
+pub const DIR_MISSING: Code = Code::new("mail_dir_missing");
+pub const IO_FAILED: Code = Code::new("mail_io_failed");
+pub const SMTP_UNAVAILABLE: Code = Code::new("mail_smtp_unavailable");
+pub const SMTP_REJECTED: Code = Code::new("mail_smtp_rejected");
+pub const SMTP_DEFERRED: Code = Code::new("mail_smtp_deferred");
+pub const HEADER_INVALID: Code = Code::new("mail_header_invalid");
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Mailbox {
@@ -64,14 +65,14 @@ pub struct Delivered {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MailError {
-    Retryable(String),
-    Permanent(String),
+    Retryable(Code),
+    Permanent(Code),
 }
 
 impl MailError {
-    pub fn code(&self) -> &str {
+    pub fn code(&self) -> Code {
         match self {
-            MailError::Retryable(code) | MailError::Permanent(code) => code,
+            MailError::Retryable(code) | MailError::Permanent(code) => *code,
         }
     }
 }
@@ -88,7 +89,7 @@ pub struct DisabledMailer;
 
 impl Mailer for DisabledMailer {
     fn send<'a>(&'a self, _mail: &'a OutgoingMail) -> MailFuture<'a> {
-        Box::pin(async { Err(MailError::Permanent(DISABLED.into())) })
+        Box::pin(async { Err(MailError::Permanent(DISABLED)) })
     }
 }
 

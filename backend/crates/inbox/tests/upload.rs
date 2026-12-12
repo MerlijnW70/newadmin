@@ -172,7 +172,7 @@ async fn r3_unreadable_xml_is_stored_as_invalid() {
     );
     let stored = w.upload("broken.xml", broken.as_bytes()).await.unwrap();
     assert_eq!(stored.status, "invalid");
-    assert_eq!(stored.error_code.as_deref(), Some(AMOUNT_INVALID));
+    assert_eq!(stored.error_code.as_deref(), Some(AMOUNT_INVALID.as_str()));
     assert_eq!(stored.content_type.as_deref(), Some("application/xml"));
     assert_eq!(
         inbox_raw(w.db(), w.tenant, stored.id).await.unwrap(),
@@ -181,7 +181,7 @@ async fn r3_unreadable_xml_is_stored_as_invalid() {
     let latin = b"<?xml version=\"1.0\"?><Invoice>caf\xE9</Invoice>";
     let stored = w.upload("latin.xml", latin).await.unwrap();
     assert_eq!(stored.status, "invalid");
-    assert_eq!(stored.error_code.as_deref(), Some(XML_INVALID));
+    assert_eq!(stored.error_code.as_deref(), Some(XML_INVALID.as_str()));
     assert_eq!(stored.content_type.as_deref(), Some("application/xml"));
     assert_eq!(stored.size, latin.len() as i64);
     let raw = inbox_raw(w.db(), w.tenant, stored.id).await;
@@ -200,7 +200,7 @@ async fn r3_a_customer_mismatch_is_flagged_not_rejected() {
         .await
         .unwrap();
     assert_eq!(stored.status, "received");
-    assert_eq!(stored.check_failures, [CUSTOMER_MISMATCH]);
+    assert_eq!(stored.check_failures, [CUSTOMER_MISMATCH.as_str()]);
     assert_eq!(CUSTOMER_MISMATCH, "inbox_check_customer_mismatch");
     let fixture = ("0106".to_string(), "12345678".to_string());
     assert!(is_customer(&fixture, Some("12345678"), None));
@@ -265,7 +265,7 @@ async fn r3_a_duplicate_names_the_existing_document() {
     assert_eq!(w.events().await.len(), 1);
     let audits = w.audits().await;
     assert_eq!(audits[1].1, "error");
-    assert_eq!(audits[1].2.as_deref(), Some(DUPLICATE));
+    assert_eq!(audits[1].2.as_deref(), Some(DUPLICATE.as_str()));
     let beta = organization(w.db(), "beta", "12345678").await;
     let theirs = w.upload_to(beta, "scan.pdf", PDF).await.unwrap();
     assert_ne!(theirs.id, first.id);
@@ -437,7 +437,7 @@ const CHECKS: [(Change, Option<&str>); 18] = [
     (|p| p.content_type = Some("image/jpeg"), None),
     (|p| p.file_name = Some("a".repeat(200)), None),
     (
-        |p| (p.status, p.error_code) = (INVALID, Some(XML_INVALID)),
+        |p| (p.status, p.error_code) = (INVALID, Some(XML_INVALID.as_str())),
         None,
     ),
     (
@@ -453,7 +453,7 @@ const CHECKS: [(Change, Option<&str>); 18] = [
     (|p| p.file_name = Some(String::new()), Some("file_name")),
     (|p| p.source = "email", Some("source")),
     (|p| p.status = "booked", Some("status")),
-    (|p| p.error_code = Some(XML_INVALID), Some("error")),
+    (|p| p.error_code = Some(XML_INVALID.as_str()), Some("error")),
     (|p| p.status = INVALID, Some("error")),
 ];
 

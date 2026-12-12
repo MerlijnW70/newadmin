@@ -1,6 +1,7 @@
 use std::fmt;
 
 use kernel::AppError;
+use kernel::Code;
 
 pub const PREFIX: &str = "iso6523-actorid-upis::";
 pub const NL_KVK: &str = "0106";
@@ -8,8 +9,8 @@ pub const NL_OIN: &str = "0190";
 pub const NL_VAT: &str = "9944";
 pub const BE_ENTERPRISE: &str = "0208";
 pub const BE_VAT: &str = "9925";
-pub const SCHEME_UNSUPPORTED: &str = "peppol_scheme_unsupported";
-pub const IDENTIFIER_INVALID: &str = "peppol_identifier_invalid";
+pub const SCHEME_UNSUPPORTED: Code = Code::new("peppol_scheme_unsupported");
+pub const IDENTIFIER_INVALID: Code = Code::new("peppol_identifier_invalid");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ParticipantError {
@@ -18,7 +19,7 @@ pub enum ParticipantError {
 }
 
 impl ParticipantError {
-    pub fn code(self) -> &'static str {
+    pub fn code(self) -> Code {
         match self {
             ParticipantError::SchemeUnsupported => SCHEME_UNSUPPORTED,
             ParticipantError::IdentifierInvalid => IDENTIFIER_INVALID,

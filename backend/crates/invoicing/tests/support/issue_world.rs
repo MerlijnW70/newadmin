@@ -88,7 +88,7 @@ pub fn issue(document: &Document, date: Option<&str>) -> IssueInvoice {
 }
 
 pub fn code<T: std::fmt::Debug>(result: AppResult<T>) -> &'static str {
-    result.unwrap_err().code()
+    result.unwrap_err().code().as_str()
 }
 
 pub struct World {

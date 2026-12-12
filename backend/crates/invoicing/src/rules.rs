@@ -1,10 +1,16 @@
 use db::DbError;
 use documents::Document;
+use kernel::Code;
+use kernel::codes::{CLIENT_ARCHIVED, INVALID_RANGE, REQUIRED};
 use kernel::money::Money;
 use kernel::{AppError, AppResult, FieldError, TenantId};
 use numbering::date::invalid_date;
 use numbering::{Date, Kind, parse_date};
 use sqlx::PgConnection;
+
+use crate::codes::{
+    DATE_BEFORE_LAST_ISSUED, EMPTY_DOCUMENT, EXCEEDS_INVOICE, NEGATIVE_TOTAL, POSITIVE_TOTAL,
+};
 
 pub const ISSUE_DATE: &str = "issue_date";
 pub const DEFAULT_VALID_DAYS: u16 = 30;
@@ -14,15 +20,16 @@ pub const ZERO: &str = "0.00";
 
 pub fn date_before_last_issued() -> AppError {
     AppError::Conflict {
-        code: "date_before_last_issued",
+        code: DATE_BEFORE_LAST_ISSUED,
         message: "The date is before the date of the last issued document".into(),
     }
 }
 
-fn field(field: &str, code: &'static str, message: &str) -> FieldError {
+fn field(field: &str, code: Code, message: &str) -> FieldError {
     FieldError {
         field: field.into(),
         code,
+        detail: None,
         message: message.into(),
     }
 }
@@ -31,7 +38,7 @@ pub fn invalid_valid_days() -> AppError {
     AppError::Validation {
         fields: vec![field(
             "valid_days",
-            "invalid_range",
+            INVALID_RANGE,
             "Valid days must be 1 to 365",
         )],
     }
@@ -107,16 +114,12 @@ pub fn problems(
 ) -> Vec<FieldError> {
     let mut found = Vec::new();
     if document.lines.is_empty() {
-        found.push(field(
-            "lines",
-            "empty_document",
-            "The document has no lines",
-        ));
+        found.push(field("lines", EMPTY_DOCUMENT, "The document has no lines"));
     }
     if client_archived {
         found.push(field(
             "client_id",
-            "client_archived",
+            CLIENT_ARCHIVED,
             "The client is archived",
         ));
     }
@@ -124,7 +127,7 @@ pub fn problems(
         let name = format!("profile.{name}");
         found.push(field(
             &name,
-            "required",
+            REQUIRED,
             "Required in the organization profile",
         ));
     }
@@ -137,12 +140,12 @@ pub fn total_problem(kind: Kind, payable: &str) -> Option<FieldError> {
     match kind {
         Kind::Invoice if negative => Some(field(
             PAYABLE,
-            "negative_total",
+            NEGATIVE_TOTAL,
             "The total is negative; use a credit note",
         )),
         Kind::CreditNote if !negative && payable != ZERO => Some(field(
             PAYABLE,
-            "positive_total",
+            POSITIVE_TOTAL,
             "The total of a credit note must not be positive",
         )),
         _ => None,
@@ -151,7 +154,7 @@ pub fn total_problem(kind: Kind, payable: &str) -> Option<FieldError> {
 
 pub fn exceeds_invoice() -> AppError {
     AppError::Conflict {
-        code: "exceeds_invoice",
+        code: EXCEEDS_INVOICE,
         message: "The credit note exceeds the open amount of the invoice".into(),
     }
 }
@@ -178,9 +181,10 @@ mod tests {
 
     fn codes(error: AppError) -> Vec<(String, &'static str)> {
         match error {
-            AppError::Validation { fields } => {
-                fields.into_iter().map(|f| (f.field, f.code)).collect()
-            }
+            AppError::Validation { fields } => fields
+                .into_iter()
+                .map(|f| (f.field, f.code.as_str()))
+                .collect(),
             _ => Vec::new(),
         }
     }
@@ -222,7 +226,7 @@ mod tests {
 
     #[test]
     fn the_sign_of_the_total_depends_on_the_kind() {
-        let code = |kind, payable| total_problem(kind, payable).map(|f| (f.field, f.code));
+        let code = |kind, payable| total_problem(kind, payable).map(|f| (f.field, f.code.as_str()));
         let negative = Some((PAYABLE.to_string(), "negative_total"));
         let positive = Some((PAYABLE.to_string(), "positive_total"));
         assert_eq!(code(Kind::Invoice, "-0.01"), negative);

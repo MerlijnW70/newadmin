@@ -187,7 +187,7 @@ async fn mark_failed(
     .bind(id)
     .bind(expected)
     .bind(position)
-    .bind(error.code())
+    .bind(error.code().as_str())
     .bind(error_message(error))
     .fetch_optional(tx.conn())
     .await
@@ -200,7 +200,7 @@ async fn mark_failed(
         actor,
         command: APPLY_PROPOSAL,
         outcome: Outcome::Error,
-        error_code: Some(error.code()),
+        error_code: Some(error.code().as_str()),
         input: audit_input,
     };
     record_with(tx.conn(), &entry, &proposal_trail(id)).await?;

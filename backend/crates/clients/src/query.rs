@@ -1,6 +1,7 @@
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use db::{Db, DbError};
+use kernel::codes::INVALID_CURSOR;
 use kernel::{AppError, AppResult, TenantId};
 use serde::Deserialize;
 use sqlx::types::Uuid;
@@ -24,7 +25,7 @@ pub struct ListQuery {
 
 pub fn invalid_cursor() -> AppError {
     AppError::BadRequest {
-        code: "invalid_cursor",
+        code: INVALID_CURSOR,
         message: "The cursor is not valid".into(),
     }
 }

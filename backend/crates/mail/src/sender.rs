@@ -2,6 +2,7 @@ use commands::topics;
 use db::{Db, DbError};
 use documents::load_document;
 use invoicing::snapshot::parties_for;
+use kernel::Code;
 use kernel::{AppError, AppResult, TenantId};
 use outbox::{Handler, HandlerError, HandlerFuture, OutboxEvent};
 use serde_json::Value;
@@ -11,7 +12,7 @@ use crate::mailer::{Attachment, MailError, Mailbox, OutgoingMail, SharedMailer};
 use crate::query::{FAILED, QUEUED, SENT};
 
 pub const HANDLER: &str = "mail.sender";
-pub const PAYLOAD_INVALID: &str = "mail_payload_invalid";
+pub const PAYLOAD_INVALID: Code = Code::new("mail_payload_invalid");
 
 pub struct MailSender {
     db: Db,
@@ -22,7 +23,7 @@ pub struct MailSender {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Outcome {
     pub status: &'static str,
-    pub error_code: Option<String>,
+    pub error_code: Option<Code>,
     pub message_id: Option<String>,
 }
 
@@ -134,7 +135,7 @@ impl MailSender {
         )
         .bind(id)
         .bind(outcome.status)
-        .bind(&outcome.error_code)
+        .bind(outcome.error_code.map(Code::as_str))
         .bind(&outcome.message_id)
         .execute(tx.conn())
         .await
@@ -148,7 +149,7 @@ impl MailSender {
         .bind(attempt)
         .bind(QUEUED)
         .bind(outcome.status)
-        .bind(&outcome.error_code)
+        .bind(outcome.error_code.map(Code::as_str))
         .execute(tx.conn())
         .await
         .map_err(DbError::from)?;
@@ -158,7 +159,7 @@ impl MailSender {
 
     async fn run(&self, event: &OutboxEvent) -> Result<(), HandlerError> {
         let id = mail_of(&event.payload)
-            .ok_or_else(|| HandlerError::Permanent(PAYLOAD_INVALID.into()))?;
+            .ok_or_else(|| HandlerError::Permanent(PAYLOAD_INVALID.to_string()))?;
         let claimed = self.claim(event.tenant, id).await.map_err(retryable)?;
         let Some((attempt, mail)) = claimed else {
             return Ok(());
@@ -169,7 +170,7 @@ impl MailSender {
             .await
             .map_err(retryable)?;
         match (outcome.status, outcome.error_code) {
-            (QUEUED, Some(code)) => Err(HandlerError::Retryable(code)),
+            (QUEUED, Some(code)) => Err(HandlerError::Retryable(code.to_string())),
             _ => Ok(()),
         }
     }

@@ -7,13 +7,14 @@ use serde_json::json;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
+use crate::codes;
 use crate::invite::already_member;
 use crate::list::PENDING;
 
 pub const ACCEPT_COMMAND: &str = "members.accept";
 
 pub const INVITE_EMAIL_MISMATCH: AppError = AppError::Denied {
-    code: "invite_email_mismatch",
+    code: codes::INVITE_EMAIL_MISMATCH,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]

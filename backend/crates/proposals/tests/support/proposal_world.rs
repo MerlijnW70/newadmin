@@ -126,5 +126,5 @@ pub fn reject(id: Uuid, expected_version: i32) -> RejectProposal {
 }
 
 pub fn code(result: AppResult<Proposal>) -> &'static str {
-    result.unwrap_err().code()
+    result.unwrap_err().code().as_str()
 }

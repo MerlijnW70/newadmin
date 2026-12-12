@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use db::{Db, DbError};
+use kernel::Code;
 use kernel::{AppError, UserId};
 use sqlx::PgConnection;
 use uuid::Uuid;
@@ -16,7 +17,7 @@ use crate::token::Token;
 use crate::verify_email::{Purpose, consume, drop_unused, store_token, token_invalid};
 
 pub const RESET_TTL: Duration = Duration::from_secs(30 * 60);
-pub const ACCOUNT_NOT_FOUND: &str = "account_not_found";
+pub const ACCOUNT_NOT_FOUND: Code = Code::new("account_not_found");
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AdminReset {
@@ -231,7 +232,7 @@ mod tests {
     #[test]
     fn unknown_accounts_have_their_own_code() {
         let expected = AppError::BadRequest {
-            code: "account_not_found",
+            code: ACCOUNT_NOT_FOUND,
             message: "no account for that address".into(),
         };
         assert_eq!(account_not_found(), expected);

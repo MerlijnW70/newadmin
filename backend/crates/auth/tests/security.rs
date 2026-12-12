@@ -2,6 +2,7 @@
 
 use std::net::IpAddr;
 
+use auth::codes::SESSION_IS_CURRENT;
 use auth::security::{DEFAULT_EVENT_LIMIT, MAX_EVENT_LIMIT, event_limit};
 use auth::{
     EventContext, LoginInput, LoginResult, PasswordPolicy, SignupInput, SignupResult, Token,
@@ -180,7 +181,7 @@ async fn sessions_are_revoked_by_id_only_for_their_owner() {
     assert_eq!(unknown, Err(AppError::NotFound));
     let itself = revoke_session_by_id(db, ann.user_id, current, own, &ctx()).await;
     let conflict = AppError::Conflict {
-        code: "session_is_current",
+        code: SESSION_IS_CURRENT,
         message: "Sign out to end the current session".into(),
     };
     assert_eq!(itself, Err(conflict));

@@ -9,6 +9,7 @@ use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
+use crate::codes::{ALREADY_CONVERTED, UNKNOWN_LINE};
 use crate::copy::{Lines, check_source, copy_header, copy_lines};
 use crate::issue::document_event;
 
@@ -24,7 +25,7 @@ pub struct ConvertQuote {
 
 pub fn already_converted() -> AppError {
     AppError::Conflict {
-        code: "already_converted",
+        code: ALREADY_CONVERTED,
         message: "The quote was already converted to an invoice".into(),
     }
 }
@@ -33,7 +34,8 @@ pub fn unknown_line() -> AppError {
     AppError::Validation {
         fields: vec![FieldError {
             field: "include_optional".into(),
-            code: "unknown_line",
+            code: UNKNOWN_LINE,
+            detail: None,
             message: "Only optional lines of this quote can be included".into(),
         }],
     }
@@ -122,7 +124,10 @@ mod tests {
         let AppError::Validation { fields } = unknown_line() else {
             unreachable!()
         };
-        let found: Vec<_> = fields.iter().map(|f| (f.field.as_str(), f.code)).collect();
+        let found: Vec<_> = fields
+            .iter()
+            .map(|f| (f.field.as_str(), f.code.as_str()))
+            .collect();
         assert_eq!(found, [("include_optional", "unknown_line")]);
     }
 

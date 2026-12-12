@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use commands::batch::PERMISSION_DENIED;
 use commands::{Command, execute};
 use credit_world::{World, code, complete, credit, fields, iban, issue, s, two_lines};
 use documents::Document;
@@ -30,7 +31,7 @@ async fn e3_only_issued_invoices_are_credited() {
     };
     assert_eq!(w.run(ghost).await.unwrap_err(), AppError::NotFound);
     let denied = AppError::Denied {
-        code: "permission_denied",
+        code: PERMISSION_DENIED,
     };
     assert_eq!(w.run_as(R::Member, credit(&invoice)).await, Err(denied));
     let note = w.run_as(R::Bookkeeper, credit(&invoice)).await.unwrap();

@@ -184,7 +184,10 @@ async fn r8_peppol_send_is_always_a_proposal_and_transmissions_are_readable() {
     let kernel::AppError::Validation { fields } = refused else {
         unreachable!("{refused:?}")
     };
-    let codes: Vec<(&str, &str)> = fields.iter().map(|f| (f.field.as_str(), f.code)).collect();
+    let codes: Vec<(&str, &str)> = fields
+        .iter()
+        .map(|f| (f.field.as_str(), f.code.as_str()))
+        .collect();
     assert_eq!(codes, [("tools[0].level", "approval_required")]);
     let create = CreateProposal {
         summary: "Send the invoice via Peppol".into(),

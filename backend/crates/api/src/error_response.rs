@@ -49,7 +49,7 @@ pub struct FieldErrorBody {
 impl From<&FieldError> for FieldErrorBody {
     fn from(field: &FieldError) -> Self {
         FieldErrorBody {
-            code: field.code.to_string(),
+            code: field.wire_code(),
             field: field.field.clone(),
             message: field.message.clone(),
         }
@@ -130,7 +130,7 @@ pub fn method_not_allowed_body(request_id: &str) -> ErrorResponse {
     ErrorResponse {
         error: ErrorDetail {
             audit_id: None,
-            code: "method_not_allowed".to_string(),
+            code: crate::codes::METHOD_NOT_ALLOWED.to_string(),
             fields: None,
             message: "Method not allowed".to_string(),
             request_id: request_id.to_string(),
@@ -179,7 +179,17 @@ pub fn panic_response(_panic: Box<dyn Any + Send + 'static>) -> Response {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::codes::CSRF_FAILED;
+    use auth::codes::{MFA_CODE_INVALID, MFA_UNAVAILABLE};
+    use inbox::upload::FILE_TYPE_UNSUPPORTED;
+    use kernel::Code;
+    use kernel::codes::REQUIRED;
+    use oauth::OAUTH_REQUEST_EXPIRED;
     use serde_json::{Value, json};
+
+    const BAD_INPUT: Code = Code::new("bad_input");
+    const TAKEN: Code = Code::new("taken");
+    const UNREADABLE: Code = Code::new("unreadable");
 
     fn value_of(body: &ErrorResponse) -> Value {
         serde_json::to_value(body).unwrap()
@@ -190,7 +200,7 @@ mod tests {
         let cases = [
             (
                 AppError::BadRequest {
-                    code: "bad_input",
+                    code: BAD_INPUT,
                     message: "Given text".into(),
                 },
                 "Given text",
@@ -199,34 +209,29 @@ mod tests {
             (AppError::Unauthorized, "Authentication required"),
             (
                 AppError::Unauthenticated {
-                    code: "mfa_code_invalid",
+                    code: MFA_CODE_INVALID,
                 },
                 "Authentication required",
             ),
             (AppError::Forbidden, "Access denied"),
-            (
-                AppError::Denied {
-                    code: "csrf_failed",
-                },
-                "Access denied",
-            ),
+            (AppError::Denied { code: CSRF_FAILED }, "Access denied"),
             (AppError::NotFound, "Resource not found"),
             (
                 AppError::Gone {
-                    code: "oauth_request_expired",
+                    code: OAUTH_REQUEST_EXPIRED,
                 },
                 "Resource is gone",
             ),
             (
                 AppError::Conflict {
-                    code: "taken",
+                    code: TAKEN,
                     message: "Already taken".into(),
                 },
                 "Already taken",
             ),
             (
                 AppError::Unprocessable {
-                    code: "unreadable",
+                    code: UNREADABLE,
                     message: "Could not read".into(),
                 },
                 "Could not read",
@@ -235,7 +240,7 @@ mod tests {
             (AppError::UnsupportedMediaType, "Unsupported media type"),
             (
                 AppError::Unsupported {
-                    code: "inbox_file_type_unsupported",
+                    code: FILE_TYPE_UNSUPPORTED,
                 },
                 "Unsupported media type",
             ),
@@ -244,7 +249,7 @@ mod tests {
             (AppError::Unavailable, "Service unavailable"),
             (
                 AppError::ServiceUnavailable {
-                    code: "mfa_unavailable",
+                    code: MFA_UNAVAILABLE,
                 },
                 "Service unavailable",
             ),
@@ -254,7 +259,7 @@ mod tests {
             assert_eq!(public_message(&error), message, "{error:?}");
             let body = value_of(&error_body(&error, "rid-1"));
             assert_eq!(body["error"]["message"], message);
-            assert_eq!(body["error"]["code"], error.code());
+            assert_eq!(body["error"]["code"], error.code().as_str());
             assert_eq!(body["error"]["request_id"], "rid-1");
             let has_fields = body["error"].get("fields").is_some();
             assert_eq!(has_fields, matches!(error, AppError::Validation { .. }));
@@ -267,7 +272,8 @@ mod tests {
         let error = AppError::Validation {
             fields: vec![FieldError {
                 field: "email".into(),
-                code: "required",
+                code: REQUIRED,
+                detail: None,
                 message: "Email is required".into(),
             }],
         };
@@ -287,7 +293,8 @@ mod tests {
         let error = AppError::Validation {
             fields: vec![FieldError {
                 field: "email".into(),
-                code: "required",
+                code: REQUIRED,
+                detail: None,
                 message: "Email is required".into(),
             }],
         };
@@ -308,7 +315,7 @@ mod tests {
     #[test]
     fn gone_renders_410_with_its_own_code() {
         let gone = AppError::Gone {
-            code: "oauth_request_expired",
+            code: OAUTH_REQUEST_EXPIRED,
         };
         assert_eq!(status_of(&gone), StatusCode::GONE);
         assert_eq!(

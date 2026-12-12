@@ -1,9 +1,10 @@
+use kernel::Code;
 use kernel::{AppError, AppResult};
 use serde_json::{Map, Value};
 
 pub const STEP: &str = "$step";
 pub const POINTER: &str = "$pointer";
-pub const INVALID_STEP_REFERENCE: &str = "invalid_step_reference";
+pub const INVALID_STEP_REFERENCE: Code = Code::new("invalid_step_reference");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Reference<'a> {

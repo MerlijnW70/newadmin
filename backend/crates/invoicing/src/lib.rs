@@ -1,3 +1,4 @@
+pub mod codes;
 pub mod convert;
 pub mod copy;
 pub mod credit;

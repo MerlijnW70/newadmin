@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use commands::batch::PERMISSION_DENIED;
 use commands::{Command, execute};
 use db::{Db, TestDb};
 use documents::{AddLine, CreateDocument, Document, HeaderInput, LineInput, LineVat, TierInput};
@@ -76,14 +77,17 @@ fn convert(quote: &Document, include: Option<Vec<Uuid>>) -> ConvertQuote {
 }
 
 fn code<T: std::fmt::Debug>(result: AppResult<T>) -> &'static str {
-    result.unwrap_err().code()
+    result.unwrap_err().code().as_str()
 }
 
 fn fields<T: std::fmt::Debug>(result: AppResult<T>) -> Vec<(String, &'static str)> {
     let Err(AppError::Validation { fields }) = result else {
         unreachable!("{result:?}")
     };
-    fields.into_iter().map(|f| (f.field, f.code)).collect()
+    fields
+        .into_iter()
+        .map(|f| (f.field, f.code.as_str()))
+        .collect()
 }
 
 struct World {
@@ -320,7 +324,7 @@ async fn e6_only_accepted_quotes_and_their_optional_lines_convert() {
     let foreign = convert(&quote, Some(vec![sent.lines[1].id]));
     assert_eq!(fields(w.run(foreign).await), unknown);
     let denied = AppError::Denied {
-        code: "permission_denied",
+        code: PERMISSION_DENIED,
     };
     let read_only = w.run_as(R::ReadOnly, convert(&quote, None)).await;
     assert_eq!(read_only.unwrap_err(), denied);

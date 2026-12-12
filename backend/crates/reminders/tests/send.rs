@@ -42,7 +42,7 @@ async fn list(w: &World, status: Option<&str>) -> Vec<ReminderView> {
 }
 
 fn conflict(error: &AppError) -> (&'static str, u16) {
-    (error.code(), error.status_code())
+    (error.code().as_str(), error.status_code())
 }
 
 #[tokio::test]
@@ -110,7 +110,7 @@ async fn r5_send_queues_the_mail_with_the_pdf_and_marks_the_reminder_sent() {
         .unwrap();
     assert_eq!(subject, 1);
     let again = send(&w, id).await.unwrap_err();
-    assert_eq!(conflict(&again), (NOT_PENDING, 409));
+    assert_eq!(conflict(&again), (NOT_PENDING.as_str(), 409));
     w.drop().await;
 }
 
@@ -142,7 +142,7 @@ async fn r5_a_paid_invoice_makes_the_reminder_obsolete() {
     let id = prepared(&w).await[0];
     w.pay(&invoice, "96.80").await;
     let error = send(&w, id).await.unwrap_err();
-    assert_eq!(conflict(&error), (OBSOLETE, 409));
+    assert_eq!(conflict(&error), (OBSOLETE.as_str(), 409));
     let rows = list(&w, None).await;
     assert_eq!(rows[0].status, "cancelled");
     assert_eq!(rows[0].decided_by, None);
@@ -160,13 +160,13 @@ async fn r5_a_client_without_email_has_no_recipient() {
     w.overdue(w.silent, 9).await;
     let id = prepared(&w).await[0];
     let error = send(&w, id).await.unwrap_err();
-    assert_eq!(conflict(&error), (NO_RECIPIENT, 409));
+    assert_eq!(conflict(&error), (NO_RECIPIENT.as_str(), 409));
     assert_eq!(list(&w, None).await[0].status, "pending");
     let recorded = audit(&w, "reminders.send").await;
     let input = json!({ "reminder_id": id, "auto_send": false });
     assert_eq!(
         recorded,
-        [("error".into(), Some(NO_RECIPIENT.into()), input)]
+        [("error".into(), Some(NO_RECIPIENT.to_string()), input)]
     );
     w.drop().await;
 }
@@ -203,7 +203,7 @@ async fn r5_dismiss_marks_a_pending_reminder_and_is_audited() {
         .run(DismissReminder { reminder_id: id })
         .await
         .unwrap_err();
-    assert_eq!(conflict(&again), (NOT_PENDING, 409));
+    assert_eq!(conflict(&again), (NOT_PENDING.as_str(), 409));
     let error = send(&w, id).await.unwrap_err();
     assert_eq!(error.code(), NOT_PENDING);
     let recorded = audit(&w, "reminders.dismiss").await;
@@ -246,7 +246,10 @@ async fn r6_lists_are_newest_first_and_filtered_by_status() {
         status: Some("open".into()),
     };
     let error = list_reminders(w.db(), w.org, query).await.unwrap_err();
-    assert_eq!((error.code(), error.status_code()), (INVALID_STATUS, 400));
+    assert_eq!(
+        (error.code().as_str(), error.status_code()),
+        (INVALID_STATUS.as_str(), 400)
+    );
     let own = document_reminders(w.db(), w.org, first.id).await.unwrap();
     assert_eq!(own.len(), 1);
     assert_eq!(own[0].id, ids[0]);

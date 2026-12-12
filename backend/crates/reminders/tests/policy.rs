@@ -3,6 +3,7 @@
 pub mod support;
 
 use commands::{PERMISSION_DENIED, execute};
+use kernel::Code;
 use kernel::{ActorKind, AppError, MembershipRole as R};
 use reminders::policy::{
     AUTO_SEND_HUMAN_ONLY, INVALID_RANGE, REAUTH_REQUIRED, STALE_VERSION, auto_send_by,
@@ -27,13 +28,13 @@ fn fields(error: AppError) -> Vec<(String, &'static str)> {
     match error {
         AppError::Validation { fields } => fields
             .into_iter()
-            .map(|field| (field.field, field.code))
+            .map(|field| (field.field, field.code.as_str()))
             .collect(),
         _ => Vec::new(),
     }
 }
 
-fn denied(code: &'static str) -> AppError {
+fn denied(code: Code) -> AppError {
     AppError::Denied { code }
 }
 
@@ -119,7 +120,7 @@ fn r2_the_ranges_are_checked_per_field() {
         let error = validate_policy(&input).unwrap_err();
         assert_eq!(
             fields(error),
-            [(field.to_string(), INVALID_RANGE)],
+            [(field.to_string(), INVALID_RANGE.as_str())],
             "{input:?}"
         );
     }
@@ -152,7 +153,10 @@ async fn r2_an_update_is_validated_and_stored_with_a_new_version() {
         recent_auth: true,
     };
     let error = w.run(invalid).await.unwrap_err();
-    assert_eq!(fields(error), [("level2_days".to_string(), INVALID_RANGE)]);
+    assert_eq!(
+        fields(error),
+        [("level2_days".to_string(), INVALID_RANGE.as_str())]
+    );
     let updated = w
         .set_policy(|input| {
             input.enabled = false;

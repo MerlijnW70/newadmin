@@ -9,6 +9,7 @@ pub mod tokens;
 use agents::AgentScope;
 use db::DbError;
 use kernel::AppError;
+use kernel::Code;
 use serde_json::{Value, json};
 
 pub use authorize::{AuthorizeRejection, StoredRequest, authorize, load_request};
@@ -17,10 +18,10 @@ pub use codes::{Approval, approve, deny};
 pub use metadata::{authorization_server, challenge, protected_resource, resource_metadata_url};
 pub use tokens::{TokenResponse, exchange, revoke};
 
-pub const OAUTH_UNAVAILABLE: &str = "oauth_unavailable";
-pub const OAUTH_REQUEST_EXPIRED: &str = "oauth_request_expired";
-pub const OAUTH_CLIENT_UNKNOWN: &str = "oauth_client_unknown";
-pub const OAUTH_REDIRECT_URI_INVALID: &str = "oauth_redirect_uri_invalid";
+pub const OAUTH_UNAVAILABLE: Code = Code::new("oauth_unavailable");
+pub const OAUTH_REQUEST_EXPIRED: Code = Code::new("oauth_request_expired");
+pub const OAUTH_CLIENT_UNKNOWN: Code = Code::new("oauth_client_unknown");
+pub const OAUTH_REDIRECT_URI_INVALID: Code = Code::new("oauth_redirect_uri_invalid");
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OauthError {

@@ -73,6 +73,9 @@ mod tests {
     use numbering::Kind;
 
     use super::*;
+    use kernel::Code;
+
+    const X: Code = Code::new("x");
     use crate::map::{DRAFT_STATUS, EURO, MAX_LINE_DESCRIPTION_CHARS, external_id, map_quote};
     use crate::model::{InvoiceLine, Quotation};
 
@@ -97,7 +100,7 @@ mod tests {
             counters: vec![],
             counts: ImportCounts::default(),
         };
-        let error = |id: &str, field: &str| ImportError::new(RecordKind::Document, id, field, "x");
+        let error = |id: &str, field: &str| ImportError::new(RecordKind::Document, id, field, X);
         let errors = vec![
             error("credit_note-2", "currency"),
             error("credit_note-2", "line.vat"),

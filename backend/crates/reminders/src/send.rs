@@ -2,6 +2,7 @@ use commands::{AuditTrail, Batch, Command, CommandCtx, SubjectType, after_state}
 use db::{Db, DbError};
 use documents::{Document, load_document};
 use invoicing::snapshot::{load_client, parties_for};
+use kernel::Code;
 use kernel::{Actor, AppError, AppResult, MembershipRole, Permission, TenantId, UserId};
 use mail::{MailView, SendDocumentMail};
 use pdf::format::inconsistent;
@@ -18,9 +19,9 @@ use crate::templates::{ReminderFill, reminder_text};
 
 pub const SEND: &str = "reminders.send";
 pub const DISMISS: &str = "reminders.dismiss";
-pub const NOT_PENDING: &str = "reminder_not_pending";
-pub const OBSOLETE: &str = "reminder_obsolete";
-pub const NO_RECIPIENT: &str = "reminder_no_recipient";
+pub const NOT_PENDING: Code = Code::new("reminder_not_pending");
+pub const OBSOLETE: Code = Code::new("reminder_obsolete");
+pub const NO_RECIPIENT: Code = Code::new("reminder_no_recipient");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct SendReminder {
@@ -57,7 +58,7 @@ struct Claimed {
     decided_by: UserId,
 }
 
-fn refused(code: &'static str, message: &str) -> AppError {
+fn refused(code: Code, message: &str) -> AppError {
     AppError::Conflict {
         code,
         message: message.into(),

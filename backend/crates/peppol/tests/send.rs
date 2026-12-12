@@ -180,7 +180,7 @@ fn send(document: &Document) -> SendViaPeppol {
 
 fn code<T: std::fmt::Debug>(result: AppResult<T>) -> (u16, &'static str) {
     let error = result.unwrap_err();
-    (error.status_code(), error.code())
+    (error.status_code(), error.code().as_str())
 }
 
 #[tokio::test]
@@ -261,7 +261,10 @@ async fn r5_every_refusal_has_its_code() {
         (409, "not_exportable_kind")
     );
     let anonymous = w.issued(w.client(None, None).await).await;
-    assert_eq!(code(w.run(send(&anonymous)).await), (409, RECEIVER_MISSING));
+    assert_eq!(
+        code(w.run(send(&anonymous)).await),
+        (409, RECEIVER_MISSING.as_str())
+    );
     let foreign_client = w.client(None, Some(&be_vat())).await;
     let foreign = w.issued(foreign_client).await;
     let refused = code(w.run(send(&foreign)).await);
@@ -276,7 +279,10 @@ async fn r5_every_refusal_has_its_code() {
         "permission_denied"
     );
     w.run_as(R::Bookkeeper, send(&invoice)).await.unwrap();
-    assert_eq!(code(w.run(send(&invoice)).await), (409, ALREADY_SENT));
+    assert_eq!(
+        code(w.run(send(&invoice)).await),
+        (409, ALREADY_SENT.as_str())
+    );
     let sql = "SELECT count(*) FROM peppol_transmissions WHERE document_id = $1";
     assert_eq!(w.scalar::<i64>(sql, invoice.id).await, 1);
     let sql = "SELECT count(*) FROM audit_log WHERE command = 'peppol.send' AND outcome = $1::text \
@@ -298,7 +304,10 @@ async fn r5_a_seller_identifier_that_is_no_participant_is_refused() {
     let w = World::new("BE", "ABC123").await;
     let client = w.client(Some("87654321"), None).await;
     let invoice = w.issued(client).await;
-    assert_eq!(code(w.run(send(&invoice)).await), (409, SENDER_INVALID));
+    assert_eq!(
+        code(w.run(send(&invoice)).await),
+        (409, SENDER_INVALID.as_str())
+    );
     w.drop().await;
 }
 

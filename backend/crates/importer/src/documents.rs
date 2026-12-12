@@ -5,6 +5,7 @@ use db::DbError;
 use documents::model::ValidLine;
 use documents::validate::normalize_header;
 use documents::{Descriptions, HeaderInput, validate_line_with};
+use kernel::Code;
 use kernel::money::{Currency, DocumentInput, LineAmount, Money, Totals, compute_totals, line_net};
 use kernel::{AppResult, Locale};
 use numbering::parse_date;
@@ -21,13 +22,13 @@ use crate::report::{
     Action, DocumentPlan, ImportError, ImportWarning, RecordKind, TOTALS_MISMATCH,
 };
 
-pub const INVALID_NUMBER: &str = "invalid_number";
-pub const INVALID_DATE: &str = "invalid_date";
-pub const UNKNOWN_CLIENT: &str = "unknown_client";
-pub const DUPLICATE_NUMBER: &str = "duplicate_number";
-pub const NUMBER_TAKEN: &str = "number_taken";
-pub const INVALID_LENGTH: &str = "invalid_length";
-pub const INVALID_AMOUNT: &str = "invalid_amount";
+pub const INVALID_NUMBER: Code = Code::new("invalid_number");
+pub use documents::codes::UNKNOWN_CLIENT;
+pub use kernel::codes::INVALID_DATE;
+pub const DUPLICATE_NUMBER: Code = Code::new("duplicate_number");
+pub const NUMBER_TAKEN: Code = Code::new("number_taken");
+pub use kernel::codes::INVALID_AMOUNT;
+pub use kernel::codes::INVALID_LENGTH;
 pub const MAX_SOURCE_AMOUNT: i64 = 1_000_000_000_000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,7 +63,7 @@ pub(crate) fn line_field(index: usize, field: &str) -> String {
     format!("lines[{index}].{name}")
 }
 
-fn number_errors(document: &ImportDocument, known: &Known<'_>) -> Vec<&'static str> {
+fn number_errors(document: &ImportDocument, known: &Known<'_>) -> Vec<Code> {
     let length = document.number.chars().count();
     let mut codes = Vec::new();
     if !(1..=MAX_NUMBER_CHARS).contains(&length) {
@@ -122,7 +123,7 @@ pub(crate) fn check(
     known: &Known<'_>,
 ) -> Result<ValidDocument, Vec<ImportError>> {
     let id = document.external_id.as_str();
-    let error = |field: &str, code: &str| ImportError::new(RecordKind::Document, id, field, code);
+    let error = |field: &str, code: Code| ImportError::new(RecordKind::Document, id, field, code);
     let mut errors = id_errors(RecordKind::Document, id, known.repeated_ids);
     errors.extend(
         number_errors(document, known)
@@ -170,7 +171,10 @@ pub(crate) fn check(
             Err(e) => errors.extend(
                 ImportError::from_fields(RecordKind::Document, id, e)
                     .into_iter()
-                    .map(|found| error(&line_field(index, &found.field), &found.code)),
+                    .map(|found| ImportError {
+                        field: line_field(index, &found.field),
+                        ..found
+                    }),
             ),
         }
     }
@@ -219,7 +223,7 @@ pub(crate) fn mismatches(id: &str, ours: &Totals, theirs: &SourceTotals) -> Vec<
         .into_iter()
         .filter(|(_, ours, theirs)| differs(*ours, theirs))
         .map(|(field, ours, theirs)| ImportWarning {
-            code: TOTALS_MISMATCH.into(),
+            code: TOTALS_MISMATCH.to_string(),
             external_id: id.into(),
             field: field.into(),
             ours: ours.to_plain_string(),
@@ -349,7 +353,7 @@ mod tests {
         assert!(
             found
                 .iter()
-                .all(|w| w.code == TOTALS_MISMATCH && w.external_id == "d")
+                .all(|w| w.code == TOTALS_MISMATCH.as_str() && w.external_id == "d")
         );
     }
 

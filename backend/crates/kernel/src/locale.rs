@@ -5,7 +5,7 @@ use utoipa::ToSchema;
 
 use crate::{AppError, FieldError};
 
-pub const INVALID_LOCALE: &str = "invalid_locale";
+pub use crate::codes::INVALID_LOCALE;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "lowercase")]
@@ -33,6 +33,7 @@ impl Locale {
                 fields: vec![FieldError {
                     field: field.into(),
                     code: INVALID_LOCALE,
+                    detail: None,
                     message: "Language must be nl or en".into(),
                 }],
             }),
@@ -64,7 +65,8 @@ mod tests {
         Err(AppError::Validation {
             fields: vec![FieldError {
                 field: field.into(),
-                code: "invalid_locale",
+                code: INVALID_LOCALE,
+                detail: None,
                 message: "Language must be nl or en".into(),
             }],
         })

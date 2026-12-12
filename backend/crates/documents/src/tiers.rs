@@ -1,8 +1,11 @@
+use kernel::Code;
 use kernel::FieldError;
+use kernel::codes::{INVALID_PRICE, INVALID_QUANTITY};
 use kernel::money::{Currency, Quantity, UnitPrice};
 use rust_decimal::Decimal;
 use serde_json::{Value, json};
 
+use crate::codes::{TIERS_NOT_ALLOWED, TIERS_NOT_ASCENDING, TOO_MANY_TIERS};
 use crate::extras::LineKind;
 use crate::model::{LineTier, TierInput};
 use crate::validate::{Errors, Spec};
@@ -12,26 +15,23 @@ pub const MAX_TIERS: usize = 20;
 
 const NOT_ALLOWED: Spec = (
     "line.tiers",
-    "tiers_not_allowed",
+    TIERS_NOT_ALLOWED,
     "Only item lines can have tiers",
 );
-const TOO_MANY: Spec = (
-    "line.tiers",
-    "too_many_tiers",
-    "A line has at most 20 tiers",
-);
+const TOO_MANY: Spec = ("line.tiers", TOO_MANY_TIERS, "A line has at most 20 tiers");
 const NOT_ASCENDING: Spec = (
     "line.tiers",
-    "tiers_not_ascending",
+    TIERS_NOT_ASCENDING,
     "Tier quantities must be strictly ascending",
 );
 
 impl Errors {
-    fn push(&mut self, field: String, code: &'static str, message: &str) {
+    fn push(&mut self, field: String, code: Code, message: &str) {
         let message = message.into();
         self.0.push(FieldError {
             field,
             code,
+            detail: None,
             message,
         });
     }
@@ -92,17 +92,13 @@ fn tier(index: usize, input: &TierInput, errors: &mut Errors) -> Option<Tier> {
     if quantity.is_none() {
         errors.push(
             field("from_quantity"),
-            "invalid_quantity",
+            INVALID_QUANTITY,
             "Quantity is invalid",
         );
     }
     let price = UnitPrice::parse(&input.unit_price, Currency::Eur).ok();
     if price.is_none() {
-        errors.push(
-            field("unit_price"),
-            "invalid_price",
-            "Unit price is invalid",
-        );
+        errors.push(field("unit_price"), INVALID_PRICE, "Unit price is invalid");
     }
     Some(Tier {
         from_quantity: quantity?,

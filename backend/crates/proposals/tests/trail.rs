@@ -290,7 +290,10 @@ async fn r5_provenance_is_stored_and_exposed() {
     let AppError::Validation { fields } = w.create(cmd).await.unwrap_err() else {
         unreachable!()
     };
-    let found: Vec<_> = fields.iter().map(|f| (f.field.as_str(), f.code)).collect();
+    let found: Vec<_> = fields
+        .iter()
+        .map(|f| (f.field.as_str(), f.code.as_str()))
+        .collect();
     assert_eq!(found, [("rationale", "invalid_length")]);
     w.drop().await;
 }

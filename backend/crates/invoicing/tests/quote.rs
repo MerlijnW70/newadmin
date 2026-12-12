@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use commands::batch::PERMISSION_DENIED;
 use commands::{Command, execute};
 use db::{Db, TestDb};
 use documents::{AddLine, CreateDocument, Document, HeaderInput, LineInput, LineVat};
@@ -95,7 +96,10 @@ fn fields<T: std::fmt::Debug>(result: AppResult<T>) -> Found {
     let Err(AppError::Validation { fields }) = result else {
         unreachable!("{result:?}")
     };
-    fields.into_iter().map(|f| (f.field, f.code)).collect()
+    fields
+        .into_iter()
+        .map(|f| (f.field, f.code.as_str()))
+        .collect()
 }
 
 fn pairs(expected: &[(&str, &'static str)]) -> Found {
@@ -103,7 +107,7 @@ fn pairs(expected: &[(&str, &'static str)]) -> Found {
 }
 
 fn code<T: std::fmt::Debug>(result: AppResult<T>) -> &'static str {
-    result.unwrap_err().code()
+    result.unwrap_err().code().as_str()
 }
 
 struct World {
@@ -414,7 +418,7 @@ async fn e6_members_send_and_decide_quotes_readers_and_bookkeepers_do_not() {
     let client = w.client("Buyer Test BV").await;
     let quote = w.quote(client).await;
     let denied = AppError::Denied {
-        code: "permission_denied",
+        code: PERMISSION_DENIED,
     };
     for role in [R::ReadOnly, R::Bookkeeper] {
         let result = w.run_as(role, send(&quote, Some("2026-03-02"), None)).await;

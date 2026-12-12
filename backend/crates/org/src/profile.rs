@@ -1,5 +1,10 @@
 use commands::{Command, CommandCtx};
 use db::{Db, DbError};
+use kernel::Code;
+use kernel::codes::{
+    INVALID_COC_NUMBER, INVALID_COUNTRY, INVALID_EMAIL, INVALID_LENGTH, INVALID_PHONE,
+    INVALID_POSTAL_CODE, INVALID_VAT_NUMBER, STALE_VERSION,
+};
 use kernel::contact::{
     DEFAULT_COUNTRY, VAT_SEPARATORS, normalize_coc_number, normalize_country, normalize_phone,
     normalize_postal_code, normalize_vat_number,
@@ -11,6 +16,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use utoipa::ToSchema;
+
+use crate::codes::{INVALID_BIC, INVALID_IBAN, INVALID_URL};
 
 pub const MAX_LEGAL_NAME_CHARS: usize = 200;
 pub const MAX_STREET_CHARS: usize = 200;
@@ -27,34 +34,34 @@ pub const INVOICING_FIELDS: [&str; 7] = [
     "iban",
 ];
 
-type Spec = (&'static str, &'static str, &'static str);
+type Spec = (&'static str, Code, &'static str);
 
 const LEGAL_NAME: Spec = (
     "legal_name",
-    "invalid_length",
+    INVALID_LENGTH,
     "Legal name must be 1 to 200 characters",
 );
-const STREET: Spec = ("address.street", "invalid_length", "Street is too long");
+const STREET: Spec = ("address.street", INVALID_LENGTH, "Street is too long");
 const POSTAL: Spec = (
     "address.postal_code",
-    "invalid_postal_code",
+    INVALID_POSTAL_CODE,
     "Postal code is invalid",
 );
-const CITY: Spec = ("address.city", "invalid_length", "City is too long");
+const CITY: Spec = ("address.city", INVALID_LENGTH, "City is too long");
 const COUNTRY: Spec = (
     "address.country_code",
-    "invalid_country",
+    INVALID_COUNTRY,
     "Country is invalid",
 );
-const VAT: Spec = ("vat_number", "invalid_vat_number", "VAT number is invalid");
-const COC: Spec = ("coc_number", "invalid_coc_number", "KvK number is invalid");
-const IBAN: Spec = ("iban", "invalid_iban", "IBAN is invalid");
-const BIC: Spec = ("bic", "invalid_bic", "BIC is invalid");
-const EMAIL: Spec = ("email", "invalid_email", "Email address is invalid");
-const PHONE: Spec = ("phone", "invalid_phone", "Phone number is invalid");
+const VAT: Spec = ("vat_number", INVALID_VAT_NUMBER, "VAT number is invalid");
+const COC: Spec = ("coc_number", INVALID_COC_NUMBER, "KvK number is invalid");
+const IBAN: Spec = ("iban", INVALID_IBAN, "IBAN is invalid");
+const BIC: Spec = ("bic", INVALID_BIC, "BIC is invalid");
+const EMAIL: Spec = ("email", INVALID_EMAIL, "Email address is invalid");
+const PHONE: Spec = ("phone", INVALID_PHONE, "Phone number is invalid");
 const WEBSITE: Spec = (
     "website",
-    "invalid_url",
+    INVALID_URL,
     "Website must be an http or https address",
 );
 
@@ -222,6 +229,7 @@ impl Errors {
             self.0.push(FieldError {
                 field: field.into(),
                 code,
+                detail: None,
                 message: message.into(),
             });
             T::default()
@@ -328,7 +336,7 @@ pub fn validate(input: &ProfileInput) -> AppResult<ValidProfile> {
 
 pub fn stale_version() -> AppError {
     AppError::Conflict {
-        code: "stale_version",
+        code: STALE_VERSION,
         message: "The profile was changed by someone else".into(),
     }
 }

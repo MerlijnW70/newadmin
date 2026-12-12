@@ -3,6 +3,8 @@ use argon2::{Algorithm, Argon2, Params, PasswordHash, PasswordHasher, PasswordVe
 use kernel::{AppError, FieldError};
 use rand::rngs::OsRng;
 
+use crate::codes::PASSWORD_LENGTH;
+
 pub const MIN_PASSWORD_CHARS: usize = 12;
 pub const MAX_PASSWORD_CHARS: usize = 128;
 pub const MEMORY_KIB: u32 = 19456;
@@ -17,7 +19,8 @@ pub fn password_error(password: &str) -> Option<FieldError> {
     }
     Some(FieldError {
         field: "password".into(),
-        code: "password_length",
+        code: PASSWORD_LENGTH,
+        detail: None,
         message: format!(
             "Password must be {MIN_PASSWORD_CHARS} to {MAX_PASSWORD_CHARS} characters"
         ),
@@ -107,7 +110,8 @@ mod tests {
                 Err(AppError::Validation {
                     fields: vec![FieldError {
                         field: "password".into(),
-                        code: "password_length",
+                        code: PASSWORD_LENGTH,
+                        detail: None,
                         message: "Password must be 12 to 128 characters".into(),
                     }],
                 })

@@ -2,14 +2,16 @@ use std::ffi::OsStr;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use kernel::Code;
+
 use crate::access_point::{
     AccessPoint, ApError, ApFuture, Envelope, InboundMessage, Reachability, Receipt,
     both_document_types,
 };
 use crate::participant::ParticipantId;
 
-pub const DIR_MISSING: &str = "peppol_file_dir_missing";
-pub const FILE_IO_FAILED: &str = "peppol_file_io_failed";
+pub const DIR_MISSING: Code = Code::new("peppol_file_dir_missing");
+pub const FILE_IO_FAILED: Code = Code::new("peppol_file_io_failed");
 pub const PARTICIPANTS_FILE: &str = "participants.txt";
 pub const SENT_DIR: &str = "sent";
 pub const INBOX_DIR: &str = "inbox";
@@ -20,7 +22,7 @@ pub struct FileAccessPoint {
 }
 
 fn io_failed(_error: io::Error) -> ApError {
-    ApError::Retryable(FILE_IO_FAILED.into())
+    ApError::Retryable(FILE_IO_FAILED)
 }
 
 pub fn listed(text: &str, participant: &ParticipantId) -> bool {
@@ -41,7 +43,7 @@ impl FileAccessPoint {
     async fn present(&self) -> Result<(), ApError> {
         match tokio::fs::metadata(&self.dir).await {
             Ok(metadata) if metadata.is_dir() => Ok(()),
-            _ => Err(ApError::Permanent(DIR_MISSING.into())),
+            _ => Err(ApError::Permanent(DIR_MISSING)),
         }
     }
 
@@ -115,7 +117,7 @@ impl FileAccessPoint {
 
     async fn processed(&self, message_id: &str) -> Result<(), ApError> {
         if Path::new(message_id).file_name() != Some(OsStr::new(message_id)) {
-            return Err(ApError::Permanent(FILE_IO_FAILED.into()));
+            return Err(ApError::Permanent(FILE_IO_FAILED));
         }
         self.present().await?;
         let inbox = self.dir.join(INBOX_DIR);

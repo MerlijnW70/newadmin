@@ -5,7 +5,7 @@ use lettre::message::{Body, MultiPart, SinglePart};
 use crate::mailer::{Attachment, HEADER_INVALID, MailError, Mailbox, OutgoingMail};
 
 fn invalid() -> MailError {
-    MailError::Permanent(HEADER_INVALID.into())
+    MailError::Permanent(HEADER_INVALID)
 }
 
 pub fn clean(text: &str) -> Result<&str, MailError> {

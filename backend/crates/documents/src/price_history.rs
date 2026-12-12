@@ -1,4 +1,6 @@
 use db::{Db, DbError};
+use kernel::Code;
+use kernel::codes::INVALID_LENGTH;
 use kernel::money::UnitPrice;
 use kernel::{AppError, AppResult, FieldError, TenantId};
 use rust_decimal::Decimal;
@@ -14,7 +16,7 @@ pub const MAX_TEXT_CHARS: usize = 200;
 pub const MIN_WORD_CHARS: usize = 3;
 pub const DEFAULT_PRICE_LIMIT: i64 = 10;
 pub const MAX_PRICE_LIMIT: i64 = 20;
-pub const INVALID_LIMIT: &str = "invalid_limit";
+pub const INVALID_LIMIT: Code = Code::new("invalid_limit");
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct PriceQuery {
@@ -86,10 +88,11 @@ pub fn words(text: &str) -> Vec<String> {
         .collect()
 }
 
-fn field(field: &str, code: &'static str, message: &str) -> FieldError {
+fn field(field: &str, code: Code, message: &str) -> FieldError {
     FieldError {
         field: field.into(),
         code,
+        detail: None,
         message: message.into(),
     }
 }
@@ -100,7 +103,7 @@ pub fn price_filter(query: &PriceQuery) -> AppResult<PriceFilter> {
     if !(1..=MAX_TEXT_CHARS).contains(&text.chars().count()) {
         errors.push(field(
             "text",
-            "invalid_length",
+            INVALID_LENGTH,
             "Text must be 1 to 200 characters",
         ));
     }

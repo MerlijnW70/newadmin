@@ -39,7 +39,7 @@ async fn e4_two_concurrent_applies_produce_one_applied_result() {
     let refused: Vec<&str> = results
         .iter()
         .filter_map(|r| r.as_ref().err())
-        .map(|e| e.code())
+        .map(|e| e.code().as_str())
         .collect();
     assert_eq!(refused.len(), 1);
     assert!(["proposal_not_open", "stale_version"].contains(&refused[0]));

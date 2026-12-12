@@ -4,11 +4,16 @@ use commands::{
     Batch, Command, CommandCtx, SubjectType, TrailEntry, after_state, execute, export_trail,
     subject_trail,
 };
+use db::FINALIZED_IMMUTABLE;
 use db::{Db, DbError, TestDb};
-use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole, Permission, TenantId, UserId};
+use kernel::{
+    Actor, ActorKind, AppError, AppResult, Code, MembershipRole, Permission, TenantId, UserId,
+};
 use serde::Serialize;
 use serde_json::{Value, json};
 use sqlx::types::Uuid;
+
+const PROBE_CONFLICT: Code = Code::new("probe_conflict");
 
 #[derive(Serialize)]
 struct Touch {
@@ -237,7 +242,7 @@ async fn batch_writes_subjects_and_with_trail_stamps_ok_and_failure_rows() {
     batch.commit().await.unwrap();
     let batch = w.begin().await.with_trail(proposal, None);
     let error = AppError::Conflict {
-        code: "probe_conflict",
+        code: PROBE_CONFLICT,
         message: "Probe failed".into(),
     };
     batch.fail("probe.touch", &json!({}), &error).await;
@@ -360,7 +365,7 @@ async fn immutable_raises_become_finalized_immutable_conflicts() {
     assert_eq!(
         error,
         AppError::Conflict {
-            code: "finalized_immutable",
+            code: FINALIZED_IMMUTABLE,
             message: "A finalized record cannot be changed".into(),
         }
     );

@@ -1,3 +1,4 @@
+use commands::batch::PERMISSION_DENIED;
 use commands::{Command, CommandCtx};
 use db::{Db, DbError, TestDb};
 use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole, Permission, TenantId, UserId};
@@ -123,6 +124,6 @@ pub async fn world() -> World {
 
 pub fn denied() -> AppError {
     AppError::Denied {
-        code: "permission_denied",
+        code: PERMISSION_DENIED,
     }
 }

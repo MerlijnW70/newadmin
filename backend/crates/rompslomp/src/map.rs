@@ -6,6 +6,7 @@ use importer::batch::DEFAULT_UNIT;
 use importer::{
     ImportBatch, ImportClient, ImportDocument, ImportError, ImportLine, RecordKind, SourceTotals,
 };
+use kernel::Code;
 use numbering::Kind;
 
 use crate::fetch::AdapterSummary;
@@ -15,8 +16,8 @@ use crate::vat::{fallback_rate, vat_rate};
 pub const MAX_LINE_DESCRIPTION_CHARS: usize = 2000;
 pub const DRAFT_STATUS: &str = "concept";
 pub const EURO: &str = "eur";
-pub const UNSUPPORTED_CURRENCY: &str = "unsupported_currency";
-pub const INVALID_RATE: &str = "invalid_rate";
+pub use kernel::codes::INVALID_RATE;
+pub use kernel::codes::UNSUPPORTED_CURRENCY;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Source {
@@ -135,7 +136,7 @@ fn with_lines(
     }
 }
 
-fn document_error(document: &ImportDocument, field: &str, code: &str) -> ImportError {
+fn document_error(document: &ImportDocument, field: &str, code: Code) -> ImportError {
     ImportError::new(RecordKind::Document, &document.external_id, field, code)
 }
 
@@ -469,7 +470,7 @@ mod tests {
         source.currency = s("usd");
         source.invoice_lines.push(line(Some(9), "abc"));
         let errors = map_invoice(&source, &credits, &table(&types)).unwrap_err();
-        let error = |field: &str, code: &str| {
+        let error = |field: &str, code: Code| {
             ImportError::new(RecordKind::Document, "credit_note-5", field, code)
         };
         let expected = vec![
@@ -478,7 +479,7 @@ mod tests {
         ];
         assert_eq!(errors, expected);
         assert_eq!(
-            (UNSUPPORTED_CURRENCY, INVALID_RATE),
+            (UNSUPPORTED_CURRENCY.as_str(), INVALID_RATE.as_str()),
             ("unsupported_currency", "invalid_rate")
         );
     }

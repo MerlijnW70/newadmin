@@ -6,6 +6,7 @@ use inbox::ubl_read::{
     has_doctype,
 };
 use inbox::{ReadError, ReadFailure, read_document};
+use kernel::Code;
 use ubl_input::{CREDIT_XML, INVOICE_XML, edited, endpoint, failure, invoice, rejected, s};
 
 #[path = "support/ubl_input.rs"]
@@ -13,7 +14,7 @@ pub mod ubl_input;
 
 const DECLARATION: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>";
 
-fn plain(code: &'static str) -> ReadError {
+fn plain(code: Code) -> ReadError {
     ReadError { code, detail: None }
 }
 

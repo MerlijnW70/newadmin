@@ -270,8 +270,8 @@ async fn r7_retryable_errors_keep_it_queued_until_it_is_sent() {
     let w = World::new().await;
     let queued = w.queued().await;
     let mailer = Arc::new(MemoryMailer::new());
-    mailer.fail(MailError::Retryable("mail_smtp_unavailable".into()));
-    mailer.fail(MailError::Retryable("mail_smtp_deferred".into()));
+    mailer.fail(MailError::Retryable(mail::mailer::SMTP_UNAVAILABLE));
+    mailer.fail(MailError::Retryable(mail::mailer::SMTP_DEFERRED));
     assert_eq!(w.tick(mailer.clone()).await.retried, 1);
     let waiting = w.state(&queued).await;
     assert_eq!(waiting.status, "queued");
@@ -306,7 +306,7 @@ async fn r7_permanent_errors_fail() {
     let w = World::new().await;
     let queued = w.queued().await;
     let mailer = Arc::new(MemoryMailer::new());
-    mailer.fail(MailError::Permanent("mail_smtp_rejected".into()));
+    mailer.fail(MailError::Permanent(mail::mailer::SMTP_REJECTED));
     assert_eq!(w.tick(mailer.clone()).await.delivered, 1);
     let failed = w.state(&queued).await;
     let summary = (failed.status.as_str(), failed.error_code.as_deref());
@@ -352,7 +352,7 @@ async fn r7_only_queued_mail_of_the_own_tenant_is_handled() {
     assert_eq!(mailer.sent().len(), 1);
     let ghost = w.event(w.org, json!({ "mail_id": Uuid::new_v4() }));
     assert_eq!(timeout(WAIT, sender.handle(&ghost)).await.unwrap(), Ok(()));
-    let invalid = HandlerError::Permanent(PAYLOAD_INVALID.into());
+    let invalid = HandlerError::Permanent(PAYLOAD_INVALID.to_string());
     assert_eq!(PAYLOAD_INVALID, "mail_payload_invalid");
     for payload in [
         json!({}),

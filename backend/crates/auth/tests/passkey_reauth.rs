@@ -1,5 +1,8 @@
 #![cfg(test)]
 
+use std::net::IpAddr;
+
+use auth::codes::CEREMONY_INVALID;
 use auth::testing::{TEST_ORIGIN, TestPasskey};
 use auth::throttle::reauth_key;
 use auth::{
@@ -12,7 +15,6 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use config::WebauthnSettings;
 use db::{Db, TestDb};
 use kernel::{AppError, UserId};
-use std::net::IpAddr;
 use uuid::Uuid;
 
 const PASSWORD: &str = "correct horse battery";
@@ -95,7 +97,7 @@ async fn failures(db: &Db, scope: &str, key: [u8; 32]) -> i64 {
 
 fn ceremony_invalid() -> AppError {
     AppError::BadRequest {
-        code: "ceremony_invalid",
+        code: CEREMONY_INVALID,
         message: "The passkey request has expired or was already used".into(),
     }
 }

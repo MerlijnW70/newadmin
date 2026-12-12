@@ -132,7 +132,7 @@ async fn r2_a_permanent_failure_wipes_the_body() {
     let user = person(db, "ann@example.com").await;
     let id = queue(db, user, "body").await;
     let mailer = MemoryMailer::new();
-    mailer.fail(MailError::Permanent("mail_smtp_rejected".into()));
+    mailer.fail(MailError::Permanent(mail::mailer::SMTP_REJECTED));
     let handled = deliver(db, &mailer).await;
     assert_eq!(handled[0].outcome, Outcome::Failed);
     let (status, attempts, sealed, error, sent, _) = row(db, id).await;
@@ -154,7 +154,7 @@ async fn r2_retries_back_off_and_the_eighth_attempt_fails() {
     let id = queue(db, user, "body").await;
     let mailer = MemoryMailer::new();
     for attempt in 1..MAX_ATTEMPTS {
-        mailer.fail(MailError::Retryable("mail_smtp_deferred".into()));
+        mailer.fail(MailError::Retryable(mail::mailer::SMTP_DEFERRED));
         let handled = deliver(db, &mailer).await;
         assert_eq!(handled[0].outcome, Outcome::Retry);
         let (status, attempts, sealed, error, sent, later) = row(db, id).await;
@@ -167,7 +167,7 @@ async fn r2_retries_back_off_and_the_eighth_attempt_fails() {
         assert!(deliver(db, &mailer).await.is_empty());
         make_due(db).await;
     }
-    mailer.fail(MailError::Retryable("mail_smtp_deferred".into()));
+    mailer.fail(MailError::Retryable(mail::mailer::SMTP_DEFERRED));
     let handled = deliver(db, &mailer).await;
     assert_eq!(handled[0].outcome, Outcome::Failed);
     let (status, attempts, sealed, _, _, _) = row(db, id).await;
@@ -185,11 +185,11 @@ async fn r2_the_backoff_follows_the_outbox_schedule() {
     let id = queue(db, user, "body").await;
     let mailer = MemoryMailer::new();
     for _ in 0..4 {
-        mailer.fail(MailError::Retryable("mail_smtp_deferred".into()));
+        mailer.fail(MailError::Retryable(mail::mailer::SMTP_DEFERRED));
         deliver(db, &mailer).await;
         make_due(db).await;
     }
-    mailer.fail(MailError::Retryable("mail_smtp_deferred".into()));
+    mailer.fail(MailError::Retryable(mail::mailer::SMTP_DEFERRED));
     let before: f64 = sqlx::query_scalar("SELECT extract(epoch FROM now())::float8")
         .fetch_one(db.pool())
         .await
@@ -219,7 +219,7 @@ async fn r2_a_body_that_cannot_be_opened_fails_without_sending() {
     let (status, _, sealed, error, _, _) = row(db, id).await;
     assert_eq!(
         (status.as_str(), sealed, error.as_deref()),
-        ("failed", None, Some(UNREADABLE))
+        ("failed", None, Some(UNREADABLE.as_str()))
     );
     assert!(mailer.sent().is_empty());
     test_db.drop_db().await.unwrap();
@@ -273,7 +273,7 @@ async fn r2_a_fresh_mail_is_due_even_when_the_clock_stepped_back() {
     let user = person(db, "ann@example.com").await;
     let failed = queue(db, user, "failed once").await;
     let mailer = MemoryMailer::new();
-    mailer.fail(MailError::Retryable("mail_smtp_deferred".into()));
+    mailer.fail(MailError::Retryable(mail::mailer::SMTP_DEFERRED));
     assert_eq!(deliver(db, &mailer).await[0].outcome, Outcome::Retry);
     let fresh = queue(db, user, "fresh").await;
     let sql = "UPDATE account_mails SET next_attempt_at = now() + interval '1 hour'";

@@ -1,10 +1,11 @@
 use db::{Db, DbError};
+use kernel::Code;
 use kernel::{AppError, AppResult, TenantId};
 use serde::Serialize;
 use sqlx::PgConnection;
 use utoipa::ToSchema;
 
-pub const RANGE_INVALID: &str = "ai_metrics_range_invalid";
+pub const RANGE_INVALID: Code = Code::new("ai_metrics_range_invalid");
 pub const MAX_RANGE_DAYS: i32 = 366;
 pub const DEFAULT_DAYS: i32 = 30;
 pub const CORRECTION_DAYS: i32 = 30;

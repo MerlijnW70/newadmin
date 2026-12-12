@@ -1,6 +1,7 @@
 use commands::topics::INBOX_FIELDS_RECORDED;
 use commands::{Command, CommandCtx, DomainEvent};
 use db::DbError;
+use kernel::Code;
 use kernel::{AppError, AppResult, FieldError, Permission};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -14,16 +15,16 @@ use crate::store::{MANUAL, PENDING_EXTRACTION, RECEIVED};
 use crate::ubl_read::{CREDIT_NOTE, INVOICE, is_date, is_decimal};
 
 pub const RECORD_COMMAND: &str = "inbox.record_fields";
-pub const NOT_PENDING: &str = "inbox_fields_not_pending";
+pub const NOT_PENDING: Code = Code::new("inbox_fields_not_pending");
 pub const EXTRACTION_ORIGIN: &str = "extraction";
 pub const AI_SOURCE: &str = "ai";
-pub const INVALID_KIND: &str = "invalid_kind";
-pub const INVALID_LENGTH: &str = "invalid_length";
-pub const INVALID_DATE: &str = "invalid_date";
-pub const INVALID_CURRENCY: &str = "invalid_currency";
-pub const INVALID_AMOUNT: &str = "invalid_amount";
-pub const INVALID_COUNT: &str = "invalid_count";
-pub const INVALID_QUANTITY: &str = "invalid_quantity";
+pub use kernel::codes::INVALID_DATE;
+pub use kernel::codes::INVALID_KIND;
+pub use kernel::codes::INVALID_LENGTH;
+pub const INVALID_CURRENCY: Code = Code::new("invalid_currency");
+pub use kernel::codes::INVALID_AMOUNT;
+pub use kernel::codes::INVALID_COUNT;
+pub use kernel::codes::INVALID_QUANTITY;
 pub const MAX_NUMBER: usize = 100;
 pub const MAX_SUPPLIER_NAME: usize = 200;
 pub const MAX_LINES: usize = 500;
@@ -45,11 +46,12 @@ const UPDATE_SQL: &str = "UPDATE inbox_documents SET status = $3, check_failures
 struct Errors(Vec<FieldError>);
 
 impl Errors {
-    fn require(&mut self, valid: bool, field: String, code: &'static str, message: &str) {
+    fn require(&mut self, valid: bool, field: String, code: Code, message: &str) {
         if !valid {
             self.0.push(FieldError {
                 field,
                 code,
+                detail: None,
                 message: message.into(),
             });
         }
@@ -155,7 +157,12 @@ impl Command for RecordInboxFields {
             .bind(self.inbox_id)
             .bind(PENDING_EXTRACTION)
             .bind(RECEIVED)
-            .bind(&failures)
+            .bind(
+                failures
+                    .iter()
+                    .map(|code| code.as_str())
+                    .collect::<Vec<_>>(),
+            )
             .bind(&fields.kind)
             .bind(&fields.number)
             .bind(&fields.issue_date)
@@ -225,15 +232,16 @@ mod tests {
         }
     }
 
-    fn error(field: &str, code: &'static str, message: &str) -> FieldError {
+    fn error(field: &str, code: Code, message: &str) -> FieldError {
         FieldError {
             field: field.into(),
             code,
+            detail: None,
             message: message.into(),
         }
     }
 
-    fn field_errors(fields: &DocumentFields) -> Vec<(String, &'static str)> {
+    fn field_errors(fields: &DocumentFields) -> Vec<(String, Code)> {
         let Err(AppError::Validation { fields }) = validate(fields) else {
             return Vec::new();
         };
@@ -241,7 +249,7 @@ mod tests {
         errors.map(|error| (error.field, error.code)).collect()
     }
 
-    fn one(field: &str, code: &'static str) -> Vec<(String, &'static str)> {
+    fn one(field: &str, code: Code) -> Vec<(String, Code)> {
         vec![(field.to_string(), code)]
     }
 
@@ -298,7 +306,7 @@ mod tests {
         },
     ];
 
-    const INVALID: [(Change, &str, &str); 23] = [
+    const INVALID: [(Change, &str, Code); 23] = [
         (|f| f.kind = "quote".into(), "kind", INVALID_KIND),
         (|f| f.kind = "Invoice".into(), "kind", INVALID_KIND),
         (|f| f.number = String::new(), "number", INVALID_LENGTH),

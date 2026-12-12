@@ -1,3 +1,4 @@
+use kernel::Code;
 use kernel::{AppError, AppResult, MembershipRole, UserId};
 use serde::{Deserialize, Serialize};
 use sqlx::types::Uuid;
@@ -7,8 +8,8 @@ pub const MAX_NAME_CHARS: usize = 60;
 pub const MIN_EXPIRY_DAYS: i32 = 1;
 pub const MAX_EXPIRY_DAYS: i32 = 90;
 pub const MAX_ACTIVE_GRANTS: i64 = 25;
-pub const AGENT_TOKEN_INVALID: &str = "agent_token_invalid";
-pub const GRANT_LIMIT: &str = "grant_limit";
+pub const AGENT_TOKEN_INVALID: Code = Code::new("agent_token_invalid");
+pub const GRANT_LIMIT: Code = Code::new("grant_limit");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, ToSchema)]
 pub enum AgentScope {
@@ -147,7 +148,7 @@ mod tests {
         assert_eq!(
             token_invalid(),
             AppError::Unauthenticated {
-                code: "agent_token_invalid"
+                code: AGENT_TOKEN_INVALID
             }
         );
         assert_eq!(GRANT_LIMIT, "grant_limit");

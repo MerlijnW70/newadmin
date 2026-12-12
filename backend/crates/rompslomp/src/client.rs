@@ -1,11 +1,17 @@
 use std::fmt;
 use std::time::Duration;
 
+use kernel::Code;
 use kernel::{AppError, AppResult};
 use reqwest::StatusCode;
 use reqwest::header::{ACCEPT, HeaderMap, HeaderValue, RETRY_AFTER};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
+
+use crate::codes::{
+    SOURCE_AUTH_FAILED, SOURCE_FORBIDDEN, SOURCE_NOT_FOUND, SOURCE_PLAN_LIMIT, SOURCE_RATE_LIMITED,
+    SOURCE_TOO_LARGE, SOURCE_UNAVAILABLE,
+};
 
 pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 pub const PER_PAGE: usize = 100;
@@ -42,7 +48,7 @@ pub struct RompslompClient {
     max_pages: usize,
 }
 
-fn bad_request(code: &'static str, message: &str) -> AppError {
+fn bad_request(code: Code, message: &str) -> AppError {
     AppError::BadRequest {
         code,
         message: message.into(),
@@ -50,36 +56,36 @@ fn bad_request(code: &'static str, message: &str) -> AppError {
 }
 
 pub fn source_unavailable() -> AppError {
-    bad_request("source_unavailable", "Rompslomp could not be reached")
+    bad_request(SOURCE_UNAVAILABLE, "Rompslomp could not be reached")
 }
 
 pub fn source_too_large() -> AppError {
     AppError::Conflict {
-        code: "source_too_large",
+        code: SOURCE_TOO_LARGE,
         message: "Rompslomp holds more than 1000 pages of this resource".into(),
     }
 }
 
 pub fn source_rate_limited() -> AppError {
     bad_request(
-        "source_rate_limited",
+        SOURCE_RATE_LIMITED,
         "Rompslomp kept limiting the request rate",
     )
 }
 
 pub fn status_error(status: StatusCode) -> AppError {
     match status.as_u16() {
-        401 => bad_request("source_auth_failed", "Rompslomp rejected the token"),
+        401 => bad_request(SOURCE_AUTH_FAILED, "Rompslomp rejected the token"),
         402 => bad_request(
-            "source_plan_limit",
+            SOURCE_PLAN_LIMIT,
             "The Rompslomp plan does not allow API access",
         ),
         403 => bad_request(
-            "source_forbidden",
+            SOURCE_FORBIDDEN,
             "The token may not read this Rompslomp data",
         ),
         404 => bad_request(
-            "source_not_found",
+            SOURCE_NOT_FOUND,
             "Rompslomp does not know this company or path",
         ),
         _ => source_unavailable(),
@@ -238,16 +244,20 @@ mod tests {
             (503, "source_unavailable"),
         ] {
             let error = status_error(StatusCode::from_u16(status).unwrap());
-            assert_eq!((error.code(), error.status_code()), (code, 400), "{status}");
+            assert_eq!(
+                (error.code().as_str(), error.status_code()),
+                (code, 400),
+                "{status}"
+            );
         }
         let large = source_too_large();
         assert_eq!(
-            (large.code(), large.status_code()),
+            (large.code().as_str(), large.status_code()),
             ("source_too_large", 409)
         );
         let limited = source_rate_limited();
         assert_eq!(
-            (limited.code(), limited.status_code()),
+            (limited.code().as_str(), limited.status_code()),
             ("source_rate_limited", 400)
         );
         assert_eq!(source_unavailable().code(), "source_unavailable");

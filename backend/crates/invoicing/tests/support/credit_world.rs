@@ -80,14 +80,17 @@ pub fn credit(document: &Document) -> CreditInvoice {
 }
 
 pub fn code<T: std::fmt::Debug>(result: AppResult<T>) -> &'static str {
-    result.unwrap_err().code()
+    result.unwrap_err().code().as_str()
 }
 
 pub fn fields<T: std::fmt::Debug>(result: AppResult<T>) -> Vec<(String, &'static str)> {
     let Err(AppError::Validation { fields }) = result else {
         unreachable!("{result:?}")
     };
-    fields.into_iter().map(|f| (f.field, f.code)).collect()
+    fields
+        .into_iter()
+        .map(|f| (f.field, f.code.as_str()))
+        .collect()
 }
 
 pub struct World {

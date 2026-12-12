@@ -2,6 +2,7 @@ use auth::Token;
 use auth::signup::normalize_email;
 use commands::{Command, CommandCtx};
 use db::DbError;
+use kernel::codes::INVALID_EMAIL;
 use kernel::{AppError, AppResult, FieldError, MembershipRole, Permission, TenantId};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -9,6 +10,7 @@ use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
+use crate::codes::{ALREADY_MEMBER, INVITE_PENDING};
 use crate::list::{Done, INVITATION_COLUMNS, Invitation, InvitationRow, PENDING, invitation};
 use crate::rules::{INVITATION_TTL_DAYS, check_owner_rule, parse_role};
 
@@ -33,14 +35,14 @@ pub struct RevokeInvitation {
 
 pub fn already_member() -> AppError {
     AppError::Conflict {
-        code: "already_member",
+        code: ALREADY_MEMBER,
         message: "This person is already a member".into(),
     }
 }
 
 pub fn invite_pending() -> AppError {
     AppError::Conflict {
-        code: "invite_pending",
+        code: INVITE_PENDING,
         message: "An invitation for this email is already pending".into(),
     }
 }
@@ -52,7 +54,8 @@ fn validate(input: &InviteMember) -> AppResult<(String, MembershipRole)> {
     if email.is_none() {
         fields.push(FieldError {
             field: "email".into(),
-            code: "invalid_email",
+            code: INVALID_EMAIL,
+            detail: None,
             message: "Email address is invalid".into(),
         });
     }
@@ -189,9 +192,10 @@ mod tests {
             role: role.into(),
         };
         match validate(&input) {
-            Err(AppError::Validation { fields }) => {
-                fields.into_iter().map(|f| (f.field, f.code)).collect()
-            }
+            Err(AppError::Validation { fields }) => fields
+                .into_iter()
+                .map(|f| (f.field, f.code.as_str()))
+                .collect(),
             _ => Vec::new(),
         }
     }

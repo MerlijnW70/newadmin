@@ -1,7 +1,11 @@
 #![cfg(test)]
 
 use db::{Db, TestDb};
+use documents::price_history::INVALID_LIMIT;
+use documents::unit::INVALID_UNIT;
 use documents::{LineVat, PriceEntry, PriceQuery, Unit, price_history};
+use kernel::Code;
+use kernel::codes::INVALID_LENGTH;
 use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole as R, Permission, TenantId};
 use kernel::{FieldError, UserId};
 use serde_json::{Value, json};
@@ -191,10 +195,11 @@ fn pairs(found: &[(&str, &str)]) -> Vec<(String, String)> {
         .collect()
 }
 
-fn field(name: &str, code: &'static str, message: &str) -> FieldError {
+fn field(name: &str, code: Code, message: &str) -> FieldError {
     FieldError {
         field: name.into(),
         code,
+        detail: None,
         message: message.into(),
     }
 }
@@ -311,7 +316,7 @@ async fn r1_the_limit_is_one_to_twenty() {
         w.history(query("op", None, Some(20))).await.unwrap().len(),
         6
     );
-    let limit = field("limit", "invalid_limit", "Limit must be 1 to 20");
+    let limit = field("limit", INVALID_LIMIT, "Limit must be 1 to 20");
     for bad in [0, 21, -1] {
         let refused = w.history(query("advies", None, Some(bad))).await;
         let expected = AppError::Validation {
@@ -353,9 +358,9 @@ async fn r1_the_default_limit_is_ten() {
 #[tokio::test]
 async fn r2_input_errors_are_field_errors() {
     let w = World::new().await;
-    let length = field("text", "invalid_length", "Text must be 1 to 200 characters");
-    let unit = field("unit", "invalid_unit", "Unit is not known");
-    let limit = field("limit", "invalid_limit", "Limit must be 1 to 20");
+    let length = field("text", INVALID_LENGTH, "Text must be 1 to 200 characters");
+    let unit = field("unit", INVALID_UNIT, "Unit is not known");
+    let limit = field("limit", INVALID_LIMIT, "Limit must be 1 to 20");
     for text in ["", "   ", &"a".repeat(201)] {
         let refused = w.history(query(text, None, None)).await;
         let expected = AppError::Validation {

@@ -7,6 +7,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::account_mail::queue_login_alert;
+use crate::codes::MFA_CODE_INVALID;
 use crate::device::issue_device;
 use crate::events::{EventContext, EventKind, record_event};
 use crate::login::{LoginResult, oldest_organization};
@@ -128,7 +129,7 @@ pub async fn complete_mfa(
         record_code_failure(tx.conn(), user, &context).await?;
         tx.commit().await?;
         return Err(AppError::Unauthenticated {
-            code: "mfa_code_invalid",
+            code: MFA_CODE_INVALID,
         });
     };
     if factor == Factor::Recovery {

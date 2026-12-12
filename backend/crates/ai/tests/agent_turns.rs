@@ -93,7 +93,7 @@ async fn r7_message_length_and_document_context() {
             unreachable!("{error:?}")
         };
         assert_eq!(
-            (fields[0].field.as_str(), fields[0].code),
+            (fields[0].field.as_str(), fields[0].code.as_str()),
             ("message", "invalid_length")
         );
     }

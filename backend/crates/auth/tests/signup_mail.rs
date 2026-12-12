@@ -250,8 +250,10 @@ async fn r2_validation_is_the_same_for_new_and_existing_addresses() {
             let Err(AppError::Validation { fields }) = result else {
                 unreachable!("invalid input must fail validation");
             };
-            let codes: Vec<(String, &str)> =
-                fields.into_iter().map(|f| (f.field, f.code)).collect();
+            let codes: Vec<(String, &str)> = fields
+                .into_iter()
+                .map(|f| (f.field, f.code.as_str()))
+                .collect();
             errors.push(codes);
         }
     }

@@ -1,4 +1,5 @@
 pub mod client;
+pub mod codes;
 pub mod error_response;
 pub mod idempotency;
 pub mod openapi;

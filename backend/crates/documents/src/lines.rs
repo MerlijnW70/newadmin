@@ -7,6 +7,7 @@ use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
+use crate::codes::TOO_MANY_LINES;
 use crate::extras::validate_line_for;
 use crate::header::claim;
 use crate::model::ValidLine;
@@ -49,7 +50,7 @@ pub struct MoveLine {
 
 pub fn too_many_lines() -> AppError {
     AppError::Conflict {
-        code: "too_many_lines",
+        code: TOO_MANY_LINES,
         message: "A document holds at most 500 lines".into(),
     }
 }

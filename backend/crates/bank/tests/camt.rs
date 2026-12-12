@@ -4,6 +4,8 @@ pub mod support;
 
 use bank::camt::{MAX_ENTRIES, MAX_FILE_BYTES, supported_namespace};
 use bank::camt_fields::{cents, clean, day, remittance};
+use bank::model::BALANCE_MISMATCH;
+use bank::model::INVALID_CAMT;
 use bank::{CamtError, ParsedStatement, ParsedTransaction, parse_camt053};
 use kernel::AppError;
 use support::{
@@ -240,7 +242,7 @@ fn balances_must_add_up_with_entry_amounts() {
     assert_eq!(
         AppError::from(CamtError::BalanceMismatch("S-BAD".into())),
         AppError::BadRequest {
-            code: "balance_mismatch",
+            code: BALANCE_MISMATCH,
             message: "Statement S-BAD: opening balance plus entries is not the closing balance"
                 .into(),
         }
@@ -330,7 +332,7 @@ fn e1_malformed_input_is_a_clean_invalid_camt() {
     assert_eq!(
         error,
         AppError::BadRequest {
-            code: "invalid_camt",
+            code: INVALID_CAMT,
             message: "Invalid or missing CAMT.053 element Ntry/Amt".into(),
         }
     );

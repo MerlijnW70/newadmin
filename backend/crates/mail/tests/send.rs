@@ -25,7 +25,10 @@ fn fields(error: AppError) -> Fields {
     let AppError::Validation { fields } = error else {
         unreachable!("{error:?}")
     };
-    fields.into_iter().map(|f| (f.field, f.code)).collect()
+    fields
+        .into_iter()
+        .map(|f| (f.field, f.code.as_str()))
+        .collect()
 }
 
 fn one(field: &str, code: &'static str) -> Fields {
@@ -103,7 +106,7 @@ async fn r6_only_issued_invoices_and_credit_notes_or_sent_and_accepted_quotes_ar
     let draft = w.draft("invoice", None).await;
     let refused = w.run(request(draft.id)).await.unwrap_err();
     assert_eq!(
-        (refused.code(), refused.status_code()),
+        (refused.code().as_str(), refused.status_code()),
         ("mail_document_not_sendable", 409)
     );
     let issued = w.issue(&draft).await;
@@ -123,7 +126,7 @@ async fn r6_only_issued_invoices_and_credit_notes_or_sent_and_accepted_quotes_ar
     let quote = w.quote().await;
     let refused = w.run(request(quote.id)).await.unwrap_err();
     assert_eq!(
-        (refused.code(), refused.status_code()),
+        (refused.code().as_str(), refused.status_code()),
         ("mail_ubl_not_available", 409)
     );
     let pdf_only = edited(quote.id, json!({ "attach_ubl": false }));
@@ -327,7 +330,7 @@ fn e4_the_attachments_are_capped_at_fifteen_mebibytes() {
     assert_eq!(check_size(&[file(half), file(half)]), Ok(()));
     let refused = check_size(&[file(half), file(half + 1)]).unwrap_err();
     assert_eq!(
-        (refused.code(), refused.status_code()),
+        (refused.code().as_str(), refused.status_code()),
         ("mail_too_large", 409)
     );
     let refused = check_size(&[file(MAX_ATTACHMENT_BYTES + 1)]).unwrap_err();

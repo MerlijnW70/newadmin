@@ -1,5 +1,6 @@
 use commands::{Command, CommandCtx, after_state};
 use db::{Db, DbError};
+use kernel::Code;
 use kernel::{ActorKind, AppError, AppResult, FieldError, Permission, TenantId, UserId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -8,10 +9,10 @@ use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
 pub const UPDATE_POLICY: &str = "reminders.update_policy";
-pub const AUTO_SEND_HUMAN_ONLY: &str = "reminders_auto_send_human_only";
-pub const REAUTH_REQUIRED: &str = "reauth_required";
-pub const STALE_VERSION: &str = "stale_version";
-pub const INVALID_RANGE: &str = "invalid_range";
+pub const AUTO_SEND_HUMAN_ONLY: Code = Code::new("reminders_auto_send_human_only");
+pub use kernel::codes::INVALID_RANGE;
+pub use kernel::codes::REAUTH_REQUIRED;
+pub use kernel::codes::STALE_VERSION;
 pub const MAX_LEVEL_DAYS: i32 = 365;
 pub const MIN_GAP_DAYS: i32 = 1;
 pub const MAX_GAP_DAYS: i32 = 60;
@@ -92,6 +93,7 @@ fn range(field: &str, message: &str) -> FieldError {
     FieldError {
         field: field.into(),
         code: INVALID_RANGE,
+        detail: None,
         message: message.into(),
     }
 }

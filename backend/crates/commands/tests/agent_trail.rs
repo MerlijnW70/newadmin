@@ -2,10 +2,14 @@
 
 use commands::{Batch, Command, CommandCtx, SubjectType, execute};
 use db::{Db, TestDb};
-use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole, Permission, TenantId, UserId};
+use kernel::{
+    Actor, ActorKind, AppError, AppResult, Code, MembershipRole, Permission, TenantId, UserId,
+};
 use serde::Serialize;
 use serde_json::json;
 use sqlx::types::Uuid;
+
+const PROBE_CONFLICT: Code = Code::new("probe_conflict");
 
 #[derive(Serialize)]
 struct Touch {
@@ -118,7 +122,7 @@ async fn with_agent_writes_the_agent_kind_and_grant_on_ok_and_failure_rows() {
     batch.commit().await.unwrap();
     let batch = w.begin(ActorKind::Agent).await.with_agent(grant);
     let error = AppError::Conflict {
-        code: "probe_conflict",
+        code: PROBE_CONFLICT,
         message: "Probe failed".into(),
     };
     batch.fail("probe.touch", &json!({}), &error).await;

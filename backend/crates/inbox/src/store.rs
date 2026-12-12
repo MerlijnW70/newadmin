@@ -1,5 +1,6 @@
 use commands::topics::INBOX_DOCUMENT_RECEIVED;
 use db::{Db, DbError};
+use kernel::Code;
 use kernel::{TenantId, UserId};
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -20,10 +21,10 @@ pub const MANUAL: &str = "manual";
 pub enum Arrival<'a> {
     Read {
         document: &'a ReadDocument,
-        failures: Vec<&'static str>,
+        failures: Vec<Code>,
     },
     Invalid {
-        code: &'static str,
+        code: Code,
     },
     Pending,
 }
@@ -104,7 +105,7 @@ fn columns<'a>(arrival: &'a Arrival<'_>) -> Columns<'a> {
         },
         Arrival::Invalid { code } => Columns {
             status: INVALID,
-            error_code: Some(*code),
+            error_code: Some(code.as_str()),
             fields_source: Some(UBL),
             ..Columns::default()
         },
@@ -112,7 +113,7 @@ fn columns<'a>(arrival: &'a Arrival<'_>) -> Columns<'a> {
             status: RECEIVED,
             error_code: None,
             fields_source: Some(UBL),
-            failures: failures.clone(),
+            failures: failures.iter().map(|code| code.as_str()).collect(),
             kind: Some(document.kind),
             text: [
                 Some(document.number.as_str()),

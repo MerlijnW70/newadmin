@@ -30,7 +30,7 @@ pub async fn round(db: &Db, outgoing: &Outgoing) -> Result<Vec<Handled>, AppErro
                 tracing::info!(id = %mail.id, kind = %mail.kind, outcome, "account mail");
             }
         }
-        Err(error) => tracing::warn!(code = error.code(), "account mail round failed"),
+        Err(error) => tracing::warn!(code = error.code().as_str(), "account mail round failed"),
     }
     handled
 }
@@ -122,7 +122,7 @@ mod tests {
         let db = test_db.db();
         queued(db).await;
         let memory = Arc::new(MemoryMailer::new());
-        memory.fail(MailError::Permanent("mail_smtp_rejected".into()));
+        memory.fail(MailError::Permanent(mail::mailer::SMTP_REJECTED));
         let handled = timeout(WAIT, round(db, &outgoing(memory.clone()))).await;
         let handled = handled.unwrap().unwrap();
         assert_eq!(handled.len(), 1);

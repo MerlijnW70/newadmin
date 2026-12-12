@@ -2,6 +2,7 @@
 
 use std::net::IpAddr;
 
+use auth::codes::{CURRENT_PASSWORD_INVALID, MFA_CODE_INVALID, MFA_CODE_REQUIRED, MFA_UNAVAILABLE};
 use auth::mfa::current_step;
 use auth::throttle::{mfa_key, reauth_key};
 use auth::totp::{base32_decode, format_code, totp};
@@ -11,6 +12,7 @@ use auth::{
 };
 use config::DataKey;
 use db::{Db, TestDb};
+use kernel::Code;
 use kernel::{AppError, FieldError, UserId};
 
 const PASSWORD: &str = "correct horse battery";
@@ -129,11 +131,12 @@ async fn reauth_failures(db: &Db, user: UserId) -> i64 {
     failures(db, "reauth", reauth_key(user)).await
 }
 
-fn field_error(field: &str, code: &'static str, message: &str) -> AppError {
+fn field_error(field: &str, code: Code, message: &str) -> AppError {
     AppError::Validation {
         fields: vec![FieldError {
             field: field.into(),
             code,
+            detail: None,
             message: message.into(),
         }],
     }
@@ -141,15 +144,15 @@ fn field_error(field: &str, code: &'static str, message: &str) -> AppError {
 
 fn wrong_password() -> AppError {
     let message = "Current password is incorrect";
-    field_error("current_password", "current_password_invalid", message)
+    field_error("current_password", CURRENT_PASSWORD_INVALID, message)
 }
 
 fn code_required() -> AppError {
-    field_error("code", "mfa_code_required", "A two-factor code is required")
+    field_error("code", MFA_CODE_REQUIRED, "A two-factor code is required")
 }
 
 fn wrong_code() -> AppError {
-    field_error("code", "mfa_code_invalid", "The code is not valid")
+    field_error("code", MFA_CODE_INVALID, "The code is not valid")
 }
 
 async fn run(db: &Db, who: &Person, password: &str, code: Option<&str>) -> Result<(), AppError> {
@@ -304,7 +307,7 @@ async fn r3_without_the_data_key_a_code_cannot_be_checked() {
     let given = Some(code.clone());
     let refused = reauthenticate(db, None, ann.user, token, PASSWORD, given, &ctx()).await;
     let unavailable = AppError::ServiceUnavailable {
-        code: "mfa_unavailable",
+        code: MFA_UNAVAILABLE,
     };
     assert_eq!(refused, Err(unavailable));
     assert_eq!(reauth_failures(db, ann.user).await, 2);

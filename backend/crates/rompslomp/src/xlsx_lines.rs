@@ -3,23 +3,24 @@ use std::str::FromStr;
 use documents::LineVat;
 use importer::ImportLine;
 use importer::batch::DEFAULT_UNIT;
+use kernel::Code;
 use rust_decimal::prelude::ToPrimitive;
 use rust_decimal::{Decimal, RoundingStrategy};
 
 pub const SEPARATOR: &str = " | ";
 pub const PIECE: &str = "p.st.";
-pub const INVALID_LINE: &str = "invalid_line";
-pub const UNSUPPORTED_UNIT: &str = "unsupported_unit";
-pub const INVALID_RATE: &str = "invalid_rate";
+pub const INVALID_LINE: Code = Code::new("invalid_line");
+pub const UNSUPPORTED_UNIT: Code = Code::new("unsupported_unit");
+pub use kernel::codes::INVALID_RATE;
 pub const REVERSE_CHARGE: &str = "verlegd";
-pub const UNDERIVABLE_QUANTITY: &str = "underivable_quantity";
-pub const LINE_MISMATCH: &str = "line_mismatch";
+pub const UNDERIVABLE_QUANTITY: Code = Code::new("underivable_quantity");
+pub const LINE_MISMATCH: Code = Code::new("line_mismatch");
 const MAX_QUANTITY_SCALE: u32 = 4;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LineError {
     pub field: String,
-    pub code: &'static str,
+    pub code: Code,
 }
 
 fn digits(text: &str) -> bool {
@@ -139,7 +140,7 @@ fn reconciles(quantity: &str, price: Decimal, net: Decimal) -> bool {
         })
 }
 
-fn line_error(index: usize, field: &str, code: &'static str) -> LineError {
+fn line_error(index: usize, field: &str, code: Code) -> LineError {
     let field = if field.is_empty() {
         format!("lines[{index}]")
     } else {
@@ -223,12 +224,12 @@ mod tests {
         parse_lines(text).unwrap().remove(0)
     }
 
-    fn errors(text: &str) -> Vec<(String, &'static str)> {
+    fn errors(text: &str) -> Vec<(String, Code)> {
         let found = parse_lines(text).unwrap_err();
         found.into_iter().map(|e| (e.field, e.code)).collect()
     }
 
-    fn pair(field: &str, code: &'static str) -> (String, &'static str) {
+    fn pair(field: &str, code: Code) -> (String, Code) {
         (field.into(), code)
     }
 
@@ -302,21 +303,18 @@ mod tests {
         assert_eq!(vat_label("BTW: hoog (21%)"), None);
         let line =
             "1x | A | € 1,00 p.st. | € 1,00 excl. btw | Btw: geen | € 1,00 incl. btw".to_string();
-        assert_eq!(errors(&line), vec![pair("lines[0].vat", "invalid_rate")]);
+        assert_eq!(errors(&line), vec![pair("lines[0].vat", INVALID_RATE)]);
         assert_eq!(REVERSE_CHARGE, "verlegd");
     }
 
     #[test]
     fn r3_only_pieces_are_supported() {
         let hours = "1x | A | € 1,00 uur | € 1,00 excl. btw | Btw: hoog (21%) | € 1,21 incl. btw";
-        assert_eq!(
-            errors(hours),
-            vec![pair("lines[0].unit", "unsupported_unit")]
-        );
+        assert_eq!(errors(hours), vec![pair("lines[0].unit", UNSUPPORTED_UNIT)]);
         let both = "1x | A | € 1,00 uur | € 1,00 excl. btw | Btw: x | € 1,21 incl. btw";
         let expected = vec![
-            pair("lines[0].unit", "unsupported_unit"),
-            pair("lines[0].vat", "invalid_rate"),
+            pair("lines[0].unit", UNSUPPORTED_UNIT),
+            pair("lines[0].vat", INVALID_RATE),
         ];
         assert_eq!(errors(both), expected);
         assert_eq!(PIECE, "p.st.");
@@ -339,17 +337,17 @@ mod tests {
         for line in malformed {
             assert_eq!(
                 errors(&line),
-                vec![pair("lines[0]", "invalid_line")],
+                vec![pair("lines[0]", INVALID_LINE)],
                 "{line}"
             );
         }
         let text = format!("A | {TAIL}\r\n\n  \nB | €\n");
-        assert_eq!(errors(&text), vec![pair("lines[1]", "invalid_line")]);
+        assert_eq!(errors(&text), vec![pair("lines[1]", INVALID_LINE)]);
         let two = parse_lines(&format!("A | {TAIL}\r\n\nB | {TAIL}\n")).unwrap();
         let names: Vec<&str> = two.iter().map(|l| l.description.as_str()).collect();
         assert_eq!(names, ["A", "B"]);
         assert_eq!(parse_lines(""), Ok(Vec::new()));
-        assert_eq!((SEPARATOR, INVALID_LINE), (" | ", "invalid_line"));
+        assert_eq!((SEPARATOR, INVALID_LINE.as_str()), (" | ", "invalid_line"));
     }
 
     #[test]
@@ -417,7 +415,7 @@ mod tests {
         let inner = one(&priced("1x | A", "€ -2,50", "- € 2,50"));
         assert_eq!(inner.unit_price, "-2.50");
         let huge = priced("1x | A", &format!("€ {}", "9".repeat(30)), "€ 1,00");
-        assert_eq!(errors(&huge), vec![pair("lines[0]", "invalid_line")]);
+        assert_eq!(errors(&huge), vec![pair("lines[0]", INVALID_LINE)]);
     }
 
     #[test]
@@ -441,7 +439,7 @@ mod tests {
 
     #[test]
     fn r2_inexact_or_zero_priced_quantities_are_underivable() {
-        let underivable = vec![pair("lines[0].quantity", "underivable_quantity")];
+        let underivable = vec![pair("lines[0].quantity", UNDERIVABLE_QUANTITY)];
         let huge = "€ 1.000.000.000.000.000.000.000.000.000";
         let cases = [
             ("€ 3,00", "€ 10,00"),
@@ -454,13 +452,13 @@ mod tests {
             assert_eq!(errors(&line), underivable, "{line}");
         }
         let both = "Hours | € 3,00 uur | € 10,00 excl. btw | Btw: hoog (21%) | € 1,00 incl. btw";
-        let unit = pair("lines[0].unit", "unsupported_unit");
+        let unit = pair("lines[0].unit", UNSUPPORTED_UNIT);
         assert_eq!(errors(both), vec![unit, underivable[0].clone()]);
     }
 
     #[test]
     fn r3_every_line_must_reconcile_with_its_net() {
-        let mismatch = vec![pair("lines[0]", "line_mismatch")];
+        let mismatch = vec![pair("lines[0]", LINE_MISMATCH)];
         assert_eq!(errors(&priced("2.0x | Item", "€ 3,00", "€ 7,00")), mismatch);
         assert_eq!(errors(&priced("Item", "€ 1,00", "€ 1,005")), mismatch);
         let huge = format!("{}x | Item", "9".repeat(30));
@@ -471,9 +469,9 @@ mod tests {
             "0.3333"
         );
         let both = priced("1x | Item", "€ 1,00", "€ 2,00").replace("hoog (21%)", "x");
-        let rate = pair("lines[0].vat", "invalid_rate");
+        let rate = pair("lines[0].vat", INVALID_RATE);
         assert_eq!(errors(&both), vec![rate, mismatch[0].clone()]);
-        let codes = (UNDERIVABLE_QUANTITY, LINE_MISMATCH);
+        let codes = (UNDERIVABLE_QUANTITY.as_str(), LINE_MISMATCH.as_str());
         assert_eq!(codes, ("underivable_quantity", "line_mismatch"));
     }
 }

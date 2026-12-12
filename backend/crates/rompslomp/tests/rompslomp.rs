@@ -6,6 +6,7 @@ use std::sync::atomic::Ordering;
 
 use importer::{ImportError, RecordKind};
 use kernel::AppError;
+use kernel::codes::UNSUPPORTED_CURRENCY;
 use mock::{COMPANY, Mock, TOKEN};
 use numbering::Kind;
 use rompslomp::model::Contact;
@@ -50,7 +51,7 @@ async fn e1_the_page_cap_is_source_too_large() {
     let capped = client(&mock).with_page_cap(1);
     let error = contacts(&capped).await.unwrap_err();
     assert_eq!(
-        (error.code(), error.status_code()),
+        (error.code().as_str(), error.status_code()),
         ("source_too_large", 409)
     );
     assert_eq!(mock.requests(), vec![contact_page(1)]);
@@ -79,7 +80,7 @@ async fn e2_six_rate_limits_are_source_rate_limited() {
     mock.state.rate_limits.store(6, Ordering::SeqCst);
     let error = contacts(&client(&mock)).await.unwrap_err();
     assert_eq!(
-        (error.code(), error.status_code()),
+        (error.code().as_str(), error.status_code()),
         ("source_rate_limited", 400)
     );
     assert_eq!(mock.requests(), vec![contact_page(1); 6]);
@@ -91,7 +92,7 @@ async fn e2_a_401_is_source_auth_failed_without_the_token() {
     mock.state.unauthorized.store(true, Ordering::SeqCst);
     let error = fetch_batch(&client(&mock)).await.unwrap_err();
     assert_eq!(
-        (error.code(), error.status_code()),
+        (error.code().as_str(), error.status_code()),
         ("source_auth_failed", 400)
     );
     let text = format!("{error} {error:?}");
@@ -182,7 +183,7 @@ async fn e5_a_usd_invoice_is_an_adapter_error() {
         RecordKind::Document,
         "invoice-204",
         "currency",
-        "unsupported_currency",
+        UNSUPPORTED_CURRENCY,
     );
     assert_eq!(errors, vec![expected]);
     assert_eq!((batch.documents.len(), summary.invoices), (3, 1));

@@ -1,8 +1,9 @@
+use kernel::Code;
 use kernel::{AppError, FieldError};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-pub const INVALID_UNIT: &str = "invalid_unit";
+pub const INVALID_UNIT: Code = Code::new("invalid_unit");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -84,6 +85,7 @@ impl Unit {
             fields: vec![FieldError {
                 field: field.into(),
                 code: INVALID_UNIT,
+                detail: None,
                 message: "Unit is not known".into(),
             }],
         })
@@ -122,7 +124,8 @@ mod tests {
         Err(AppError::Validation {
             fields: vec![FieldError {
                 field: field.into(),
-                code: "invalid_unit",
+                code: INVALID_UNIT,
+                detail: None,
                 message: "Unit is not known".into(),
             }],
         })

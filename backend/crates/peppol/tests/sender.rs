@@ -22,6 +22,11 @@ use serde_json::{Value, json};
 use tokio::time::timeout;
 use uuid::Uuid;
 
+const AP_LOOKUP_BUSY: kernel::Code = kernel::Code::new("ap_lookup_busy");
+const AP_BUSY: kernel::Code = kernel::Code::new("ap_busy");
+const AP_REJECTED: kernel::Code = kernel::Code::new("ap_rejected");
+const AP_UNKNOWN: kernel::Code = kernel::Code::new("ap_unknown");
+
 const WAIT: Duration = Duration::from_secs(30);
 
 type EventRow = (i32, String, String, Option<String>);
@@ -285,7 +290,10 @@ async fn r6_an_unregistered_receiver_ends_without_retry() {
     assert_eq!(report.delivered, 1);
     let ended = w.state(queued.id).await;
     assert_eq!(ended.status, "not_registered");
-    assert_eq!(ended.error_code.as_deref(), Some(NOT_REGISTERED_CODE));
+    assert_eq!(
+        ended.error_code.as_deref(),
+        Some(NOT_REGISTERED_CODE.as_str())
+    );
     assert_eq!(
         (ended.attempts, ended.message_id, ended.sent_at),
         (1, None, None)
@@ -305,7 +313,7 @@ async fn r6_an_unsupported_document_type_fails() {
     assert_eq!(failed.status, "failed");
     assert_eq!(
         failed.error_code.as_deref(),
-        Some(DOCUMENT_TYPE_UNSUPPORTED)
+        Some(DOCUMENT_TYPE_UNSUPPORTED.as_str())
     );
     assert!(access_point.sent().is_empty());
     let code = Some("peppol_document_type_unsupported");
@@ -318,8 +326,8 @@ async fn r6_retryable_errors_keep_it_queued_until_it_is_sent() {
     let w = World::new().await;
     let (_, queued) = w.queued().await;
     let access_point = memory(&both());
-    access_point.fail_lookup(ApError::Retryable("ap_lookup_busy".into()));
-    access_point.fail_send(ApError::Retryable("ap_busy".into()));
+    access_point.fail_lookup(ApError::Retryable(AP_LOOKUP_BUSY));
+    access_point.fail_send(ApError::Retryable(AP_BUSY));
     let report = w.tick(access_point.clone()).await;
     assert_eq!(report.retried, 1);
     let waiting = w.state(queued.id).await;
@@ -358,7 +366,7 @@ async fn r6_permanent_errors_fail() {
     let w = World::new().await;
     let (_, queued) = w.queued().await;
     let access_point = memory(&both());
-    access_point.fail_send(ApError::Permanent("ap_rejected".into()));
+    access_point.fail_send(ApError::Permanent(AP_REJECTED));
     assert_eq!(w.tick(access_point).await.delivered, 1);
     let failed = w.state(queued.id).await;
     assert_eq!(
@@ -371,7 +379,7 @@ async fn r6_permanent_errors_fail() {
     );
     let (_, second) = w.queued().await;
     let lookup = memory(&both());
-    lookup.fail_lookup(ApError::Permanent("ap_unknown".into()));
+    lookup.fail_lookup(ApError::Permanent(AP_UNKNOWN));
     w.tick(lookup).await;
     assert_eq!(
         w.state(second.id).await.error_code.as_deref(),
@@ -417,7 +425,7 @@ async fn r6_only_queued_transmissions_of_the_own_tenant_are_handled() {
     assert_eq!(access_point.sent().len(), 1);
     let ghost = w.event(w.org, json!({ "transmission_id": Uuid::new_v4() }));
     assert_eq!(timeout(WAIT, sender.handle(&ghost)).await.unwrap(), Ok(()));
-    let invalid = HandlerError::Permanent(PAYLOAD_INVALID.into());
+    let invalid = HandlerError::Permanent(PAYLOAD_INVALID.to_string());
     assert_eq!(PAYLOAD_INVALID, "peppol_payload_invalid");
     for payload in [
         json!({}),

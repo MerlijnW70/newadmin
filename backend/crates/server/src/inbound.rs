@@ -56,6 +56,7 @@ mod tests {
     use tokio::time::timeout;
 
     use super::*;
+    use peppol::routing::UNREADABLE;
 
     const WAIT: Duration = Duration::from_secs(30);
 
@@ -89,9 +90,9 @@ mod tests {
         let handled = timeout(WAIT, round(test_db.db(), &access_point)).await;
         let handled = handled.unwrap().unwrap();
         assert_eq!(handled.len(), BATCH);
-        assert_eq!(handled[0].outcome, Outcome::Unroutable("inbox_unreadable"));
+        assert_eq!(handled[0].outcome, Outcome::Unroutable(UNREADABLE));
         assert_eq!(memory.pending().len(), 1);
-        let failure = ApError::Retryable("peppol_file_io_failed".into());
+        let failure = ApError::Retryable(peppol::file_ap::FILE_IO_FAILED);
         memory.fail_fetch(failure.clone());
         let failed = timeout(WAIT, round(test_db.db(), &access_point)).await;
         assert_eq!(failed.unwrap(), Err(failure));

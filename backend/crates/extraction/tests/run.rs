@@ -23,7 +23,7 @@ use support::{
 use tools::input_schema;
 use uuid::Uuid;
 
-fn conflict_code(result: Result<Proposal, AppError>) -> &'static str {
+fn conflict_code(result: Result<Proposal, AppError>) -> kernel::Code {
     match result {
         Err(error @ AppError::Conflict { .. }) => error.code(),
         other => unreachable!("expected a conflict, got {other:?}"),
@@ -287,7 +287,7 @@ async fn r2_approving_the_proposal_records_ai_fields_and_e3_a_stale_one_fails() 
     let failed = apply_proposal(world.db(), world.user, world.tenant, role, stale.id, 1).await;
     let failed = failed.unwrap();
     assert_eq!(failed.status, "failed");
-    assert_eq!(failed.error_code.as_deref(), Some(NOT_PENDING));
+    assert_eq!(failed.error_code.as_deref(), Some(NOT_PENDING.as_str()));
     world.drop().await;
 }
 

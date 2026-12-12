@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use agents::model::AGENT_TOKEN_INVALID;
 use agents::{
     AgentPrincipal, AgentScope, AgentToken, CreateGrant, CreatedGrant, Viewer, list_grants, resolve,
 };
@@ -88,7 +89,7 @@ impl World {
 
 fn invalid() -> AppError {
     AppError::Unauthenticated {
-        code: "agent_token_invalid",
+        code: AGENT_TOKEN_INVALID,
     }
 }
 

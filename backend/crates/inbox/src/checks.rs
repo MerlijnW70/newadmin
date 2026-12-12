@@ -1,10 +1,12 @@
+use kernel::Code;
+
 use crate::fields::DocumentFields;
 
-pub const LINE_SUM: &str = "inbox_check_line_sum";
-pub const TAX_SUM: &str = "inbox_check_tax_sum";
-pub const PAYABLE: &str = "inbox_check_payable";
-pub const IBAN: &str = "inbox_check_iban";
-pub const CURRENCY: &str = "inbox_check_currency";
+pub const LINE_SUM: Code = Code::new("inbox_check_line_sum");
+pub const TAX_SUM: Code = Code::new("inbox_check_tax_sum");
+pub const PAYABLE: Code = Code::new("inbox_check_payable");
+pub const IBAN: Code = Code::new("inbox_check_iban");
+pub const CURRENCY: Code = Code::new("inbox_check_currency");
 
 pub fn iban_valid(iban: &str) -> bool {
     let bytes = iban.as_bytes();
@@ -39,7 +41,7 @@ pub fn line_sum(fields: &DocumentFields) -> Option<i64> {
         .try_fold(0i64, |sum, line| sum.checked_add(line.line_extension_cents))
 }
 
-pub fn check(fields: impl Into<DocumentFields>) -> Vec<&'static str> {
+pub fn check(fields: impl Into<DocumentFields>) -> Vec<Code> {
     let fields: DocumentFields = fields.into();
     let mut failures = Vec::new();
     if line_sum(&fields) != Some(fields.line_extension_cents) {

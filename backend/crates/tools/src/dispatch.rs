@@ -2,6 +2,7 @@ use std::marker::PhantomData;
 
 use commands::{AuditTrail, Batch, Command, execute_with};
 use db::Db;
+use kernel::Code;
 use kernel::{Actor, AppError, AppResult, MembershipRole, Permission, TenantId};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -10,9 +11,9 @@ use utoipa::ToSchema;
 
 use crate::registry::{Effect, Tool, invoke, invoke_in};
 
-pub const UNKNOWN_TOOL: &str = "unknown_tool";
-pub const INVALID_TOOL_INPUT: &str = "invalid_tool_input";
-pub const WRITE_TOOL_REQUIRED: &str = "write_tool_required";
+pub const UNKNOWN_TOOL: Code = Code::new("unknown_tool");
+pub const INVALID_TOOL_INPUT: Code = Code::new("invalid_tool_input");
+pub const WRITE_TOOL_REQUIRED: Code = Code::new("write_tool_required");
 
 #[derive(Debug, Clone, Copy)]
 pub struct Call<'a> {

@@ -1,5 +1,6 @@
 use commands::{Command, CommandCtx, SubjectType, after_state};
 use db::DbError;
+use kernel::codes::STALE_VERSION;
 use kernel::{AppError, AppResult, Permission};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -10,6 +11,7 @@ use sqlx::query::QueryAs;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
+use crate::codes::{ALREADY_ARCHIVED, NOT_ARCHIVED};
 use crate::model::{CLIENT_COLUMNS, Client, ClientInput, ClientRow, ValidClient};
 use crate::validate::validate;
 
@@ -48,21 +50,21 @@ type ClientQuery<'q> = QueryAs<'q, Postgres, ClientRow, PgArguments>;
 
 pub fn stale_version() -> AppError {
     AppError::Conflict {
-        code: "stale_version",
+        code: STALE_VERSION,
         message: "The client was changed by someone else".into(),
     }
 }
 
 pub fn already_archived() -> AppError {
     AppError::Conflict {
-        code: "already_archived",
+        code: ALREADY_ARCHIVED,
         message: "The client is already archived".into(),
     }
 }
 
 pub fn not_archived() -> AppError {
     AppError::Conflict {
-        code: "not_archived",
+        code: NOT_ARCHIVED,
         message: "The client is not archived".into(),
     }
 }

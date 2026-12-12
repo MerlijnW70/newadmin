@@ -7,6 +7,7 @@ use importer::{
     Action, CommitImport, ImportBatch, ImportError, ImportReport, ImportResult, ImportSource,
     MatchField, RecordKind, dry_run, list_runs,
 };
+use kernel::codes::{INVALID_QUANTITY, INVALID_VAT_NUMBER};
 use kernel::{Actor, ActorKind, AppResult, MembershipRole as R, TenantId, UserId};
 use serde_json::{Value, json};
 use sqlx::types::Uuid;
@@ -310,12 +311,12 @@ async fn e4_errors_are_listed_and_block_the_whole_commit() {
     let batch = batch(value);
     let report = world.dry(world.org, &batch).await;
     let expected = vec![
-        ImportError::new(RecordKind::Client, "c2", "vat_number", "invalid_vat_number"),
+        ImportError::new(RecordKind::Client, "c2", "vat_number", INVALID_VAT_NUMBER),
         ImportError::new(
             RecordKind::Document,
             "d2",
             "lines[0].quantity",
-            "invalid_quantity",
+            INVALID_QUANTITY,
         ),
     ];
     assert_eq!(report.errors, expected);

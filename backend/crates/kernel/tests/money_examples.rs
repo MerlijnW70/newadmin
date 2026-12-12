@@ -2,11 +2,11 @@
 
 use std::str::FromStr;
 
-use kernel::AppError;
 use kernel::money::{
     Currency, Discount, DocumentInput, LineAmount, Money, MoneyError, Quantity, UnitPrice,
     VatCategory, VatGroup, VatRate, compute_totals, line_net, round_to_cents,
 };
+use kernel::{AppError, codes};
 use rust_decimal::Decimal;
 
 const EUR: Currency = Currency::Eur;
@@ -368,19 +368,27 @@ fn e5_money_errors_map_to_app_errors() {
     for (error, code, message) in [
         (
             MoneyError::CurrencyMismatch,
-            "currency_mismatch",
+            codes::CURRENCY_MISMATCH,
             "currency mismatch",
         ),
         (
             MoneyError::InvalidQuantity,
-            "invalid_quantity",
+            codes::INVALID_QUANTITY,
             "invalid quantity",
         ),
-        (MoneyError::InvalidPrice, "invalid_price", "invalid price"),
-        (MoneyError::InvalidRate, "invalid_rate", "invalid VAT rate"),
+        (
+            MoneyError::InvalidPrice,
+            codes::INVALID_PRICE,
+            "invalid price",
+        ),
+        (
+            MoneyError::InvalidRate,
+            codes::INVALID_RATE,
+            "invalid VAT rate",
+        ),
         (
             MoneyError::InvalidDiscount,
-            "invalid_discount",
+            codes::INVALID_DISCOUNT,
             "invalid discount",
         ),
     ] {

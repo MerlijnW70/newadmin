@@ -1,3 +1,5 @@
+pub mod code;
+pub mod codes;
 pub mod contact;
 pub mod email;
 pub mod error;
@@ -7,6 +9,7 @@ pub mod locale;
 pub mod money;
 pub mod permissions;
 
+pub use code::Code;
 pub use error::{AppError, FieldError};
 pub use ids::{MembershipRole, TenantId, UserId};
 pub use locale::Locale;

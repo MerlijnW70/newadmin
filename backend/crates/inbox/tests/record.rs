@@ -207,7 +207,7 @@ async fn r3_r5_soft_failures_are_stored_and_do_not_block() {
     };
     let recorded = w.record(id, soft).await.unwrap();
     assert_eq!(recorded.status, "received");
-    assert_eq!(recorded.check_failures, [LINE_SUM, IBAN]);
+    assert_eq!(recorded.check_failures, [LINE_SUM.as_str(), IBAN.as_str()]);
     assert_eq!(recorded.fields_source.as_deref(), Some("manual"));
     w.drop().await;
 }

@@ -6,9 +6,13 @@ use ai::{
     ChatOutcome, DemoProvider, DraftQuoteInput, MessagesRequest, MessagesResponse, Provider,
     REQUEST_END, REQUEST_START, draft_quote, quote_message, strip_markers,
 };
+use commands::batch::PERMISSION_DENIED;
 use config::AiSettings;
 use db::{Db, TestDb};
-use kernel::{AppError, AppResult, FieldError, Locale, MembershipRole as R, TenantId, UserId};
+use kernel::codes::{CLIENT_ARCHIVED, INVALID_LENGTH};
+use kernel::{
+    AppError, AppResult, Code, FieldError, Locale, MembershipRole as R, TenantId, UserId,
+};
 use serde_json::{Value, json};
 use support::{Scripted, end, tool_use, usage};
 use uuid::Uuid;
@@ -136,11 +140,12 @@ fn writes(client: Uuid) -> AppResult<MessagesResponse> {
     })
 }
 
-fn validation(field: &str, code: &'static str, message: &str) -> AppError {
+fn validation(field: &str, code: Code, message: &str) -> AppError {
     AppError::Validation {
         fields: vec![FieldError {
             field: field.into(),
             code,
+            detail: None,
             message: message.into(),
         }],
     }
@@ -149,7 +154,7 @@ fn validation(field: &str, code: &'static str, message: &str) -> AppError {
 fn length() -> AppError {
     validation(
         "request",
-        "invalid_length",
+        INVALID_LENGTH,
         "Request must be 1 to 4000 characters",
     )
 }
@@ -201,7 +206,7 @@ async fn r3_a_scripted_run_proposes_a_quote_with_two_lines() {
 async fn r3_only_roles_that_write_documents_may_draft() {
     let w = World::new().await;
     let denied = AppError::Denied {
-        code: "permission_denied",
+        code: PERMISSION_DENIED,
     };
     for role in [R::Bookkeeper, R::ReadOnly] {
         let script = Scripted::new(vec![]);
@@ -224,7 +229,7 @@ async fn r3_an_archived_client_is_refused_with_the_existing_field_error() {
     let w = World::new().await;
     let script = Scripted::new(vec![]);
     let refused = w.draft(&script, R::Owner, w.archived, "Advice").await;
-    let expected = validation("client_id", "client_archived", "Client is archived");
+    let expected = validation("client_id", CLIENT_ARCHIVED, "Client is archived");
     assert_eq!(refused, Err(expected));
     assert!(script.requests().is_empty());
     w.drop().await;

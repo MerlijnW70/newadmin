@@ -3,6 +3,7 @@ use config::AiSettings;
 use db::{Db, DbError};
 use documents::model::ClientInfo;
 use documents::{HeaderInput, validate_header};
+use kernel::codes::INVALID_LENGTH;
 use kernel::{AppError, AppResult, FieldError, Locale, MembershipRole, Permission, TenantId};
 use kernel::{UserId, role_allows};
 use serde::Deserialize;
@@ -32,7 +33,8 @@ fn validate_request(request: &str) -> AppResult<String> {
     Err(AppError::Validation {
         fields: vec![FieldError {
             field: "request".into(),
-            code: "invalid_length",
+            code: INVALID_LENGTH,
+            detail: None,
             message: "Request must be 1 to 4000 characters".into(),
         }],
     })

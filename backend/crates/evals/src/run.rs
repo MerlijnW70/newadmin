@@ -285,9 +285,12 @@ pub fn usage_of(calls: &[Call]) -> Usage {
 
 #[cfg(test)]
 mod tests {
-    use kernel::FieldError;
+    use kernel::{Code, FieldError};
 
     use super::*;
+
+    const INVALID_A: Code = Code::new("invalid_a");
+    const INVALID_B: Code = Code::new("invalid_b");
 
     #[test]
     fn r6_errors_are_described_with_their_fields() {
@@ -295,12 +298,14 @@ mod tests {
             fields: vec![
                 FieldError {
                     field: "a".into(),
-                    code: "invalid_a",
+                    code: INVALID_A,
+                    detail: None,
                     message: "A".into(),
                 },
                 FieldError {
                     field: "b".into(),
-                    code: "invalid_b",
+                    code: INVALID_B,
+                    detail: None,
                     message: "B".into(),
                 },
             ],

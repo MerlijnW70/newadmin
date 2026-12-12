@@ -14,7 +14,7 @@ pub const SENT: &str = "sent";
 pub const DISMISSED: &str = "dismissed";
 pub const CANCELLED: &str = "cancelled";
 pub const STATUSES: [&str; 4] = [PENDING, SENT, DISMISSED, CANCELLED];
-pub const INVALID_STATUS: &str = "invalid_status";
+pub use kernel::codes::INVALID_STATUS;
 
 const COLUMNS: &str = "r.id, r.document_id, d.number, c.name AS client_name, r.level, r.status, \
      r.outstanding_cents, r.days_overdue, \

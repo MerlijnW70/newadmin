@@ -1,6 +1,7 @@
 use db::{Db, DbError};
 use inbox::store::{PEPPOL, sha256};
 use inbox::{Arrival, NewInboxDocument, ReadDocument, ReadFailure, check, read_document, receive};
+use kernel::Code;
 use kernel::TenantId;
 use sqlx::types::Uuid;
 
@@ -15,7 +16,7 @@ pub const DEFERRED: &str = "deferred";
 pub enum Outcome {
     Stored { tenant: TenantId, inbox_id: Uuid },
     Duplicate { tenant: TenantId },
-    Unroutable(&'static str),
+    Unroutable(Code),
     Deferred,
 }
 
@@ -24,7 +25,7 @@ impl Outcome {
         match self {
             Outcome::Stored { .. } => STORED,
             Outcome::Duplicate { .. } => DUPLICATE,
-            Outcome::Unroutable(reason) => reason,
+            Outcome::Unroutable(reason) => reason.as_str(),
             Outcome::Deferred => DEFERRED,
         }
     }
@@ -41,7 +42,7 @@ async fn unroutable(
     db: &Db,
     message: &InboundMessage,
     receiver: Option<&inbox::Endpoint>,
-    reason: &'static str,
+    reason: Code,
 ) -> Result<Outcome, DbError> {
     let mut tx = db.system_tx().await?;
     let digest = sha256(&message.ubl);

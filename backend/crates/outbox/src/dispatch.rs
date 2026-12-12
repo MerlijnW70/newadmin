@@ -212,7 +212,7 @@ pub async fn deliver(
     for claim in &claims {
         let result = match registry.get(&claim.handler) {
             Some(handler) => handler.handle(&claim.event).await,
-            None => Err(HandlerError::Permanent(UNKNOWN_HANDLER.into())),
+            None => Err(HandlerError::Permanent(UNKNOWN_HANDLER.to_string())),
         };
         let outcome = outcome(&result, claim, settings);
         if !finish(db, claim, outcome, message(&result)).await? {

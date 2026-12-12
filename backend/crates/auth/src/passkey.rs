@@ -1,5 +1,7 @@
 use config::WebauthnSettings;
 use db::{Db, DbError};
+use kernel::Code;
+use kernel::codes::INVALID_LENGTH;
 use kernel::{AppError, FieldError, UserId};
 use serde::Serialize;
 use serde_json::Value;
@@ -14,6 +16,9 @@ use webauthn_rs::{Webauthn, WebauthnBuilder};
 use webauthn_rs_proto::ResidentKeyRequirement;
 
 use crate::ceremony::{CeremonyKind, store, take};
+use crate::codes::{
+    CEREMONY_INVALID, PASSKEY_EXISTS, PASSKEY_INVALID, PASSKEY_LIMIT, PASSKEYS_UNAVAILABLE,
+};
 use crate::events::{EventContext, EventKind, record_event};
 use crate::token::Token;
 
@@ -34,22 +39,23 @@ pub struct PasskeyView {
 
 pub fn unavailable() -> AppError {
     AppError::ServiceUnavailable {
-        code: "passkeys_unavailable",
+        code: PASSKEYS_UNAVAILABLE,
     }
 }
 
 pub fn ceremony_invalid() -> AppError {
     AppError::BadRequest {
-        code: "ceremony_invalid",
+        code: CEREMONY_INVALID,
         message: "The passkey request has expired or was already used".into(),
     }
 }
 
-fn invalid(field: &str, code: &'static str, message: &str) -> AppError {
+fn invalid(field: &str, code: Code, message: &str) -> AppError {
     AppError::Validation {
         fields: vec![FieldError {
             field: field.into(),
             code,
+            detail: None,
             message: message.into(),
         }],
     }
@@ -58,12 +64,12 @@ fn invalid(field: &str, code: &'static str, message: &str) -> AppError {
 pub fn passkey_invalid() -> AppError {
     invalid(
         "credential",
-        "passkey_invalid",
+        PASSKEY_INVALID,
         "The passkey could not be verified",
     )
 }
 
-fn conflict(code: &'static str, message: &str) -> AppError {
+fn conflict(code: Code, message: &str) -> AppError {
     AppError::Conflict {
         code,
         message: message.into(),
@@ -77,7 +83,7 @@ pub fn valid_name(name: &str) -> Result<String, AppError> {
     }
     Err(invalid(
         "name",
-        "invalid_length",
+        INVALID_LENGTH,
         "Passkey name must be 1 to 60 characters",
     ))
 }
@@ -162,7 +168,7 @@ async fn count(conn: &mut PgConnection, user: UserId) -> Result<i64, AppError> {
 }
 
 fn limit_reached() -> AppError {
-    conflict("passkey_limit", "The maximum number of passkeys is reached")
+    conflict(PASSKEY_LIMIT, "The maximum number of passkeys is reached")
 }
 
 pub async fn start_registration(
@@ -232,7 +238,7 @@ pub async fn finish_registration(
             .map_err(DbError::from)?;
     let rejection = if exists {
         Some(conflict(
-            "passkey_exists",
+            PASSKEY_EXISTS,
             "This passkey is already registered",
         ))
     } else if count(tx.conn(), owner).await? >= MAX_PASSKEYS {
@@ -357,7 +363,7 @@ mod tests {
             unreachable!("expected a validation error");
         };
         assert_eq!(
-            (fields[0].field.as_str(), fields[0].code),
+            (fields[0].field.as_str(), fields[0].code.as_str()),
             ("credential", "passkey_invalid")
         );
         assert_eq!(limit_reached().code(), "passkey_limit");

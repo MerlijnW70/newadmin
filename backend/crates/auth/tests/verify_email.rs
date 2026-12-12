@@ -2,6 +2,7 @@
 
 use std::net::IpAddr;
 
+use auth::codes::{EMAIL_ALREADY_VERIFIED, TOKEN_INVALID};
 use auth::{
     EventContext, MailSetup, PasswordPolicy, SignupInput, SignupOutcome, Token, deliver_due,
     email_verified, request_reset, resend_verification, signup, verify_email,
@@ -32,7 +33,7 @@ fn ctx() -> EventContext {
 
 fn invalid() -> AppError {
     AppError::BadRequest {
-        code: "token_invalid",
+        code: TOKEN_INVALID,
         message: "The link is invalid or has expired".into(),
     }
 }
@@ -226,7 +227,7 @@ async fn r3_resend_after_verification_conflicts() {
     verify_email(db, &token, &ctx()).await.unwrap();
     let again = resend_verification(db, Some(setup(&key)), user).await;
     let expected = AppError::Conflict {
-        code: "email_already_verified",
+        code: EMAIL_ALREADY_VERIFIED,
         message: "Email address is already verified".into(),
     };
     assert_eq!(again, Err(expected));

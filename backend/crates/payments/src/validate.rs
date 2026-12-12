@@ -1,3 +1,4 @@
+use kernel::Code;
 use kernel::{AppError, AppResult, FieldError};
 use numbering::{Date, parse_date};
 
@@ -7,10 +8,10 @@ pub const MAX_CENTS: i64 = 99_999_999_999;
 pub const MAX_REFERENCE_CHARS: usize = 140;
 pub const MAX_NOTE_CHARS: usize = 500;
 pub const MAX_REASON_CHARS: usize = 200;
-pub const INVALID_AMOUNT: &str = "invalid_amount";
-pub const INVALID_DATE: &str = "invalid_date";
-pub const INVALID_METHOD: &str = "invalid_method";
-pub const INVALID_LENGTH: &str = "invalid_length";
+pub use kernel::codes::INVALID_AMOUNT;
+pub use kernel::codes::INVALID_DATE;
+pub const INVALID_METHOD: Code = Code::new("invalid_method");
+pub use kernel::codes::INVALID_LENGTH;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ValidPayment {
@@ -21,10 +22,11 @@ pub struct ValidPayment {
     pub note: Option<String>,
 }
 
-fn field(name: &str, code: &'static str, message: &str) -> FieldError {
+fn field(name: &str, code: Code, message: &str) -> FieldError {
     FieldError {
         field: name.into(),
         code,
+        detail: None,
         message: message.into(),
     }
 }

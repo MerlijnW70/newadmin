@@ -1,5 +1,7 @@
 use commands::{Command, CommandCtx};
 use db::{Db, DbError};
+use kernel::Code;
+use kernel::codes::STALE_VERSION;
 use kernel::{AppError, AppResult, FieldError, Permission, TenantId};
 use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
@@ -8,9 +10,9 @@ use utoipa::ToSchema;
 use crate::date::{Date, invalid_date, parse_date};
 use crate::template::{Reset, Template, period_key, render, validate};
 
-pub const INVALID_KIND: &str = "invalid_kind";
-pub const INVALID_NEXT: &str = "invalid_next";
-pub const WOULD_REUSE_NUMBER: &str = "would_reuse_number";
+pub use kernel::codes::INVALID_KIND;
+pub const INVALID_NEXT: Code = Code::new("invalid_next");
+pub const WOULD_REUSE_NUMBER: Code = Code::new("would_reuse_number");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -91,7 +93,7 @@ pub struct Series {
 
 pub fn stale_version() -> AppError {
     AppError::Conflict {
-        code: "stale_version",
+        code: STALE_VERSION,
         message: "The numbering series was changed by someone else".into(),
     }
 }
@@ -108,6 +110,7 @@ pub fn invalid_next() -> AppError {
         fields: vec![FieldError {
             field: "next".into(),
             code: INVALID_NEXT,
+            detail: None,
             message: "Next number must be at most 2147483647".into(),
         }],
     }

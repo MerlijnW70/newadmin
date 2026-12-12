@@ -13,7 +13,7 @@ pub mod authorize_world;
 
 fn shown(result: Result<String, AuthorizeRejection>) -> &'static str {
     match result {
-        Err(AuthorizeRejection::Shown(AppError::BadRequest { code, .. })) => code,
+        Err(AuthorizeRejection::Shown(AppError::BadRequest { code, .. })) => code.as_str(),
         other => unreachable!("unexpected {other:?}"),
     }
 }

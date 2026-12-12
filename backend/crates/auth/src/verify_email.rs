@@ -7,6 +7,7 @@ use uuid::Uuid;
 
 use crate::account_mail::{MailKind, MailSetup, enqueue, user_locale};
 use crate::account_mail_text::{verify_email as verify_text, verify_link};
+use crate::codes::{EMAIL_ALREADY_VERIFIED, TOKEN_INVALID};
 use crate::events::{EventContext, EventKind, record_event};
 use crate::throttle::{LoginPath, is_blocked, record_failure_in};
 use crate::token::Token;
@@ -30,7 +31,7 @@ impl Purpose {
 
 pub fn token_invalid() -> AppError {
     AppError::BadRequest {
-        code: "token_invalid",
+        code: TOKEN_INVALID,
         message: "The link is invalid or has expired".into(),
     }
 }
@@ -147,7 +148,7 @@ pub async fn resend_verification(
     let mut tx = db.system_tx().await?;
     if verified_in(tx.conn(), user).await? {
         return Err(AppError::Conflict {
-            code: "email_already_verified",
+            code: EMAIL_ALREADY_VERIFIED,
             message: "Email address is already verified".into(),
         });
     }
@@ -180,7 +181,7 @@ mod tests {
         assert_eq!(
             error,
             AppError::BadRequest {
-                code: "token_invalid",
+                code: TOKEN_INVALID,
                 message: "The link is invalid or has expired".into(),
             }
         );

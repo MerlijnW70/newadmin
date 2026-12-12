@@ -4,12 +4,13 @@ use inbox::ubl_read::{
     AMOUNT_INVALID, CREDIT_NOTE, FIELD_INVALID, FIELD_MISSING, cents, is_date, is_decimal,
 };
 use inbox::{ReadError, ReadFailure, read_document};
+use kernel::Code;
 use ubl_input::{CREDIT_XML, INVOICE_XML, edited, endpoint, failure, invoice, rejected, s};
 
 #[path = "support/ubl_input.rs"]
 pub mod ubl_input;
 
-fn at(code: &'static str, path: &str) -> ReadError {
+fn at(code: Code, path: &str) -> ReadError {
     ReadError {
         code,
         detail: Some(s(path)),

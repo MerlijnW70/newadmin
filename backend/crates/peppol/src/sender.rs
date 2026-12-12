@@ -1,6 +1,7 @@
 use commands::topics;
 use db::{Db, DbError};
 use documents::load_document;
+use kernel::Code;
 use kernel::{AppError, AppResult, TenantId};
 use outbox::{Handler, HandlerError, HandlerFuture, OutboxEvent};
 use serde_json::Value;
@@ -12,9 +13,9 @@ use crate::send::sender_of;
 use crate::transmissions::{FAILED, NOT_REGISTERED, QUEUED, SENT};
 
 pub const HANDLER: &str = "peppol.sender";
-pub const NOT_REGISTERED_CODE: &str = "peppol_not_registered";
-pub const DOCUMENT_TYPE_UNSUPPORTED: &str = "peppol_document_type_unsupported";
-pub const PAYLOAD_INVALID: &str = "peppol_payload_invalid";
+pub const NOT_REGISTERED_CODE: Code = Code::new("peppol_not_registered");
+pub const DOCUMENT_TYPE_UNSUPPORTED: Code = Code::new("peppol_document_type_unsupported");
+pub const PAYLOAD_INVALID: Code = Code::new("peppol_payload_invalid");
 
 pub struct PeppolSender {
     db: Db,
@@ -24,24 +25,24 @@ pub struct PeppolSender {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Outcome {
     pub status: &'static str,
-    pub error_code: Option<String>,
+    pub error_code: Option<Code>,
     pub message_id: Option<String>,
 }
 
 type Claimed = (Uuid, String, String, String, String, i32);
 
-fn ended(status: &'static str, code: &str) -> Outcome {
+fn ended(status: &'static str, code: Code) -> Outcome {
     Outcome {
         status,
-        error_code: Some(code.to_string()),
+        error_code: Some(code),
         message_id: None,
     }
 }
 
 fn failure(error: ApError) -> Outcome {
     match error {
-        ApError::Retryable(code) => ended(QUEUED, &code),
-        ApError::Permanent(code) => ended(FAILED, &code),
+        ApError::Retryable(code) => ended(QUEUED, code),
+        ApError::Permanent(code) => ended(FAILED, code),
     }
 }
 
@@ -120,7 +121,7 @@ impl PeppolSender {
         )
         .bind(id)
         .bind(outcome.status)
-        .bind(&outcome.error_code)
+        .bind(outcome.error_code.map(Code::as_str))
         .bind(&outcome.message_id)
         .execute(tx.conn())
         .await
@@ -134,7 +135,7 @@ impl PeppolSender {
         .bind(attempt)
         .bind(QUEUED)
         .bind(outcome.status)
-        .bind(&outcome.error_code)
+        .bind(outcome.error_code.map(Code::as_str))
         .execute(tx.conn())
         .await
         .map_err(DbError::from)?;
@@ -144,7 +145,7 @@ impl PeppolSender {
 
     async fn run(&self, event: &OutboxEvent) -> Result<(), HandlerError> {
         let id = transmission_of(&event.payload)
-            .ok_or_else(|| HandlerError::Permanent(PAYLOAD_INVALID.into()))?;
+            .ok_or_else(|| HandlerError::Permanent(PAYLOAD_INVALID.to_string()))?;
         let claimed = self.claim(event.tenant, id).await.map_err(retryable)?;
         let Some((attempt, envelope)) = claimed else {
             return Ok(());
@@ -154,7 +155,7 @@ impl PeppolSender {
             .await
             .map_err(retryable)?;
         match (outcome.status, outcome.error_code) {
-            (QUEUED, Some(code)) => Err(HandlerError::Retryable(code)),
+            (QUEUED, Some(code)) => Err(HandlerError::Retryable(code.to_string())),
             _ => Ok(()),
         }
     }

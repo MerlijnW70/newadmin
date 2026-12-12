@@ -2,7 +2,10 @@
 
 use commands::Command;
 use kernel::{AppError, MembershipRole as R, Permission};
+use numbering::series::INVALID_NEXT;
 use numbering::series::{invalid_next, stale_version, would_reuse_number};
+use numbering::template::INVALID_TEMPLATE;
+use numbering::template::RESET_NEEDS_PERIOD_TOKEN;
 use numbering::{Kind, Numbering, Reset, SeriesView, SetNext, UpdateSeries, get_numbering};
 use numbering_world::{World, field_codes, one, set_next, update, view};
 
@@ -34,7 +37,7 @@ fn command_metadata_and_kinds_are_fixed() {
     assert_eq!(would_reuse_number().status_code(), 409);
     assert_eq!(
         field_codes::<()>(Err(invalid_next())),
-        one("next", "invalid_next")
+        one("next", INVALID_NEXT)
     );
 }
 
@@ -129,7 +132,7 @@ async fn e7_update_series_is_versioned_and_validated() {
             update(Kind::Invoice, 2, "F-{SEQ:4}", "yearly"),
         )
         .await;
-    assert_eq!(field_codes(bad), one("reset", "reset_needs_period_token"));
+    assert_eq!(field_codes(bad), one("reset", RESET_NEEDS_PERIOD_TOKEN));
     let bad = w
         .run(
             w.org,
@@ -137,7 +140,7 @@ async fn e7_update_series_is_versioned_and_validated() {
             update(Kind::Quote, 0, "F {SEQ:4}", "never"),
         )
         .await;
-    assert_eq!(field_codes(bad), one("template", "invalid_template"));
+    assert_eq!(field_codes(bad), one("template", INVALID_TEMPLATE));
     let numbering = get_numbering(w.db(), w.org).await.unwrap();
     assert_eq!(numbering.series[0], yearly);
     assert_eq!(numbering.series[1].version, 0);

@@ -221,7 +221,10 @@ async fn r7_reminder_writes_always_need_an_approval() {
         let kernel::AppError::Validation { fields } = refused else {
             unreachable!("{refused:?}")
         };
-        let codes: Vec<(&str, &str)> = fields.iter().map(|f| (f.field.as_str(), f.code)).collect();
+        let codes: Vec<(&str, &str)> = fields
+            .iter()
+            .map(|f| (f.field.as_str(), f.code.as_str()))
+            .collect();
         assert_eq!(codes, [("tools[0].level", "approval_required")]);
     }
     w.drop().await;

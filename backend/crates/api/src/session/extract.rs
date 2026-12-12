@@ -3,8 +3,10 @@ use axum::extract::FromRequestParts;
 use axum::http::HeaderMap;
 use axum::http::request::Parts;
 use db::{Db, DbError};
+use kernel::codes;
 use kernel::{AppError, MembershipRole, TenantId, UserId};
 
+use crate::codes::NO_ACTIVE_ORGANIZATION;
 use crate::session::cookies::{read_cookie, session_name};
 use crate::{ApiError, AppState};
 
@@ -34,7 +36,7 @@ pub struct RecentUser(pub CurrentUser);
 pub struct RecentTenant(pub CurrentTenant);
 
 pub const REAUTH_REQUIRED: AppError = AppError::Denied {
-    code: "reauth_required",
+    code: codes::REAUTH_REQUIRED,
 };
 
 pub fn require_fresh(info: &SessionInfo) -> Result<(), AppError> {
@@ -105,7 +107,7 @@ async fn tenant_of(session: &CurrentSession, state: &AppState) -> Result<Current
         .info
         .active_organization_id
         .ok_or(AppError::Denied {
-            code: "no_active_organization",
+            code: NO_ACTIVE_ORGANIZATION,
         })?;
     let db = state.db.as_ref().ok_or(AppError::Unauthorized)?;
     let user_id = session.info.user_id;

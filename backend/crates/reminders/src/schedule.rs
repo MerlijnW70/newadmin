@@ -171,7 +171,7 @@ async fn auto_send(db: &Db, tenant: TenantId, user: Uuid, prepared: &[Uuid]) -> 
         Ok(None) => return Vec::new(),
         Err(error) => {
             tracing::warn!(
-                code = error.code(),
+                code = error.code().as_str(),
                 "reminder auto-send sender lookup failed"
             );
             return Vec::new();
@@ -188,7 +188,7 @@ async fn auto_send(db: &Db, tenant: TenantId, user: Uuid, prepared: &[Uuid]) -> 
         match send_reminder(db, (actor, tenant, role), trail, input, true).await {
             Ok(_) => sent.push(*id),
             Err(error) => {
-                tracing::warn!(id = %id, code = error.code(), "reminder auto-send failed")
+                tracing::warn!(id = %id, code = error.code().as_str(), "reminder auto-send failed")
             }
         }
     }

@@ -1,4 +1,4 @@
-pub const SHARED_CODE: &str = "shared_constant";
-pub const PATH_CODE: &'static str = "path_constant";
-pub const ARM_CONSTANT: &str = "arm_constant";
-pub const DUPLICATE: &str = "duplicate_here";
+use kernel::Code;
+
+pub const NESTED: Code = Code::new("nested_file");
+pub const SHARED: Code = Code::new("shared_across_crates");

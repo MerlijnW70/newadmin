@@ -1,4 +1,5 @@
 use db::{Db, DbError};
+use kernel::Code;
 use kernel::{AppError, AppResult, FieldError, TenantId};
 use numbering::Kind;
 use serde::{Deserialize, Serialize};
@@ -8,8 +9,8 @@ use utoipa::ToSchema;
 
 use crate::batch::ImportSource;
 
-pub const TOTALS_MISMATCH: &str = "totals_mismatch";
-pub const DROPPED_INVALID: &str = "dropped_invalid";
+pub const TOTALS_MISMATCH: Code = Code::new("totals_mismatch");
+pub const DROPPED_INVALID: Code = Code::new("dropped_invalid");
 pub const MAX_RUNS: i64 = 50;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
@@ -71,12 +72,12 @@ pub struct ImportError {
 }
 
 impl ImportError {
-    pub fn new(record_kind: RecordKind, external_id: &str, field: &str, code: &str) -> Self {
+    pub fn new(record_kind: RecordKind, external_id: &str, field: &str, code: Code) -> Self {
         ImportError {
             record_kind,
             external_id: external_id.into(),
             field: field.into(),
-            code: code.into(),
+            code: code.to_string(),
         }
     }
 
@@ -86,12 +87,18 @@ impl ImportError {
             other => vec![FieldError {
                 field: String::new(),
                 code: other.code(),
+                detail: None,
                 message: other.to_string(),
             }],
         };
         fields
             .into_iter()
-            .map(|field| ImportError::new(record_kind, external_id, &field.field, field.code))
+            .map(|field| ImportError {
+                record_kind,
+                external_id: external_id.into(),
+                code: field.wire_code(),
+                field: field.field,
+            })
             .collect()
     }
 }
@@ -212,6 +219,7 @@ pub async fn list_runs(db: &Db, tenant: TenantId) -> AppResult<ImportRuns> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use kernel::codes::{INVALID_VAT_NUMBER, NOT_FOUND};
     use serde_json::json;
 
     #[test]
@@ -254,7 +262,10 @@ mod tests {
         assert_eq!(json!(RecordKind::Document), json!("document"));
         assert_eq!(RecordKind::Client.as_str(), "client");
         assert_eq!(RecordKind::Document.as_str(), "document");
-        assert_eq!((TOTALS_MISMATCH, MAX_RUNS), ("totals_mismatch", 50));
+        assert_eq!(
+            (TOTALS_MISMATCH.as_str(), MAX_RUNS),
+            ("totals_mismatch", 50)
+        );
     }
 
     #[test]
@@ -262,23 +273,32 @@ mod tests {
         let error = AppError::Validation {
             fields: vec![FieldError {
                 field: "vat_number".into(),
-                code: "invalid_vat_number",
+                code: INVALID_VAT_NUMBER,
+                detail: None,
                 message: "m".into(),
             }],
         };
         let found = ImportError::from_fields(RecordKind::Client, "c1", error);
-        let expected =
-            ImportError::new(RecordKind::Client, "c1", "vat_number", "invalid_vat_number");
+        let expected = ImportError::new(RecordKind::Client, "c1", "vat_number", INVALID_VAT_NUMBER);
         assert_eq!(found, vec![expected]);
+        let detailed = AppError::Validation {
+            fields: vec![FieldError {
+                field: "file".into(),
+                code: INVALID_VAT_NUMBER,
+                detail: Some("BTW"),
+                message: "m".into(),
+            }],
+        };
+        let found = ImportError::from_fields(RecordKind::Client, "c2", detailed);
+        assert_eq!(found[0].code, "invalid_vat_number:BTW");
+        assert_eq!(
+            (found[0].field.as_str(), found[0].external_id.as_str()),
+            ("file", "c2")
+        );
         let found = ImportError::from_fields(RecordKind::Document, "d1", AppError::NotFound);
         assert_eq!(
             found,
-            vec![ImportError::new(
-                RecordKind::Document,
-                "d1",
-                "",
-                "not_found"
-            )]
+            vec![ImportError::new(RecordKind::Document, "d1", "", NOT_FOUND)]
         );
     }
 }

@@ -93,7 +93,7 @@ fn not_acceptable(request_id: &str) -> Response {
     let body = ErrorResponse {
         error: ErrorDetail {
             audit_id: None,
-            code: "not_acceptable".into(),
+            code: crate::codes::NOT_ACCEPTABLE.to_string(),
             fields: None,
             message: "The response can only be application/json".into(),
             request_id: request_id.into(),

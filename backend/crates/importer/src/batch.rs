@@ -5,6 +5,8 @@ use numbering::Kind;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
+use crate::codes::BATCH_TOO_LARGE;
+
 pub const MAX_CLIENTS: usize = 5000;
 pub const MAX_DOCUMENTS: usize = 20_000;
 pub const MAX_DOCUMENT_LINES: usize = 500;
@@ -89,7 +91,7 @@ pub struct ImportBatch {
 
 pub fn batch_too_large() -> AppError {
     AppError::Conflict {
-        code: "batch_too_large",
+        code: BATCH_TOO_LARGE,
         message: "A batch holds at most 5000 clients, 20000 documents and 500 lines a document"
             .into(),
     }

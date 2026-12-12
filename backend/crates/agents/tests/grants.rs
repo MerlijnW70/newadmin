@@ -118,7 +118,7 @@ fn fields(error: AppError) -> Vec<(String, &'static str, String)> {
     fields
         .unwrap()
         .into_iter()
-        .map(|field| (field.field, field.code, field.message))
+        .map(|field| (field.field, field.code.as_str(), field.message))
         .collect()
 }
 

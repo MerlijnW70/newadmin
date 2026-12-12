@@ -100,7 +100,7 @@ fn update(client: &Client, version: i32, name: &str) -> UpdateClient {
 }
 
 fn code<T: std::fmt::Debug>(result: AppResult<T>) -> &'static str {
-    result.unwrap_err().code()
+    result.unwrap_err().code().as_str()
 }
 
 #[tokio::test]
@@ -159,7 +159,10 @@ async fn e2_every_bad_field_is_reported_at_once() {
     let AppError::Validation { fields } = &error else {
         unreachable!("{error:?}")
     };
-    let found: Vec<_> = fields.iter().map(|f| (f.field.as_str(), f.code)).collect();
+    let found: Vec<_> = fields
+        .iter()
+        .map(|f| (f.field.as_str(), f.code.as_str()))
+        .collect();
     let expected = [
         ("name", "invalid_length"),
         ("email", "invalid_email"),
@@ -401,7 +404,10 @@ fn found_fields(error: &AppError) -> Vec<(&str, &str)> {
     let AppError::Validation { fields } = error else {
         unreachable!("{error:?}")
     };
-    fields.iter().map(|f| (f.field.as_str(), f.code)).collect()
+    fields
+        .iter()
+        .map(|f| (f.field.as_str(), f.code.as_str()))
+        .collect()
 }
 
 #[tokio::test]

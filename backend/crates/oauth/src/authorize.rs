@@ -1,6 +1,7 @@
 use agents::AgentScope;
 use config::OauthIssuer;
 use db::{Db, DbError};
+use kernel::Code;
 use kernel::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
 use sqlx::types::Uuid;
@@ -47,7 +48,7 @@ pub enum AuthorizeRejection {
     Redirect(String),
 }
 
-fn shown(code: &'static str, message: &str) -> AuthorizeRejection {
+fn shown(code: Code, message: &str) -> AuthorizeRejection {
     AuthorizeRejection::Shown(AppError::BadRequest {
         code,
         message: message.into(),

@@ -7,6 +7,7 @@ use documents::{CREDIT_NOTE, Document, INVOICE, ISSUED, load_document};
 use einvoice::to_ubl;
 use invoicing::quote::SENT;
 use invoicing::snapshot::parties_for;
+use kernel::Code;
 use kernel::email::normalize_email;
 use kernel::{ActorKind, AppError, AppResult, FieldError, Permission};
 use pdf::{Parties, PdfTheme, document_pdf};
@@ -21,13 +22,13 @@ use crate::mailer::{Attachment, HEADER_INVALID};
 use crate::query::{MailView, QUEUED, mail_view};
 use crate::templates::with_disclosure;
 
-pub const NOT_SENDABLE: &str = "mail_document_not_sendable";
-pub const UBL_NOT_AVAILABLE: &str = "mail_ubl_not_available";
-pub const ATTACHMENT_REQUIRED: &str = "mail_attachment_required";
-pub const TOO_LARGE: &str = "mail_too_large";
-pub const INVALID_EMAIL: &str = "invalid_email";
-pub const REQUIRED: &str = "required";
-pub const INVALID_LENGTH: &str = "invalid_length";
+pub const NOT_SENDABLE: Code = Code::new("mail_document_not_sendable");
+pub const UBL_NOT_AVAILABLE: Code = Code::new("mail_ubl_not_available");
+pub const ATTACHMENT_REQUIRED: Code = Code::new("mail_attachment_required");
+pub const TOO_LARGE: Code = Code::new("mail_too_large");
+pub use kernel::codes::INVALID_EMAIL;
+pub use kernel::codes::INVALID_LENGTH;
+pub use kernel::codes::REQUIRED;
 pub const MAX_TO: usize = 5;
 pub const MAX_CC: usize = 5;
 pub const MAX_SUBJECT_CHARS: usize = 200;
@@ -55,17 +56,18 @@ pub struct Recipients {
     pub cc: Vec<String>,
 }
 
-fn refused(code: &'static str, message: &str) -> AppError {
+fn refused(code: Code, message: &str) -> AppError {
     AppError::Conflict {
         code,
         message: message.into(),
     }
 }
 
-fn field(name: String, code: &'static str, message: &str) -> FieldError {
+fn field(name: String, code: Code, message: &str) -> FieldError {
     FieldError {
         field: name,
         code,
+        detail: None,
         message: message.into(),
     }
 }

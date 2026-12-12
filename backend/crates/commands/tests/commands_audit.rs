@@ -1,11 +1,13 @@
 #![cfg(test)]
 
+use std::collections::BTreeMap;
+
 use command_probes::{S, WriteProbe, denied, insert_probe, world};
 use commands::{Command, CommandCtx};
+use db::CONFLICT;
 use kernel::{ActorKind, AppError, AppResult, MembershipRole, Permission, TenantId};
 use serde::Serialize;
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
 
 #[path = "support/command_probes.rs"]
 pub mod command_probes;
@@ -23,7 +25,7 @@ impl Command for FailingProbe {
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<()> {
         insert_probe(ctx, &self.label).await?;
         Err(AppError::Conflict {
-            code: "conflict",
+            code: CONFLICT,
             message: "Probe failed".into(),
         })
     }
@@ -153,7 +155,7 @@ async fn e2_failing_commands_roll_back_and_leave_one_error_audit_row() {
     assert_eq!(
         result,
         Err(AppError::Conflict {
-            code: "conflict",
+            code: CONFLICT,
             message: "Probe failed".into()
         })
     );
@@ -183,7 +185,7 @@ async fn e2_errors_are_returned_even_when_the_audit_write_fails() {
         label: "lost".into(),
     };
     let result = commands::execute(w.db(), actor, missing, MembershipRole::Owner, cmd).await;
-    assert_eq!(result.err().map(|e| e.code()), Some("conflict"));
+    assert_eq!(result.err().map(|e| e.code().as_str()), Some("conflict"));
     assert!(w.audit_rows().await.is_empty());
     assert!(w.probe_labels().await.is_empty());
     w.drop().await;

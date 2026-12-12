@@ -2,6 +2,7 @@
 
 use std::time::Duration;
 
+use db::CONFLICT;
 use db::{ACQUIRE_TIMEOUT, Db, DbError, IDLE_TIMEOUT, PING_TIMEOUT, TestDb};
 use kernel::AppError;
 
@@ -132,7 +133,7 @@ async fn e4_unique_violation_is_a_conflict() {
     assert_eq!(
         AppError::from(db_error),
         AppError::Conflict {
-            code: "conflict",
+            code: CONFLICT,
             message: "Resource already exists".into(),
         }
     );

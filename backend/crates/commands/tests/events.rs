@@ -5,10 +5,14 @@ use commands::{
     execute, record_with,
 };
 use db::{Db, DbError, TestDb};
-use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole, Permission, TenantId, UserId};
+use kernel::{
+    Actor, ActorKind, AppError, AppResult, Code, MembershipRole, Permission, TenantId, UserId,
+};
 use serde::Serialize;
 use serde_json::{Value, json};
 use sqlx::types::Uuid;
+
+const PROBE_CONFLICT: Code = Code::new("probe_conflict");
 
 #[derive(Serialize)]
 struct Emit {
@@ -68,7 +72,7 @@ impl Command for Failing {
 
     async fn run(self, _ctx: &mut CommandCtx<'_>) -> AppResult<()> {
         Err(AppError::Conflict {
-            code: "probe_conflict",
+            code: PROBE_CONFLICT,
             message: "Probe failed".into(),
         })
     }

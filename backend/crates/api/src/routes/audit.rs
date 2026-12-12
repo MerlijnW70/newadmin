@@ -6,6 +6,7 @@ use commands::{
     subject_trail,
 };
 use db::Db;
+use kernel::Code;
 use kernel::{AppError, Permission, role_allows};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -19,7 +20,7 @@ pub const AUDIT_PATH: &str = "/api/v1/audit";
 pub const SUBJECT_PATH: &str = "/api/v1/audit/subjects/{subject_type}/{id}";
 pub const EXPORT_PATH: &str = "/api/v1/audit/export";
 pub const DEFAULT_LIMIT: i64 = 50;
-pub const INVALID_SUBJECT_TYPE: &str = "invalid_subject_type";
+pub const INVALID_SUBJECT_TYPE: Code = Code::new("invalid_subject_type");
 
 #[derive(Debug, Deserialize)]
 pub struct AuditQuery {

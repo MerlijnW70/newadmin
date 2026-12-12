@@ -7,6 +7,7 @@ use importer::{
     Action, CommitImport, ImportBatch, ImportError, ImportReport, ImportResult, ImportSource,
     ImportWarning, RecordKind, dry_run,
 };
+use kernel::codes::INVALID_AMOUNT;
 use kernel::{Actor, ActorKind, AppResult, MembershipRole as R, TenantId, UserId};
 use rust_decimal::Decimal;
 use serde_json::{Value, json};
@@ -235,7 +236,7 @@ async fn r5_unusable_source_totals_are_errors() {
     let input = batch("1234 AB", vec![document("2026010004", lines, source)]);
     let report = world.dry(&input).await;
     let error =
-        |field: &str| ImportError::new(RecordKind::Document, "2026010004", field, "invalid_amount");
+        |field: &str| ImportError::new(RecordKind::Document, "2026010004", field, INVALID_AMOUNT);
     let expected = vec![
         error("source_totals.tax_exclusive"),
         error("source_totals.payable"),

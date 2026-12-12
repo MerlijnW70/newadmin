@@ -2,6 +2,7 @@ use commands::topics::INBOX_DOCUMENT_RECEIVED;
 use commands::{Command, CommandCtx, DomainEvent};
 use db::DbError;
 use einvoice::parties::participant_for;
+use kernel::Code;
 use kernel::{AppError, AppResult, Permission, TenantId};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -15,11 +16,11 @@ use crate::store::{Arrival, Body, InboxRow, UPLOAD, Uploaded, insert, sha256_byt
 use crate::ubl_read::{Endpoint, ReadDocument, XML_INVALID, read_document};
 
 pub const UPLOAD_COMMAND: &str = "inbox.upload";
-pub const FILE_EMPTY: &str = "inbox_file_empty";
-pub const FILE_NAME_MISSING: &str = "inbox_file_name_missing";
-pub const FILE_TYPE_UNSUPPORTED: &str = "inbox_file_type_unsupported";
-pub const DUPLICATE: &str = "inbox_duplicate";
-pub const CUSTOMER_MISMATCH: &str = "inbox_check_customer_mismatch";
+pub const FILE_EMPTY: Code = Code::new("inbox_file_empty");
+pub const FILE_NAME_MISSING: Code = Code::new("inbox_file_name_missing");
+pub const FILE_TYPE_UNSUPPORTED: Code = Code::new("inbox_file_type_unsupported");
+pub const DUPLICATE: Code = Code::new("inbox_duplicate");
+pub const CUSTOMER_MISMATCH: Code = Code::new("inbox_check_customer_mismatch");
 pub const MAX_FILE_NAME: usize = 200;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -87,7 +88,7 @@ pub fn is_customer(endpoint: &Endpoint, coc: Option<&str>, vat: Option<&str>) ->
         .any(|(own_scheme, own)| scheme == own_scheme && value.eq_ignore_ascii_case(own))
 }
 
-fn bad(code: &'static str, message: &str) -> AppError {
+fn bad(code: Code, message: &str) -> AppError {
     AppError::BadRequest {
         code,
         message: message.into(),
@@ -98,7 +99,7 @@ async fn failures(
     conn: &mut PgConnection,
     tenant: TenantId,
     document: &ReadDocument,
-) -> AppResult<Vec<&'static str>> {
+) -> AppResult<Vec<Code>> {
     let sql = "SELECT coc_number, vat_number FROM organizations WHERE id = $1";
     let (coc, vat): (Option<String>, Option<String>) = sqlx::query_as(sql)
         .bind(tenant.as_uuid())

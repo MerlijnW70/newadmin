@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use commands::batch::PERMISSION_DENIED;
 use invoicing::IssueInvoice;
 use issue_world::{World, code, complete, issue, line, s};
 use kernel::{AppError, AppResult, MembershipRole as R};
@@ -15,7 +16,10 @@ fn fields<T: std::fmt::Debug>(result: AppResult<T>) -> Found {
     let Err(AppError::Validation { fields }) = result else {
         unreachable!("{result:?}")
     };
-    fields.into_iter().map(|f| (f.field, f.code)).collect()
+    fields
+        .into_iter()
+        .map(|f| (f.field, f.code.as_str()))
+        .collect()
 }
 
 fn pairs(expected: &[(&str, &'static str)]) -> Found {
@@ -117,7 +121,7 @@ async fn e6_owners_admins_and_bookkeepers_issue_members_and_readers_do_not() {
     let client = w.client("Buyer Test BV").await;
     let draft = w.invoice(client).await;
     let denied = AppError::Denied {
-        code: "permission_denied",
+        code: PERMISSION_DENIED,
     };
     for role in [R::Member, R::ReadOnly] {
         let result = w.run_as(role, issue(&draft, Some("2026-03-02"))).await;

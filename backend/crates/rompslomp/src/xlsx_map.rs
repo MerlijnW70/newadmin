@@ -7,6 +7,7 @@ use importer::{
     ImportError, ImportReport, RecordKind, SourceTotals,
 };
 use kernel::AppResult;
+use kernel::Code;
 use numbering::{Kind, parse_date};
 use rust_decimal::Decimal;
 
@@ -14,8 +15,8 @@ use crate::countries::country_code;
 use crate::xlsx::{ExportRow, read_invoice_export};
 use crate::xlsx_lines::{LineError, parse_lines};
 
-pub const UNKNOWN_COUNTRY: &str = "unknown_country";
-pub const INVALID_AMOUNT: &str = "invalid_amount";
+pub const UNKNOWN_COUNTRY: Code = Code::new("unknown_country");
+pub use kernel::codes::INVALID_AMOUNT;
 pub const PAID: &str = "paid";
 pub const PARTIALLY_PAID: &str = "partially_paid";
 pub const UNPAID: &str = "unpaid";
@@ -200,6 +201,11 @@ mod tests {
     use importer::{ImportCounts, ImportSource};
 
     use super::*;
+    use crate::xlsx_lines::{INVALID_LINE, UNSUPPORTED_UNIT};
+
+    const X: Code = Code::new("x");
+    const Y: Code = Code::new("y");
+    const Z: Code = Code::new("z");
 
     const LINE: &str =
         "2x | Werk | € 10,00 p.st. | € 20,00 excl. btw | Btw: hoog (21%) | € 24,20 incl. btw";
@@ -298,7 +304,7 @@ mod tests {
             RecordKind::Client,
             "k9",
             "address.country_code",
-            "unknown_country",
+            UNKNOWN_COUNTRY,
         );
         assert_eq!(map_client(&lost), Err(error.clone()));
         let (batch, errors) = map_export(&[lost]);
@@ -376,7 +382,7 @@ mod tests {
             RecordKind::Document,
             "invoice-7",
             "source_status",
-            "invalid_amount",
+            INVALID_AMOUNT,
         );
         assert_eq!(paid(Some("veel"), "24.20"), Err(error));
         assert_eq!(
@@ -392,13 +398,13 @@ mod tests {
             paid_total: Some("veel".into()),
             ..row("8", "k1", "2026-01-02")
         };
-        let error = |field: &str, code: &str| {
+        let error = |field: &str, code: Code| {
             ImportError::new(RecordKind::Document, "invoice-8", field, code)
         };
         let expected = vec![
-            error("lines[1]", "invalid_line"),
-            error("lines[2].unit", "unsupported_unit"),
-            error("source_status", "invalid_amount"),
+            error("lines[1]", INVALID_LINE),
+            error("lines[2].unit", UNSUPPORTED_UNIT),
+            error("source_status", INVALID_AMOUNT),
         ];
         assert_eq!(map_document(&bad), Err(expected.clone()));
         let only_status = ExportRow {
@@ -407,7 +413,7 @@ mod tests {
         };
         assert_eq!(
             map_document(&only_status),
-            Err(vec![error("source_status", "invalid_amount")])
+            Err(vec![error("source_status", INVALID_AMOUNT)])
         );
         let only_lines = ExportRow {
             paid_total: None,
@@ -436,10 +442,10 @@ mod tests {
             counters: vec![],
             counts: ImportCounts::default(),
         };
-        let client = ImportError::new(RecordKind::Client, "k9", "address.country_code", "x");
+        let client = ImportError::new(RecordKind::Client, "k9", "address.country_code", X);
         let document =
-            |field: &str| ImportError::new(RecordKind::Document, "invoice-2026-1", field, "y");
-        let other = ImportError::new(RecordKind::Document, "k9", "lines[0]", "z");
+            |field: &str| ImportError::new(RecordKind::Document, "invoice-2026-1", field, Y);
+        let other = ImportError::new(RecordKind::Document, "k9", "lines[0]", Z);
         let errors = vec![
             client.clone(),
             document("lines[0]"),

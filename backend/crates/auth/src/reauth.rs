@@ -2,9 +2,11 @@ use std::time::Duration;
 
 use config::DataKey;
 use db::{Db, DbError};
+use kernel::Code;
 use kernel::{AppError, FieldError, UserId};
 use sqlx::PgConnection;
 
+use crate::codes::{CURRENT_PASSWORD_INVALID, MFA_CODE_INVALID, MFA_CODE_REQUIRED};
 use crate::events::{EventContext, EventKind, record_event};
 use crate::mfa::{check_factor, unavailable};
 use crate::mfa_login::totp_enabled;
@@ -14,11 +16,12 @@ use crate::token::Token;
 
 pub const STEP_UP_WINDOW: Duration = Duration::from_secs(10 * 60);
 
-fn invalid(field: &str, code: &'static str, message: &str) -> AppError {
+fn invalid(field: &str, code: Code, message: &str) -> AppError {
     AppError::Validation {
         fields: vec![FieldError {
             field: field.into(),
             code,
+            detail: None,
             message: message.into(),
         }],
     }
@@ -27,17 +30,17 @@ fn invalid(field: &str, code: &'static str, message: &str) -> AppError {
 fn wrong_password() -> AppError {
     invalid(
         "current_password",
-        "current_password_invalid",
+        CURRENT_PASSWORD_INVALID,
         "Current password is incorrect",
     )
 }
 
 fn code_required() -> AppError {
-    invalid("code", "mfa_code_required", "A two-factor code is required")
+    invalid("code", MFA_CODE_REQUIRED, "A two-factor code is required")
 }
 
 fn wrong_code() -> AppError {
-    invalid("code", "mfa_code_invalid", "The code is not valid")
+    invalid("code", MFA_CODE_INVALID, "The code is not valid")
 }
 
 async fn reject_if_blocked(db: &Db, user: UserId, ctx: &EventContext) -> Result<(), AppError> {

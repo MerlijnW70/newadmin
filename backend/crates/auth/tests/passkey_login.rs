@@ -2,6 +2,7 @@
 
 use std::net::IpAddr;
 
+use auth::codes::{CEREMONY_INVALID, PASSKEYS_UNAVAILABLE};
 use auth::testing::{TEST_ORIGIN, TestPasskey};
 use auth::throttle::passkey_key;
 use auth::{
@@ -123,7 +124,7 @@ async fn failures(db: &Db, scope: &str, key: [u8; 32]) -> i64 {
 
 fn ceremony_invalid() -> AppError {
     AppError::BadRequest {
-        code: "ceremony_invalid",
+        code: CEREMONY_INVALID,
         message: "The passkey request has expired or was already used".into(),
     }
 }
@@ -383,7 +384,7 @@ async fn r5_twenty_failures_per_ip_block_the_start() {
     let elsewhere = start_login(db, settings().as_ref(), "192.0.2.80".parse().unwrap()).await;
     assert!(elsewhere.is_ok());
     let unavailable = AppError::ServiceUnavailable {
-        code: "passkeys_unavailable",
+        code: PASSKEYS_UNAVAILABLE,
     };
     assert_eq!(
         start_login(db, None, ip()).await.map(|_| ()),

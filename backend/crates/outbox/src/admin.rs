@@ -1,5 +1,6 @@
 use commands::{Command, CommandCtx, SubjectType, after_state};
 use db::{Db, DbError};
+use kernel::Code;
 use kernel::{AppError, AppResult, Permission, TenantId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -8,8 +9,8 @@ use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
 pub const STATUSES: [&str; 3] = ["pending", "delivered", "dead"];
-pub const INVALID_STATUS: &str = "invalid_status";
-pub const DELIVERY_NOT_DEAD: &str = "delivery_not_dead";
+pub use kernel::codes::INVALID_STATUS;
+pub const DELIVERY_NOT_DEAD: Code = Code::new("delivery_not_dead");
 pub const DEFAULT_LIMIT: i64 = 50;
 pub const MIN_LIMIT: i64 = 1;
 pub const MAX_LIMIT: i64 = 200;

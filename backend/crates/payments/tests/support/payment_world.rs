@@ -1,5 +1,6 @@
 use commands::{Command, execute};
 use db::{Db, TestDb};
+use kernel::Code;
 use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole as R, TenantId, UserId};
 use payments::RecordPayment;
 use sqlx::types::Uuid;
@@ -122,9 +123,12 @@ pub fn fields<T: std::fmt::Debug>(result: AppResult<T>) -> Vec<(String, &'static
     let Err(AppError::Validation { fields }) = result else {
         unreachable!("{result:?}")
     };
-    fields.into_iter().map(|f| (f.field, f.code)).collect()
+    fields
+        .into_iter()
+        .map(|f| (f.field, f.code.as_str()))
+        .collect()
 }
 
-pub fn one(field: &str, code: &'static str) -> Vec<(String, &'static str)> {
-    vec![(field.to_string(), code)]
+pub fn one(field: &str, code: Code) -> Vec<(String, &'static str)> {
+    vec![(field.to_string(), code.as_str())]
 }

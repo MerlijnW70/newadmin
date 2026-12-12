@@ -1,19 +1,20 @@
 use db::DbError;
 use inbox::Endpoint;
+use kernel::Code;
 use kernel::TenantId;
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
 
 use crate::participant::{NL_KVK, NL_VAT};
 
-pub const UNREADABLE: &str = "inbox_unreadable";
-pub const RECEIVER_UNKNOWN: &str = "peppol_receiver_unknown";
-pub const RECEIVER_AMBIGUOUS: &str = "peppol_receiver_ambiguous";
+pub const UNREADABLE: Code = Code::new("inbox_unreadable");
+pub const RECEIVER_UNKNOWN: Code = Code::new("peppol_receiver_unknown");
+pub const RECEIVER_AMBIGUOUS: Code = Code::new("peppol_receiver_ambiguous");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Route {
     Tenant(TenantId),
-    Unroutable(&'static str),
+    Unroutable(Code),
 }
 
 const ROUTE_SQL: &str = "SELECT id FROM organizations \
@@ -41,7 +42,7 @@ pub async fn record_unroutable(
     conn: &mut PgConnection,
     message_id: &str,
     receiver: Option<&Endpoint>,
-    reason: &'static str,
+    reason: Code,
     raw_sha256: &[u8],
 ) -> Result<(), DbError> {
     sqlx::query(
@@ -51,7 +52,7 @@ pub async fn record_unroutable(
     .bind(message_id)
     .bind(receiver.map(|(scheme, _)| scheme.as_str()))
     .bind(receiver.map(|(_, value)| value.as_str()))
-    .bind(reason)
+    .bind(reason.as_str())
     .bind(raw_sha256)
     .execute(conn)
     .await?;

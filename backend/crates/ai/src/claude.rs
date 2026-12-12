@@ -1,4 +1,5 @@
 use config::{AiSettings, SecretKey};
+use kernel::Code;
 use kernel::{AppError, AppResult};
 use reqwest::header::CONTENT_TYPE;
 use serde_json::Value;
@@ -6,7 +7,7 @@ use serde_json::Value;
 use crate::provider::{Completion, MessagesRequest, MessagesResponse, Mode, Provider};
 
 pub const ANTHROPIC_VERSION: &str = "2026-10-21";
-pub const AI_AUTH_FAILED: &str = "ai_auth_failed";
+pub const AI_AUTH_FAILED: Code = Code::new("ai_auth_failed");
 
 #[derive(Debug, Clone)]
 pub struct ClaudeProvider {

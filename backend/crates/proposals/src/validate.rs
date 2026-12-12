@@ -1,4 +1,5 @@
 use commands::PERMISSION_DENIED;
+use kernel::Code;
 use kernel::{AppError, AppResult, FieldError, MembershipRole, role_allows};
 use tools::{Effect, ToolSpec, UNKNOWN_TOOL, WRITE_TOOL_REQUIRED, registry};
 
@@ -7,17 +8,18 @@ use crate::refs::{INVALID_STEP_REFERENCE, references_are_valid};
 
 pub const MAX_SUMMARY_CHARS: usize = 500;
 pub const MAX_STEPS: usize = 50;
-pub const INVALID_LENGTH: &str = "invalid_length";
-pub const INVALID_COUNT: &str = "invalid_count";
+pub use kernel::codes::INVALID_COUNT;
+pub use kernel::codes::INVALID_LENGTH;
 
 fn spec_of(tool: &str) -> Option<&'static ToolSpec> {
     registry().iter().find(|spec| spec.name == tool)
 }
 
-fn field(field: String, code: &'static str, message: &str) -> FieldError {
+fn field(field: String, code: Code, message: &str) -> FieldError {
     FieldError {
         field,
         code,
+        detail: None,
         message: message.into(),
     }
 }
