@@ -26,6 +26,7 @@ packages/logic/src/password_reset.ts
 packages/logic/src/session.ts
 packages/logic/src/register.ts
 packages/logic/test/session.test.tsx
+packages/logic/test/login.test.tsx
 packages/logic/test/fragment.test.ts
 packages/logic/test/verify_email.test.tsx
 packages/logic/test/password_reset.test.tsx
@@ -118,6 +119,7 @@ R6: Verify notice (`VerifyNotice.tsx`, in `SignedIn`).
 R6b: Session and shared rules.
 - `SessionSource` gains an optional `email_verified`, and the authenticated state gains `emailVerified: boolean | undefined`. The notice shows only when it is exactly `false`.
 - After `useWriteSession` writes a session from a login or register response, which has no verified flag, the session query is invalidated. The real value then arrives from `/auth/session` right away.
+- `useSwitchOrganization` writes without invalidating. In `logic/test/login.test.tsx`, the fake session route returns a session after login, and the expected requests gain the refetch.
 - `register.ts` exports `passwordError`, so the reset form reuses the 12–128 rule.
 - The reset request form runs the existing `emailError` check before sending.
 - `Form.module.css` gains one `.text` rule using tokens, for result paragraphs. `design-web/test/helpers.tsx` gains the `onForgotPassword` prop.
