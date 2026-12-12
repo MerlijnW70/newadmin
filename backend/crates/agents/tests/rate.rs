@@ -96,43 +96,41 @@ impl World {
     }
 }
 
-#[tokio::test]
-async fn r5_calls_count_in_one_minute_fixed_windows() {
-    let w = World::new().await;
-    let grant = w.grant().await;
-    assert_eq!(w.at(grant, 2, "2026-03-04T05:06:00Z").await, ALLOWED);
-    assert_eq!(w.at(grant, 2, "2026-03-04T05:06:30Z").await, ALLOWED);
-    assert_eq!(w.at(grant, 2, "2026-03-04T05:06:59.5Z").await, limited(1));
-    assert_eq!(w.at(grant, 2, "2026-03-04T05:07:00Z").await, ALLOWED);
-    assert_eq!(w.at(grant, 2, "2026-03-04T05:05:59Z").await, ALLOWED);
-    let expected = vec![
-        (grant, "2026-03-04 05:05:00.000000".to_string(), 1),
-        (grant, "2026-03-04 05:06:00.000000".to_string(), 3),
-        (grant, "2026-03-04 05:07:00.000000".to_string(), 1),
-    ];
-    assert_eq!(w.windows().await, expected);
-    w.drop().await;
+fn bucket(grant: Uuid, second: &str, count: i32) -> (Uuid, String, i32) {
+    (grant, format!("2026-03-04 {second}.000000"), count)
 }
 
 #[tokio::test]
-async fn r5_the_limit_allows_exactly_that_many_calls_per_window() {
+async fn r3_the_limit_is_reached_exactly() {
     let w = World::new().await;
     let grant = w.grant().await;
     let at = "2026-03-04T05:06:10Z";
     assert_eq!(w.at(grant, 1, at).await, ALLOWED);
-    assert_eq!(w.at(grant, 1, at).await, limited(50));
+    assert_eq!(w.at(grant, 1, at).await, limited(60));
     let other = w.grant().await;
     for _ in 0..3 {
         assert_eq!(w.at(other, 3, at).await, ALLOWED);
     }
-    assert_eq!(w.at(other, 3, at).await, limited(50));
-    assert_eq!(w.at(other, 4, at).await, limited(50));
+    assert_eq!(w.at(other, 3, at).await, limited(60));
+    assert_eq!(w.at(other, 4, at).await, limited(60));
     assert_eq!(w.at(other, 6, at).await, ALLOWED);
     w.drop().await;
 }
 
 #[tokio::test]
-async fn r5_retry_after_is_the_seconds_left_in_the_window_rounded_up() {
+async fn r3_a_minute_boundary_stays_inside_one_window() {
+    let w = World::new().await;
+    let grant = w.grant().await;
+    assert_eq!(w.at(grant, 2, "2026-03-04T05:06:59.5Z").await, ALLOWED);
+    assert_eq!(w.at(grant, 2, "2026-03-04T05:07:00.2Z").await, ALLOWED);
+    assert_eq!(w.at(grant, 2, "2026-03-04T05:07:00.4Z").await, limited(59));
+    let expected = vec![bucket(grant, "05:06:59", 1), bucket(grant, "05:07:00", 2)];
+    assert_eq!(w.windows().await, expected);
+    w.drop().await;
+}
+
+#[tokio::test]
+async fn r3_retry_after_is_the_seconds_until_the_oldest_bucket_leaves() {
     let w = World::new().await;
     let grant = w.grant().await;
     let cases = [
@@ -153,26 +151,68 @@ async fn r5_retry_after_is_the_seconds_left_in_the_window_rounded_up() {
 }
 
 #[tokio::test]
-async fn r5_a_different_grant_has_its_own_count() {
+async fn r3_retry_after_follows_the_oldest_bucket_as_the_window_slides() {
+    let w = World::new().await;
+    let grant = w.grant().await;
+    assert_eq!(w.at(grant, 2, "2026-03-04T05:06:10Z").await, ALLOWED);
+    assert_eq!(w.at(grant, 2, "2026-03-04T05:06:30Z").await, ALLOWED);
+    assert_eq!(w.at(grant, 2, "2026-03-04T05:06:40.5Z").await, limited(30));
+    assert_eq!(w.at(grant, 2, "2026-03-04T05:07:10Z").await, limited(20));
+    assert_eq!(w.at(grant, 2, "2026-03-04T05:07:30Z").await, limited(10));
+    w.drop().await;
+}
+
+#[tokio::test]
+async fn r3_calls_sixty_seconds_apart_are_allowed_again() {
+    let w = World::new().await;
+    let grant = w.grant().await;
+    assert_eq!(w.at(grant, 1, "2026-03-04T05:06:10Z").await, ALLOWED);
+    assert_eq!(w.at(grant, 1, "2026-03-04T05:07:10Z").await, ALLOWED);
+    let other = w.grant().await;
+    assert_eq!(w.at(other, 1, "2026-03-04T05:06:10Z").await, ALLOWED);
+    assert_eq!(w.at(other, 1, "2026-03-04T05:07:09.999Z").await, limited(1));
+    assert_eq!(w.at(other, 1, "2026-03-04T05:08:30Z").await, ALLOWED);
+    w.drop().await;
+}
+
+#[tokio::test]
+async fn e1_a_backward_clock_step_still_counts_newer_buckets() {
+    let w = World::new().await;
+    let grant = w.grant().await;
+    assert_eq!(w.at(grant, 2, "2026-03-04T05:06:30Z").await, ALLOWED);
+    assert_eq!(w.at(grant, 2, "2026-03-04T05:06:31Z").await, ALLOWED);
+    assert_eq!(w.at(grant, 2, "2026-03-04T05:06:20.5Z").await, limited(60));
+    assert_eq!(w.at(grant, 2, "2026-03-04T05:05:45Z").await, limited(60));
+    assert_eq!(w.at(grant, 3, "2026-03-04T05:05:30Z").await, limited(60));
+    let expected = vec![
+        bucket(grant, "05:05:30", 1),
+        bucket(grant, "05:05:45", 1),
+        bucket(grant, "05:06:20", 1),
+        bucket(grant, "05:06:30", 1),
+        bucket(grant, "05:06:31", 1),
+    ];
+    assert_eq!(w.windows().await, expected);
+    w.drop().await;
+}
+
+#[tokio::test]
+async fn r3_a_different_grant_has_its_own_count() {
     let w = World::new().await;
     let first = w.grant().await;
     let second = w.grant().await;
     let at = "2026-03-04T05:06:20Z";
     assert_eq!(w.at(first, 1, at).await, ALLOWED);
-    assert_eq!(w.at(first, 1, at).await, limited(40));
+    assert_eq!(w.at(first, 1, at).await, limited(60));
     assert_eq!(w.at(second, 1, at).await, ALLOWED);
-    assert_eq!(w.at(second, 1, at).await, limited(40));
-    let mut expected = vec![
-        (first, "2026-03-04 05:06:00.000000".to_string(), 2),
-        (second, "2026-03-04 05:06:00.000000".to_string(), 2),
-    ];
+    assert_eq!(w.at(second, 1, at).await, limited(60));
+    let mut expected = vec![bucket(first, "05:06:20", 2), bucket(second, "05:06:20", 2)];
     expected.sort();
     assert_eq!(w.windows().await, expected);
     w.drop().await;
 }
 
 #[tokio::test]
-async fn r5_the_current_window_uses_the_database_clock() {
+async fn r3_the_current_window_uses_the_database_clock() {
     let w = World::new().await;
     let grant = w.grant().await;
     assert_eq!(hit(w.db(), grant, 1).await.unwrap(), ALLOWED);
@@ -181,45 +221,55 @@ async fn r5_the_current_window_uses_the_database_clock() {
     };
     assert!((1..=60).contains(&retry_after), "{retry_after}");
     let current: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM agent_rate \
-         WHERE window_start = date_trunc('minute', now()) OR \
-               window_start = date_trunc('minute', now()) - interval '1 minute'",
+        "SELECT sum(count)::bigint FROM agent_rate \
+         WHERE window_start > now() - interval '1 minute' AND window_start <= now() \
+         AND window_start = date_trunc('second', window_start)",
     )
     .fetch_one(w.db().pool())
     .await
     .unwrap();
-    assert_eq!(current, 1);
+    assert_eq!(current, 2);
     w.drop().await;
 }
 
 #[tokio::test]
-async fn r5_concurrent_calls_are_counted_atomically() {
+async fn r3_the_advisory_lock_counts_concurrent_calls_exactly() {
     let w = World::new().await;
     let grant = w.grant().await;
-    let at = "2026-03-04T05:06:20Z";
-    let calls: Vec<_> = (0..8)
-        .map(|_| {
-            let db = w.db().clone();
-            tokio::spawn(async move { hit_at(&db, grant, 5, at).await.unwrap() })
-        })
-        .collect();
-    let mut allowed = 0;
-    for call in calls {
-        let decision = timeout(WAIT, call).await.unwrap().unwrap();
-        if decision == ALLOWED {
-            allowed += 1;
-        } else {
-            assert_eq!(decision, limited(40));
+    let minutes = [10, 12, 14, 16, 18];
+    for minute in minutes {
+        let calls: Vec<_> = (20..30)
+            .map(|second| {
+                let db = w.db().clone();
+                let at = format!("2026-03-04T05:{minute}:{second}Z");
+                let call = async move { hit_at(&db, grant, 9, &at).await.unwrap() };
+                (second, tokio::spawn(call))
+            })
+            .collect();
+        let mut allowed = 0;
+        let mut refused = Vec::new();
+        for (second, call) in calls {
+            match timeout(WAIT, call).await.unwrap().unwrap() {
+                RateDecision::Allowed => allowed += 1,
+                RateDecision::Limited { retry_after } => refused.push((second, retry_after)),
+            }
         }
+        assert_eq!(allowed, 9, "05:{minute}");
+        assert_eq!(refused.len(), 1, "05:{minute}");
+        let (second, retry_after) = refused[0];
+        assert_eq!(retry_after, 80 - second, "05:{minute}");
     }
-    assert_eq!(allowed, 5);
-    let expected = vec![(grant, "2026-03-04 05:06:00.000000".to_string(), 8)];
+    let expected: Vec<_> = minutes
+        .iter()
+        .flat_map(|minute| (20..30).map(move |second| (minute, second)))
+        .map(|(minute, second)| bucket(grant, &format!("05:{minute}:{second}"), 1))
+        .collect();
     assert_eq!(w.windows().await, expected);
     w.drop().await;
 }
 
 #[tokio::test]
-async fn r5_pruning_deletes_windows_older_than_a_day() {
+async fn r3_pruning_deletes_windows_older_than_a_day() {
     let w = World::new().await;
     let grant = w.grant().await;
     assert_eq!(RATE_RETENTION_HOURS, 24);
@@ -244,7 +294,7 @@ async fn r5_pruning_deletes_windows_older_than_a_day() {
 }
 
 #[tokio::test]
-async fn r5_deleting_a_grant_deletes_its_windows() {
+async fn r3_deleting_a_grant_deletes_its_windows() {
     let w = World::new().await;
     let grant = w.grant().await;
     w.at(grant, 10, "2026-03-04T05:06:20Z").await;

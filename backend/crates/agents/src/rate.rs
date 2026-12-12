@@ -11,8 +11,8 @@ pub enum RateDecision {
     Limited { retry_after: u64 },
 }
 
-pub fn decide(count: i32, limit: u32, retry_after: u64) -> RateDecision {
-    if i64::from(count) > i64::from(limit) {
+pub fn decide(count: i64, limit: u32, retry_after: u64) -> RateDecision {
+    if count > i64::from(limit) {
         RateDecision::Limited { retry_after }
     } else {
         RateDecision::Allowed
@@ -21,13 +21,29 @@ pub fn decide(count: i32, limit: u32, retry_after: u64) -> RateDecision {
 
 async fn count(db: &Db, grant_id: Uuid, limit: u32, at: Option<&str>) -> AppResult<RateDecision> {
     let mut tx = db.system_tx().await?;
-    let (count, retry_after): (i32, i64) = sqlx::query_as(
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))")
+        .bind(grant_id)
+        .execute(tx.conn())
+        .await
+        .map_err(DbError::from)?;
+    sqlx::query(
+        "INSERT INTO agent_rate (grant_id, window_start, count) \
+         VALUES ($1, date_trunc('second', COALESCE($2::timestamptz, now())), 1) \
+         ON CONFLICT (grant_id, window_start) DO UPDATE SET count = agent_rate.count + 1",
+    )
+    .bind(grant_id)
+    .bind(at)
+    .execute(tx.conn())
+    .await
+    .map_err(DbError::from)?;
+    let (count, retry_after): (i64, i64) = sqlx::query_as(
         "WITH clock AS (SELECT COALESCE($2::timestamptz, now()) AS at) \
-         INSERT INTO agent_rate (grant_id, window_start, count) \
-         SELECT $1, date_trunc('minute', at), 1 FROM clock \
-         ON CONFLICT (grant_id, window_start) DO UPDATE SET count = agent_rate.count + 1 \
-         RETURNING count, (SELECT ceil(extract(epoch FROM \
-             agent_rate.window_start + make_interval(secs => $3) - at))::bigint FROM clock)",
+         SELECT sum(r.count)::bigint, \
+             least(greatest(ceil(extract(epoch FROM \
+                 min(r.window_start) + make_interval(secs => $3) - c.at)), 1), $3)::bigint \
+         FROM agent_rate r, clock c \
+         WHERE r.grant_id = $1 AND r.window_start > c.at - make_interval(secs => $3) \
+         GROUP BY c.at",
     )
     .bind(grant_id)
     .bind(at)
@@ -81,7 +97,7 @@ mod tests {
             RateDecision::Limited { retry_after: 7 }
         );
         assert_eq!(
-            decide(i32::MAX, 10_000, 1),
+            decide(i64::MAX, 10_000, 1),
             RateDecision::Limited { retry_after: 1 }
         );
     }
