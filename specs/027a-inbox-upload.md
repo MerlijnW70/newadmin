@@ -94,7 +94,7 @@ R2: Sniffing (`sniff.rs`). `sniff(bytes) -> Option<Kind>`:
 | JPEG | `FF D8 FF` |
 | XML | after an optional UTF-8 BOM and whitespace, starts with `<?xml` or `<` followed by a letter |
 
-Anything else gives `None`, and the upload answers 415 `inbox_file_type_unsupported`. For this, the kernel gets a coded variant `AppError::Unsupported { code }` that renders as 415 with that code (in `error_response.rs` and the MCP error mapping in `mcp/src/call.rs`). The bare `UnsupportedMediaType` keeps its existing `unsupported_media_type` code. The request's `Content-Type` header is ignored for this decision.
+Anything else gives `None`, and the upload answers 415 `inbox_file_type_unsupported`. For this, the kernel gets a coded variant `AppError::Unsupported { code }` that renders as 415 with that code (in `error_response.rs` and the MCP error mapping in `mcp/src/call.rs`). The bare `UnsupportedMediaType` keeps its existing `unsupported_media_type` code. Error bodies already rendered from an `AppError` carry a private marker, so the outer `render_errors` pass leaves them untouched; only bare framework responses (404, 405, 408, 413, 415 without a body from `AppError`) are still rewritten. Existing tests that expect a coded error body keep passing. The request's `Content-Type` header is ignored for this decision.
 
 R3: Upload (`upload.rs`, `routes/inbox_upload.rs`).
 
