@@ -35,6 +35,7 @@ backend/crates/auth/src/testing.rs
 backend/crates/auth/tests/verified_signin.rs
 backend/crates/auth/tests/account_claim.rs
 backend/crates/auth/tests/auth.rs
+backend/crates/auth/tests/admin_reset.rs
 backend/crates/auth/tests/login_alert.rs
 backend/crates/auth/tests/mfa_login.rs
 backend/crates/auth/tests/passkey_login.rs
@@ -126,7 +127,7 @@ E4: Without mail. With no mail setup, an unverified user signs in as before, wit
 E5: Pre-hijack reclaimed.
 - An unverified user has a passkey, TOTP with recovery codes, and one personal agent grant with tokens in each of two organizations.
 - A password reset deletes the passkey, TOTP and recovery codes, and revokes both grants and all their tokens.
-- The old agent token no longer authenticates, and the passkey can no longer sign in.
+- The old agent token no longer authenticates, and the passkey can no longer sign in. In `auth/tests/account_claim.rs` (where `agents` cannot be used, because `agents` depends on `auth`) this is proven by the revocation columns that agent-token resolution checks: `revoked_at` set on the grant and on every token. `api/tests/verified_signin_http.rs` proves it end to end: after the reset, the old agent token gets 401.
 - Events `password_reset` and `account_reclaimed` are recorded.
 
 E6: Verified owner resets. A verified user with a passkey, TOTP and one agent grant resets the password. The passkey and TOTP stay, so the next sign-in still asks for MFA. The grant and its tokens are revoked, and `account_reclaimed` is recorded.
@@ -135,3 +136,7 @@ E7: Atomic. If the reset fails after its token is consumed, for example on a for
 
 ## Deviations
 None.
+
+## Answers (v2)
+- q1: Yes. `auth/tests/admin_reset.rs` is in scope. In `e2_mfa_survives_an_admin_reset` only, mark the user verified before the reset through a new test helper `auth::testing::mark_verified(db, user)`, so that test keeps proving that MFA survives a reset for a verified owner.
+- q2: Option (a): the SQL revocation check in `account_claim.rs`, plus a third HTTP test in `verified_signin_http.rs` where the old agent token gets 401 after the reset.
