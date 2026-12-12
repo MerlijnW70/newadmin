@@ -32,6 +32,7 @@ backend/crates/api/tests/autonomy_http.rs
 backend/crates/api/tests/mcp_http.rs
 backend/crates/api/tests/oauth_http.rs
 backend/crates/api/tests/reminders_http.rs
+backend/crates/api/tests/support/tool_names.rs
 backend/crates/proposals/tests/autonomy.rs
 ```
 
@@ -66,6 +67,8 @@ R3: Every other test in scope stops pinning registry facts:
 | the autonomy count of 25 (`api/tests/autonomy_http.rs`, `proposals/tests/autonomy.rs`) | the autonomy write set derived from the registry |
 
 Each test still checks what it checked before: the layer under test (HTTP, MCP, OAuth scopes, grants) exposes exactly the registry's set for that role or scope. Only the source of the expected value changes. A test may still name the specific tool it is about, for example `reminders.list`.
+
+Shared helpers for the API tests, `role_tools(role)` and `listed_names(&Value)`, go in `api/tests/support/tool_names.rs`. Test files include it with `#[path]`, like `support/auth_client.rs`. This keeps files that are already at the 500-line limit within it.
 
 R4: Proof that adding a tool now touches only the pinned place. In a scratch branch that is **not delivered**, add a dummy read tool at the start of the registry and run `cargo test --workspace`. Only `tools/tests/registry.rs` may fail. Report the result in the notes.
 
