@@ -33,6 +33,7 @@ backend/crates/evals/src/world.rs
 packages/logic/src/form.ts
 packages/logic/test/contracts.test-d.ts
 packages/design-web/test/register.test.tsx
+packages/design-web/test/helpers.tsx
 backend/crates/auth/tests/**
 backend/crates/api/src/routes/auth.rs
 backend/crates/api/src/openapi.rs
