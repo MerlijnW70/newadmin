@@ -76,13 +76,13 @@ R1: Migration `0041_inbox_fields.sql`.
 - Add a CHECK: `status = 'received'` requires `fields_source` to be set.
 
 R2: Shared fields (`fields.rs`, `checks.rs`).
-- Add a struct `DocumentFields` with: `kind`, `number`, `issue_date`, `due_date?`, `currency`, `supplier_name`, `supplier_vat?`, `supplier_coc?`, `payee_iban?`, `lines` (`ReadLine`), `tax_exclusive_cents`, `tax_cents`, `tax_inclusive_cents` and `payable_cents`.
+- Add a struct `DocumentFields` with: `kind`, `number`, `issue_date`, `due_date?`, `currency`, `supplier_name`, `supplier_vat?`, `supplier_coc?`, `payee_iban?`, `lines` (`ReadLine`), `line_extension_cents`, `tax_exclusive_cents`, `tax_cents`, `tax_inclusive_cents` and `payable_cents`.
 - `checks::check` runs on `DocumentFields`, with the same rules and codes as today (line sum, tax sum, payable, IBAN, currency).
 - The UBL path converts its `ReadDocument` to `DocumentFields` and must produce exactly the same check failures as before. The existing UBL and check tests stay green; they are updated only where the input type changed.
 
 R3: The command `inbox.record_fields { inbox_id, fields }` (`record.rs`), with `DocumentsWrite`.
 
-Hard validation (400, field errors):
+Hard validation (422 `validation_failed`, with one field error per field, as `AppError::Validation` does everywhere else):
 
 | Field | Rule |
 |---|---|
@@ -90,7 +90,7 @@ Hard validation (400, field errors):
 | `number` | 1..=100 characters |
 | dates | valid ISO dates |
 | `currency` | 3 upper-case letters |
-| amounts | integers ≥ 0 |
+| amounts | totals are integers ≥ 0; line amounts may be negative (discount lines) |
 | `lines` | 1..=500 lines; each description 1..=500 characters; each quantity a decimal |
 | `supplier_name` | 1..=200 characters |
 
@@ -114,9 +114,9 @@ R5: Tests.
 
 | File | Covers |
 |---|---|
-| `inbox/tests/record.rs` | a happy path to `received` with no failures; soft failures stored (wrong line sum, bad IBAN); hard 400s per field; 409 when not pending; tenant isolation; the audit holds no file bytes |
+| `inbox/tests/record.rs` (command level) plus a `#[cfg(test)]` module in `src/record.rs` (the per-field limits) | a happy path to `received` with no failures; soft failures stored (wrong line sum, bad IBAN); a hard 422 per field; 409 when not pending; tenant isolation; the audit holds no file bytes |
 | `inbox/tests/checks.rs` | UBL and manual give identical failures for the same values |
-| `inbox/tests/store.rs` | the new CHECK constraints |
+| `inbox/tests/store.rs` | the new CHECK constraints; the 027a upload-check test moves unchanged to `inbox/tests/upload.rs` to keep both files under 500 lines |
 | `api/tests/inbox_fields_http.rs` | upload a PDF, PUT the fields, and the detail shows `received` and `manual`; read-only gets 403; an idempotent replay |
 | `tools/tests/inbox_tools.rs` | the tool works and is never autonomous |
 
