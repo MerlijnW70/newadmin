@@ -23,11 +23,16 @@ packages/logic/src/index.ts
 packages/logic/src/fragment.ts
 packages/logic/src/verify_email.ts
 packages/logic/src/password_reset.ts
+packages/logic/src/session.ts
+packages/logic/src/register.ts
+packages/logic/test/session.test.tsx
 packages/logic/test/fragment.test.ts
 packages/logic/test/verify_email.test.tsx
 packages/logic/test/password_reset.test.tsx
 packages/design-web/src/index.ts
 packages/design-web/src/auth/LoginForm.tsx
+packages/design-web/src/auth/Form.module.css
+packages/design-web/test/helpers.tsx
 packages/design-web/src/auth/ResetRequestForm.tsx
 packages/design-web/src/auth/ResetConfirmForm.tsx
 packages/design-web/src/auth/VerifyEmailResult.tsx
@@ -109,6 +114,14 @@ R6: Verify notice (`VerifyNotice.tsx`, in `SignedIn`).
   - 429 → `error.rate_limited`;
   - 503 → `error.unavailable`.
 - The CSS module uses only tokens.
+
+R6b: Session and shared rules.
+- `SessionSource` gains an optional `email_verified`, and the authenticated state gains `emailVerified: boolean | undefined`. The notice shows only when it is exactly `false`.
+- After `useWriteSession` writes a session from a login or register response, which has no verified flag, the session query is invalidated. The real value then arrives from `/auth/session` right away.
+- `register.ts` exports `passwordError`, so the reset form reuses the 12–128 rule.
+- The reset request form runs the existing `emailError` check before sending.
+- `Form.module.css` gains one `.text` rule using tokens, for result paragraphs. `design-web/test/helpers.tsx` gains the `onForgotPassword` prop.
+- The verify `error` state uses `error.unavailable`. The done state's sign-in button uses `auth.login.submit`.
 
 R7: i18n. Add NL and EN for every new text:
 - `verify.title`, `verify.verifying`, `verify.verified`, `verify.invalid`, `verify.continue`;
