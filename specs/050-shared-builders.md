@@ -25,7 +25,7 @@ backend/crates/kernel/src/page.rs
 backend/crates/kernel/src/page_tests.rs
 backend/crates/kernel/tests/page.rs
 backend/crates/kernel/tests/builders.rs
-backend/crates/api/src/state.rs
+backend/crates/api/src/lib.rs
 backend/crates/api/src/context.rs
 backend/crates/bank/Cargo.toml
 backend/crates/inbox/Cargo.toml
@@ -144,7 +144,7 @@ R2: Pages (`kernel/src/page.rs`).
 - Each endpoint keeps its own default and maximum, passed as arguments, so no limit changes.
 - `bank` no longer imports pagination from `payments`, and `inbox` none from `documents`; drop those dependencies where pagination was their only use.
 
-R3: Request context (`api/src/context.rs`, `api/src/state.rs`).
+R3: Request context (`api/src/context.rs`, `api/src/lib.rs`).
 - `AppState::db() -> AppResult<&Db>` replaces `db_of` and the inline `ok_or(AppError::Unavailable)`.
 - `Actor::human(user)` in kernel (or the crate that defines `Actor`) replaces the literals and the `fn human()` copies.
 - A `TenantCtx` extractor is **not** required; add it only if it removes duplication without changing any route's permission checks.
