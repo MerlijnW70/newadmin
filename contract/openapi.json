@@ -4832,7 +4832,7 @@
           {
             "name": "status",
             "in": "query",
-            "description": "Only received or only invalid documents",
+            "description": "Only received, only invalid or only pending_extraction documents",
             "required": false,
             "schema": {
               "$ref": "#/components/schemas/InboxStatus"
@@ -4887,6 +4887,65 @@
         ]
       }
     },
+    "/api/v1/inbox/upload": {
+      "post": {
+        "tags": [
+          "inbox"
+        ],
+        "operationId": "upload_inbox_document",
+        "parameters": [
+          {
+            "name": "X-File-Name",
+            "in": "header",
+            "description": "The file name, percent-encoded; only its last path segment is kept",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "A UBL invoice or credit note, a PDF, a PNG or a JPEG; the type is read from the first bytes, never from Content-Type",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The file is in the inbox: UBL is read at once, PDFs and images wait for extraction",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxDocument"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/inbox/{id}": {
       "get": {
         "tags": [
@@ -4912,6 +4971,79 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/InboxDocument"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/inbox/{id}/file": {
+      "get": {
+        "tags": [
+          "inbox"
+        ],
+        "operationId": "inbox_file",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Inbox document id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The uploaded file exactly as it was uploaded; Peppol documents answer 404",
+            "headers": {
+              "content-disposition": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "attachment; filename=\"<stored name>\""
+              },
+              "content-security-policy": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "sandbox"
+              },
+              "content-type": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The sniffed type: application/xml, application/pdf, image/png or image/jpeg"
+              },
+              "x-content-type-options": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "nosniff"
+              }
+            },
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -8947,6 +9079,7 @@
         "required": [
           "id",
           "source",
+          "size",
           "external_id",
           "status",
           "check_failures",
@@ -8959,6 +9092,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "content_type": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "currency": {
             "type": [
@@ -8981,6 +9120,12 @@
           },
           "external_id": {
             "type": "string"
+          },
+          "file_name": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "id": {
             "type": "string",
@@ -9039,6 +9184,10 @@
               "string",
               "null"
             ]
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
           },
           "source": {
             "type": "string"
@@ -9111,7 +9260,8 @@
         "type": "string",
         "enum": [
           "received",
-          "invalid"
+          "invalid",
+          "pending_extraction"
         ]
       },
       "InboxSummary": {
@@ -9119,6 +9269,7 @@
         "required": [
           "id",
           "source",
+          "size",
           "status",
           "check_failures",
           "received_at"
@@ -9130,6 +9281,12 @@
               "type": "string"
             }
           },
+          "content_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "currency": {
             "type": [
               "string",
@@ -9137,6 +9294,12 @@
             ]
           },
           "error_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "file_name": {
             "type": [
               "string",
               "null"
@@ -9175,6 +9338,10 @@
           "received_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
           },
           "source": {
             "type": "string"

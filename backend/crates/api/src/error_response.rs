@@ -59,6 +59,9 @@ impl From<&FieldError> for FieldErrorBody {
 #[derive(Clone)]
 struct PendingError(AppError);
 
+#[derive(Clone, Copy)]
+struct Rendered;
+
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let mut response = status_of(&self.0).into_response();
@@ -84,7 +87,9 @@ pub fn public_message(error: &AppError) -> String {
         AppError::NotFound => "Resource not found".into(),
         AppError::Gone { .. } => "Resource is gone".into(),
         AppError::PayloadTooLarge => "Request body too large".into(),
-        AppError::UnsupportedMediaType => "Unsupported media type".into(),
+        AppError::UnsupportedMediaType | AppError::Unsupported { .. } => {
+            "Unsupported media type".into()
+        }
         AppError::RateLimited => "Too many requests".into(),
         AppError::Timeout => "Request timed out".into(),
         AppError::Unavailable | AppError::ServiceUnavailable { .. } => "Service unavailable".into(),
@@ -109,7 +114,9 @@ pub fn error_body(error: &AppError, request_id: &str) -> ErrorResponse {
 }
 
 fn json_response(status: StatusCode, body: ErrorResponse) -> Response {
-    (status, Json(body)).into_response()
+    let mut response = (status, Json(body)).into_response();
+    response.extensions_mut().insert(Rendered);
+    response
 }
 
 pub fn render_error(error: &AppError, request_id: &str) -> Response {
@@ -145,7 +152,9 @@ pub async fn render_errors(request: Request, next: Next) -> Response {
         .map(|id| id.as_str().to_owned())
         .unwrap_or_default();
     let mut response = next.run(request).await;
-    if response.headers().contains_key(IDEMPOTENT_REPLAYED) {
+    if response.headers().contains_key(IDEMPOTENT_REPLAYED)
+        || response.extensions().get::<Rendered>().is_some()
+    {
         return response;
     }
     if let Some(PendingError(error)) = response.extensions_mut().remove::<PendingError>() {
@@ -217,6 +226,12 @@ mod tests {
             ),
             (AppError::PayloadTooLarge, "Request body too large"),
             (AppError::UnsupportedMediaType, "Unsupported media type"),
+            (
+                AppError::Unsupported {
+                    code: "inbox_file_type_unsupported",
+                },
+                "Unsupported media type",
+            ),
             (AppError::RateLimited, "Too many requests"),
             (AppError::Timeout, "Request timed out"),
             (AppError::Unavailable, "Service unavailable"),

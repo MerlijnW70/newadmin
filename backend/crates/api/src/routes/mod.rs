@@ -13,6 +13,7 @@ pub mod einvoice;
 pub mod health;
 pub mod imports;
 pub mod inbox;
+pub mod inbox_upload;
 pub mod issuing;
 pub mod mail;
 pub mod mcp;

@@ -1595,6 +1595,7 @@ dependencies = [
  "commands",
  "db",
  "documents",
+ "einvoice",
  "kernel",
  "quick-xml",
  "serde",

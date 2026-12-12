@@ -1,6 +1,6 @@
 use commands::topics::INBOX_DOCUMENT_RECEIVED;
 use db::{Db, DbError};
-use kernel::TenantId;
+use kernel::{TenantId, UserId};
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use sqlx::PgConnection;
@@ -9,8 +9,10 @@ use sqlx::types::{Json, Uuid};
 use crate::ubl_read::{ReadDocument, ReadLine};
 
 pub const PEPPOL: &str = "peppol";
+pub const UPLOAD: &str = "upload";
 pub const RECEIVED: &str = "received";
 pub const INVALID: &str = "invalid";
+pub const PENDING_EXTRACTION: &str = "pending_extraction";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Arrival<'a> {
@@ -21,6 +23,7 @@ pub enum Arrival<'a> {
     Invalid {
         code: &'static str,
     },
+    Pending,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,16 +34,52 @@ pub struct NewInboxDocument<'a> {
     pub arrival: Arrival<'a>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Body<'a> {
+    Text(&'a str),
+    Bytes(&'a [u8]),
+}
+
+impl<'a> Body<'a> {
+    pub fn bytes(self) -> &'a [u8] {
+        match self {
+            Body::Text(text) => text.as_bytes(),
+            Body::Bytes(bytes) => bytes,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Uploaded<'a> {
+    pub content_type: &'static str,
+    pub file_name: &'a str,
+    pub uploaded_by: UserId,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InboxRow<'a> {
+    pub source: &'static str,
+    pub external_id: &'a str,
+    pub body: Body<'a>,
+    pub uploaded: Option<Uploaded<'a>>,
+    pub arrival: &'a Arrival<'a>,
+}
+
 const INSERT_SQL: &str = "INSERT INTO inbox_documents (tenant_id, source, external_id, raw, \
-     raw_sha256, status, error_code, check_failures, kind, number, issue_date, due_date, \
-     currency, supplier_name, supplier_vat, supplier_coc, sender_scheme, sender_value, \
-     payee_iban, tax_exclusive_cents, tax_cents, tax_inclusive_cents, payable_cents, lines) \
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::date, $12::date, $13, $14, $15, \
-     $16, $17, $18, $19, $20, $21, $22, $23, $24) \
+     file, content_type, file_name, uploaded_by, raw_sha256, status, error_code, \
+     check_failures, kind, number, issue_date, due_date, currency, supplier_name, \
+     supplier_vat, supplier_coc, sender_scheme, sender_value, payee_iban, \
+     tax_exclusive_cents, tax_cents, tax_inclusive_cents, payable_cents, lines) \
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::date, \
+     $16::date, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28) \
      ON CONFLICT (tenant_id, source, external_id) DO NOTHING RETURNING id";
 
 pub fn sha256(raw: &str) -> Vec<u8> {
-    Sha256::digest(raw.as_bytes()).to_vec()
+    sha256_bytes(raw.as_bytes())
+}
+
+pub fn sha256_bytes(bytes: &[u8]) -> Vec<u8> {
+    Sha256::digest(bytes).to_vec()
 }
 
 #[derive(Debug, Default)]
@@ -56,6 +95,10 @@ struct Columns<'a> {
 
 fn columns<'a>(arrival: &'a Arrival<'_>) -> Columns<'a> {
     match arrival {
+        Arrival::Pending => Columns {
+            status: PENDING_EXTRACTION,
+            ..Columns::default()
+        },
         Arrival::Invalid { code } => Columns {
             status: INVALID,
             error_code: Some(*code),
@@ -89,18 +132,26 @@ fn columns<'a>(arrival: &'a Arrival<'_>) -> Columns<'a> {
     }
 }
 
-async fn insert(
+pub async fn insert(
     conn: &mut PgConnection,
     tenant: TenantId,
-    new: &NewInboxDocument<'_>,
+    row: &InboxRow<'_>,
 ) -> Result<Option<Uuid>, DbError> {
-    let columns = columns(&new.arrival);
+    let columns = columns(row.arrival);
+    let (raw, file) = match row.body {
+        Body::Text(text) => (Some(text), None),
+        Body::Bytes(bytes) => (None, Some(bytes)),
+    };
     let query = sqlx::query_scalar(INSERT_SQL)
         .bind(tenant.as_uuid())
-        .bind(new.source)
-        .bind(new.external_id)
-        .bind(new.raw)
-        .bind(sha256(new.raw))
+        .bind(row.source)
+        .bind(row.external_id)
+        .bind(raw)
+        .bind(file)
+        .bind(row.uploaded.map(|uploaded| uploaded.content_type))
+        .bind(row.uploaded.map(|uploaded| uploaded.file_name))
+        .bind(row.uploaded.map(|uploaded| uploaded.uploaded_by.as_uuid()))
+        .bind(sha256_bytes(row.body.bytes()))
         .bind(columns.status)
         .bind(columns.error_code)
         .bind(&columns.failures)
@@ -122,7 +173,14 @@ pub async fn store(
     tenant: TenantId,
     new: &NewInboxDocument<'_>,
 ) -> Result<Option<Uuid>, DbError> {
-    let Some(id) = insert(&mut *conn, tenant, new).await? else {
+    let row = InboxRow {
+        source: new.source,
+        external_id: new.external_id,
+        body: Body::Text(new.raw),
+        uploaded: None,
+        arrival: &new.arrival,
+    };
+    let Some(id) = insert(&mut *conn, tenant, &row).await? else {
         return Ok(None);
     };
     sqlx::query("INSERT INTO outbox_events (tenant_id, topic, payload) VALUES ($1, $2, $3)")

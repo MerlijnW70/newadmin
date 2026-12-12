@@ -1,11 +1,13 @@
 use axum::extract::{Path, Query, State};
-use axum::http::header::{CONTENT_DISPOSITION, CONTENT_TYPE, X_CONTENT_TYPE_OPTIONS};
+use axum::http::header::{
+    CONTENT_DISPOSITION, CONTENT_SECURITY_POLICY, CONTENT_TYPE, X_CONTENT_TYPE_OPTIONS,
+};
 use axum::http::{HeaderMap, HeaderValue};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
 use db::Db;
-use inbox::{InboxDocument, InboxPage, InboxQuery};
+use inbox::{InboxDocument, InboxFile, InboxPage, InboxQuery};
 use kernel::{AppError, Permission};
 
 use crate::error_response::ErrorResponse;
@@ -17,12 +19,14 @@ use crate::{ApiError, AppState};
 pub const INBOX_PATH: &str = "/api/v1/inbox";
 pub const INBOX_DOCUMENT_PATH: &str = "/api/v1/inbox/{id}";
 pub const INBOX_RAW_PATH: &str = "/api/v1/inbox/{id}/raw";
+pub const INBOX_FILE_PATH: &str = "/api/v1/inbox/{id}/file";
 
 pub fn router() -> Router<AppState> {
     Router::new()
         .route(INBOX_PATH, get(list_inbox))
         .route(INBOX_DOCUMENT_PATH, get(get_inbox_document))
         .route(INBOX_RAW_PATH, get(inbox_raw))
+        .route(INBOX_FILE_PATH, get(inbox_file))
 }
 
 fn readable(state: &AppState, current: &CurrentTenant) -> Result<Db, AppError> {
@@ -46,7 +50,7 @@ pub fn raw_headers(id: &str) -> Result<HeaderMap, AppError> {
     path = INBOX_PATH,
     tag = "inbox",
     params(
-        ("status" = Option<inbox::InboxStatus>, Query, description = "Only received or only invalid documents"),
+        ("status" = Option<inbox::InboxStatus>, Query, description = "Only received, only invalid or only pending_extraction documents"),
         ("limit" = Option<i64>, Query, description = "Page size, clamped to 1..=100, default 50"),
         ("cursor" = Option<String>, Query, description = "The next_cursor of the previous page"),
     ),
@@ -117,6 +121,63 @@ async fn inbox_raw(
     let db = readable(&state, &current)?;
     let raw = inbox::inbox_raw(&db, current.tenant, id).await?;
     Ok((raw_headers(&id.to_string())?, raw).into_response())
+}
+
+pub fn header_file_name(name: &str) -> String {
+    let safe = |c: char| (c.is_ascii_graphic() || c == ' ') && c != '"' && c != '\\';
+    name.chars()
+        .map(|c| if safe(c) { c } else { '_' })
+        .collect()
+}
+
+pub fn file_headers(file: &InboxFile) -> Result<HeaderMap, AppError> {
+    let disposition = format!(
+        "attachment; filename=\"{}\"",
+        header_file_name(&file.file_name)
+    );
+    let disposition = HeaderValue::from_str(&disposition)
+        .map_err(|error| AppError::Internal(error.to_string()))?;
+    let content_type = HeaderValue::from_str(&file.content_type)
+        .map_err(|error| AppError::Internal(error.to_string()))?;
+    let mut headers = HeaderMap::new();
+    headers.insert(CONTENT_TYPE, content_type);
+    headers.insert(CONTENT_DISPOSITION, disposition);
+    headers.insert(X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
+    headers.insert(CONTENT_SECURITY_POLICY, HeaderValue::from_static("sandbox"));
+    Ok(headers)
+}
+
+#[utoipa::path(
+    get,
+    path = INBOX_FILE_PATH,
+    tag = "inbox",
+    params(("id" = Uuid, Path, description = "Inbox document id")),
+    responses(
+        (
+            status = 200,
+            description = "The uploaded file exactly as it was uploaded; Peppol documents answer 404",
+            content_type = "application/octet-stream",
+            body = String,
+            headers(
+                ("content-type" = String, description = "The sniffed type: application/xml, application/pdf, image/png or image/jpeg"),
+                ("content-disposition" = String, description = "attachment; filename=\"<stored name>\""),
+                ("x-content-type-options" = String, description = "nosniff"),
+                ("content-security-policy" = String, description = "sandbox"),
+            ),
+        ),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [])),
+)]
+async fn inbox_file(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+    Path(id): Path<String>,
+) -> Result<Response, ApiError> {
+    let id = path_id(&id)?;
+    let db = readable(&state, &current)?;
+    let file = inbox::inbox_file(&db, current.tenant, id).await?;
+    Ok((file_headers(&file)?, file.bytes).into_response())
 }
 
 #[cfg(test)]

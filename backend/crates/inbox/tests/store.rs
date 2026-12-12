@@ -1,17 +1,22 @@
 #![cfg(test)]
 
 use db::{Db, TestDb};
-use inbox::store::{INVALID, PEPPOL, RECEIVED, sha256};
-use inbox::ubl_read::XML_INVALID;
-use inbox::{
-    Arrival, InboxQuery, InboxStatus, NewInboxDocument, ReadLine, get_inbox_document, inbox_raw,
-    list_inbox, read_document, receive, store,
+use inbox::store::{
+    Body, INVALID, InboxRow, PENDING_EXTRACTION, PEPPOL, RECEIVED, UPLOAD, Uploaded, insert,
+    sha256, sha256_bytes,
 };
-use kernel::{AppError, TenantId};
+use inbox::ubl_read::XML_INVALID;
+use inbox::upload::hex;
+use inbox::{
+    Arrival, InboxQuery, InboxStatus, NewInboxDocument, ReadLine, get_inbox_document, inbox_file,
+    inbox_raw, list_inbox, read_document, receive, store,
+};
+use kernel::{AppError, TenantId, UserId};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
 const INVOICE_XML: &str = include_str!("fixtures/supplier-invoice.xml");
+const PDF: &[u8] = include_bytes!("fixtures/tiny.pdf");
 
 async fn tenants(db: &Db) -> (TenantId, TenantId) {
     let mut ids = Vec::new();
@@ -276,5 +281,216 @@ async fn r7_lists_page_newest_first_and_filter_by_status() {
     assert_eq!(refused.unwrap_err().code(), "invalid_cursor");
     let garbage = list_inbox(db, alpha, query(None, None, Some("%%".into()))).await;
     assert_eq!(garbage.unwrap_err().code(), "invalid_cursor");
+    test_db.drop_db().await.unwrap();
+}
+
+#[derive(Clone)]
+struct Probe {
+    source: &'static str,
+    raw: Option<&'static str>,
+    file: Option<&'static [u8]>,
+    content_type: Option<&'static str>,
+    file_name: Option<String>,
+    status: &'static str,
+    error_code: Option<&'static str>,
+}
+
+fn uploaded() -> Probe {
+    Probe {
+        source: UPLOAD,
+        raw: None,
+        file: Some(PDF),
+        content_type: Some("application/pdf"),
+        file_name: Some("scan.pdf".into()),
+        status: PENDING_EXTRACTION,
+        error_code: None,
+    }
+}
+
+async fn probe(db: &Db, tenant: TenantId, probe: Probe) -> Option<String> {
+    let sql = "INSERT INTO inbox_documents (tenant_id, source, external_id, raw, file, \
+               content_type, file_name, raw_sha256, status, error_code) \
+               VALUES ($1, $2, gen_random_uuid()::text, $3, $4, $5, $6, $7, $8, $9)";
+    let inserted = sqlx::query(sql)
+        .bind(tenant.as_uuid())
+        .bind(probe.source)
+        .bind(probe.raw)
+        .bind(probe.file)
+        .bind(probe.content_type)
+        .bind(probe.file_name)
+        .bind(sha256(""))
+        .bind(probe.status)
+        .bind(probe.error_code)
+        .execute(db.pool())
+        .await;
+    inserted.err().map(|error| {
+        let constraint = error.as_database_error().and_then(|db| db.constraint());
+        constraint.map_or_else(|| error.to_string(), str::to_string)
+    })
+}
+
+type Change = fn(&mut Probe);
+
+const CHECKS: [(Change, Option<&str>); 18] = [
+    (|_| {}, None),
+    (|p| p.content_type = Some("application/xml"), None),
+    (|p| p.content_type = Some("image/png"), None),
+    (|p| p.content_type = Some("image/jpeg"), None),
+    (|p| p.file_name = Some("a".repeat(200)), None),
+    (
+        |p| (p.status, p.error_code) = (INVALID, Some(XML_INVALID)),
+        None,
+    ),
+    (
+        |p| (p.source, p.raw, p.file) = (PEPPOL, Some("<a/>"), None),
+        None,
+    ),
+    (|p| p.raw = Some("<a/>"), Some("body")),
+    (|p| p.file = None, Some("body")),
+    (|p| p.content_type = None, Some("upload")),
+    (|p| p.file_name = None, Some("upload")),
+    (|p| p.content_type = Some("image/gif"), Some("content_type")),
+    (|p| p.file_name = Some("a".repeat(201)), Some("file_name")),
+    (|p| p.file_name = Some(String::new()), Some("file_name")),
+    (|p| p.source = "email", Some("source")),
+    (|p| p.status = "booked", Some("status")),
+    (|p| p.error_code = Some(XML_INVALID), Some("error")),
+    (|p| p.status = INVALID, Some("error")),
+];
+
+#[tokio::test]
+async fn r1_upload_rows_obey_the_new_checks() {
+    let test_db = TestDb::create().await.unwrap();
+    let db = test_db.db();
+    let (alpha, _) = tenants(db).await;
+    for (index, (change, expected)) in CHECKS.into_iter().enumerate() {
+        let mut row = uploaded();
+        change(&mut row);
+        let refused = probe(db, alpha, row).await;
+        let expected = expected.map(|name| format!("inbox_documents_{name}_check"));
+        assert_eq!(refused, expected, "case {index}");
+    }
+    test_db.drop_db().await.unwrap();
+}
+
+fn upload_row<'a>(external_id: &'a str, arrival: &'a Arrival<'a>, user: UserId) -> InboxRow<'a> {
+    InboxRow {
+        source: UPLOAD,
+        external_id,
+        body: Body::Bytes(PDF),
+        uploaded: Some(Uploaded {
+            content_type: "application/pdf",
+            file_name: "scan.pdf",
+            uploaded_by: user,
+        }),
+        arrival,
+    }
+}
+
+async fn user(db: &Db) -> UserId {
+    let sql = "INSERT INTO users (email, display_name) VALUES ($1, $1) RETURNING id";
+    let id: Uuid = sqlx::query_scalar(sql)
+        .bind("ann@example.com")
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    UserId::from_uuid(id)
+}
+
+#[tokio::test]
+async fn r1_the_hash_of_the_bytes_is_the_external_id() {
+    let test_db = TestDb::create().await.unwrap();
+    let db = test_db.db();
+    let (alpha, beta) = tenants(db).await;
+    let ann = user(db).await;
+    let external_id = hex(&sha256_bytes(PDF));
+    assert_eq!(external_id.len(), 64);
+    assert_eq!(external_id, external_id.to_lowercase());
+    let pending = Arrival::Pending;
+    let row = upload_row(&external_id, &pending, ann);
+    let mut tx = db.tenant_tx(alpha).await.unwrap();
+    let id = insert(tx.conn(), alpha, &row).await.unwrap().unwrap();
+    assert_eq!(insert(tx.conn(), alpha, &row).await.unwrap(), None);
+    tx.commit().await.unwrap();
+    let sql = "SELECT external_id, raw_sha256, raw IS NULL, file, content_type, file_name, \
+               uploaded_by, status FROM inbox_documents WHERE id = $1";
+    type Row = (String, Vec<u8>, bool, Vec<u8>, String, String, Uuid, String);
+    let stored: Row = sqlx::query_as(sql)
+        .bind(id)
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    let expected = (
+        external_id.clone(),
+        sha256_bytes(PDF),
+        true,
+        PDF.to_vec(),
+        "application/pdf".to_string(),
+        "scan.pdf".to_string(),
+        ann.as_uuid(),
+        PENDING_EXTRACTION.to_string(),
+    );
+    assert_eq!(stored, expected);
+    assert_eq!(events(db).await, Vec::new());
+    let mut tx = db.tenant_tx(beta).await.unwrap();
+    let theirs = insert(tx.conn(), beta, &row).await.unwrap();
+    tx.commit().await.unwrap();
+    assert!(theirs.is_some());
+    test_db.drop_db().await.unwrap();
+}
+
+#[tokio::test]
+async fn r1_r4_rls_keeps_uploads_apart_and_views_carry_file_fields() {
+    let test_db = TestDb::create().await.unwrap();
+    let db = test_db.db();
+    let (alpha, beta) = tenants(db).await;
+    let ann = user(db).await;
+    let external_id = hex(&sha256_bytes(PDF));
+    let pending = Arrival::Pending;
+    let row = upload_row(&external_id, &pending, ann);
+    let mut tx = db.tenant_tx(alpha).await.unwrap();
+    let id = insert(tx.conn(), alpha, &row).await.unwrap().unwrap();
+    tx.commit().await.unwrap();
+    let mut tx = db.tenant_tx(beta).await.unwrap();
+    assert!(insert(tx.conn(), alpha, &row).await.is_err());
+    tx.rollback().await.unwrap();
+    assert_eq!(inbox_file(db, beta, id).await, Err(AppError::NotFound));
+    assert_eq!(
+        get_inbox_document(db, beta, id).await,
+        Err(AppError::NotFound)
+    );
+    let beta_page = list_inbox(db, beta, InboxQuery::default()).await.unwrap();
+    assert_eq!(beta_page.documents, []);
+    let document = read_document(INVOICE_XML).unwrap();
+    receive(db, alpha, &received("p.xml", &document))
+        .await
+        .unwrap();
+    let query = InboxQuery {
+        status: Some(InboxStatus::PendingExtraction),
+        ..InboxQuery::default()
+    };
+    let pending_page = list_inbox(db, alpha, query).await.unwrap();
+    assert_eq!(pending_page.documents.len(), 1);
+    let summary = &pending_page.documents[0];
+    assert_eq!(summary.id, id);
+    assert_eq!(summary.status, "pending_extraction");
+    assert_eq!(summary.content_type.as_deref(), Some("application/pdf"));
+    assert_eq!(summary.file_name.as_deref(), Some("scan.pdf"));
+    assert_eq!(summary.size, PDF.len() as i64);
+    let all = list_inbox(db, alpha, InboxQuery::default()).await.unwrap();
+    let peppol = all
+        .documents
+        .iter()
+        .find(|row| row.source == "peppol")
+        .unwrap();
+    assert_eq!(
+        (peppol.content_type.as_deref(), peppol.file_name.as_deref()),
+        (None, None)
+    );
+    assert_eq!(peppol.size, INVOICE_XML.len() as i64);
+    assert_eq!(
+        inbox_file(db, alpha, peppol.id).await,
+        Err(AppError::NotFound)
+    );
     test_db.drop_db().await.unwrap();
 }

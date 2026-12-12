@@ -124,9 +124,16 @@ pub fn build_router(state: AppState) -> Router {
         routes::bank::BANK_BODY_LIMIT_BYTES,
         timeout,
     );
+    let inbox_upload = group(
+        routes::inbox_upload::router(),
+        &state,
+        routes::inbox_upload::INBOX_BODY_LIMIT_BYTES,
+        timeout,
+    );
     let router = general
         .merge(imports)
         .merge(bank)
+        .merge(inbox_upload)
         .merge(rompslomp)
         .merge(xlsx)
         .merge(chat)

@@ -217,12 +217,21 @@ async fn r7_list_filter_detail_and_raw_headers() {
     assert_eq!(documents[1]["status"], "received");
     assert_eq!(documents[1]["supplier_name"], "Fictional Supplier BV");
     assert_eq!(documents[1]["check_failures"], json!([]));
+    assert_eq!(documents[1]["source"], "peppol");
+    assert_eq!(documents[1]["content_type"], NO);
+    assert_eq!(documents[1]["file_name"], NO);
+    assert_eq!(documents[1]["size"], INVOICE_XML.len());
+    assert_eq!(documents[0]["size"], broken.len());
     assert!(!page.to_string().contains("\"raw\""));
     let (bad, good) = (documents[0]["id"].clone(), documents[1]["id"].clone());
     let invalid = owner.ids(&format!("{INBOX}?status=invalid")).await;
     assert_eq!(invalid, std::slice::from_ref(&bad));
     let received = owner.ids(&format!("{INBOX}?status=received")).await;
     assert_eq!(received, std::slice::from_ref(&good));
+    let pending = owner
+        .ids(&format!("{INBOX}?status=pending_extraction"))
+        .await;
+    assert_eq!(pending, Vec::<Value>::new());
     let unknown = owner.go("GET", &format!("{INBOX}?status=booked"), NO).await;
     assert_eq!(unknown.status, 400, "{}", unknown.text);
     let first = owner.go("GET", &format!("{INBOX}?limit=1"), NO).await;
@@ -238,6 +247,10 @@ async fn r7_list_filter_detail_and_raw_headers() {
     assert_eq!(detail["sender_scheme"], "9925");
     assert_eq!(detail["payee_iban"], "BE68539007547034");
     assert_eq!(detail["tax_cents"], 5261);
+    assert_eq!(detail["source"], "peppol");
+    assert_eq!(detail["content_type"], NO);
+    assert_eq!(detail["file_name"], NO);
+    assert_eq!(detail["size"], INVOICE_XML.len());
     let line = json!({ "description": "Fictional consulting", "quantity": "2", "line_extension_cents": 20000 });
     assert_eq!(detail["lines"][0], line);
     assert!(detail.get("raw").is_none());
@@ -254,6 +267,10 @@ async fn r7_list_filter_detail_and_raw_headers() {
         disposition.as_str()
     );
     assert_eq!(raw.headers[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
+    owner
+        .go("GET", &format!("{INBOX}/{good_id}/file"), NO)
+        .await
+        .fails(404, "not_found");
     let missing = "00000000-0000-0000-0000-000000000000";
     owner
         .go("GET", &format!("{INBOX}/{missing}"), NO)

@@ -27,7 +27,9 @@ pub fn public_message(error: &AppError) -> String {
         AppError::NotFound => "Resource not found".into(),
         AppError::Gone { .. } => "Resource is gone".into(),
         AppError::PayloadTooLarge => "Request body too large".into(),
-        AppError::UnsupportedMediaType => "Unsupported media type".into(),
+        AppError::UnsupportedMediaType | AppError::Unsupported { .. } => {
+            "Unsupported media type".into()
+        }
         AppError::RateLimited => "Too many requests".into(),
         AppError::Timeout => "Request timed out".into(),
         AppError::Unavailable | AppError::ServiceUnavailable { .. } => "Service unavailable".into(),
@@ -265,6 +267,12 @@ mod tests {
             (AppError::Gone { code: "x" }, "Resource is gone"),
             (AppError::PayloadTooLarge, "Request body too large"),
             (AppError::UnsupportedMediaType, "Unsupported media type"),
+            (
+                AppError::Unsupported {
+                    code: "inbox_file_type_unsupported",
+                },
+                "Unsupported media type",
+            ),
             (AppError::RateLimited, "Too many requests"),
             (AppError::Timeout, "Request timed out"),
             (AppError::Unavailable, "Service unavailable"),

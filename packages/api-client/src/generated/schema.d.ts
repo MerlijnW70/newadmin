@@ -1360,6 +1360,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inbox/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["upload_inbox_document"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inbox/{id}": {
         parameters: {
             query?: never;
@@ -1368,6 +1384,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_inbox_document"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inbox/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["inbox_file"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2304,10 +2336,12 @@ export interface components {
         };
         InboxDocument: {
             check_failures: string[];
+            content_type?: string | null;
             currency?: string | null;
             due_date?: string | null;
             error_code?: string | null;
             external_id: string;
+            file_name?: string | null;
             id: string;
             issue_date?: string | null;
             kind?: string | null;
@@ -2318,6 +2352,7 @@ export interface components {
             received_at: string;
             sender_scheme?: string | null;
             sender_value?: string | null;
+            size: number;
             source: string;
             status: string;
             supplier_coc?: string | null;
@@ -2331,17 +2366,20 @@ export interface components {
             documents: components["schemas"]["InboxSummary"][];
             next_cursor?: string | null;
         };
-        InboxStatus: "received" | "invalid";
+        InboxStatus: "received" | "invalid" | "pending_extraction";
         InboxSummary: {
             check_failures: string[];
+            content_type?: string | null;
             currency?: string | null;
             error_code?: string | null;
+            file_name?: string | null;
             id: string;
             issue_date?: string | null;
             kind?: string | null;
             number?: string | null;
             payable_cents?: number | null;
             received_at: string;
+            size: number;
             source: string;
             status: string;
             supplier_name?: string | null;
@@ -6051,6 +6089,39 @@ export interface operations {
             };
         };
     };
+    upload_inbox_document: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-File-Name": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxDocument"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_inbox_document: {
         parameters: {
             query?: never;
@@ -6068,6 +6139,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InboxDocument"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    inbox_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "content-disposition"?: string;
+                    "content-security-policy"?: string;
+                    "content-type"?: string;
+                    "x-content-type-options"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
                 };
             };
             default: {

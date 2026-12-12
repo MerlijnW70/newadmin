@@ -11,7 +11,7 @@ pub const SECURITY_HEADERS: [(&str, &str); 6] = [
     ("referrer-policy", "no-referrer"),
     (
         "content-security-policy",
-        "default-src 'none'; frame-ancestors 'none'",
+        "default-src 'none'; frame-ancestors 'none'; sandbox",
     ),
     ("cross-origin-resource-policy", "same-origin"),
     ("cache-control", "no-store"),

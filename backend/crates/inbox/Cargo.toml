@@ -9,6 +9,7 @@ kernel.workspace = true
 db.workspace = true
 commands.workspace = true
 documents.workspace = true
+einvoice.workspace = true
 sqlx.workspace = true
 serde.workspace = true
 serde_json.workspace = true

@@ -29,6 +29,8 @@ pub enum AppError {
     PayloadTooLarge,
     #[error("unsupported media type")]
     UnsupportedMediaType,
+    #[error("unsupported: {code}")]
+    Unsupported { code: &'static str },
     #[error("rate limited")]
     RateLimited,
     #[error("timeout")]
@@ -52,7 +54,7 @@ impl AppError {
             AppError::Gone { .. } => 410,
             AppError::Conflict { .. } => 409,
             AppError::PayloadTooLarge => 413,
-            AppError::UnsupportedMediaType => 415,
+            AppError::UnsupportedMediaType | AppError::Unsupported { .. } => 415,
             AppError::RateLimited => 429,
             AppError::Timeout => 408,
             AppError::Unavailable | AppError::ServiceUnavailable { .. } => 503,
@@ -67,6 +69,7 @@ impl AppError {
             | AppError::Denied { code }
             | AppError::Unauthenticated { code }
             | AppError::Gone { code }
+            | AppError::Unsupported { code }
             | AppError::ServiceUnavailable { code } => code,
             AppError::Validation { .. } => "validation_failed",
             AppError::Unauthorized => "unauthorized",
@@ -144,6 +147,13 @@ mod tests {
                 AppError::UnsupportedMediaType,
                 415,
                 "unsupported_media_type",
+            ),
+            (
+                AppError::Unsupported {
+                    code: "inbox_file_type_unsupported",
+                },
+                415,
+                "inbox_file_type_unsupported",
             ),
             (AppError::RateLimited, 429, "rate_limited"),
             (AppError::Timeout, 408, "timeout"),

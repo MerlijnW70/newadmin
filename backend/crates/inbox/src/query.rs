@@ -6,7 +6,7 @@ use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
-use crate::store::{INVALID, RECEIVED};
+use crate::store::{INVALID, PENDING_EXTRACTION, RECEIVED, UPLOAD};
 use crate::ubl_read::ReadLine;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
@@ -14,6 +14,7 @@ use crate::ubl_read::ReadLine;
 pub enum InboxStatus {
     Received,
     Invalid,
+    PendingExtraction,
 }
 
 impl InboxStatus {
@@ -21,6 +22,7 @@ impl InboxStatus {
         match self {
             InboxStatus::Received => RECEIVED,
             InboxStatus::Invalid => INVALID,
+            InboxStatus::PendingExtraction => PENDING_EXTRACTION,
         }
     }
 }
@@ -36,6 +38,9 @@ pub struct InboxQuery {
 pub struct InboxSummary {
     pub id: Uuid,
     pub source: String,
+    pub content_type: Option<String>,
+    pub file_name: Option<String>,
+    pub size: i64,
     pub status: String,
     pub error_code: Option<String>,
     pub check_failures: Vec<String>,
@@ -60,6 +65,9 @@ pub struct InboxPage {
 pub struct InboxDocument {
     pub id: Uuid,
     pub source: String,
+    pub content_type: Option<String>,
+    pub file_name: Option<String>,
+    pub size: i64,
     pub external_id: String,
     pub status: String,
     pub error_code: Option<String>,
@@ -87,12 +95,15 @@ pub struct InboxDocument {
     pub received_at: String,
 }
 
+const FILE_COLUMNS: &str = "content_type, file_name, \
+     COALESCE(octet_length(file), octet_length(raw))::bigint AS size";
+
 const RECEIVED_AT: &str =
     "to_char(received_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS received_at";
 
 fn summary_sql() -> String {
     format!(
-        "SELECT id, source, status, error_code, check_failures, kind, number, \
+        "SELECT id, source, {FILE_COLUMNS}, status, error_code, check_failures, kind, number, \
          to_char(issue_date, 'YYYY-MM-DD') AS issue_date, currency, supplier_name, \
          payable_cents, {RECEIVED_AT} FROM inbox_documents \
          WHERE ($1::text IS NULL OR status = $1) \
@@ -104,7 +115,7 @@ fn summary_sql() -> String {
 
 fn document_sql() -> String {
     format!(
-        "SELECT id, source, external_id, status, error_code, check_failures, kind, number, \
+        "SELECT id, source, {FILE_COLUMNS}, external_id, status, error_code, check_failures, kind, number, \
          to_char(issue_date, 'YYYY-MM-DD') AS issue_date, \
          to_char(due_date, 'YYYY-MM-DD') AS due_date, currency, supplier_name, supplier_vat, \
          supplier_coc, sender_scheme, sender_value, payee_iban, tax_exclusive_cents, \
@@ -155,24 +166,68 @@ pub async fn list_inbox(db: &Db, tenant: TenantId, query: InboxQuery) -> AppResu
     Ok(page(rows, limit as usize))
 }
 
-pub async fn get_inbox_document(db: &Db, tenant: TenantId, id: Uuid) -> AppResult<InboxDocument> {
-    let mut tx = db.tenant_tx(tenant).await?;
+pub async fn fetch_document(conn: &mut PgConnection, id: Uuid) -> AppResult<InboxDocument> {
     let found: Option<InboxDocument> = sqlx::query_as(&document_sql())
         .bind(id)
-        .fetch_optional(tx.conn())
+        .fetch_optional(conn)
         .await
         .map_err(DbError::from)?;
-    tx.commit().await?;
     found.ok_or(AppError::NotFound)
+}
+
+pub async fn get_inbox_document(db: &Db, tenant: TenantId, id: Uuid) -> AppResult<InboxDocument> {
+    let mut tx = db.tenant_tx(tenant).await?;
+    let found = fetch_document(tx.conn(), id).await?;
+    tx.commit().await?;
+    Ok(found)
 }
 
 pub async fn inbox_raw(db: &Db, tenant: TenantId, id: Uuid) -> AppResult<String> {
     let mut tx = db.tenant_tx(tenant).await?;
-    let raw: Option<String> = sqlx::query_scalar("SELECT raw FROM inbox_documents WHERE id = $1")
+    let raw: Option<Option<String>> =
+        sqlx::query_scalar("SELECT raw FROM inbox_documents WHERE id = $1")
+            .bind(id)
+            .fetch_optional(tx.conn())
+            .await
+            .map_err(DbError::from)?;
+    tx.commit().await?;
+    raw.flatten().ok_or(AppError::NotFound)
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InboxFile {
+    pub bytes: Vec<u8>,
+    pub content_type: String,
+    pub file_name: String,
+}
+
+type FileRow = (
+    Option<String>,
+    Option<Vec<u8>>,
+    Option<String>,
+    Option<String>,
+);
+
+const FILE_SQL: &str = "SELECT raw, file, content_type, file_name FROM inbox_documents \
+     WHERE id = $1 AND source = $2";
+
+pub async fn inbox_file(db: &Db, tenant: TenantId, id: Uuid) -> AppResult<InboxFile> {
+    let mut tx = db.tenant_tx(tenant).await?;
+    let found: Option<FileRow> = sqlx::query_as(FILE_SQL)
         .bind(id)
+        .bind(UPLOAD)
         .fetch_optional(tx.conn())
         .await
         .map_err(DbError::from)?;
     tx.commit().await?;
-    raw.ok_or(AppError::NotFound)
+    let Some((raw, file, Some(content_type), Some(file_name))) = found else {
+        return Err(AppError::NotFound);
+    };
+    let bytes = file.or(raw.map(String::into_bytes));
+    let bytes = bytes.ok_or(AppError::NotFound)?;
+    Ok(InboxFile {
+        bytes,
+        content_type,
+        file_name,
+    })
 }

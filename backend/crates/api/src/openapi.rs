@@ -12,9 +12,9 @@ use crate::ApiError;
 use crate::error_response::{ErrorDetail, ErrorResponse, FieldErrorBody};
 use crate::routes::{
     account, account_mail, agents, ai, ai_chat, audit, auth, autonomy, bank, clients, documents,
-    einvoice, health, imports, inbox, issuing, mail, members, meta, mfa, numbering, oauth_consent,
-    organization, outbox, passkeys, payments, pdf, peppol, proposals, reminders, rompslomp,
-    rompslomp_xlsx, security,
+    einvoice, health, imports, inbox, inbox_upload, issuing, mail, members, meta, mfa, numbering,
+    oauth_consent, organization, outbox, passkeys, payments, pdf, peppol, proposals, reminders,
+    rompslomp, rompslomp_xlsx, security,
 };
 use crate::session::csrf::CSRF_HEADER;
 
@@ -170,6 +170,8 @@ impl Modify for SecuritySchemes {
         inbox::list_inbox,
         inbox::get_inbox_document,
         inbox::inbox_raw,
+        inbox::inbox_file,
+        inbox_upload::upload_inbox_document,
         pdf::export_pdf,
         numbering::numbering,
         numbering::update_series,
