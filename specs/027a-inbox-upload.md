@@ -19,6 +19,12 @@ Ground rules, as before:
 - Never squeeze code to fit a size limit.
 
 ```lightjob-scope
+backend/Cargo.lock
+backend/crates/kernel/src/error.rs
+backend/crates/api/src/error_response.rs
+backend/crates/api/src/security.rs
+backend/crates/api/tests/http.rs
+backend/crates/mcp/src/call.rs
 backend/migrations/0040_inbox_upload.sql
 backend/crates/inbox/Cargo.toml
 backend/crates/inbox/src/lib.rs
@@ -88,11 +94,11 @@ R2: Sniffing (`sniff.rs`). `sniff(bytes) -> Option<Kind>`:
 | JPEG | `FF D8 FF` |
 | XML | after an optional UTF-8 BOM and whitespace, starts with `<?xml` or `<` followed by a letter |
 
-Anything else gives `None`, and the upload answers 415 `inbox_file_type_unsupported`. The request's `Content-Type` header is ignored for this decision.
+Anything else gives `None`, and the upload answers 415 `inbox_file_type_unsupported`. For this, the kernel gets a coded variant `AppError::Unsupported { code }` that renders as 415 with that code (in `error_response.rs` and the MCP error mapping in `mcp/src/call.rs`). The bare `UnsupportedMediaType` keeps its existing `unsupported_media_type` code. The request's `Content-Type` header is ignored for this decision.
 
 R3: Upload (`upload.rs`, `routes/inbox_upload.rs`).
 
-**Request:** `POST /api/v1/inbox/upload`, with the raw file bytes as the body (as with bank and xlsx imports), and the file name in header `X-File-Name` (percent-decoded, then reduced to its last path segment). `CurrentTenant` with `DocumentsWrite`, CSRF, and `Idempotency-Key` supported.
+**Request:** `POST /api/v1/inbox/upload`, with the raw file bytes as the body (as with bank and xlsx imports), and the file name in header `X-File-Name` (percent-decoded, reduced to its last path segment, then cut to at most 200 characters). `CurrentTenant` with `DocumentsWrite`, CSRF, and `Idempotency-Key` supported.
 
 **Limits:**
 - The body limit for this route group is 10 MiB. Above it: 413 (existing handling).
@@ -101,18 +107,20 @@ R3: Upload (`upload.rs`, `routes/inbox_upload.rs`).
 
 **XML:**
 - Run the 024b reader and checks. The row becomes `received` or `invalid`, with `raw` = the text and `content_type` = `application/xml`.
-- Invalid UTF-8 becomes `invalid` with `inbox_xml_invalid`.
+- Invalid UTF-8 becomes `invalid` with `inbox_xml_invalid`. Its bytes are stored in `file` (not `raw`), so it stays downloadable.
 - The customer endpoint is NOT used for routing: the uploader's tenant is the tenant.
 - If the customer endpoint does not match the tenant's KvK or VAT participant, add the check failure `inbox_check_customer_mismatch`. This is not a rejection.
 
 **PDF and images:** `pending_extraction`, with `file`, `content_type` and `file_name`.
 
-**Duplicates:** the same bytes in the same tenant give 409 `inbox_duplicate`, with the existing id in the error detail.
+**Duplicates:** the same bytes in the same tenant give 409 `inbox_duplicate`; the error message names the existing id.
+
+**Dependencies:** `inbox` may depend on `einvoice` for the participant lookup; `Cargo.lock` changes accordingly.
 
 **Then:** emit `inbox.document_received` and audit `inbox.upload`, recording the file name, type, size and hash, never the content. Answer 201 with the inbox view.
 
 R4: Reading.
-- `GET /api/v1/inbox/{id}/file` returns the original bytes for upload rows, with their `content_type`, `Content-Disposition: attachment` (with the stored name, sanitized for the header), `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox`. For Peppol rows it answers 404.
+- `GET /api/v1/inbox/{id}/file` returns the original bytes for upload rows, with their `content_type`, `Content-Disposition: attachment` (with the stored name, sanitized for the header), `X-Content-Type-Options: nosniff` and a `Content-Security-Policy` that includes `sandbox`. For that, the global API policy in `api/src/security.rs` becomes `default-src 'none'; frame-ancestors 'none'; sandbox` for every API response, and its expected value in `api/tests/http.rs` is updated. For Peppol rows it answers 404.
 - `GET /api/v1/inbox/{id}/raw` keeps working for rows that have `raw`.
 - The list and detail views gain `source`, `content_type`, `file_name` and `size`, and the status filter accepts `pending_extraction`. The AI tools from 024b keep never exposing file bytes.
 
