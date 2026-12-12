@@ -28,6 +28,8 @@ async fn owner(db: &Db) {
     let context = auth::EventContext::new(ip("192.0.2.3"), None, false);
     signup(db, &PasswordPolicy::default(), None, input, &context)
         .await
+        .unwrap()
+        .signed_in()
         .unwrap();
 }
 

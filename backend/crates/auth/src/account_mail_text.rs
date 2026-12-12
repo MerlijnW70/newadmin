@@ -33,6 +33,14 @@ pub fn reset_link(origin: &str, token: &Token) -> String {
     format!("{origin}/reset-password#token={}", token.encode())
 }
 
+pub fn login_link(origin: &str) -> String {
+    format!("{origin}/login")
+}
+
+pub fn reset_request_link(origin: &str) -> String {
+    format!("{origin}/reset-password")
+}
+
 fn first_match(user_agent: &str, table: &[(&str, &'static str)]) -> Option<&'static str> {
     table
         .iter()
@@ -143,6 +151,33 @@ pub fn password_changed(locale: Locale, time: &str) -> MailText {
                  You were signed out on all your devices. \
                  Was this not you? Then reset your password right away \
                  and review your active sessions.\n"
+            ),
+        },
+    }
+}
+
+pub fn signup_existing(locale: Locale, login: &str, reset: &str) -> MailText {
+    match locale {
+        Locale::Nl => MailText {
+            subject: "Poging om een account aan te maken".into(),
+            body: format!(
+                "Iemand heeft geprobeerd een account aan te maken met dit e-mailadres.\n\n\
+                 Er bestaat al een account voor dit adres, ook als het nog niet is bevestigd. \
+                 Er is niets gewijzigd.\n\n\
+                 Wil je aanmelden? Ga dan naar:\n\n{login}\n\n\
+                 Weet je je wachtwoord niet meer? Stel het opnieuw in via:\n\n{reset}\n\n\
+                 Was jij dit niet? Dan kun je deze e-mail negeren.\n"
+            ),
+        },
+        Locale::En => MailText {
+            subject: "Attempt to create an account".into(),
+            body: format!(
+                "Someone tried to create an account with this email address.\n\n\
+                 An account for this address already exists, even if it is not confirmed yet. \
+                 Nothing was changed.\n\n\
+                 Want to sign in? Then go to:\n\n{login}\n\n\
+                 Forgot your password? Reset it with:\n\n{reset}\n\n\
+                 Was this not you? Then you can ignore this email.\n"
             ),
         },
     }
@@ -274,5 +309,47 @@ mod tests {
         assert_eq!(en.subject, "Your password was changed");
         assert!(en.body.contains("Time: 12 Dec 2026, 14:05\n"));
         assert!(en.body.contains("review your active sessions"));
+    }
+    #[test]
+    fn signup_existing_texts_hold_both_links_and_no_token() {
+        let origin = "https://app.example.com";
+        assert_eq!(login_link(origin), "https://app.example.com/login");
+        assert_eq!(
+            reset_request_link(origin),
+            "https://app.example.com/reset-password"
+        );
+        let login = login_link(origin);
+        let reset = reset_request_link(origin);
+        let nl = signup_existing(Locale::Nl, &login, &reset);
+        assert_eq!(nl.subject, "Poging om een account aan te maken");
+        assert!(
+            nl.body
+                .starts_with("Iemand heeft geprobeerd een account aan te maken")
+        );
+        assert!(nl.body.contains("ook als het nog niet is bevestigd"));
+        assert!(nl.body.contains("Er is niets gewijzigd."));
+        assert!(nl.body.contains("\n\nhttps://app.example.com/login\n\n"));
+        assert!(
+            nl.body
+                .contains("\n\nhttps://app.example.com/reset-password\n\n")
+        );
+        assert!(nl.body.ends_with("Dan kun je deze e-mail negeren.\n"));
+        let en = signup_existing(Locale::En, &login, &reset);
+        assert_eq!(en.subject, "Attempt to create an account");
+        assert!(
+            en.body
+                .starts_with("Someone tried to create an account with this email address.")
+        );
+        assert!(en.body.contains("even if it is not confirmed yet"));
+        assert!(en.body.contains("Nothing was changed."));
+        assert!(en.body.contains("\n\nhttps://app.example.com/login\n\n"));
+        assert!(
+            en.body
+                .contains("\n\nhttps://app.example.com/reset-password\n\n")
+        );
+        assert!(en.body.ends_with("Then you can ignore this email.\n"));
+        for body in [&nl.body, &en.body] {
+            assert!(!body.contains("token"), "{body}");
+        }
     }
 }

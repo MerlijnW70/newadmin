@@ -21,6 +21,8 @@ async fn person(db: &Db, email: &str) -> SignupResult {
     signup(db, &PasswordPolicy::default(), None, input, &context)
         .await
         .unwrap()
+        .signed_in()
+        .unwrap()
 }
 
 async fn issue(db: &Db, user: UserId) -> Token {

@@ -100,15 +100,31 @@ async fn go(app: &Router, uri: &str, cookie: &str, csrf: &str, body: Value) -> R
     }
 }
 
-async fn register(app: &Router, password: &str) -> Reply {
-    let body = json!({
-        "email": ANN,
+fn signup_body(email: &str, password: &str) -> Value {
+    json!({
+        "email": email,
         "password": password,
         "display_name": "Ann Fictional",
         "organization_name": "Fictional Works",
-    });
-    let reply = go(app, REGISTER, "", "", body).await;
+    })
+}
+
+async fn register(app: &Router, password: &str) -> Reply {
+    let reply = go(app, REGISTER, "", "", signup_body(ANN, password)).await;
     assert_eq!(reply.status, 201, "{}", reply.text);
+    reply
+}
+
+async fn pending(app: &Router, password: &str) {
+    let reply = go(app, REGISTER, "", "", signup_body(ANN, password)).await;
+    assert_eq!((reply.status, reply.text.as_str()), (202, ""));
+    assert!(reply.set_cookies.is_empty(), "{:?}", reply.set_cookies);
+}
+
+async fn sign_in(app: &Router, password: &str) -> Reply {
+    let body = json!({ "email": ANN, "password": password });
+    let reply = go(app, LOGIN, "", "", body).await;
+    assert_eq!(reply.status, 200, "{}", reply.text);
     reply
 }
 
@@ -131,16 +147,16 @@ async fn r3_signup_mail_verifies_the_address_over_http() {
     let test_db = TestDb::create().await.unwrap();
     let db = test_db.db();
     let app = router(db, true);
-    let signed_up = register(&app, &Token::generate().encode()).await;
-    let cookie = signed_up.session();
-    let session = go(&app, SESSION, &cookie, "", NO).await;
-    assert_eq!(session.body["email_verified"], json!(false));
+    let password = Token::generate().encode();
+    pending(&app, &password).await;
     let sent = deliver(db).await;
     assert_eq!(sent.len(), 1);
     assert_eq!(sent[0].to, [ANN]);
     let token = token_in(&sent[0], "verify-email");
     let verified = go(&app, VERIFY, "", "", json!({ "token": token })).await;
     assert_eq!((verified.status, verified.text.as_str()), (204, ""));
+    let signed_up = sign_in(&app, &password).await;
+    let cookie = signed_up.session();
     let session = go(&app, SESSION, &cookie, "", NO).await;
     assert_eq!(session.body["email_verified"], json!(true));
     let again = go(&app, VERIFY, &cookie, "", json!({ "token": token })).await;
@@ -156,9 +172,14 @@ async fn r3_resend_queues_a_new_mail_and_is_throttled_over_http() {
     let test_db = TestDb::create().await.unwrap();
     let db = test_db.db();
     let app = router(db, true);
-    let signed_up = register(&app, &Token::generate().encode()).await;
+    let password = Token::generate().encode();
+    pending(&app, &password).await;
+    deliver(db).await;
+    let signed_up = sign_in(&app, &password).await;
     deliver(db).await;
     let cookie = signed_up.session();
+    let session = go(&app, SESSION, &cookie, "", NO).await;
+    assert_eq!(session.body["email_verified"], json!(false));
     let csrf = signed_up.cookie("csrf");
     go(&app, RESEND, &cookie, "", NO)
         .await
@@ -183,7 +204,9 @@ async fn r4_password_reset_flows_over_http() {
     let db = test_db.db();
     let app = router(db, true);
     let old = Token::generate().encode();
-    let signed_up = register(&app, &old).await;
+    pending(&app, &old).await;
+    deliver(db).await;
+    let signed_up = sign_in(&app, &old).await;
     deliver(db).await;
     for email in [ANN, "nobody@example.com"] {
         let reply = go(&app, RESET, "", "", json!({ "email": email })).await;

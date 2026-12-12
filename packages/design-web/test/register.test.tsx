@@ -145,4 +145,32 @@ describe("RegisterForm", () => {
     expect(onSwitchToLogin).toHaveBeenCalledTimes(1);
     expect(view.submit).not.toHaveBeenCalled();
   });
+
+  it("shows the neutral check-your-email state instead of the form when pending", async () => {
+    const view = registerView({ pending: true });
+    const { container, onSwitchToLogin } = renderRegister(view);
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(messages.en["auth.register.pending.title"]);
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe(
+      "If this address can be used, we've sent you an email. Open it to continue.",
+    );
+    expect(status.className).toBe(formStyles.text);
+    expect(container.querySelector("form")).toBeNull();
+    expect(screen.queryByRole("button", { name: messages.en["auth.register.switch_to_login"] })).toBeNull();
+    const back = screen.getByRole("button", { name: messages.en["auth.back_to_login"] });
+    expect(back.getAttribute("type")).toBe("button");
+    expect(back.className).toBe(formStyles.switch);
+    expect(back.closest("footer")).not.toBeNull();
+    await userEvent.setup().click(back);
+    expect(onSwitchToLogin).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the pending state in Dutch", () => {
+    renderRegister(registerView({ pending: true }), "nl");
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Controleer je e-mail");
+    expect(screen.getByRole("status").textContent).toBe(
+      "Als dit adres gebruikt kan worden, hebben we je een e-mail gestuurd. Open die om verder te gaan.",
+    );
+    expect(screen.getByRole("button", { name: messages.nl["auth.back_to_login"] })).not.toBeNull();
+  });
 });

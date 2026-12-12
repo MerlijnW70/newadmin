@@ -6,7 +6,10 @@ use outbox::backoff::backoff;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::account_mail_text::{MailText, device_summary, login_alert, password_changed};
+use crate::account_mail_text::{
+    MailText, device_summary, login_alert, login_link, password_changed, reset_request_link,
+    signup_existing,
+};
 use crate::events::EventContext;
 use crate::sealed::{open, seal};
 
@@ -21,6 +24,7 @@ pub enum MailKind {
     VerifyEmail,
     PasswordReset,
     LoginAlert,
+    SignupExisting,
 }
 
 impl MailKind {
@@ -29,6 +33,7 @@ impl MailKind {
             MailKind::VerifyEmail => "verify_email",
             MailKind::PasswordReset => "password_reset",
             MailKind::LoginAlert => "login_alert",
+            MailKind::SignupExisting => "signup_existing",
         }
     }
 }
@@ -143,6 +148,18 @@ pub async fn queue_password_changed(
     enqueue(conn, key, user, MailKind::LoginAlert, &text).await
 }
 
+pub async fn queue_signup_existing(
+    conn: &mut PgConnection,
+    setup: MailSetup<'_>,
+    user: UserId,
+) -> Result<Uuid, AppError> {
+    let locale = user_locale(&mut *conn, user).await?;
+    let login = login_link(setup.origin);
+    let reset = reset_request_link(setup.origin);
+    let text = signup_existing(locale, &login, &reset);
+    enqueue(conn, setup.key, user, MailKind::SignupExisting, &text).await
+}
+
 type DueRow = (Uuid, Uuid, String, String, String, Option<Vec<u8>>, i32);
 
 fn unreadable() -> MailError {
@@ -255,6 +272,7 @@ mod tests {
             (MailKind::VerifyEmail, "verify_email"),
             (MailKind::PasswordReset, "password_reset"),
             (MailKind::LoginAlert, "login_alert"),
+            (MailKind::SignupExisting, "signup_existing"),
         ];
         for (kind, name) in kinds {
             assert_eq!(kind.as_str(), name);

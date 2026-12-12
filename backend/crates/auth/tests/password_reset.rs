@@ -61,6 +61,8 @@ async fn person(db: &Db, password: &str) -> UserId {
     signup(db, &policy, None, input, &ctx())
         .await
         .unwrap()
+        .signed_in()
+        .unwrap()
         .user_id
 }
 

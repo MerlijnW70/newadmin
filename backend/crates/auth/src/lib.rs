@@ -62,7 +62,7 @@ pub use session::{
     resolve_session, revoke_all_for_user, revoke_session, rotate, set_active_organization,
     verify_csrf,
 };
-pub use signup::{SignupInput, SignupResult, signup};
+pub use signup::{SignupInput, SignupOutcome, SignupResult, signup};
 pub use throttle::{
     LOGIN_WINDOW, LoginPath, MAX_MFA, MAX_PASSKEY, MAX_PASSWORD_CHANGE, MAX_PER_DEVICE,
     MAX_PER_EMAIL, MAX_PER_EMAIL_IP, MAX_PER_IP, MAX_REAUTH, Scope, check_login_allowed, prune,

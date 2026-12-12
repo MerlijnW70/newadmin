@@ -28,6 +28,7 @@ export function registerView(overrides: Partial<RegisterFormView> = {}): Registe
     formError: undefined,
     submitting: false,
     canSubmit: true,
+    pending: false,
     setEmail: vi.fn(),
     setPassword: vi.fn(),
     setDisplayName: vi.fn(),

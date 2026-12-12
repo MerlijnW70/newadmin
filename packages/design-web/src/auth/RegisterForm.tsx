@@ -20,6 +20,20 @@ export function RegisterForm({ view, locale, appName, onSwitchToLogin }: Registe
       {t(locale, "auth.register.switch_to_login")}
     </button>
   );
+  if (view.pending) {
+    const backToLogin = (
+      <button type="button" className={styles.switch} onClick={onSwitchToLogin}>
+        {t(locale, "auth.back_to_login")}
+      </button>
+    );
+    return (
+      <AuthLayout appName={appName} title={t(locale, "auth.register.pending.title")} footer={backToLogin}>
+        <p className={styles.text} role="status">
+          {t(locale, "auth.register.pending")}
+        </p>
+      </AuthLayout>
+    );
+  }
   return (
     <AuthLayout appName={appName} title={t(locale, "auth.register.title")} footer={switchToLogin}>
       <form

@@ -1,4 +1,5 @@
 import { unwrap } from "@app/api-client";
+import { useState } from "react";
 import { emailError, useSessionForm, type ErrorCode, type FieldErrors } from "./form";
 import { useApiClient } from "./provider";
 
@@ -10,6 +11,7 @@ export interface RegisterFormView {
   formError: ErrorCode | undefined;
   submitting: boolean;
   canSubmit: boolean;
+  pending: boolean;
   setEmail(value: string): void;
   setPassword(value: string): void;
   setDisplayName(value: string): void;
@@ -17,6 +19,8 @@ export interface RegisterFormView {
   submit(): void;
 }
 
+const ACCEPTED = 202;
+const EMPTY_BODY = "register_response_without_body";
 const MIN_PASSWORD_CHARS = 12;
 const MAX_PASSWORD_CHARS = 128;
 const MAX_NAME_CHARS = 120;
@@ -62,21 +66,28 @@ function validate(values: Record<RegisterField, string>): FieldErrors<RegisterFi
 
 export function useRegisterForm(options: { onSuccess?: () => void } = {}): RegisterFormView {
   const client = useApiClient();
+  const [pending, setPending] = useState(false);
   const form = useSessionForm<RegisterField>({
     initial: INITIAL,
     serverFields: SERVER_FIELDS,
     validate,
-    send: async (values) =>
-      unwrap(
-        await client.POST("/api/v1/auth/register", {
-          body: {
-            email: values.email,
-            password: values.password,
-            display_name: values.displayName,
-            organization_name: values.organizationName,
-          },
-        }),
-      ),
+    send: async (values) => {
+      const result = await client.POST("/api/v1/auth/register", {
+        body: {
+          email: values.email,
+          password: values.password,
+          display_name: values.displayName,
+          organization_name: values.organizationName,
+        },
+      });
+      if (result.response.status === ACCEPTED) {
+        setPending(true);
+        return null;
+      }
+      const body = unwrap(result);
+      if (body === undefined) throw new Error(EMPTY_BODY);
+      return body;
+    },
     onSuccess: options.onSuccess,
   });
   return {
@@ -90,6 +101,7 @@ export function useRegisterForm(options: { onSuccess?: () => void } = {}): Regis
     formError: form.formError,
     submitting: form.submitting,
     canSubmit: form.canSubmit,
+    pending,
     setEmail: (value) => form.setField("email", value),
     setPassword: (value) => form.setField("password", value),
     setDisplayName: (value) => form.setField("displayName", value),

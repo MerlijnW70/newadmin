@@ -25,6 +25,8 @@ async fn person(db: &Db) -> (UserId, Token) {
     };
     let made = signup(db, &PasswordPolicy::default(), None, input, &ctx())
         .await
+        .unwrap()
+        .signed_in()
         .unwrap();
     (made.user_id, made.session.token)
 }

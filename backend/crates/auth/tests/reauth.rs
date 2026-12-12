@@ -38,6 +38,8 @@ async fn person(db: &Db, email: &str) -> Person {
     };
     let made = signup(db, &PasswordPolicy::default(), None, input, &ctx())
         .await
+        .unwrap()
+        .signed_in()
         .unwrap();
     Person {
         user: made.user_id,

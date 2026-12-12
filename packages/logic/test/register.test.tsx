@@ -139,6 +139,23 @@ describe("useRegisterForm server", () => {
       activeOrganizationId: "o1",
     });
     expect(result.current.submitting).toBe(false);
+    expect(result.current.pending).toBe(false);
+  });
+
+  it("shows the pending state on a 202 without writing a session or calling onSuccess", async () => {
+    const onSuccess = vi.fn();
+    const accepted = () => new Response(null, { status: 202, headers: { "content-length": "0" } });
+    const { result, server, queryClient } = renderRegister(accepted, onSuccess);
+    expect(result.current.pending).toBe(false);
+    fill(result.current, valid);
+    act(() => result.current.submit());
+    await waitFor(() => expect(result.current.pending).toBe(true));
+    await waitFor(() => expect(result.current.submitting).toBe(false));
+    expect(server.paths()).toEqual([REGISTER]);
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(queryClient.getQueryData(SESSION_KEY)).toBeUndefined();
+    expect(result.current.formError).toBeUndefined();
+    expect(result.current.fieldErrors).toStrictEqual({});
   });
 
   it("maps server field names back to the view fields", async () => {
@@ -164,12 +181,25 @@ describe("useRegisterForm server", () => {
     expect(result.current.formError).toBeUndefined();
   });
 
+  it("treats a 201 without a body as unavailable and stays out of the pending state", async () => {
+    const onSuccess = vi.fn();
+    const empty = () => new Response(null, { status: 201, headers: { "content-length": "0" } });
+    const { result, queryClient } = renderRegister(empty, onSuccess);
+    fill(result.current, valid);
+    act(() => result.current.submit());
+    await waitFor(() => expect(result.current.formError).toBe("unavailable"));
+    expect(result.current.pending).toBe(false);
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(queryClient.getQueryData(SESSION_KEY)).toBeUndefined();
+  });
+
   it("maps a 403 signup_disabled to the form error", async () => {
     const { result } = renderRegister(() => errorResponse(403, "signup_disabled"));
     fill(result.current, valid);
     act(() => result.current.submit());
     await waitFor(() => expect(result.current.formError).toBe("signup_disabled"));
     expect(result.current.fieldErrors).toStrictEqual({});
+    expect(result.current.pending).toBe(false);
     expect(result.current.submitting).toBe(false);
     expect(result.current.canSubmit).toBe(true);
   });

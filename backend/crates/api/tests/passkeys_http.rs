@@ -3,14 +3,16 @@
 use std::net::SocketAddr;
 
 use api::{AppState, build_router};
+use auth::deliver_due;
 use auth::testing::{TEST_ORIGIN, TestPasskey};
 use axum::Router;
 use axum::body::Body;
 use axum::extract::ConnectInfo;
 use axum::http::{Request, header};
-use config::{AppIdentity, Settings, WebauthnSettings};
+use config::{AppIdentity, DataKey, Settings, WebauthnSettings};
 use db::{Db, TestDb};
 use http_body_util::BodyExt;
+use mail::{Mailbox, MemoryMailer};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 use uuid::Uuid;
@@ -122,10 +124,24 @@ impl Client {
         }
     }
 
-    async fn register(app: &Router, email: &str) -> Client {
+    async fn register(app: &Router, db: &Db, email: &str) -> Client {
         let body = json!({ "email": email, "password": PASSWORD,
             "display_name": "Kim Fictional", "organization_name": "Fictional Works" });
         let reply = send(app, "POST", "/api/v1/auth/register", "", "", body).await;
+        assert_eq!(reply.status, 202, "{}", reply.body);
+        let mailer = MemoryMailer::new();
+        let from = Mailbox::address("noreply@example.com");
+        let key = DataKey::parse(TEST_KEY).unwrap();
+        deliver_due(db, &key, &mailer, &from).await.unwrap();
+        let marker = format!("{TEST_ORIGIN}/verify-email#token=");
+        let text = &mailer.sent()[0].text_body;
+        let start = text.find(&marker).unwrap() + marker.len();
+        let token = text[start..].split_whitespace().next().unwrap();
+        let verify = json!({ "token": token });
+        let verified = send(app, "POST", "/api/v1/auth/verify-email", "", "", verify).await;
+        assert_eq!(verified.status, 204, "{}", verified.body);
+        let login = json!({ "email": email, "password": PASSWORD });
+        let reply = send(app, "POST", "/api/v1/auth/login", "", "", login).await;
         Client::from_reply(app, &reply)
     }
 
@@ -155,7 +171,7 @@ async fn r7_the_full_passkey_flow_over_http() {
     let test = TestDb::create().await.unwrap();
     let db = test.db();
     let app = router(db, true);
-    let kim = Client::register(&app, "kim@example.com").await;
+    let kim = Client::register(&app, db, "kim@example.com").await;
     let mut key = TestPasskey::new().unwrap();
     let view = kim.enroll(&mut key, "Laptop").await;
     let view = view.is(201).clone();
@@ -200,7 +216,7 @@ async fn r7_access_errors_conflicts_and_unavailability() {
     let test = TestDb::create().await.unwrap();
     let db = test.db();
     let app = router(db, true);
-    let kim = Client::register(&app, "kim@example.com").await;
+    let kim = Client::register(&app, db, "kim@example.com").await;
     send(&app, "POST", REGISTER_START, "", "", NO)
         .await
         .fails(401, "unauthorized");

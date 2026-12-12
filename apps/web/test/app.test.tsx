@@ -22,6 +22,7 @@ const SESSION = "GET /api/v1/auth/session";
 const META = "GET /api/v1/meta";
 const LOGIN = "POST /api/v1/auth/login";
 const LOGOUT = "POST /api/v1/auth/logout";
+const REGISTER = "POST /api/v1/auth/register";
 const META_NAME = "Meta Name";
 
 const account: Account = {
@@ -67,6 +68,17 @@ function renderApp(routes: Record<string, Respond>, locale: Locale = "en") {
     </ApiProvider>,
   );
   return { ...result, server };
+}
+
+async function register() {
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: messages.en["auth.login.switch_to_register"] }));
+  await user.type(screen.getByLabelText(messages.en["field.email"]), "owner@example.test");
+  await user.type(screen.getByLabelText(messages.en["field.password"]), "correct horse battery");
+  await user.type(screen.getByLabelText(messages.en["field.display_name"]), "Owner Person");
+  await user.type(screen.getByLabelText(messages.en["field.organization_name"]), "First Org");
+  await user.click(screen.getByRole("button", { name: messages.en["auth.register.submit"] }));
+  return user;
 }
 
 function heading(level: number): string | null {
@@ -118,6 +130,37 @@ describe("App session gate", () => {
     expect(screen.getByLabelText<HTMLInputElement>(messages.en["field.email"]).value).toBe("login@example.test");
     await user.click(screen.getByRole("button", { name: messages.en["auth.login.switch_to_register"] }));
     expect(screen.getByLabelText<HTMLInputElement>(messages.en["field.display_name"]).value).toBe("New Person");
+  });
+
+  it("shows the neutral check-your-email state on a 202 and links back to sign-in", async () => {
+    const { server } = renderApp({
+      [SESSION]: () => failure(401, "unauthorized"),
+      [META]: meta,
+      [REGISTER]: () => new Response(null, { status: 202, headers: { "content-length": "0" } }),
+    });
+    const user = await register();
+    await waitFor(() => expect(heading(2)).toBe(messages.en["auth.register.pending.title"]));
+    expect(screen.getByRole("status").textContent).toBe(messages.en["auth.register.pending"]);
+    expect(server.paths().filter((path) => path === REGISTER)).toHaveLength(1);
+    expect(server.paths().filter((path) => path === SESSION)).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: messages.en["auth.back_to_login"] }));
+    expect(heading(2)).toBe(messages.en["auth.login.title"]);
+  });
+
+  it("signs in after a 201 from register", async () => {
+    let registered = false;
+    renderApp({
+      [SESSION]: () => (registered ? json(200, { account, active_organization_id: "o1" }) : failure(401, "unauthorized")),
+      [META]: meta,
+      [REGISTER]: () => {
+        registered = true;
+        return json(201, { account, active_organization_id: "o1", csrf_token: "fresh", password_change_required: false });
+      },
+    });
+    await register();
+    const header = await screen.findByRole("banner");
+    expect(within(header).getByRole("heading", { level: 1 }).textContent).toBe(META_NAME);
+    expect(screen.queryByRole("heading", { name: messages.en["auth.register.pending.title"] })).toBeNull();
   });
 
   it("uses the neutral fallback name and leaves the title alone until meta is known", async () => {

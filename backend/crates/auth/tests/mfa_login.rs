@@ -51,6 +51,8 @@ async fn person(db: &Db, email: &str) -> UserId {
     )
     .await
     .unwrap()
+    .signed_in()
+    .unwrap()
     .user_id
 }
 

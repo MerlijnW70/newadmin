@@ -7,8 +7,8 @@ use auth::testing::{TEST_ORIGIN, TestPasskey};
 use auth::totp::{base32_decode, format_code, totp};
 use auth::{
     EventContext, LoginInput, LoginOutcome, LoginResult, MailSetup, NewPasskey, PasskeyContext,
-    PasswordPolicy, SignupInput, Token, complete_mfa, confirm_totp, deliver_due, finish_login,
-    finish_registration, login, signup, start_login, start_registration, start_totp,
+    PasswordPolicy, SignupInput, SignupOutcome, Token, complete_mfa, confirm_totp, deliver_due,
+    finish_login, finish_registration, login, signup, start_login, start_registration, start_totp,
 };
 use config::{DataKey, WebauthnSettings};
 use db::{Db, TestDb};
@@ -50,10 +50,15 @@ async fn person(db: &Db, password: &str, mail: Option<MailSetup<'_>>) -> UserId 
         organization_name: "Fictional Works".into(),
     };
     let policy = PasswordPolicy::default();
-    signup(db, &policy, mail, input, &ctx())
-        .await
-        .unwrap()
-        .user_id
+    let mailed = mail.is_some();
+    let outcome = signup(db, &policy, mail, input, &ctx()).await.unwrap();
+    if !mailed {
+        return outcome.signed_in().unwrap().user_id;
+    }
+    assert!(matches!(outcome, SignupOutcome::Pending));
+    let sql = "SELECT id FROM users WHERE email = $1";
+    let id = sqlx::query_scalar(sql).bind(ANN).fetch_one(db.pool()).await;
+    UserId::from_uuid(id.unwrap())
 }
 
 async fn sign_in(

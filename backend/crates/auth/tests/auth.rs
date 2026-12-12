@@ -104,6 +104,8 @@ async fn signed_up(db: &Db, email: &str) -> SignupResult {
     )
     .await
     .unwrap()
+    .signed_in()
+    .unwrap()
 }
 
 #[tokio::test]

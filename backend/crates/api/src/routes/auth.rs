@@ -1,8 +1,8 @@
 use std::net::{IpAddr, SocketAddr};
 
 use auth::{
-    Account, EventContext, LoginInput, LoginOutcome, LogoutInput, NewSession, SignupInput, Token,
-    load_account,
+    Account, EventContext, LoginInput, LoginOutcome, LogoutInput, NewSession, SignupInput,
+    SignupOutcome, Token, load_account,
 };
 use axum::extract::{ConnectInfo, State};
 use axum::http::header::SET_COOKIE;
@@ -152,7 +152,8 @@ pub(crate) async fn issued(
     tag = "auth",
     request_body = RegisterBody,
     responses(
-        (status = 201, description = "Account created and signed in", body = IssuedBody),
+        (status = 201, description = "Without account mail: account created and signed in", body = IssuedBody),
+        (status = 202, description = "With account mail: request accepted with an empty body and no session; a new address gets a verification mail, an existing address gets a notice mail, and both cases answer the same"),
         (status = "default", description = "Error", body = ErrorResponse),
     ),
 )]
@@ -179,7 +180,10 @@ async fn register(
     let ip = caller(&state, connect, &headers);
     let context = EventContext::new(ip, user_agent(&headers), false);
     let mail = mail_setup(&state);
-    let result = auth::signup(db, &state.password_policy, mail, input, &context).await?;
+    let result = match auth::signup(db, &state.password_policy, mail, input, &context).await? {
+        SignupOutcome::Pending => return Ok(StatusCode::ACCEPTED.into_response()),
+        SignupOutcome::SignedIn(result) => result,
+    };
     let active = Some(result.organization_id);
     issued(
         &state,

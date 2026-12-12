@@ -33,6 +33,8 @@ async fn person(db: &Db, email: &str) -> SignupResult {
     signup(db, &PasswordPolicy::default(), None, input, &context)
         .await
         .unwrap()
+        .signed_in()
+        .unwrap()
 }
 
 async fn sign_in(db: &Db, email: &str, from: &str, device: Option<Token>) -> LoginResult {

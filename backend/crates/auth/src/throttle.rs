@@ -25,6 +25,8 @@ pub const ACCOUNT_MAIL_WINDOW: Duration = Duration::from_secs(60 * 60);
 pub const MAX_VERIFY_RESEND: i64 = 3;
 pub const MAX_RESET_EMAIL: i64 = 5;
 pub const MAX_RESET_IP: i64 = 20;
+pub const SIGNUP_EXISTING_WINDOW: Duration = Duration::from_secs(24 * 60 * 60);
+pub const MAX_SIGNUP_EXISTING: i64 = 3;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Scope {
@@ -41,9 +43,10 @@ pub enum Scope {
     VerifyResend,
     ResetEmail,
     ResetIp,
+    SignupExisting,
 }
 
-pub const SCOPES: [Scope; 13] = [
+pub const SCOPES: [Scope; 14] = [
     Scope::EmailIp,
     Scope::Ip,
     Scope::Email,
@@ -57,6 +60,7 @@ pub const SCOPES: [Scope; 13] = [
     Scope::VerifyResend,
     Scope::ResetEmail,
     Scope::ResetIp,
+    Scope::SignupExisting,
 ];
 
 impl Scope {
@@ -75,6 +79,7 @@ impl Scope {
             Scope::VerifyResend => "verify_resend",
             Scope::ResetEmail => "reset_email",
             Scope::ResetIp => "reset_ip",
+            Scope::SignupExisting => "signup_existing",
         }
     }
 
@@ -93,6 +98,7 @@ impl Scope {
             Scope::VerifyResend => MAX_VERIFY_RESEND,
             Scope::ResetEmail => MAX_RESET_EMAIL,
             Scope::ResetIp => MAX_RESET_IP,
+            Scope::SignupExisting => MAX_SIGNUP_EXISTING,
         }
     }
 
@@ -101,6 +107,7 @@ impl Scope {
             Scope::OauthRegister => OAUTH_REGISTER_WINDOW,
             Scope::OauthToken => OAUTH_TOKEN_WINDOW,
             Scope::VerifyResend | Scope::ResetEmail | Scope::ResetIp => ACCOUNT_MAIL_WINDOW,
+            Scope::SignupExisting => SIGNUP_EXISTING_WINDOW,
             _ => LOGIN_WINDOW,
         }
     }
@@ -118,6 +125,7 @@ pub enum LoginPath<'a> {
     OauthToken(IpAddr),
     VerifyResend(UserId),
     Reset { email: &'a str, ip: IpAddr },
+    SignupExisting(&'a str),
 }
 
 fn normalized(email: &str) -> String {
@@ -179,6 +187,10 @@ pub fn reset_ip_key(ip: IpAddr) -> [u8; 32] {
     Sha256::digest(format!("reset_ip:{ip}")).into()
 }
 
+pub fn signup_existing_key(email: &str) -> [u8; 32] {
+    Sha256::digest(format!("signup_existing:{}", normalized(email))).into()
+}
+
 pub fn keys(path: LoginPath<'_>) -> Vec<(Scope, [u8; 32])> {
     match path {
         LoginPath::Device(token) => vec![(Scope::Device, device_key(token))],
@@ -197,9 +209,10 @@ pub fn keys(path: LoginPath<'_>) -> Vec<(Scope, [u8; 32])> {
             (Scope::ResetEmail, reset_email_key(email)),
             (Scope::ResetIp, reset_ip_key(ip)),
         ],
-        LoginPath::OauthRegister(_) | LoginPath::OauthToken(_) | LoginPath::VerifyResend(_) => {
-            vec![success_key(path)]
-        }
+        LoginPath::OauthRegister(_)
+        | LoginPath::OauthToken(_)
+        | LoginPath::VerifyResend(_)
+        | LoginPath::SignupExisting(_) => vec![success_key(path)],
     }
 }
 
@@ -215,6 +228,7 @@ pub fn success_key(path: LoginPath<'_>) -> (Scope, [u8; 32]) {
         LoginPath::OauthToken(ip) => (Scope::OauthToken, oauth_token_key(ip)),
         LoginPath::VerifyResend(user) => (Scope::VerifyResend, verify_resend_key(user)),
         LoginPath::Reset { email, .. } => (Scope::ResetEmail, reset_email_key(email)),
+        LoginPath::SignupExisting(email) => (Scope::SignupExisting, signup_existing_key(email)),
     }
 }
 
@@ -348,12 +362,14 @@ mod tests {
             (Scope::VerifyResend, "verify_resend", 3),
             (Scope::ResetEmail, "reset_email", 5),
             (Scope::ResetIp, "reset_ip", 20),
+            (Scope::SignupExisting, "signup_existing", 3),
         ];
         for (scope, name, limit) in limits {
             assert_eq!((scope.as_str(), scope.limit()), (name, limit));
             let window = match name {
                 "oauth_register" | "verify_resend" | "reset_email" | "reset_ip" => 3600,
                 "oauth_token" => 60,
+                "signup_existing" => 86_400,
                 _ => 900,
             };
             assert_eq!(scope.window().as_secs(), window, "{name}");
@@ -446,5 +462,10 @@ mod tests {
         let expected = vec![(Scope::ResetEmail, email), (Scope::ResetIp, ip)];
         assert_eq!(keys(reset), expected);
         assert_eq!(success_key(reset), expected[0]);
+        let key: [u8; 32] = Sha256::digest(b"signup_existing:ann@example.com").into();
+        assert_eq!(signup_existing_key(" Ann@Example.com"), key);
+        let existing = LoginPath::SignupExisting("ann@example.com");
+        assert_eq!(keys(existing), vec![(Scope::SignupExisting, key)]);
+        assert_eq!(success_key(existing), (Scope::SignupExisting, key));
     }
 }

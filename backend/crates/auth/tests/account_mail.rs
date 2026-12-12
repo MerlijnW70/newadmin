@@ -39,6 +39,8 @@ async fn person(db: &Db, email: &str) -> UserId {
     signup(db, &PasswordPolicy::default(), None, input, &context)
         .await
         .unwrap()
+        .signed_in()
+        .unwrap()
         .user_id
 }
 

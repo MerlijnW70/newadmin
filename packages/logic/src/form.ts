@@ -49,7 +49,7 @@ export interface SessionFormOptions<K extends string> {
   initial: Record<K, string>;
   serverFields: ReadonlyMap<string, K>;
   validate(values: Record<K, string>): FieldErrors<K>;
-  send(values: Record<K, string>): Promise<SessionSource>;
+  send(values: Record<K, string>): Promise<SessionSource | null>;
   onSuccess: (() => void) | undefined;
 }
 
@@ -86,6 +86,7 @@ export function useSessionForm<K extends string>(options: SessionFormOptions<K>)
   const mutation = useMutation({
     mutationFn: options.send,
     onSuccess: (source) => {
+      if (source === null) return;
       writeSession(source);
       options.onSuccess?.();
     },

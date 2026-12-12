@@ -2336,7 +2336,7 @@
         },
         "responses": {
           "201": {
-            "description": "Account created and signed in",
+            "description": "Without account mail: account created and signed in",
             "content": {
               "application/json": {
                 "schema": {
@@ -2344,6 +2344,9 @@
                 }
               }
             }
+          },
+          "202": {
+            "description": "With account mail: request accepted with an empty body and no session; a new address gets a verification mail, an existing address gets a notice mail, and both cases answer the same"
           },
           "default": {
             "description": "Error",

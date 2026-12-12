@@ -48,6 +48,8 @@ async fn signed_up(db: &Db, email: &str) -> SignupResult {
     )
     .await
     .unwrap()
+    .signed_in()
+    .unwrap()
 }
 
 #[tokio::test]
@@ -62,6 +64,8 @@ async fn e4_signup_creates_user_org_owner_and_session() {
         &CX,
     )
     .await
+    .unwrap()
+    .signed_in()
     .unwrap();
     assert_eq!(count(db, "SELECT count(*) FROM users").await, 1);
     assert_eq!(count(db, "SELECT count(*) FROM user_credentials").await, 1);
@@ -113,6 +117,8 @@ async fn e4_signup_creates_user_org_owner_and_session() {
     let ttl =
         "SELECT expires_at - created_at = interval '30 days' FROM sessions WHERE token_hash = $1";
     assert!(on_session(db, token, ttl).await);
+    assert_eq!(count(db, "SELECT count(*) FROM account_mails").await, 0);
+    assert_eq!(count(db, "SELECT count(*) FROM auth_events").await, 0);
     test.drop_db().await.unwrap();
 }
 

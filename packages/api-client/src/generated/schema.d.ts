@@ -4773,6 +4773,12 @@ export interface operations {
                     "application/json": components["schemas"]["IssuedBody"];
                 };
             };
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             default: {
                 headers: {
                     [name: string]: unknown;

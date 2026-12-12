@@ -5,11 +5,12 @@ use rand::rngs::OsRng;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::account_mail::MailSetup;
-use crate::events::EventContext;
+use crate::account_mail::{MailSetup, queue_signup_existing};
+use crate::events::{EventContext, EventKind, record_event};
 use crate::password::hash_password;
 use crate::screening::{PasswordContext, PasswordPolicy};
 use crate::session::{NewSession, insert_session};
+use crate::throttle::{LoginPath, is_blocked, record_failure_in};
 use crate::verify_email::queue_verification;
 
 pub use kernel::email::normalize_email;
@@ -34,6 +35,21 @@ pub struct SignupResult {
     pub user_id: UserId,
     pub organization_id: TenantId,
     pub session: NewSession,
+}
+
+#[derive(Debug)]
+pub enum SignupOutcome {
+    Pending,
+    SignedIn(SignupResult),
+}
+
+impl SignupOutcome {
+    pub fn signed_in(self) -> Option<SignupResult> {
+        match self {
+            SignupOutcome::SignedIn(result) => Some(result),
+            SignupOutcome::Pending => None,
+        }
+    }
 }
 
 struct Valid {
@@ -140,13 +156,121 @@ async fn insert_organization(conn: &mut PgConnection, name: &str) -> Result<Tena
     })
 }
 
+async fn create_account(
+    conn: &mut PgConnection,
+    valid: &Valid,
+    password_hash: &str,
+) -> Result<Option<(UserId, TenantId)>, AppError> {
+    let user: Option<Uuid> = sqlx::query_scalar(
+        "INSERT INTO users (email, display_name) VALUES ($1, $2) \
+         ON CONFLICT (email) DO NOTHING RETURNING id",
+    )
+    .bind(&valid.email)
+    .bind(&valid.display_name)
+    .fetch_optional(&mut *conn)
+    .await
+    .map_err(DbError::from)?;
+    let Some(user) = user else {
+        return Ok(None);
+    };
+    sqlx::query("INSERT INTO user_credentials (user_id, password_hash) VALUES ($1, $2)")
+        .bind(user)
+        .bind(password_hash)
+        .execute(&mut *conn)
+        .await
+        .map_err(DbError::from)?;
+    let organization_id = insert_organization(&mut *conn, &valid.organization_name).await?;
+    sqlx::query("INSERT INTO memberships (organization_id, user_id, role) VALUES ($1, $2, $3)")
+        .bind(organization_id.as_uuid())
+        .bind(user)
+        .bind(MembershipRole::Owner.as_str())
+        .execute(&mut *conn)
+        .await
+        .map_err(DbError::from)?;
+    Ok(Some((UserId::from_uuid(user), organization_id)))
+}
+
+async fn existing_user(conn: &mut PgConnection, email: &str) -> Result<Option<UserId>, AppError> {
+    let user: Option<Uuid> = sqlx::query_scalar("SELECT id FROM users WHERE email = $1")
+        .bind(email)
+        .fetch_optional(conn)
+        .await
+        .map_err(DbError::from)?;
+    Ok(user.map(UserId::from_uuid))
+}
+
+async fn notify_existing(
+    conn: &mut PgConnection,
+    setup: MailSetup<'_>,
+    user: UserId,
+    email: &str,
+) -> Result<(), AppError> {
+    let path = LoginPath::SignupExisting(email);
+    if is_blocked(&mut *conn, path).await? {
+        return Ok(());
+    }
+    record_failure_in(&mut *conn, path).await?;
+    queue_signup_existing(conn, setup, user).await?;
+    Ok(())
+}
+
+async fn signed_in(
+    db: &Db,
+    valid: &Valid,
+    password_hash: &str,
+    context: &EventContext,
+) -> Result<SignupResult, AppError> {
+    let mut tx = db.system_tx().await?;
+    let Some((user_id, organization_id)) = create_account(tx.conn(), valid, password_hash).await?
+    else {
+        return Err(AppError::Conflict {
+            code: "email_taken",
+            message: "Email address is already registered".into(),
+        });
+    };
+    let active = Some(organization_id);
+    let session = insert_session(tx.conn(), user_id, active, context, None).await?;
+    tx.commit().await?;
+    Ok(SignupResult {
+        user_id,
+        organization_id,
+        session,
+    })
+}
+
+async fn pending(
+    db: &Db,
+    setup: MailSetup<'_>,
+    valid: &Valid,
+    password_hash: &str,
+    context: &EventContext,
+) -> Result<(), AppError> {
+    let mut tx = db.system_tx().await?;
+    let user = match create_account(tx.conn(), valid, password_hash).await? {
+        Some((user, _)) => {
+            queue_verification(tx.conn(), setup, user).await?;
+            Some(user)
+        }
+        None => {
+            let user = existing_user(tx.conn(), &valid.email).await?;
+            if let Some(user) = user {
+                notify_existing(tx.conn(), setup, user, &valid.email).await?;
+            }
+            user
+        }
+    };
+    record_event(tx.conn(), EventKind::SignupRequested, user, context).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
 pub async fn signup(
     db: &Db,
     policy: &PasswordPolicy,
     mail: Option<MailSetup<'_>>,
     input: SignupInput,
     context: &EventContext,
-) -> Result<SignupResult, AppError> {
+) -> Result<SignupOutcome, AppError> {
     let password_context = PasswordContext {
         email: input.email.clone(),
         display_name: input.display_name.clone(),
@@ -155,48 +279,15 @@ pub async fn signup(
     let password = policy.screen(&input.password, &password_context).await?;
     let valid = validate(&input, password)?;
     let password_hash = hash_password(input.password).await?;
-    let mut tx = db.system_tx().await?;
-    let user: Option<Uuid> = sqlx::query_scalar(
-        "INSERT INTO users (email, display_name) VALUES ($1, $2) \
-         ON CONFLICT (email) DO NOTHING RETURNING id",
-    )
-    .bind(&valid.email)
-    .bind(&valid.display_name)
-    .fetch_optional(tx.conn())
-    .await
-    .map_err(DbError::from)?;
-    let Some(user) = user else {
-        return Err(AppError::Conflict {
-            code: "email_taken",
-            message: "Email address is already registered".into(),
-        });
-    };
-    let user_id = UserId::from_uuid(user);
-    sqlx::query("INSERT INTO user_credentials (user_id, password_hash) VALUES ($1, $2)")
-        .bind(user)
-        .bind(&password_hash)
-        .execute(tx.conn())
-        .await
-        .map_err(DbError::from)?;
-    let organization_id = insert_organization(tx.conn(), &valid.organization_name).await?;
-    sqlx::query("INSERT INTO memberships (organization_id, user_id, role) VALUES ($1, $2, $3)")
-        .bind(organization_id.as_uuid())
-        .bind(user)
-        .bind(MembershipRole::Owner.as_str())
-        .execute(tx.conn())
-        .await
-        .map_err(DbError::from)?;
-    let active = Some(organization_id);
-    let session = insert_session(tx.conn(), user_id, active, context, None).await?;
-    if let Some(setup) = mail {
-        queue_verification(tx.conn(), setup, user_id).await?;
+    match mail {
+        Some(setup) => {
+            pending(db, setup, &valid, &password_hash, context).await?;
+            Ok(SignupOutcome::Pending)
+        }
+        None => signed_in(db, &valid, &password_hash, context)
+            .await
+            .map(SignupOutcome::SignedIn),
     }
-    tx.commit().await?;
-    Ok(SignupResult {
-        user_id,
-        organization_id,
-        session,
-    })
 }
 
 #[cfg(test)]

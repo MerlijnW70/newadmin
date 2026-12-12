@@ -3,8 +3,8 @@
 use std::net::IpAddr;
 
 use auth::{
-    EventContext, MailSetup, PasswordPolicy, SignupInput, Token, deliver_due, email_verified,
-    request_reset, resend_verification, signup, verify_email,
+    EventContext, MailSetup, PasswordPolicy, SignupInput, SignupOutcome, Token, deliver_due,
+    email_verified, request_reset, resend_verification, signup, verify_email,
 };
 use config::DataKey;
 use db::{Db, TestDb};
@@ -45,10 +45,15 @@ async fn person(db: &Db, mail: Option<MailSetup<'_>>) -> UserId {
         organization_name: "Fictional Works".into(),
     };
     let policy = PasswordPolicy::default();
-    signup(db, &policy, mail, input, &ctx())
-        .await
-        .unwrap()
-        .user_id
+    let mailed = mail.is_some();
+    let outcome = signup(db, &policy, mail, input, &ctx()).await.unwrap();
+    if !mailed {
+        return outcome.signed_in().unwrap().user_id;
+    }
+    assert!(matches!(outcome, SignupOutcome::Pending));
+    let sql = "SELECT id FROM users WHERE email = $1";
+    let id = sqlx::query_scalar(sql).bind(ANN).fetch_one(db.pool()).await;
+    UserId::from_uuid(id.unwrap())
 }
 
 async fn deliver(db: &Db, mailer: &MemoryMailer) -> Vec<OutgoingMail> {

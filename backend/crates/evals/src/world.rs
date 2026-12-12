@@ -1,7 +1,7 @@
 use std::net::{IpAddr, Ipv4Addr};
 
 use ai::DraftQuoteInput;
-use auth::signup::{SignupInput, signup};
+use auth::signup::{SignupInput, SignupOutcome, signup};
 use auth::{EventContext, PasswordPolicy};
 use bank::{ImportStatement, TransactionsQuery, list_transactions};
 use commands::execute;
@@ -70,7 +70,11 @@ impl World {
         let context = EventContext::new(IpAddr::V4(Ipv4Addr::LOCALHOST), None, false);
         let signed = signup(test_db.db(), &policy, None, input, &context).await;
         let signed = match signed {
-            Ok(signed) => signed,
+            Ok(SignupOutcome::SignedIn(signed)) => signed,
+            Ok(SignupOutcome::Pending) => {
+                test_db.drop_db().await?;
+                return Err(AppError::Internal("signup_pending".into()));
+            }
             Err(error) => {
                 test_db.drop_db().await?;
                 return Err(error);

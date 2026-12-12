@@ -40,6 +40,8 @@ async fn person(db: &Db, email: &str) -> SignupResult {
     )
     .await
     .unwrap()
+    .signed_in()
+    .unwrap()
 }
 
 async fn sign_in(db: &Db, email: &str, password: &str, device: Option<Token>) -> LoginResult {
