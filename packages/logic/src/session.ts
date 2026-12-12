@@ -6,12 +6,20 @@ type Account = components["schemas"]["Account"];
 type TenantId = components["schemas"]["TenantId"];
 type IssuedBody = components["schemas"]["IssuedBody"];
 
-export type SessionSource = Pick<components["schemas"]["SessionBody"], "account" | "active_organization_id">;
+type SessionBody = components["schemas"]["SessionBody"];
+
+export type SessionSource = Pick<SessionBody, "account" | "active_organization_id"> &
+  Partial<Pick<SessionBody, "email_verified">>;
 
 export type SessionState =
   | { status: "loading" }
   | { status: "anonymous" }
-  | { status: "authenticated"; account: Account; activeOrganizationId: TenantId | null }
+  | {
+      status: "authenticated";
+      account: Account;
+      activeOrganizationId: TenantId | null;
+      emailVerified: boolean | undefined;
+    }
   | { status: "error"; error: ApiError };
 
 type SessionData = Extract<SessionState, { status: "anonymous" | "authenticated" }>;
@@ -28,6 +36,7 @@ function authenticated(source: SessionSource): SessionData {
     status: "authenticated",
     account: source.account,
     activeOrganizationId: source.active_organization_id ?? null,
+    emailVerified: source.email_verified,
   };
 }
 

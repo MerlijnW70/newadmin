@@ -1,4 +1,5 @@
 import { messages } from "@app/i18n";
+import type { ResendVerificationView } from "@app/logic";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -6,7 +7,12 @@ import { SignedIn, Splash, type SignedInProps } from "../src/index";
 import buttonStyles from "../src/primitives/Button.module.css";
 import signedInStyles from "../src/shell/SignedIn.module.css";
 import splashStyles from "../src/shell/Splash.module.css";
+import noticeStyles from "../src/shell/VerifyNotice.module.css";
 import { APP_NAME } from "./helpers";
+
+function resendView(): ResendVerificationView {
+  return { sent: false, formError: undefined, submitting: false, resend: vi.fn() };
+}
 
 afterEach(cleanup);
 
@@ -19,10 +25,38 @@ function renderSignedIn(overrides: Partial<SignedInProps> = {}) {
     locale: "en",
     onLogout,
     loggingOut: false,
+    emailVerified: true,
+    resendVerification: resendView(),
     ...overrides,
   };
   return { ...render(<SignedIn {...props} />), onLogout };
 }
+
+describe("SignedIn verify notice (R6)", () => {
+  it("shows the notice outside the main area only when the email is unverified", () => {
+    renderSignedIn({ emailVerified: false, locale: "nl" });
+    const notice = screen.getByRole("region", { name: messages.nl["verify.title"] });
+    expect(notice.className).toBe(noticeStyles.notice);
+    expect(within(notice).getByText(messages.nl["verify.notice"])).toBeTruthy();
+    expect(within(notice).getByRole("button").textContent).toBe(messages.nl["verify.notice.resend"]);
+    expect(screen.getByRole("main").textContent).toBe(messages.nl["shell.signed_in"]);
+    expect(notice.previousElementSibling).toBe(screen.getByRole("banner"));
+  });
+
+  it.each([true, undefined])("hides the notice when email_verified is %s", (emailVerified) => {
+    renderSignedIn({ emailVerified });
+    expect(screen.queryByRole("region")).toBeNull();
+    expect(screen.queryByText(messages.en["verify.notice"])).toBeNull();
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([messages.en["shell.sign_out"]]);
+  });
+
+  it("passes the resend view to the notice", async () => {
+    const resendVerification = resendView();
+    renderSignedIn({ emailVerified: false, resendVerification });
+    await userEvent.setup().click(screen.getByRole("button", { name: messages.en["verify.notice.resend"] }));
+    expect(resendVerification.resend).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe("SignedIn", () => {
   it("shows the app, organization and user names in the header", () => {

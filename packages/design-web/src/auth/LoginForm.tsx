@@ -11,9 +11,10 @@ export interface LoginFormProps {
   locale: Locale;
   appName: string;
   onSwitchToRegister(): void;
+  onForgotPassword(): void;
 }
 
-export function LoginForm({ view, locale, appName, onSwitchToRegister }: LoginFormProps) {
+export function LoginForm({ view, locale, appName, onSwitchToRegister, onForgotPassword }: LoginFormProps) {
   const messages = (codes: string[] = []) => codes.map((code) => errorMessage(locale, code));
   const switchToRegister = (
     <button type="button" className={styles.switch} onClick={onSwitchToRegister}>
@@ -51,6 +52,9 @@ export function LoginForm({ view, locale, appName, onSwitchToRegister }: LoginFo
           errors={messages(view.fieldErrors.password)}
           required
         />
+        <button type="button" className={styles.switch} onClick={onForgotPassword}>
+          {t(locale, "auth.login.forgot_password")}
+        </button>
         <Button type="submit" disabled={!view.canSubmit} busy={view.submitting}>
           {t(locale, "auth.login.submit")}
         </Button>

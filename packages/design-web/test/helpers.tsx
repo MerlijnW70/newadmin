@@ -39,10 +39,17 @@ export function registerView(overrides: Partial<RegisterFormView> = {}): Registe
 
 export function renderLogin(view: LoginFormView, locale: Locale = "en") {
   const onSwitchToRegister = vi.fn();
+  const onForgotPassword = vi.fn();
   const result = render(
-    <LoginForm view={view} locale={locale} appName={APP_NAME} onSwitchToRegister={onSwitchToRegister} />,
+    <LoginForm
+      view={view}
+      locale={locale}
+      appName={APP_NAME}
+      onSwitchToRegister={onSwitchToRegister}
+      onForgotPassword={onForgotPassword}
+    />,
   );
-  return { ...result, onSwitchToRegister };
+  return { ...result, onSwitchToRegister, onForgotPassword };
 }
 
 export function renderRegister(view: RegisterFormView, locale: Locale = "en") {
@@ -68,7 +75,7 @@ export function renderControlledLogin(view: LoginFormView) {
         setValues((current) => ({ ...current, password }));
       },
     };
-    return <LoginForm view={controlled} locale="en" appName={APP_NAME} onSwitchToRegister={vi.fn()} />;
+    return <LoginForm view={controlled} locale="en" appName={APP_NAME} onSwitchToRegister={vi.fn()} onForgotPassword={vi.fn()} />;
   }
   return render(<Controlled />);
 }

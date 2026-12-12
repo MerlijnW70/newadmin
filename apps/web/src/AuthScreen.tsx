@@ -1,6 +1,6 @@
-import { LoginForm, RegisterForm } from "@app/design-web";
+import { LoginForm, RegisterForm, ResetRequestForm } from "@app/design-web";
 import type { Locale } from "@app/i18n";
-import { useLoginForm, useRegisterForm, type LoginFormView } from "@app/logic";
+import { useLoginForm, usePasswordResetRequest, useRegisterForm, type LoginFormView } from "@app/logic";
 import { useState } from "react";
 
 export interface AuthScreenProps {
@@ -12,12 +12,24 @@ export interface AuthScreenProps {
 const UNAVAILABLE = "unavailable";
 
 export function AuthScreen({ locale, appName, unavailable }: AuthScreenProps) {
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [mode, setMode] = useState<"login" | "register" | "reset">("login");
   const login = useLoginForm();
   const register = useRegisterForm();
+  const reset = usePasswordResetRequest();
   if (mode === "register") {
     return <RegisterForm view={register} locale={locale} appName={appName} onSwitchToLogin={() => setMode("login")} />;
   }
+  if (mode === "reset") {
+    return <ResetRequestForm view={reset} locale={locale} appName={appName} onBackToLogin={() => setMode("login")} />;
+  }
   const loginView: LoginFormView = { ...login, formError: login.formError ?? (unavailable ? UNAVAILABLE : undefined) };
-  return <LoginForm view={loginView} locale={locale} appName={appName} onSwitchToRegister={() => setMode("register")} />;
+  return (
+    <LoginForm
+      view={loginView}
+      locale={locale}
+      appName={appName}
+      onSwitchToRegister={() => setMode("register")}
+      onForgotPassword={() => setMode("reset")}
+    />
+  );
 }

@@ -26,3 +26,10 @@
   outline: medium solid var(--color-focus);
   outline-offset: 2px;
 }
+
+.text {
+  margin: 0;
+  font-size: var(--font-size-md);
+  line-height: var(--font-leading-normal);
+  color: var(--color-text);
+}

@@ -34,7 +34,7 @@ function codePoints(value: string): number {
   return [...value].length;
 }
 
-function passwordError(password: string): ErrorCode | undefined {
+export function passwordError(password: string): ErrorCode | undefined {
   if (password === "") return "required";
   const length = codePoints(password);
   return length < MIN_PASSWORD_CHARS || length > MAX_PASSWORD_CHARS ? "password_length" : undefined;

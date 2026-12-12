@@ -303,6 +303,7 @@ describe("app sources", () => {
     expect(files.filter((path) => path.endsWith(".css"))).toEqual([]);
     const sources = files.filter((path) => path.startsWith("src/"));
     expect(sources.sort()).toEqual([
+      "src/AccountLinkScreen.tsx",
       "src/App.tsx",
       "src/AuthScreen.tsx",
       "src/ConsentScreen.tsx",

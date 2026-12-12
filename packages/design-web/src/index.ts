@@ -7,3 +7,7 @@ export { TextField, type TextFieldProps } from "./primitives/TextField";
 export { SignedIn, type SignedInProps } from "./shell/SignedIn";
 export { Splash, type SplashProps } from "./shell/Splash";
 export { ConsentForm, type ConsentFormProps } from "./consent/ConsentForm";
+export { ResetRequestForm, type ResetRequestFormProps } from "./auth/ResetRequestForm";
+export { ResetConfirmForm, type ResetConfirmFormProps } from "./auth/ResetConfirmForm";
+export { VerifyEmailResult, type VerifyEmailResultProps } from "./auth/VerifyEmailResult";
+export { VerifyNotice, type VerifyNoticeProps } from "./shell/VerifyNotice";

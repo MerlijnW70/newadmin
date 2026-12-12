@@ -1,6 +1,8 @@
 import { t, type Locale } from "@app/i18n";
+import type { ResendVerificationView } from "@app/logic";
 import { Button } from "../primitives/Button";
 import styles from "./SignedIn.module.css";
+import { VerifyNotice } from "./VerifyNotice";
 
 export interface SignedInProps {
   appName: string;
@@ -9,9 +11,20 @@ export interface SignedInProps {
   locale: Locale;
   onLogout(): void;
   loggingOut: boolean;
+  emailVerified: boolean | undefined;
+  resendVerification: ResendVerificationView;
 }
 
-export function SignedIn({ appName, userName, organizationName, locale, onLogout, loggingOut }: SignedInProps) {
+export function SignedIn({
+  appName,
+  userName,
+  organizationName,
+  locale,
+  onLogout,
+  loggingOut,
+  emailVerified,
+  resendVerification,
+}: SignedInProps) {
   return (
     <div className={styles.shell}>
       <header className={styles.header}>
@@ -40,6 +53,7 @@ export function SignedIn({ appName, userName, organizationName, locale, onLogout
           </Button>
         </form>
       </header>
+      {emailVerified === false ? <VerifyNotice view={resendVerification} locale={locale} /> : null}
       <main className={styles.main}>
         <p className={styles.placeholder}>{t(locale, "shell.signed_in")}</p>
       </main>

@@ -124,4 +124,22 @@ describe("LoginForm", () => {
     expect(onSwitchToRegister).toHaveBeenCalledTimes(1);
     expect(view.submit).not.toHaveBeenCalled();
   });
+
+  it("opens the reset request from a forgot-password link button inside the form (R4)", async () => {
+    const view = loginView();
+    const { onForgotPassword, onSwitchToRegister, container } = renderLogin(view, "nl");
+    const button = screen.getByRole("button", { name: messages.nl["auth.login.forgot_password"] });
+    expect(button.getAttribute("type")).toBe("button");
+    expect(button.className).toBe(formStyles.switch);
+    expect(button.closest("form")).toBe(container.querySelector("form"));
+    await userEvent.setup().click(button);
+    expect(onForgotPassword).toHaveBeenCalledTimes(1);
+    expect(onSwitchToRegister).not.toHaveBeenCalled();
+    expect(view.submit).not.toHaveBeenCalled();
+  });
+
+  it("shows the forgot-password link in English", () => {
+    renderLogin(loginView());
+    expect(screen.getByRole("button", { name: messages.en["auth.login.forgot_password"] })).toBeTruthy();
+  });
 });
