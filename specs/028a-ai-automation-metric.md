@@ -20,6 +20,7 @@ backend/crates/proposals/src/metrics.rs
 backend/crates/proposals/tests/metrics.rs
 backend/crates/proposals/tests/edits.rs
 backend/crates/api/src/routes/ai.rs
+backend/crates/api/src/routes/proposals.rs
 backend/crates/api/src/openapi.rs
 backend/crates/api/tests/support/operations.rs
 backend/crates/api/tests/ai_metrics_http.rs
@@ -43,7 +44,7 @@ node tools/check-file-size.mjs
 
 ## Requirements
 
-R1: Migration `0043_proposal_edits.sql`. Add `human_edits integer NOT NULL DEFAULT 0 CHECK (human_edits >= 0)` to `ai_proposals`. Existing rows stay at 0, because the history before this job is unknown. The metric response says from which date edits are counted: the earliest `created_at` among rows created after this migration, or null.
+R1: Migration `0043_proposal_edits.sql`. Add `human_edits integer NOT NULL DEFAULT 0 CHECK (human_edits >= 0)` to `ai_proposals`. Also add `edits_tracked boolean NOT NULL DEFAULT false`, then set its default to true, so existing rows read false and new rows read true. Existing rows keep `human_edits = 0`, because the history before this job is unknown. The response field `edits_counted_since` is `MIN(created_at) WHERE edits_tracked`, or null.
 
 R2: `UpdateProposal` increments `human_edits` when the actor is Human, and only then. An AI or Agent update does not count. The version behaviour is unchanged.
 
@@ -68,8 +69,9 @@ R3: Metrics (`metrics.rs`), `ai_metrics(db, tenant, from, to)` over proposals wi
 The pairs are a fixed list in code. The response reports `corrections` per group and a `corrections_basis` text that names the pairs.
 
 R4: API. `GET /api/v1/ai/metrics?from=YYYY-MM-DD&to=YYYY-MM-DD`, with the permission used to read proposals.
-- The defaults are the last 30 days, with "today" taken from the database in Europe/Amsterdam.
-- The range is at most 366 days. A larger range or `from > to` gives 400 `ai_metrics_range_invalid`.
+- Dates are Europe/Amsterdam days and the window is `[from 00:00, to 00:00)`. The defaults are `to` = today + 1 and `from` = `to` − 30, with "today" taken from the database. `from == to` is allowed and gives an empty result.
+- The permission check reuses `routes::proposals::readable`, which becomes `pub(crate)`; it is not duplicated.
+- The range is at most 366 days. A larger range, `from > to`, or a malformed date gives 400 `ai_metrics_range_invalid`.
 - The route is in the contract, and the api-client is regenerated.
 
 R5: i18n. NL and EN for `error.ai_metrics_range_invalid` and `ai.metrics.corrections_basis`.
