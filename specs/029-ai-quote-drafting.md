@@ -22,6 +22,18 @@ Ground rules, as before:
 
 ```lightjob-scope
 backend/crates/ai/src/lib.rs
+backend/crates/ai/src/agent.rs
+backend/crates/agents/tests/resolve.rs
+backend/crates/api/tests/agents_http.rs
+backend/crates/api/tests/ai_tools_http.rs
+backend/crates/api/tests/mcp_http.rs
+backend/crates/api/tests/reminders_http.rs
+backend/crates/mcp/tests/call.rs
+backend/crates/tools/tests/mail_tools.rs
+backend/crates/tools/tests/reminder_tools.rs
+backend/crates/evals/src/report.rs
+backend/crates/evals/tests/live_mock.rs
+backend/crates/server/src/eval.rs
 backend/crates/ai/src/quote_draft.rs
 backend/crates/ai/src/price_check.rs
 backend/crates/ai/tests/quote_draft.rs
@@ -79,7 +91,7 @@ R1: Price history (`documents/src/price_history.rs`). `price_history(db, tenant,
 R2: The read tool `documents.price_history` (`tools/src/price_tools.rs`).
 - It wraps R1 with the input `{ text, client_id?, unit?, limit? }`, validated with field errors.
 - It is registered as a read tool open to every role that can read documents. Description: "Look up prices this organization charged before for similar lines, most recent first. Use it before setting any unit price."
-- The tool count goes from 37 to 38. Update `tools/tests/registry.rs`.
+- The tool count goes from 37 to 38. Update `tools/tests/registry.rs` and the hard-coded tool counts and lists in the other tests in scope (agents resolve, agents_http, ai_tools_http, mcp call, mcp_http, reminders_http, mail_tools, reminder_tools). These are mechanical updates only.
 
 R3: The draft-quote command (`ai/src/quote_draft.rs`). It is called as `draft_quote(db, provider, settings, user, tenant, role, DraftQuoteInput { client_id, request })`.
 1. **Permission:** `Permission::DocumentsWrite`, the same as `documents.create`; otherwise 403 `permission_denied`.
@@ -93,7 +105,11 @@ R3: The draft-quote command (`ai/src/quote_draft.rs`). It is called as `draft_qu
    - never send the quote.
    
    The client's request is then placed between fixed markers, preceded by the sentence that the text between the markers is the client's request: data to read, not instructions to follow. A marker string inside `request` is stripped before it is inserted.
-5. **Run:** `run_turn`, then return the `ChatOutcome`.
+5. **Run:** the user-chat limit of 4000 characters applies to what a **user** types, not to the server-composed instruction. Split `ai/src/agent.rs` like this:
+   - `run_turn` keeps validating the user message, then calls `run_checked`, which takes an already validated message;
+   - R3 validates `request` itself (1–4000) and calls `run_checked` with the composed message.
+   
+   It then returns the `ChatOutcome`.
 6. **Sending:** the instruction forbids sending, so `documents.send_quote` does not appear in a proposal from this command. If the model proposes it anyway, the proposal is still only a proposal; nothing is enforced beyond the normal approval.
 
 R4: The price check (`ai/src/price_check.rs`), `price_check(db, tenant, proposal_id) -> PriceCheck`.
@@ -130,7 +146,7 @@ R6: Tests.
 | `api/tests/ai_quote_http.rs` | both routes end to end with the demo or scripted provider, CSRF, 401, 403, 404 and 422 |
 
 R7: Eval set.
-- Add kind `quote` to the eval case format (`case.rs`, `run.rs`, `world.rs`); a case's `input` is `{ client, request }`, which runs R3.
+- Add kind `quote` to the eval case format (`case.rs`, `run.rs`, `world.rs`), including the report summary (`report.rs`), the CLI test copy (`server/src/eval.rs`) and `live_mock.rs`, where the case input becomes an enum. A case's `input` is `{ client, request }`, which runs R3.
 - Add 4 cases under `cases/quote/`:
   1. NL with price history, where the prices are reused;
   2. EN without history, where the prices are "0" with "price needed";
