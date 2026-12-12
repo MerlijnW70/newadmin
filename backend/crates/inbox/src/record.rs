@@ -15,6 +15,8 @@ use crate::ubl_read::{CREDIT_NOTE, INVOICE, is_date, is_decimal};
 
 pub const RECORD_COMMAND: &str = "inbox.record_fields";
 pub const NOT_PENDING: &str = "inbox_fields_not_pending";
+pub const EXTRACTION_ORIGIN: &str = "extraction";
+pub const AI_SOURCE: &str = "ai";
 pub const INVALID_KIND: &str = "invalid_kind";
 pub const INVALID_LENGTH: &str = "invalid_length";
 pub const INVALID_DATE: &str = "invalid_date";
@@ -120,7 +122,7 @@ pub fn validate(fields: &DocumentFields) -> AppResult<()> {
     }
 }
 
-fn not_pending() -> AppError {
+pub fn not_pending() -> AppError {
     AppError::Conflict {
         code: NOT_PENDING,
         message: "Only documents waiting for extraction can get their fields".into(),
@@ -145,6 +147,10 @@ impl Command for RecordInboxFields {
         validate(fields)?;
         let failures = check(fields);
         let user = ctx.actor().user_id;
+        let source = match ctx.origin() {
+            Some(EXTRACTION_ORIGIN) => AI_SOURCE,
+            _ => MANUAL,
+        };
         let query = sqlx::query_scalar(UPDATE_SQL)
             .bind(self.inbox_id)
             .bind(PENDING_EXTRACTION)
@@ -164,7 +170,7 @@ impl Command for RecordInboxFields {
             .bind(fields.tax_inclusive_cents)
             .bind(fields.payable_cents)
             .bind(Json(&fields.lines))
-            .bind(MANUAL)
+            .bind(source)
             .bind(user.as_uuid());
         let updated: Option<Uuid> = query
             .fetch_optional(ctx.conn())

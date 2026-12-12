@@ -2,14 +2,15 @@ use axum::extract::{Path, Query, State};
 use axum::http::header::{
     CONTENT_DISPOSITION, CONTENT_SECURITY_POLICY, CONTENT_TYPE, X_CONTENT_TYPE_OPTIONS,
 };
-use axum::http::{HeaderMap, HeaderValue};
+use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, put};
+use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use commands::execute;
 use db::Db;
 use inbox::{DocumentFields, InboxDocument, InboxFile, InboxPage, InboxQuery, RecordInboxFields};
 use kernel::{Actor, ActorKind, AppError, Permission};
+use proposals::Proposal;
 
 use crate::error_response::ErrorResponse;
 use crate::routes::einvoice::{XML_CONTENT_TYPE, allowed};
@@ -22,6 +23,7 @@ pub const INBOX_DOCUMENT_PATH: &str = "/api/v1/inbox/{id}";
 pub const INBOX_RAW_PATH: &str = "/api/v1/inbox/{id}/raw";
 pub const INBOX_FILE_PATH: &str = "/api/v1/inbox/{id}/file";
 pub const INBOX_FIELDS_PATH: &str = "/api/v1/inbox/{id}/fields";
+pub const INBOX_EXTRACT_PATH: &str = "/api/v1/inbox/{id}/extract";
 
 pub fn router() -> Router<AppState> {
     Router::new()
@@ -30,6 +32,10 @@ pub fn router() -> Router<AppState> {
         .route(INBOX_RAW_PATH, get(inbox_raw))
         .route(INBOX_FILE_PATH, get(inbox_file))
         .route(INBOX_FIELDS_PATH, put(record_inbox_fields))
+}
+
+pub fn extract_router() -> Router<AppState> {
+    Router::new().route(INBOX_EXTRACT_PATH, post(extract_inbox_fields))
 }
 
 fn readable(state: &AppState, current: &CurrentTenant) -> Result<Db, AppError> {
@@ -215,6 +221,42 @@ async fn record_inbox_fields(
     let command = RecordInboxFields { inbox_id, fields };
     let recorded = execute(db, actor, current.tenant, current.role, command).await?;
     Ok(Json(recorded))
+}
+
+#[utoipa::path(
+    post,
+    path = INBOX_EXTRACT_PATH,
+    tag = "inbox",
+    params(
+        ("id" = Uuid, Path, description = "Inbox document id"),
+        ("idempotency-key" = Option<String>, Header, description = "Replays the first response for a repeated key"),
+    ),
+    responses(
+        (status = 201, description = "AI read the document; its fields wait for review as a proposal with one inbox.record_fields step", body = Proposal),
+        (status = 409, description = "inbox_fields_not_pending, inbox_extraction_open or ai_extraction_unavailable", body = ErrorResponse),
+        (status = 422, description = "inbox_extraction_failed: neither model gave usable fields", body = ErrorResponse),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [], "csrf_header" = [])),
+)]
+async fn extract_inbox_fields(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+    Path(id): Path<String>,
+) -> Result<(StatusCode, Json<Proposal>), ApiError> {
+    let inbox_id = path_id(&id)?;
+    allowed(current.role, Permission::DocumentsWrite)?;
+    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let actor = Actor {
+        user_id: current.user_id,
+        kind: ActorKind::Human,
+    };
+    let caller = (actor, current.role);
+    let provider = state.ai.as_ref();
+    let settings = &state.ai_settings;
+    let proposal =
+        extraction::extract(db, provider, settings, current.tenant, caller, inbox_id).await?;
+    Ok((StatusCode::CREATED, Json(proposal)))
 }
 
 #[cfg(test)]

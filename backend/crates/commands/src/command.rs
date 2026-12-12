@@ -42,11 +42,17 @@ pub struct CommandCtx<'a> {
     actor: Actor,
     role: MembershipRole,
     tx: TenantTx<'a>,
+    origin: Option<String>,
 }
 
 impl<'a> CommandCtx<'a> {
     pub(crate) fn new(actor: Actor, role: MembershipRole, tx: TenantTx<'a>) -> CommandCtx<'a> {
-        CommandCtx { actor, role, tx }
+        CommandCtx {
+            actor,
+            role,
+            tx,
+            origin: None,
+        }
     }
 
     pub(crate) fn into_tx(self) -> TenantTx<'a> {
@@ -59,6 +65,14 @@ impl<'a> CommandCtx<'a> {
 
     pub fn role(&self) -> MembershipRole {
         self.role
+    }
+
+    pub fn origin(&self) -> Option<&str> {
+        self.origin.as_deref()
+    }
+
+    pub(crate) fn set_origin(&mut self, origin: String) {
+        self.origin = Some(origin);
     }
 
     pub fn tenant(&self) -> TenantId {

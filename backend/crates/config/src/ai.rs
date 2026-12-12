@@ -7,8 +7,12 @@ use crate::settings::{Environment, ranged, service_url};
 pub const API_KEY_VAR: &str = "APP_ANTHROPIC_API_KEY";
 pub const BASE_URL_VAR: &str = "APP_ANTHROPIC_BASE_URL";
 pub const MODEL_VAR: &str = "APP_AI_MODEL";
+pub const EXTRACT_SMALL_VAR: &str = "APP_AI_EXTRACT_MODEL_SMALL";
+pub const EXTRACT_LARGE_VAR: &str = "APP_AI_EXTRACT_MODEL_LARGE";
 pub const DEFAULT_BASE_URL: &str = "https://api.anthropic.com";
 pub const DEFAULT_MODEL: &str = "claude-opus-5-5";
+pub const DEFAULT_EXTRACT_SMALL: &str = "claude-haiku-5-5";
+pub const DEFAULT_EXTRACT_LARGE: &str = "claude-opus-5-5";
 pub const DEFAULT_MAX_TOKENS: u32 = 16000;
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(120);
 pub const MAX_MODEL_CHARS: usize = 100;
@@ -43,6 +47,8 @@ pub struct AiSettings {
     pub api_key: Option<SecretKey>,
     pub base_url: String,
     pub model: String,
+    pub extract_model_small: String,
+    pub extract_model_large: String,
     pub max_tokens: u32,
     pub timeout: Duration,
 }
@@ -53,6 +59,8 @@ impl Default for AiSettings {
             api_key: None,
             base_url: DEFAULT_BASE_URL.to_string(),
             model: DEFAULT_MODEL.to_string(),
+            extract_model_small: DEFAULT_EXTRACT_SMALL.to_string(),
+            extract_model_large: DEFAULT_EXTRACT_LARGE.to_string(),
             max_tokens: DEFAULT_MAX_TOKENS,
             timeout: DEFAULT_TIMEOUT,
         }
@@ -66,6 +74,22 @@ fn valid_model(model: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '.' || c == '-')
 }
 
+fn model_var(
+    lookup: &dyn Fn(&str) -> Option<String>,
+    var: &'static str,
+    default: &str,
+) -> Result<String, ConfigError> {
+    let model = lookup(var).unwrap_or_else(|| default.to_string());
+    if !valid_model(&model) {
+        return Err(ConfigError::InvalidVar {
+            var,
+            value: model,
+            reason: "must be 1 to 100 characters from a-z, 0-9, . and -".into(),
+        });
+    }
+    Ok(model)
+}
+
 impl AiSettings {
     pub fn from_lookup(
         lookup: &dyn Fn(&str) -> Option<String>,
@@ -75,20 +99,17 @@ impl AiSettings {
             .filter(|value| !value.is_empty())
             .map(|value| SecretKey::new(&value));
         let base_url = service_url(lookup, env, BASE_URL_VAR, DEFAULT_BASE_URL)?;
-        let model = lookup(MODEL_VAR).unwrap_or_else(|| DEFAULT_MODEL.to_string());
-        if !valid_model(&model) {
-            return Err(ConfigError::InvalidVar {
-                var: MODEL_VAR,
-                value: model,
-                reason: "must be 1 to 100 characters from a-z, 0-9, . and -".into(),
-            });
-        }
+        let model = model_var(lookup, MODEL_VAR, DEFAULT_MODEL)?;
+        let extract_model_small = model_var(lookup, EXTRACT_SMALL_VAR, DEFAULT_EXTRACT_SMALL)?;
+        let extract_model_large = model_var(lookup, EXTRACT_LARGE_VAR, DEFAULT_EXTRACT_LARGE)?;
         let max_tokens = ranged(lookup, "APP_AI_MAX_TOKENS", 16000, 1024, 64000)?;
         let timeout = ranged(lookup, "APP_AI_TIMEOUT_SECS", 120, 10, 600)?;
         Ok(AiSettings {
             api_key,
             base_url,
             model,
+            extract_model_small,
+            extract_model_large,
             max_tokens: max_tokens as u32,
             timeout: Duration::from_secs(timeout),
         })

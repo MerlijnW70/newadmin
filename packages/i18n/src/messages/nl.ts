@@ -110,6 +110,9 @@ export const nl: Messages = {
   "error.inbox_duplicate": "Dit bestand staat al in de inbox.",
   "error.inbox_check_customer_mismatch": "De klant op dit document is niet jouw organisatie (KvK- of btw-nummer komt niet overeen).",
   "error.inbox_fields_not_pending": "Velden kunnen alleen worden ingevuld voor een document dat wacht op uitlezen.",
+  "error.inbox_extraction_open": "Er staat al een open voorstel met de velden van dit document. Keur het eerst goed of wijs het af.",
+  "error.ai_extraction_unavailable": "Documenten uitlezen met AI is niet beschikbaar: er is geen AI-provider ingesteld.",
+  "error.inbox_extraction_failed": "AI kon dit document niet uitlezen. Vul de velden met de hand in.",
   "error.peppol_receiver_unknown": "Geen enkele organisatie past bij de ontvanger van het Peppol-document.",
   "error.peppol_receiver_ambiguous": "Meer dan één organisatie past bij de ontvanger van het Peppol-document.",
   "error.mail_disabled": "E-mail versturen staat op deze server niet aan.",
@@ -170,4 +173,5 @@ export const nl: Messages = {
   "reminder.level.1": "Eerste herinnering",
   "reminder.level.2": "Tweede herinnering",
   "reminder.level.3": "Laatste herinnering",
+  "proposal.origin.extraction": "Door AI uit document gelezen",
 };

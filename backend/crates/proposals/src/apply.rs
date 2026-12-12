@@ -86,16 +86,18 @@ async fn lock(
     conn: &mut PgConnection,
     id: Uuid,
     expected: i32,
-) -> AppResult<(Vec<Step>, Option<String>)> {
-    let stored: Option<(i32, String, Option<String>)> =
-        sqlx::query_as("SELECT version, status, model FROM ai_proposals WHERE id = $1 FOR UPDATE")
-            .bind(id)
-            .fetch_optional(&mut *conn)
-            .await
-            .map_err(DbError::from)?;
-    let model = stored.as_ref().and_then(|(_, _, model)| model.clone());
-    let state = stored.map(|(version, status, _)| (version, status));
-    if let Some(error) = locked_refusal(state, expected) {
+) -> AppResult<(Vec<Step>, Option<String>, String)> {
+    let stored: Option<(i32, String, Option<String>, String)> = sqlx::query_as(
+        "SELECT version, status, model, origin FROM ai_proposals WHERE id = $1 FOR UPDATE",
+    )
+    .bind(id)
+    .fetch_optional(&mut *conn)
+    .await
+    .map_err(DbError::from)?;
+    let Some((version, status, model, origin)) = stored else {
+        return Err(refusal(None, expected));
+    };
+    if let Some(error) = locked_refusal(Some((version, status)), expected) {
         return Err(error);
     }
     let rows: Vec<(i32, String, String)> = sqlx::query_as(
@@ -118,7 +120,7 @@ async fn lock(
             })
         })
         .collect::<AppResult<Vec<_>>>()?;
-    Ok((steps, model))
+    Ok((steps, model, origin))
 }
 
 async fn finish(
@@ -231,8 +233,8 @@ pub(crate) async fn apply_as(
         kind: ActorKind::Ai,
     };
     let mut batch = Batch::begin(db, ai, tenant, role).await?;
-    let (steps, model) = lock(batch.conn(), id, expected_version).await?;
-    let mut batch = batch.with_trail(id, model);
+    let (steps, model, origin) = lock(batch.conn(), id, expected_version).await?;
+    let mut batch = batch.with_trail(id, model).with_origin(origin);
     let audit_input = approval.audit_input(id, expected_version, steps.len());
     let mut outputs: Vec<(i32, Value)> = Vec::new();
     for step in steps {

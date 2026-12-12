@@ -17,6 +17,7 @@ fn settings(base_url: &str) -> AiSettings {
         model: "claude-opus-5-5".into(),
         max_tokens: 2048,
         timeout: Duration::from_secs(5),
+        ..AiSettings::default()
     }
 }
 

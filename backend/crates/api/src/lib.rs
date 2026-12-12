@@ -101,7 +101,12 @@ pub fn build_router(state: AppState) -> Router {
         settings.import_timeout,
     );
     let ai_timeout = state.ai_settings.timeout + AI_TIMEOUT_MARGIN;
-    let chat = group(routes::ai_chat::router(), &state, limit, ai_timeout);
+    let chat = group(
+        routes::ai_chat::router().merge(routes::inbox::extract_router()),
+        &state,
+        limit,
+        ai_timeout,
+    );
     let mcp = bounded(
         routes::mcp::router().layer(middleware::from_fn(error_response::render_errors)),
         limit,

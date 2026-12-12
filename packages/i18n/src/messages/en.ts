@@ -108,6 +108,9 @@ export const en = {
   "error.inbox_duplicate": "This file is already in the inbox.",
   "error.inbox_check_customer_mismatch": "The customer on this document is not your organization (the KvK or VAT number does not match).",
   "error.inbox_fields_not_pending": "Fields can only be entered for a document that is waiting for extraction.",
+  "error.inbox_extraction_open": "An open proposal already contains the fields of this document. Approve or reject it first.",
+  "error.ai_extraction_unavailable": "Reading documents with AI is not available: no AI provider is configured.",
+  "error.inbox_extraction_failed": "AI could not read this document. Enter the fields by hand.",
   "error.peppol_receiver_unknown": "No organization matches the receiver of the Peppol document.",
   "error.peppol_receiver_ambiguous": "More than one organization matches the receiver of the Peppol document.",
   "error.mail_disabled": "Sending email is not enabled on this server.",
@@ -168,6 +171,7 @@ export const en = {
   "reminder.level.1": "First reminder",
   "reminder.level.2": "Second reminder",
   "reminder.level.3": "Final reminder",
+  "proposal.origin.extraction": "Read from document by AI",
 };
 
 export type MessageKey = keyof typeof en;

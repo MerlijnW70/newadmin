@@ -100,6 +100,11 @@ impl<'a> Batch<'a> {
         }
     }
 
+    pub fn with_origin(mut self, origin: String) -> Batch<'a> {
+        self.ctx.set_origin(origin);
+        self
+    }
+
     pub fn with_audit_trail(self, trail: AuditTrail) -> Batch<'a> {
         Batch { trail, ..self }
     }

@@ -25,6 +25,8 @@ pub enum AppError {
     Gone { code: &'static str },
     #[error("conflict: {message}")]
     Conflict { code: &'static str, message: String },
+    #[error("unprocessable: {message}")]
+    Unprocessable { code: &'static str, message: String },
     #[error("payload too large")]
     PayloadTooLarge,
     #[error("unsupported media type")]
@@ -53,6 +55,7 @@ impl AppError {
             AppError::NotFound => 404,
             AppError::Gone { .. } => 410,
             AppError::Conflict { .. } => 409,
+            AppError::Unprocessable { .. } => 422,
             AppError::PayloadTooLarge => 413,
             AppError::UnsupportedMediaType | AppError::Unsupported { .. } => 415,
             AppError::RateLimited => 429,
@@ -66,6 +69,7 @@ impl AppError {
         match self {
             AppError::BadRequest { code, .. }
             | AppError::Conflict { code, .. }
+            | AppError::Unprocessable { code, .. }
             | AppError::Denied { code }
             | AppError::Unauthenticated { code }
             | AppError::Gone { code }
@@ -141,6 +145,14 @@ mod tests {
                 },
                 409,
                 "email_taken",
+            ),
+            (
+                AppError::Unprocessable {
+                    code: "inbox_extraction_failed",
+                    message: "Unreadable".into(),
+                },
+                422,
+                "inbox_extraction_failed",
             ),
             (AppError::PayloadTooLarge, 413, "payload_too_large"),
             (

@@ -1,0 +1,26 @@
+[package]
+name = "extraction"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+kernel.workspace = true
+config.workspace = true
+db.workspace = true
+commands.workspace = true
+tools.workspace = true
+proposals.workspace = true
+inbox.workspace = true
+ai.workspace = true
+base64.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+db = { workspace = true, features = ["testing"] }
+tokio.workspace = true
+
+[lints]
+workspace = true

@@ -16,9 +16,9 @@ pub const UNKNOWN_TOOL: RpcError = RpcError {
 
 pub fn public_message(error: &AppError) -> String {
     match error {
-        AppError::BadRequest { message, .. } | AppError::Conflict { message, .. } => {
-            message.clone()
-        }
+        AppError::BadRequest { message, .. }
+        | AppError::Conflict { message, .. }
+        | AppError::Unprocessable { message, .. } => message.clone(),
         AppError::Validation { .. } => "Validation failed".into(),
         AppError::Unauthorized | AppError::Unauthenticated { .. } => {
             "Authentication required".into()
@@ -254,6 +254,13 @@ mod tests {
                     message: "Taken".into(),
                 },
                 "Taken",
+            ),
+            (
+                AppError::Unprocessable {
+                    code: "x",
+                    message: "Unreadable".into(),
+                },
+                "Unreadable",
             ),
             (AppError::Validation { fields: vec![] }, "Validation failed"),
             (AppError::Unauthorized, "Authentication required"),

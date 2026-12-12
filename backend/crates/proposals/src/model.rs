@@ -21,6 +21,7 @@ pub enum Origin {
     #[default]
     Api,
     Mcp,
+    Extraction,
 }
 
 impl Origin {
@@ -29,6 +30,7 @@ impl Origin {
             Origin::Chat => "chat",
             Origin::Api => "api",
             Origin::Mcp => "mcp",
+            Origin::Extraction => "extraction",
         }
     }
 }
@@ -178,8 +180,9 @@ mod tests {
         assert_eq!(Origin::Chat.as_str(), "chat");
         assert_eq!(Origin::Api.as_str(), "api");
         assert_eq!(Origin::Mcp.as_str(), "mcp");
+        assert_eq!(Origin::Extraction.as_str(), "extraction");
         assert_eq!(Origin::default(), Origin::Api);
-        for origin in [Origin::Chat, Origin::Api, Origin::Mcp] {
+        for origin in [Origin::Chat, Origin::Api, Origin::Mcp, Origin::Extraction] {
             assert_eq!(serde_json::to_value(origin).unwrap(), origin.as_str());
         }
     }

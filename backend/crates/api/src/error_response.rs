@@ -76,9 +76,9 @@ pub fn status_of(error: &AppError) -> StatusCode {
 
 pub fn public_message(error: &AppError) -> String {
     match error {
-        AppError::BadRequest { message, .. } | AppError::Conflict { message, .. } => {
-            message.clone()
-        }
+        AppError::BadRequest { message, .. }
+        | AppError::Conflict { message, .. }
+        | AppError::Unprocessable { message, .. } => message.clone(),
         AppError::Validation { .. } => "Validation failed".into(),
         AppError::Unauthorized | AppError::Unauthenticated { .. } => {
             "Authentication required".into()
@@ -223,6 +223,13 @@ mod tests {
                     message: "Already taken".into(),
                 },
                 "Already taken",
+            ),
+            (
+                AppError::Unprocessable {
+                    code: "unreadable",
+                    message: "Could not read".into(),
+                },
+                "Could not read",
             ),
             (AppError::PayloadTooLarge, "Request body too large"),
             (AppError::UnsupportedMediaType, "Unsupported media type"),

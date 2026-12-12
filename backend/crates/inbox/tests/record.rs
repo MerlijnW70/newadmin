@@ -1,9 +1,9 @@
 #![cfg(test)]
 
-use commands::execute;
+use commands::{Batch, execute};
 use db::{Db, TestDb};
 use inbox::checks::{IBAN, LINE_SUM};
-use inbox::record::{NOT_PENDING, RECORD_COMMAND};
+use inbox::record::{AI_SOURCE, EXTRACTION_ORIGIN, NOT_PENDING, RECORD_COMMAND};
 use inbox::store::PEPPOL;
 use inbox::{
     Arrival, DocumentFields, InboxDocument, NewInboxDocument, ReadLine, RecordInboxFields,
@@ -330,5 +330,47 @@ async fn r3_the_audit_holds_the_fields_but_never_the_file() {
         .await
         .unwrap();
     assert_eq!(leaked, 0);
+    w.drop().await;
+}
+
+async fn record_with_origin(w: &World, inbox_id: Uuid, origin: Option<&str>) -> InboxDocument {
+    let role = MembershipRole::Member;
+    let mut batch = Batch::begin(w.db(), w.actor(), w.tenant, role)
+        .await
+        .unwrap();
+    if let Some(origin) = origin {
+        batch = batch.with_origin(origin.to_string());
+    }
+    let command = RecordInboxFields {
+        inbox_id,
+        fields: fields(),
+    };
+    let recorded = batch.run(command).await.unwrap();
+    batch.commit().await.unwrap();
+    recorded
+}
+
+#[tokio::test]
+async fn r2_only_the_extraction_origin_records_ai_fields() {
+    assert_eq!((EXTRACTION_ORIGIN, AI_SOURCE), ("extraction", "ai"));
+    let w = World::new().await;
+    let cases = [
+        (Some("extraction"), "ai"),
+        (None, "manual"),
+        (Some("chat"), "manual"),
+        (Some("api"), "manual"),
+        (Some("Extraction"), "manual"),
+    ];
+    for (index, (origin, source)) in cases.into_iter().enumerate() {
+        let bytes = [PDF, format!("\n%{index}").as_bytes()].concat();
+        let id = w.upload_to(w.tenant, "scan.pdf", &bytes).await;
+        let recorded = record_with_origin(&w, id, origin).await;
+        assert_eq!(
+            recorded.fields_source.as_deref(),
+            Some(source),
+            "{origin:?}"
+        );
+        assert_eq!(w.stamp(id).await.0.as_deref(), Some(source), "{origin:?}");
+    }
     w.drop().await;
 }

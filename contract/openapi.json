@@ -4993,6 +4993,86 @@
         ]
       }
     },
+    "/api/v1/inbox/{id}/extract": {
+      "post": {
+        "tags": [
+          "inbox"
+        ],
+        "operationId": "extract_inbox_fields",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Inbox document id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "Replays the first response for a repeated key",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "AI read the document; its fields wait for review as a proposal with one inbox.record_fields step",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proposal"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "inbox_fields_not_pending, inbox_extraction_open or ai_extraction_unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "inbox_extraction_failed: neither model gave usable fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/inbox/{id}/fields": {
       "put": {
         "tags": [
