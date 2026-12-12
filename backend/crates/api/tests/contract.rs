@@ -22,24 +22,10 @@ use tower::ServiceExt;
 #[path = "support/operations.rs"]
 mod operations;
 
-use operations::OPERATIONS;
+use operations::{OPERATIONS, PUBLIC_PATHS};
 
 const REGENERATE: &str =
     "cargo run --manifest-path backend/Cargo.toml -p server -- openapi contract/openapi.json";
-
-const PUBLIC_PATHS: [&str; 11] = [
-    "/health",
-    "/ready",
-    "/api/v1/meta",
-    "/api/v1/auth/register",
-    "/api/v1/auth/login",
-    "/api/v1/auth/login/mfa",
-    "/api/v1/auth/passkey/start",
-    "/api/v1/auth/passkey/finish",
-    "/api/v1/auth/verify-email",
-    "/api/v1/auth/password-reset",
-    "/api/v1/auth/password-reset/confirm",
-];
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")

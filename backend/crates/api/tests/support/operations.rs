@@ -127,3 +127,17 @@ pub const OPERATIONS: [(&str, &str); 124] = [
     ("post", "/api/v1/imports/rompslomp-xlsx/dry-run"),
     ("post", "/api/v1/imports/rompslomp-xlsx"),
 ];
+
+pub const PUBLIC_PATHS: [&str; 11] = [
+    "/health",
+    "/ready",
+    "/api/v1/meta",
+    "/api/v1/auth/register",
+    "/api/v1/auth/login",
+    "/api/v1/auth/login/mfa",
+    "/api/v1/auth/passkey/start",
+    "/api/v1/auth/passkey/finish",
+    "/api/v1/auth/verify-email",
+    "/api/v1/auth/password-reset",
+    "/api/v1/auth/password-reset/confirm",
+];
