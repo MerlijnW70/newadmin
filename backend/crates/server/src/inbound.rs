@@ -113,6 +113,12 @@ mod tests {
             }
         };
         timeout(WAIT, drained).await.unwrap();
+        let acked = async {
+            while memory.acked().is_empty() {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        };
+        timeout(WAIT, acked).await.unwrap();
         assert_eq!(memory.acked(), ["first.xml"]);
         stop.send(true).unwrap();
         assert!(timeout(WAIT, poller).await.unwrap().unwrap() >= 1);

@@ -120,6 +120,11 @@ mod tests {
         sqlx::query_scalar(sql).fetch_one(db.pool()).await.unwrap()
     }
 
+    async fn status(db: &Db) -> String {
+        let sql = "SELECT coalesce(max(status), '') FROM outbox_deliveries";
+        sqlx::query_scalar(sql).fetch_one(db.pool()).await.unwrap()
+    }
+
     #[tokio::test]
     async fn the_worker_routes_and_delivers_until_it_is_stopped() {
         let test_db = TestDb::create().await.unwrap();
@@ -130,13 +135,15 @@ mod tests {
         let (stop, stopped) = watch::channel(false);
         let worker = tokio::spawn(run(db.clone(), registry, settings(), stopped));
         assert_eq!(timeout(WAIT, calls.recv()).await.unwrap(), Some(id));
+        let delivered = async {
+            while status(&db).await != "delivered" {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        };
+        timeout(WAIT, delivered).await.unwrap();
+        assert_eq!(status(&db).await, "delivered");
         stop.send(true).unwrap();
         assert!(timeout(WAIT, worker).await.unwrap().unwrap() >= 1);
-        let status: String = sqlx::query_scalar("SELECT status FROM outbox_deliveries")
-            .fetch_one(db.pool())
-            .await
-            .unwrap();
-        assert_eq!(status, "delivered");
         test_db.drop_db().await.unwrap();
     }
 

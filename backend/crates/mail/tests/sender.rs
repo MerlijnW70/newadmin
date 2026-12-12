@@ -159,7 +159,7 @@ impl World {
         let registry = Registry::new(vec![Arc::new(self.sender(mailer))]).unwrap();
         let settings = OutboxSettings::default();
         let work = async {
-            outbox::route(self.db(), &registry, 50).await.unwrap();
+            self.route(&registry).await;
             outbox::deliver(self.db(), &registry, &settings)
                 .await
                 .unwrap()
@@ -167,8 +167,17 @@ impl World {
         timeout(WAIT, work).await.unwrap()
     }
 
+    async fn route(&self, registry: &Registry) {
+        outbox::route(self.db(), registry, 50).await.unwrap();
+        let sql = "UPDATE outbox_deliveries d SET available_at = '-infinity' \
+                   FROM outbox_events e WHERE e.id = d.event_id \
+                   AND d.status = 'pending' AND d.available_at = e.routed_at";
+        sqlx::query(sql).execute(self.db().pool()).await.unwrap();
+    }
+
     async fn release(&self) {
-        let sql = "UPDATE outbox_deliveries SET available_at = now()";
+        let sql = "UPDATE outbox_deliveries SET available_at = '-infinity' \
+                   WHERE status = 'pending'";
         sqlx::query(sql).execute(self.db().pool()).await.unwrap();
     }
 
@@ -377,7 +386,7 @@ async fn e3_a_try_that_died_is_picked_up_again_and_counted() {
     assert!(w.events(queued.id).await.is_empty());
     let registry = Registry::new(vec![Arc::new(sender)]).unwrap();
     let leased = async {
-        outbox::route(w.db(), &registry, 50).await.unwrap();
+        w.route(&registry).await;
         let settings = OutboxSettings::default();
         outbox::dispatch::claim(w.db(), &settings).await.unwrap()
     };

@@ -196,7 +196,9 @@ async fn r6_retry_resets_a_dead_delivery_and_is_audited() {
     let entry = w.retry(MembershipRole::Owner, id, "mail").await.unwrap();
     assert_eq!((entry.status.as_str(), entry.attempts), ("pending", 0));
     assert_eq!(entry.last_error, None);
-    let due: bool = sqlx::query_scalar("SELECT available_at <= now() FROM outbox_deliveries")
+    let sql = "SELECT d.available_at = a.created_at \
+               FROM outbox_deliveries d, audit_log a WHERE a.command = 'outbox.retry_delivery'";
+    let due: bool = sqlx::query_scalar(sql)
         .fetch_one(w.db().pool())
         .await
         .unwrap();

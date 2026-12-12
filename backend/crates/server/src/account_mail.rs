@@ -147,6 +147,12 @@ mod tests {
             }
         };
         timeout(WAIT, drained).await.unwrap();
+        let sent = async {
+            while memory.sent().is_empty() {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        };
+        timeout(WAIT, sent).await.unwrap();
         assert_eq!(memory.sent().len(), 1);
         stop.send(true).unwrap();
         assert!(timeout(WAIT, poller).await.unwrap().unwrap() >= 1);
