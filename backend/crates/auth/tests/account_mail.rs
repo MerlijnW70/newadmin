@@ -233,7 +233,8 @@ async fn r2_a_round_claims_at_most_twenty_due_unlocked_mails() {
         ids.push(queue(db, user, &format!("body {n}")).await);
     }
     make_due(db).await;
-    let sql = "UPDATE account_mails SET next_attempt_at = now() + interval '1 hour' WHERE id = $1";
+    let sql = "UPDATE account_mails SET attempts = 1, \
+               next_attempt_at = now() + interval '1 hour' WHERE id = $1";
     sqlx::query(sql)
         .bind(ids[0])
         .execute(db.pool())
@@ -260,6 +261,66 @@ async fn r2_a_round_claims_at_most_twenty_due_unlocked_mails() {
     assert_eq!(second.len(), 1);
     assert_eq!(ids_sent, [ids[1]]);
     assert_eq!(BATCH, 20);
+    test_db.drop_db().await.unwrap();
+}
+
+#[tokio::test]
+async fn r2_a_fresh_mail_is_due_even_when_the_clock_stepped_back() {
+    let test_db = TestDb::create().await.unwrap();
+    let db = test_db.db();
+    let user = person(db, "ann@example.com").await;
+    let failed = queue(db, user, "failed once").await;
+    let mailer = MemoryMailer::new();
+    mailer.fail(MailError::Retryable("mail_smtp_deferred".into()));
+    assert_eq!(deliver(db, &mailer).await[0].outcome, Outcome::Retry);
+    let fresh = queue(db, user, "fresh").await;
+    let sql = "UPDATE account_mails SET next_attempt_at = now() + interval '1 hour'";
+    sqlx::query(sql).execute(db.pool()).await.unwrap();
+    let handled = deliver(db, &mailer).await;
+    let expected = Handled {
+        id: fresh,
+        kind: "login_alert".into(),
+        outcome: Outcome::Sent,
+    };
+    assert_eq!(handled, [expected]);
+    let sent: Vec<Uuid> = mailer.sent().iter().map(|mail| mail.id).collect();
+    assert_eq!(sent, [fresh]);
+    let (status, attempts, sealed, _, _, later) = row(db, failed).await;
+    assert_eq!((status.as_str(), attempts, later), ("queued", 1, true));
+    assert!(sealed.is_some());
+    assert!(deliver(db, &mailer).await.is_empty());
+    assert_eq!(mailer.sent().len(), 1);
+    test_db.drop_db().await.unwrap();
+}
+
+#[tokio::test]
+async fn e1_two_pollers_at_once_send_each_mail_once() {
+    let test_db = TestDb::create().await.unwrap();
+    let db = test_db.db();
+    let user = person(db, "ann@example.com").await;
+    let mut ids = Vec::new();
+    for n in 0..6 {
+        ids.push(queue(db, user, &format!("body {n}")).await);
+    }
+    let mailer = MemoryMailer::new();
+    let (key, from) = (key(), from());
+    let rounds = async {
+        tokio::join!(
+            deliver_due(db, &key, &mailer, &from),
+            deliver_due(db, &key, &mailer, &from)
+        )
+    };
+    let (first, second) = tokio::time::timeout(WAIT, rounds).await.unwrap();
+    let mut handled: Vec<Uuid> = first.unwrap().iter().map(|mail| mail.id).collect();
+    handled.extend(second.unwrap().iter().map(|mail| mail.id));
+    let mut sent: Vec<Uuid> = mailer.sent().iter().map(|mail| mail.id).collect();
+    handled.sort();
+    sent.sort();
+    ids.sort();
+    assert_eq!(handled, ids);
+    assert_eq!(sent, ids);
+    assert!(deliver(db, &mailer).await.is_empty());
+    assert_eq!(mailer.sent().len(), 6);
     test_db.drop_db().await.unwrap();
 }
 

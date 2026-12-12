@@ -210,7 +210,8 @@ pub async fn deliver_due(
     let mut tx = db.system_tx().await?;
     let rows: Vec<DueRow> = sqlx::query_as(
         "SELECT id, user_id, kind, to_address, subject, sealed_body, attempts \
-         FROM account_mails WHERE status = 'queued' AND next_attempt_at <= now() \
+         FROM account_mails WHERE status = 'queued' \
+         AND (attempts = 0 OR next_attempt_at <= now()) \
          ORDER BY next_attempt_at, id LIMIT $1 FOR UPDATE SKIP LOCKED",
     )
     .bind(BATCH)
