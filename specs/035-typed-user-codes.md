@@ -64,6 +64,18 @@ R5: Tests.
 - The existing API contract test passes with `contract/openapi.json` unchanged. The diff in this job must not touch that file.
 - All existing tests pass. Tests may change only to compare against `Code` consts or `.as_str()`.
 
+## Owner decisions (v2)
+
+D1: `Code::new` validates with a const `assert!`. A workspace test checks that every `Code::new("...")` outside `#[cfg(test)]` sits in a `pub const NAME: Code = Code::new("lit");` item. A runtime bad value is covered by a `#[should_panic]` unit test, and no doctest is needed.
+
+D2: A code used by more than one crate is declared once, in `kernel/src/codes.rs`. A code owned by one crate is a `pub const` in that crate, either where it is today or in `<crate>/src/codes.rs`. The workspace test requires each string to appear in exactly one `Code::new`.
+
+D3: The Peppol unroutable reasons and the outbox `HandlerError` payload codes become `Code` consts, turned into strings at the storage boundary, and get NL and EN texts.
+
+D4: Codes newly visible from delivery failures, checks and the importer get NL and EN texts, not entries on the internal list.
+
+D5: The Rompslomp xlsx `missing_column:<header>` field codes. `FieldError` gets `detail: Option<&'static str>`, serialized as `code` or `code:detail`. Only `missing_column` is a `Code` with texts; the header stays data. The bodies stay byte-identical.
+
 ## Edge cases
 
 E1: `AppError::Internal(String)` keeps its message type; its code is the `Code` const `internal`.
