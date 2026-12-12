@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 use crate::account_mail::{MailKind, MailSetup, enqueue, queue_password_changed, user_locale};
 use crate::account_mail_text::{password_reset as reset_text, reset_link};
-use crate::events::{EventContext, EventKind, record_event};
+use crate::events::{EventContext, EventKind, record_cli_event, record_event};
 use crate::password::hash_password;
 use crate::screening::{PasswordContext, PasswordPolicy};
 use crate::signup::normalize_email;
@@ -16,6 +16,20 @@ use crate::token::Token;
 use crate::verify_email::{Purpose, consume, drop_unused, store_token, token_invalid};
 
 pub const RESET_TTL: Duration = Duration::from_secs(30 * 60);
+pub const ACCOUNT_NOT_FOUND: &str = "account_not_found";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AdminReset {
+    pub link: String,
+    pub expires_at: String,
+}
+
+pub fn account_not_found() -> AppError {
+    AppError::BadRequest {
+        code: ACCOUNT_NOT_FOUND,
+        message: "no account for that address".into(),
+    }
+}
 
 async fn active_user(conn: &mut PgConnection, email: &str) -> Result<Option<UserId>, AppError> {
     let user: Option<Uuid> =
@@ -72,6 +86,39 @@ pub async fn request_reset(
     }
     tx.commit().await?;
     Ok(())
+}
+
+async fn token_expiry(conn: &mut PgConnection, hash: &[u8; 32]) -> Result<String, AppError> {
+    let expires_at = sqlx::query_scalar(
+        "SELECT to_char(expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') \
+         FROM account_tokens WHERE token_hash = $1",
+    )
+    .bind(hash.as_slice())
+    .fetch_one(conn)
+    .await
+    .map_err(DbError::from)?;
+    Ok(expires_at)
+}
+
+pub async fn issue_admin_reset(db: &Db, email: &str, origin: &str) -> Result<AdminReset, AppError> {
+    let email = normalize_email(email).ok_or_else(account_not_found)?;
+    let token = Token::generate();
+    let hash = token.hash();
+    let mut tx = db.system_tx().await?;
+    let Some(user) = active_user(tx.conn(), &email).await? else {
+        tx.rollback().await?;
+        return Err(account_not_found());
+    };
+    drop_unused(tx.conn(), user, Purpose::PasswordReset).await?;
+    store_token(tx.conn(), user, Purpose::PasswordReset, &hash, RESET_TTL).await?;
+    let expires_at = token_expiry(tx.conn(), &hash).await?;
+    let kind = EventKind::PasswordResetIssuedByAdmin;
+    record_cli_event(tx.conn(), kind, user).await?;
+    tx.commit().await?;
+    Ok(AdminReset {
+        link: reset_link(origin, &token),
+        expires_at,
+    })
 }
 
 async fn token_owner(db: &Db, token: &str) -> Result<UserId, AppError> {
@@ -179,5 +226,14 @@ mod tests {
     #[test]
     fn reset_tokens_live_half_an_hour() {
         assert_eq!(RESET_TTL.as_secs(), 1800);
+    }
+
+    #[test]
+    fn unknown_accounts_have_their_own_code() {
+        let expected = AppError::BadRequest {
+            code: "account_not_found",
+            message: "no account for that address".into(),
+        };
+        assert_eq!(account_not_found(), expected);
     }
 }

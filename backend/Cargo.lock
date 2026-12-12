@@ -3045,6 +3045,7 @@ dependencies = [
  "agents",
  "ai",
  "api",
+ "auth",
  "axum",
  "commands",
  "config",

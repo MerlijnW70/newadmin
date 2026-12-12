@@ -9,6 +9,7 @@ use sqlx::PgConnection;
 pub const EVENT_RETENTION: Duration = Duration::from_secs(180 * 24 * 60 * 60);
 pub const PRUNE_INTERVAL: Duration = Duration::from_secs(60 * 60);
 pub const MAX_USER_AGENT_CHARS: usize = 200;
+pub const CLI_USER_AGENT: &str = "server-cli";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EventKind {
@@ -42,6 +43,7 @@ pub enum EventKind {
     PasswordReset,
     PasswordResetRequested,
     SignupRequested,
+    PasswordResetIssuedByAdmin,
 }
 
 impl EventKind {
@@ -77,6 +79,7 @@ impl EventKind {
             EventKind::PasswordReset => "password_reset",
             EventKind::PasswordResetRequested => "password_reset_requested",
             EventKind::SignupRequested => "signup_requested",
+            EventKind::PasswordResetIssuedByAdmin => "password_reset_issued_by_admin",
         }
     }
 }
@@ -117,6 +120,24 @@ pub async fn record_event(
     .bind(context.ip.to_string())
     .bind(context.user_agent.as_deref())
     .bind(context.device)
+    .execute(conn)
+    .await
+    .map_err(DbError::from)?;
+    Ok(())
+}
+
+pub async fn record_cli_event(
+    conn: &mut PgConnection,
+    kind: EventKind,
+    user: UserId,
+) -> Result<(), AppError> {
+    sqlx::query(
+        "INSERT INTO auth_events (user_id, kind, ip, user_agent, device) \
+         VALUES ($1, $2, NULL, $3, false)",
+    )
+    .bind(user.as_uuid())
+    .bind(kind.as_str())
+    .bind(CLI_USER_AGENT)
     .execute(conn)
     .await
     .map_err(DbError::from)?;
@@ -210,6 +231,7 @@ mod tests {
         assert_eq!(EVENT_RETENTION.as_secs(), 15_552_000);
         assert_eq!(PRUNE_INTERVAL.as_secs(), 3600);
         assert_eq!(MAX_USER_AGENT_CHARS, 200);
+        assert_eq!(CLI_USER_AGENT, "server-cli");
     }
 
     #[test]
@@ -254,6 +276,10 @@ mod tests {
                 "password_reset_requested",
             ),
             (EventKind::SignupRequested, "signup_requested"),
+            (
+                EventKind::PasswordResetIssuedByAdmin,
+                "password_reset_issued_by_admin",
+            ),
         ];
         for (kind, name) in kinds {
             assert_eq!(kind.as_str(), name);

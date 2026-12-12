@@ -12,6 +12,7 @@ path = "src/main.rs"
 config.workspace = true
 agents.workspace = true
 api.workspace = true
+auth.workspace = true
 ai.workspace = true
 evals.workspace = true
 db.workspace = true

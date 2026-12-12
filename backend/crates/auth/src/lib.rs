@@ -50,7 +50,10 @@ pub use passkey_login::{
 };
 pub use password::{DUMMY_HASH, hash_password, needs_rehash, validate_password, verify_password};
 pub use password_change::{ChangePassword, change_password};
-pub use password_reset::{RESET_TTL, confirm_reset, request_reset};
+pub use password_reset::{
+    ACCOUNT_NOT_FOUND, AdminReset, RESET_TTL, account_not_found, confirm_reset, issue_admin_reset,
+    request_reset,
+};
 pub use reauth::{STEP_UP_WINDOW, reauthenticate};
 pub use screening::{PasswordContext, PasswordPolicy};
 pub use security::{
