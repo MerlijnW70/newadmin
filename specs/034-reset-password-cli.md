@@ -24,6 +24,8 @@ backend/crates/auth/src/events.rs
 backend/crates/auth/src/lib.rs
 backend/crates/auth/tests/admin_reset.rs
 backend/crates/server/src/main.rs
+backend/crates/server/Cargo.toml
+backend/Cargo.lock
 backend/crates/server/src/admin.rs
 packages/i18n/src/messages/en.ts
 packages/i18n/src/messages/nl.ts
