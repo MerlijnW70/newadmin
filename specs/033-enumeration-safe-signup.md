@@ -27,6 +27,12 @@ backend/crates/auth/src/signup.rs
 backend/crates/auth/src/account_mail.rs
 backend/crates/auth/src/account_mail_text.rs
 backend/crates/auth/src/lib.rs
+backend/crates/auth/src/events.rs
+backend/crates/auth/src/throttle.rs
+backend/crates/evals/src/world.rs
+packages/logic/src/form.ts
+packages/logic/test/contracts.test-d.ts
+packages/design-web/test/register.test.tsx
 backend/crates/auth/tests/**
 backend/crates/api/src/routes/auth.rs
 backend/crates/api/src/openapi.rs
@@ -63,7 +69,7 @@ R2: `auth::signup` with mail configured (`Some(MailSetup)`).
 1. Validation and password screening run **first and identically** for both cases. A 422 depends only on the input, never on whether the address exists.
 2. The password is hashed in both cases, so the expensive work is the same.
 3. **New address:** create the user, credentials, organization and owner membership exactly as today, and queue the verification mail. **No session** is created.
-4. **Existing address:** write nothing to `users`, `user_credentials`, `organizations` or `memberships`. Queue a `signup_existing` mail to that address in the existing user's locale, limited per address with the same mechanism and limits as the verification resend: at most 3 queued per 24 hours. Beyond that, nothing is queued, and the result is still identical.
+4. **Existing address:** write nothing to `users`, `user_credentials`, `organizations` or `memberships`. Queue a `signup_existing` mail to that address in the existing user's locale, limited per address with its own throttle scope, `signup_existing`: at most 3 queued per 24 hours. It uses the same `login_attempts` mechanism as the verification resend, keyed on the normalized address, and widens the scope CHECK in 0045. The window differs on purpose: the verification resend allows 3 per hour, but an unsolicited mail to someone else's address needs a stricter limit. Beyond that, nothing is queued, and the result is still identical.
 5. Both cases record an auth event, `signup_requested`, with the address and IP, never the password. Widen the auth events CHECK in the same migration if needed. The event must not let an API caller tell the cases apart; only the owner's own security log may show it.
 6. The return type expresses the two modes: `SignupOutcome::Pending` (mail mode, either case) or `SignupOutcome::SignedIn(SignupResult)` (no-mail mode).
 
