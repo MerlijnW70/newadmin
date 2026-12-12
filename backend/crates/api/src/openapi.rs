@@ -100,6 +100,7 @@ impl Modify for SecuritySchemes {
         outbox::retry_delivery,
         ai::list_tools,
         ai::status,
+        ai::metrics,
         ai_chat::chat,
         ai_chat::reconcile,
         proposals::list_proposals,

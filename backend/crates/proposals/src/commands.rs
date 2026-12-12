@@ -1,6 +1,6 @@
 use commands::{Command, CommandCtx, DomainEvent, SubjectType, after_state, topics};
 use db::DbError;
-use kernel::{AppError, AppResult, FieldError, Permission, TenantId};
+use kernel::{ActorKind, AppError, AppResult, FieldError, Permission, TenantId};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -157,6 +157,10 @@ async fn opened(
     }
 }
 
+pub fn edit_count(kind: ActorKind) -> i32 {
+    i32::from(kind == ActorKind::Human)
+}
+
 pub fn distinct_tools(steps: &[ProposalStep]) -> Vec<&str> {
     let mut ordered: Vec<&ProposalStep> = steps.iter().collect();
     ordered.sort_by_key(|step| step.position);
@@ -240,12 +244,14 @@ impl Command for UpdateProposal {
         let sql = format!(
             "UPDATE ai_proposals SET summary = $3, status = 'pending', failed_step = NULL, \
              error_code = NULL, error_message = NULL, version = version + 1, \
-             updated_at = now() WHERE id = $1 AND version = $2 AND {OPEN} RETURNING id"
+             human_edits = human_edits + $4, updated_at = now() \
+             WHERE id = $1 AND version = $2 AND {OPEN} RETURNING id"
         );
         let row = sqlx::query_scalar(&sql)
             .bind(self.id)
             .bind(self.expected_version)
             .bind(summary)
+            .bind(edit_count(ctx.actor().kind))
             .fetch_optional(ctx.conn())
             .await
             .map_err(DbError::from)?;

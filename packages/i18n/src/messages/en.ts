@@ -172,6 +172,8 @@ export const en = {
   "reminder.level.2": "Second reminder",
   "reminder.level.3": "Final reminder",
   "proposal.origin.extraction": "Read from document by AI",
+  "error.ai_metrics_range_invalid": "Choose a valid period: the start may not be after the end, and the period may be at most 366 days.",
+  "ai.metrics.corrections_basis": "Corrections are reversals within 30 days of applying: a recorded payment voided, a bank match reopened, or an issued invoice credited. Recorded document fields have no reversal yet.",
 };
 
 export type MessageKey = keyof typeof en;

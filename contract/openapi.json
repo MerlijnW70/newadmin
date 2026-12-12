@@ -1300,6 +1300,61 @@
         ]
       }
     },
+    "/api/v1/ai/metrics": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "operationId": "metrics",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First day, YYYY-MM-DD in Europe/Amsterdam; default 30 days before to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Day after the last day, YYYY-MM-DD in Europe/Amsterdam; default tomorrow",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Share of AI proposals applied without human edits, and corrections afterwards",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiMetrics"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/ai/proposals": {
       "get": {
         "tags": [
@@ -7043,6 +7098,50 @@
           }
         }
       },
+      "AiMetrics": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "correction_days",
+          "corrections_basis",
+          "groups",
+          "totals"
+        ],
+        "properties": {
+          "correction_days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "corrections_basis": {
+            "type": "string"
+          },
+          "edits_counted_since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetricGroup"
+            }
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/MetricCounts"
+          }
+        }
+      },
       "AiStatus": {
         "type": "object",
         "required": [
@@ -10156,6 +10255,87 @@
             "type": "string"
           },
           "version": {
+            "type": "string"
+          }
+        }
+      },
+      "MetricCounts": {
+        "type": "object",
+        "required": [
+          "created",
+          "pending",
+          "rejected",
+          "failed",
+          "applied",
+          "auto_applied",
+          "approved_unedited",
+          "approved_edited",
+          "corrections"
+        ],
+        "properties": {
+          "applied": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "approved_edited": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "approved_unedited": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "auto_applied": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "corrections": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "created": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pending": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rejected": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "unedited_rate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MetricGroup": {
+        "type": "object",
+        "required": [
+          "origin",
+          "tool",
+          "model",
+          "counts"
+        ],
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/MetricCounts"
+          },
+          "model": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "tool": {
             "type": "string"
           }
         }

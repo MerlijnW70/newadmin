@@ -63,7 +63,7 @@ fn db_of(state: &AppState) -> Result<&Db, AppError> {
     state.db.as_ref().ok_or(AppError::Unavailable)
 }
 
-fn readable(current: &CurrentTenant) -> Result<(), AppError> {
+pub(crate) fn readable(current: &CurrentTenant) -> Result<(), AppError> {
     let allowed = [Permission::ClientsRead, Permission::DocumentsRead]
         .into_iter()
         .any(|permission| role_allows(current.role, permission));

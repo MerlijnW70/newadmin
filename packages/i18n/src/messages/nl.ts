@@ -174,4 +174,6 @@ export const nl: Messages = {
   "reminder.level.2": "Tweede herinnering",
   "reminder.level.3": "Laatste herinnering",
   "proposal.origin.extraction": "Door AI uit document gelezen",
+  "error.ai_metrics_range_invalid": "Kies een geldige periode: het begin mag niet na het einde liggen en de periode mag hoogstens 366 dagen zijn.",
+  "ai.metrics.corrections_basis": "Correcties zijn terugdraaiingen binnen 30 dagen na toepassen: een geboekte betaling vervallen verklaard, een bankkoppeling heropend of een uitgegeven factuur gecrediteerd. Vastgelegde documentvelden hebben nog geen terugdraaiing.",
 };

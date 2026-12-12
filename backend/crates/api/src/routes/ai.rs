@@ -1,18 +1,28 @@
 use ai::Mode;
-use axum::extract::State;
+use axum::extract::{Query, State};
 use axum::routing::get;
 use axum::{Json, Router};
-use serde::Serialize;
+use kernel::AppError;
+use proposals::{AiMetrics, ai_metrics};
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tools::{Effect, ToolSpec, tools_for};
 use utoipa::ToSchema;
 
-use crate::AppState;
 use crate::error_response::ErrorResponse;
+use crate::routes::proposals::readable;
 use crate::session::CurrentTenant;
+use crate::{ApiError, AppState};
 
 pub const AI_TOOLS_PATH: &str = "/api/v1/ai/tools";
 pub const AI_STATUS_PATH: &str = "/api/v1/ai/status";
+pub const AI_METRICS_PATH: &str = "/api/v1/ai/metrics";
+
+#[derive(Debug, Deserialize)]
+pub struct MetricsQuery {
+    from: Option<String>,
+    to: Option<String>,
+}
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct AiStatus {
@@ -49,6 +59,7 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route(AI_TOOLS_PATH, get(list_tools))
         .route(AI_STATUS_PATH, get(status))
+        .route(AI_METRICS_PATH, get(metrics))
 }
 
 #[utoipa::path(
@@ -84,4 +95,29 @@ async fn status(State(state): State<AppState>, _current: CurrentTenant) -> Json<
         mode: state.ai.mode(),
         model: state.ai.model().to_string(),
     })
+}
+
+#[utoipa::path(
+    get,
+    path = AI_METRICS_PATH,
+    tag = "ai",
+    params(
+        ("from" = Option<String>, Query, description = "First day, YYYY-MM-DD in Europe/Amsterdam; default 30 days before to"),
+        ("to" = Option<String>, Query, description = "Day after the last day, YYYY-MM-DD in Europe/Amsterdam; default tomorrow"),
+    ),
+    responses(
+        (status = 200, description = "Share of AI proposals applied without human edits, and corrections afterwards", body = AiMetrics),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [])),
+)]
+async fn metrics(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+    Query(query): Query<MetricsQuery>,
+) -> Result<Json<AiMetrics>, ApiError> {
+    readable(&current)?;
+    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let (from, to) = (query.from.as_deref(), query.to.as_deref());
+    Ok(Json(ai_metrics(db, current.tenant, from, to).await?))
 }

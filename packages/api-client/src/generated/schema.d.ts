@@ -432,6 +432,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["metrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/proposals": {
         parameters: {
             query?: never;
@@ -1911,6 +1927,15 @@ export interface components {
         AgentToolsBody: {
             tools: components["schemas"]["AgentTool"][];
         };
+        AiMetrics: {
+            correction_days: number;
+            corrections_basis: string;
+            edits_counted_since?: string | null;
+            from: string;
+            groups: components["schemas"]["MetricGroup"][];
+            to: string;
+            totals: components["schemas"]["MetricCounts"];
+        };
         AiStatus: {
             mode: components["schemas"]["Mode"];
             model: string;
@@ -2550,6 +2575,24 @@ export interface components {
             name: string;
             slug: string;
             version: string;
+        };
+        MetricCounts: {
+            applied: number;
+            approved_edited: number;
+            approved_unedited: number;
+            auto_applied: number;
+            corrections: number;
+            created: number;
+            failed: number;
+            pending: number;
+            rejected: number;
+            unedited_rate?: string | null;
+        };
+        MetricGroup: {
+            counts: components["schemas"]["MetricCounts"];
+            model: string;
+            origin: string;
+            tool: string;
         };
         MfaBody: {
             challenge: string;
@@ -3959,6 +4002,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChatOutcome"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    metrics: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiMetrics"];
                 };
             };
             default: {
