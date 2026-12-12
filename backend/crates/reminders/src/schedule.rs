@@ -1,6 +1,7 @@
 use commands::AuditTrail;
 use commands::topics::REMINDER_PREPARED;
 use db::{Db, DbError};
+use documents::{INVOICE, ISSUED};
 use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole, TenantId, UserId};
 use payments::status::UNSETTLED;
 use payments::validate::parse_cents;
@@ -122,6 +123,19 @@ async fn insert(
     Ok(id)
 }
 
+async fn issued(conn: &mut PgConnection, ids: &[Uuid]) -> AppResult<Vec<Uuid>> {
+    let found = sqlx::query_scalar(
+        "SELECT id FROM documents WHERE id = ANY($1) AND kind = $2 AND status = $3",
+    )
+    .bind(ids)
+    .bind(INVOICE)
+    .bind(ISSUED)
+    .fetch_all(conn)
+    .await
+    .map_err(DbError::from)?;
+    Ok(found)
+}
+
 async fn cancel_settled(conn: &mut PgConnection, open: &[Uuid]) -> AppResult<Vec<Uuid>> {
     let cancelled = sqlx::query_scalar(
         "UPDATE reminders SET status = 'cancelled', decided_at = now() \
@@ -191,8 +205,12 @@ pub async fn prepare_due(db: &Db, tenant: TenantId) -> AppResult<Round> {
     let conn = tx.conn();
     let policy = load_policy(&mut *conn, tenant).await?;
     let cancelled = cancel_settled(&mut *conn, &ids).await?;
+    let issued = issued(&mut *conn, &ids).await?;
     let mut prepared = Vec::new();
-    for receivable in open.iter().filter(|receivable| receivable.overdue) {
+    let due = open
+        .iter()
+        .filter(|receivable| receivable.overdue && issued.contains(&receivable.document_id));
+    for receivable in due {
         let found = history(&mut *conn, receivable.document_id).await?;
         if let Some(level) = next_level(&policy, &found, receivable.days_overdue)
             && let Some(id) = insert(&mut *conn, tenant, receivable, level).await?

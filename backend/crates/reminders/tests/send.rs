@@ -172,21 +172,6 @@ async fn r5_a_client_without_email_has_no_recipient() {
 }
 
 #[tokio::test]
-async fn r5_an_imported_invoice_cannot_be_mailed() {
-    let w = World::new().await;
-    w.imported("OUD-0002", 9).await;
-    let id = prepared(&w).await[0];
-    let error = send(&w, id).await.unwrap_err();
-    assert_eq!(
-        conflict(&error),
-        ("mail_document_not_sendable", 409),
-        "{error:?}"
-    );
-    assert_eq!(list(&w, None).await[0].status, "pending");
-    w.drop().await;
-}
-
-#[tokio::test]
 async fn r5_read_only_and_unknown_reminders_are_refused() {
     let w = World::new().await;
     w.overdue(w.company, 9).await;

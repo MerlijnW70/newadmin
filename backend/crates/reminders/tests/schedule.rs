@@ -186,18 +186,15 @@ async fn r3_e1_payment_and_full_credit_cancel_pending_reminders() {
 }
 
 #[tokio::test]
-async fn r3_imported_invoices_get_reminders() {
+async fn r3_imported_invoices_are_not_prepared() {
     let w = World::new().await;
     let imported = w.imported("OUD-0001", 10).await;
+    let issued = w.overdue(w.company, 10).await;
     let prepared = round(&w).await.prepared;
     assert_eq!(prepared.len(), 1);
-    let sql = "SELECT outstanding_cents, days_overdue FROM reminders WHERE document_id = $1";
-    let stored: (i64, i32) = sqlx::query_as(sql)
-        .bind(imported)
-        .fetch_one(w.db().pool())
-        .await
-        .unwrap();
-    assert_eq!(stored, (6050, 10));
+    assert_eq!(w.rows(imported).await, []);
+    assert_eq!(w.rows(issued.id).await, [pending(1)]);
+    assert_eq!(round(&w).await, Round::default());
     w.drop().await;
 }
 
