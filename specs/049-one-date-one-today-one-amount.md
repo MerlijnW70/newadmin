@@ -78,6 +78,8 @@ backend/crates/rompslomp/Cargo.toml
 backend/crates/rompslomp/src/xlsx_map.rs
 backend/crates/server/src/reminders.rs
 backend/crates/ai/tests/business_day.rs
+backend/crates/payments/tests/payments_status.rs
+backend/crates/pdf/tests/layout_text.rs
 ```
 
 ```lightjob-gate
