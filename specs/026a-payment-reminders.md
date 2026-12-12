@@ -131,7 +131,7 @@ R2: Policy (`policy.rs`). Command `reminders.update_policy`, with `OrgManage` an
 
 R3: Scheduler (`schedule.rs`, `server/src/reminders.rs`).
 
-`prepare_due(db, tenant)`, for each invoice the 018 receivables query reports as overdue with an outstanding amount above 0:
+`prepare_due(db, tenant)`, for each **issued** invoice (not `imported`, because those cannot be mailed through 025a) that the 018 receivables query reports as overdue with an outstanding amount above 0:
 - the next level is the highest level already `sent` or `dismissed`, plus one; levels are never skipped;
 - prepare it when the policy is enabled, the invoice's `days_overdue >= level_days` for that level, no `pending` reminder exists for the invoice, and the last `sent` reminder was at least `min_gap_days` ago;
 - insert it as `pending`, and emit `reminder.prepared`.
@@ -140,7 +140,7 @@ It also cancels: `pending` reminders whose invoice is no longer outstanding (pai
 
 The server loop runs `prepare_due` for every tenant (listed via `system_tx`) once per hour, and at startup.
 
-When the policy has `auto_send`, each newly prepared reminder is sent in the same round through R5. The actor is Human, with user id `auto_send_by`. The audit trail notes `auto_send` (`with_audit_trail` subject `reminder_policy`). If that user is no longer an owner or admin of the tenant, nothing is sent automatically, and the reminder stays `pending`.
+When the policy has `auto_send`, each newly prepared reminder is sent in the same round through R5. The actor is Human, with user id `auto_send_by`. The `reminders.send` audit input records `"auto_send": true`; a manual send records `false`. The audit subject is the invoice. If that user is no longer an owner or admin of the tenant, nothing is sent automatically, and the reminder stays `pending`.
 
 "Today" comes from the same database function the receivables use.
 
@@ -194,11 +194,11 @@ R9: Tests.
 | File | Covers |
 |---|---|
 | `reminders/tests/policy.rs` | defaults; the range checks; step-up for `auto_send`; human only; version conflict |
-| `reminders/tests/schedule.rs` | thresholds per level; no skipping; `min_gap_days`; one pending per invoice; cancellation after payment and after a full credit; imported invoices; tenant isolation; auto-send only with a valid `auto_send_by` |
+| `reminders/tests/schedule.rs` | thresholds per level; no skipping; `min_gap_days`; one pending per invoice; cancellation after payment and after a full credit; imported invoices are not prepared; tenant isolation; auto-send only with a valid `auto_send_by` |
 | `reminders/tests/templates.rs` | every level in NL and EN; the 14-day wording only for a person at level 3; IBAN and reference |
 | `reminders/tests/send.rs` | send queues a mail with the PDF and marks `sent`; obsolete; no recipient; dismiss; the audit |
 | `api/tests/reminders_http.rs` | the flow from policy, through the scheduler round and the list, to send, then an outbox tick with the memory mailer delivering it; read-only gets 403 on send |
-| tool and MCP tests | the three new tools |
+| tool tests, plus MCP coverage in `reminders_http.rs` | the three new tools; `mcp/tests/call.rs` and `mcp_http.rs` have no room left |
 
 Dates are controlled through the existing test helpers for issue and due dates; no test depends on the real clock beyond "today" from the database.
 
