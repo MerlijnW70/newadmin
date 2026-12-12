@@ -31,8 +31,8 @@ Ground rules, as before:
 
 ```lightjob-scope
 packages/tokens/tokens.json
-packages/tokens/src/tokens.css
-packages/tokens/src/tokens.ts
+packages/tokens/src/generated/tokens.css
+packages/tokens/src/generated/tokens.ts
 packages/tokens/test/contrast.test.ts
 packages/design-web/src/primitives/Button.tsx
 packages/design-web/src/primitives/Button.module.css
