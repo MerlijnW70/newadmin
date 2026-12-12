@@ -381,6 +381,18 @@ impl World {
         id
     }
 
+    pub async fn pay(&self, document_id: Uuid, amount: &str) -> payments::Payment {
+        let record = payments::RecordPayment {
+            document_id,
+            amount: amount.into(),
+            paid_on: "2026-01-10".into(),
+            method: "bank_transfer".into(),
+            reference: None,
+            note: None,
+        };
+        self.run(record).await.unwrap()
+    }
+
     pub async fn count(&self, table: &str) -> i64 {
         let sql = format!("SELECT count(*) FROM {table}");
         sqlx::query_scalar(&sql)

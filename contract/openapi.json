@@ -12388,6 +12388,12 @@
           "client_name": {
             "type": "string"
           },
+          "credit_note_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "document_id": {
             "type": "string",
             "format": "uuid"

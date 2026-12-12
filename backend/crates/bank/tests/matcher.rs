@@ -10,7 +10,25 @@ fn item(id: u128, number: &str, client: &str, outstanding: i64) -> OpenItem {
         number: number.into(),
         client_name: client.into(),
         outstanding,
+        credit_numbers: Vec::new(),
     }
+}
+
+fn credited(outstanding: i64, credits: &[&str]) -> OpenItem {
+    OpenItem {
+        credit_numbers: credits.iter().map(|n| n.to_string()).collect(),
+        ..item(1, "F-2026-0001", "Fictional Bakery BV", outstanding)
+    }
+}
+
+fn via(found: &[Suggestion]) -> Vec<(String, MatchRule, Option<String>)> {
+    let each = found.iter();
+    each.map(|s| (s.number.clone(), s.rule, s.credit_note_number.clone()))
+        .collect()
+}
+
+fn refund(rule: MatchRule, credit: &str) -> (String, MatchRule, Option<String>) {
+    ("F-2026-0001".to_string(), rule, Some(credit.to_string()))
 }
 
 fn tx<'a>(amount: i64, remittance: Option<&'a str>, name: Option<&'a str>) -> TxFacts<'a> {
@@ -43,6 +61,7 @@ fn exact_needs_the_number_and_the_outstanding_amount() {
         client_name: "Fictional Bakery BV".into(),
         outstanding: "121.00".into(),
         rule: MatchRule::Exact,
+        credit_note_number: None,
     };
     assert_eq!(found, [expected]);
     assert!(auto_matchable(&found));
@@ -173,12 +192,66 @@ fn e2_numbers_match_only_as_whole_tokens() {
 }
 
 #[test]
-fn e3_a_credit_note_refund_gets_no_suggestion() {
-    let open = [item(1, "F-2026-0001", "Fictional Bakery BV", 12100)];
-    let refund = tx(-12100, Some("Refund credit note C-2026-0001"), None);
-    let found = suggest(&refund, &open);
-    assert_eq!(found, []);
-    assert!(!auto_matchable(&found));
+fn e1_a_full_refund_matches_on_the_credit_note_number() {
+    let open = [credited(-12100, &["C-2026-0001"])];
+    let found = suggest(
+        &tx(-12100, Some("Refund credit note C-2026-0001"), None),
+        &open,
+    );
+    let expected = Suggestion {
+        document_id: Uuid::from_u128(1),
+        number: "F-2026-0001".into(),
+        client_name: "Fictional Bakery BV".into(),
+        outstanding: "-121.00".into(),
+        rule: MatchRule::Exact,
+        credit_note_number: Some("C-2026-0001".into()),
+    };
+    assert_eq!(found, [expected]);
+    assert!(auto_matchable(&found));
+    let spaced = suggest(&tx(-12100, Some("c 2026 0001"), None), &open);
+    assert_eq!(via(&spaced), [refund(MatchRule::Exact, "C-2026-0001")]);
+    let longer = suggest(&tx(-12100, Some("C-2026-00011"), None), &open);
+    let amount = [("F-2026-0001".to_string(), MatchRule::AmountOnly, None)];
+    assert_eq!(via(&longer), amount);
+    let named = Some("Fictional Bakery");
+    let by_name = suggest(&tx(-12100, Some("C-2026-00011"), named), &open);
+    let name = [("F-2026-0001".to_string(), MatchRule::AmountAndName, None)];
+    assert_eq!(via(&by_name), name);
+}
+
+#[test]
+fn e2_a_partial_refund_is_a_reference_and_the_sign_must_agree() {
+    let open = [credited(-12100, &["C-2026-0001"])];
+    let partial = suggest(&tx(-5000, Some("C-2026-0001"), None), &open);
+    assert_eq!(via(&partial), [refund(MatchRule::Reference, "C-2026-0001")]);
+    assert!(!auto_matchable(&partial));
+    let whole = suggest(&tx(-12100, Some("C-2026-0001 part"), None), &open);
+    assert_eq!(via(&whole), [refund(MatchRule::Exact, "C-2026-0001")]);
+    let more = suggest(&tx(-12101, Some("C-2026-0001"), None), &open);
+    assert_eq!(more, []);
+    let wrong_sign = suggest(&tx(12100, Some("C-2026-0001"), None), &open);
+    assert_eq!(wrong_sign, []);
+    let unpaid = [credited(6050, &["C-2026-0002"])];
+    let debit = suggest(&tx(-6050, Some("C-2026-0002"), None), &unpaid);
+    assert_eq!(debit, []);
+    let small = suggest(&tx(-100, Some("C-2026-0002"), None), &unpaid);
+    assert_eq!(small, []);
+    let paying = suggest(&tx(100, Some("C-2026-0002"), None), &unpaid);
+    assert_eq!(via(&paying), [refund(MatchRule::Reference, "C-2026-0002")]);
+}
+
+#[test]
+fn e3_the_own_number_wins_and_the_first_credit_note_is_named() {
+    let open = [credited(-12100, &["C-2026-0001", "C-2026-0002"])];
+    let own = suggest(&tx(-12100, Some("F-2026-0001 C-2026-0002"), None), &open);
+    let plain = [("F-2026-0001".to_string(), MatchRule::Exact, None)];
+    assert_eq!(via(&own), plain);
+    let both = suggest(&tx(-12100, Some("C-2026-0002 C-2026-0001"), None), &open);
+    assert_eq!(via(&both), [refund(MatchRule::Exact, "C-2026-0001")]);
+    let second = suggest(&tx(-12100, Some("C-2026-0002"), None), &open);
+    assert_eq!(via(&second), [refund(MatchRule::Exact, "C-2026-0002")]);
+    let neither = suggest(&tx(-5000, Some("C-2026-0003"), None), &open);
+    assert_eq!(neither, []);
 }
 
 #[test]

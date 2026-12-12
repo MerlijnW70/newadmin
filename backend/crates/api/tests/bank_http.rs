@@ -191,6 +191,29 @@ async fn invoice(db: &Db, org: &Value, number: &str) -> String {
     query.fetch_one(db.pool()).await.unwrap()
 }
 
+async fn issued(db: &Db, org: &str, number: &str, related: &str, price: &str) -> String {
+    let pool = db.pool();
+    let sql = "INSERT INTO documents (organization_id, kind, client_id, locale, due_date, \
+               related_document_id, relation) \
+               SELECT $1::uuid, CASE WHEN $2 = '' THEN 'invoice' ELSE 'credit_note' END, id, \
+               'nl', DATE '2026-02-01', NULLIF($2, '')::uuid, \
+               CASE WHEN $2 = '' THEN NULL ELSE 'credits' END \
+               FROM clients WHERE organization_id = $1::uuid LIMIT 1 RETURNING id";
+    let query = sqlx::query_scalar(sql).bind(org).bind(related);
+    let id: sqlx::types::Uuid = query.fetch_one(pool).await.unwrap();
+    let sql = "INSERT INTO document_lines (organization_id, document_id, position, \
+               description, quantity, unit, unit_price, vat_category, vat_basis_points) \
+               VALUES ($1::uuid, $2, 1, 'Fictional work', 1, 'piece', $3::numeric, 'S', 2100)";
+    let query = sqlx::query(sql).bind(org).bind(id).bind(price);
+    query.execute(pool).await.unwrap();
+    let sql = "UPDATE documents SET status = 'issued', number = $2, \
+               issue_date = DATE '2026-01-05', seller = '{}'::jsonb, buyer = '{}'::jsonb \
+               WHERE id = $1";
+    let query = sqlx::query(sql).bind(id).bind(number);
+    query.execute(pool).await.unwrap();
+    id.to_string()
+}
+
 fn of(path: &str, id: &Value) -> String {
     format!("{path}/{}", id.as_str().unwrap())
 }
@@ -389,5 +412,45 @@ async fn signed_out_and_members_are_refused() {
         .upload(XML, file)
         .await
         .fails(403, "permission_denied");
+    test_db.drop_db().await.unwrap();
+}
+
+#[tokio::test]
+async fn a_refund_debit_is_suggested_through_its_credit_note() {
+    let test_db = TestDb::create().await.unwrap();
+    let db = test_db.db();
+    let app = app(db);
+    let ann = User::register(&app, "ann@example.com").await;
+    let org = ann.org.as_str().unwrap();
+    invoice(db, &ann.org, "F-2026-0002").await;
+    let paid = issued(db, org, "F-2026-0001", "", "100.00").await;
+    let payment = json!({ "amount": "121.00", "paid_on": "2026-01-10",
+                          "method": "bank_transfer" });
+    let uri = format!("/api/v1/documents/{paid}/payments");
+    ann.go("POST", &uri, payment).await.is(201);
+    issued(db, org, "C-2026-0001", &paid, "-100.00").await;
+    let refund = entry("121.00", "Refund C-2026-0001").replace("CRDT", "DBIT");
+    let entries = format!("{refund}{}", entry("121.00", "F-2026-0002"));
+    ann.upload(XML, camt("S-1", &entries, 0)).await.is(201);
+    let page = ann.go("GET", TRANSACTIONS, Value::Null).await;
+    let items = page.is(200)["items"].clone();
+    assert_eq!(items[0]["amount"], "-121.00");
+    let found = &items[0]["suggestions"];
+    assert_eq!(found.as_array().unwrap().len(), 1);
+    assert_eq!(found[0]["rule"], "exact");
+    assert_eq!(found[0]["document_id"], paid.as_str());
+    assert_eq!(found[0]["number"], "F-2026-0001");
+    assert_eq!(found[0]["credit_note_number"], "C-2026-0001");
+    assert_eq!(items[0]["auto_matchable"], true);
+    let normal = &items[1]["suggestions"][0];
+    assert_eq!(normal["rule"], "exact");
+    assert_eq!(normal["number"], "F-2026-0002");
+    assert!(normal["credit_note_number"].is_null());
+    assert!(
+        normal
+            .as_object()
+            .unwrap()
+            .contains_key("credit_note_number")
+    );
     test_db.drop_db().await.unwrap();
 }

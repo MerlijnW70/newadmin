@@ -151,6 +151,7 @@ pub struct OpenItem {
     pub number: String,
     pub client_name: String,
     pub outstanding: i64,
+    pub credit_numbers: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, ToSchema)]
@@ -169,6 +170,7 @@ pub struct Suggestion {
     pub client_name: String,
     pub outstanding: String,
     pub rule: MatchRule,
+    pub credit_note_number: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]

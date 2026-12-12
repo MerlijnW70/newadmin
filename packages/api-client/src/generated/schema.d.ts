@@ -3047,6 +3047,7 @@ export interface components {
         SubjectType: "client" | "document" | "payment" | "proposal" | "bank_statement" | "bank_transaction";
         Suggestion: {
             client_name: string;
+            credit_note_number?: string | null;
             document_id: string;
             number: string;
             outstanding: string;

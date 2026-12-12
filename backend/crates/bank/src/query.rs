@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use db::{Db, DbError};
-use documents::{INVOICE, ISSUED, amounts_due};
+use documents::{CREDIT_NOTE, CREDITS, INVOICE, ISSUED, amounts_due};
 use kernel::money::round_to_cents;
 use kernel::{AppError, AppResult, TenantId, UserId};
 use payments::query::{IMPORTED, clamp_limit, clamp_offset};
@@ -140,6 +140,29 @@ async fn paid(conn: &mut PgConnection, ids: &[Uuid]) -> AppResult<HashMap<Uuid, 
         .collect()
 }
 
+async fn credit_numbers(
+    conn: &mut PgConnection,
+    ids: &[Uuid],
+) -> AppResult<HashMap<Uuid, Vec<String>>> {
+    let rows: Vec<(Uuid, String)> = sqlx::query_as(
+        "SELECT related_document_id, number FROM documents \
+         WHERE related_document_id = ANY($1) AND relation = $2 AND kind = $3 \
+         AND status = $4 AND number IS NOT NULL ORDER BY number, id",
+    )
+    .bind(ids)
+    .bind(CREDITS)
+    .bind(CREDIT_NOTE)
+    .bind(ISSUED)
+    .fetch_all(conn)
+    .await
+    .map_err(DbError::from)?;
+    let mut grouped: HashMap<Uuid, Vec<String>> = HashMap::new();
+    for (invoice, number) in rows {
+        grouped.entry(invoice).or_default().push(number);
+    }
+    Ok(grouped)
+}
+
 pub async fn open_items(conn: &mut PgConnection) -> AppResult<Vec<OpenItem>> {
     let rows: Vec<DocumentRow> = sqlx::query_as(
         "SELECT d.id, d.number, c.name AS client_name \
@@ -156,6 +179,7 @@ pub async fn open_items(conn: &mut PgConnection) -> AppResult<Vec<OpenItem>> {
     let ids: Vec<Uuid> = rows.iter().map(|row| row.id).collect();
     let invoices = amounts_due(&mut *conn, &ids).await?;
     let paid = paid(&mut *conn, &ids).await?;
+    let mut credits = credit_numbers(&mut *conn, &ids).await?;
     let mut open = Vec::new();
     for row in rows {
         let due = invoices.get(&row.id).map(|money| money.cents());
@@ -166,6 +190,7 @@ pub async fn open_items(conn: &mut PgConnection) -> AppResult<Vec<OpenItem>> {
                 number: row.number,
                 client_name: row.client_name,
                 outstanding,
+                credit_numbers: credits.remove(&row.id).unwrap_or_default(),
             });
         }
     }

@@ -44,20 +44,35 @@ fn same_sign(amount: i64, outstanding: i64) -> bool {
     amount.signum() == outstanding.signum()
 }
 
-fn rule(tx: &TxFacts<'_>, haystack: &[String], item: &OpenItem, unique: bool) -> Option<MatchRule> {
+fn mentioned<'a>(haystack: &[String], item: &'a OpenItem) -> Option<Option<&'a String>> {
+    if mentions(haystack, &item.number) {
+        return Some(None);
+    }
+    let credit = item.credit_numbers.iter().find(|n| mentions(haystack, n));
+    credit.map(Some)
+}
+
+fn rule(
+    tx: &TxFacts<'_>,
+    haystack: &[String],
+    item: &OpenItem,
+    unique: bool,
+) -> Option<(MatchRule, Option<String>)> {
     let amount = tx.amount;
     let equal = amount == item.outstanding;
-    if mentions(haystack, &item.number) {
+    if let Some(credit) = mentioned(haystack, item) {
+        let credit = credit.cloned();
         if equal {
-            return Some(MatchRule::Exact);
+            return Some((MatchRule::Exact, credit));
         }
         let within = amount.abs() <= item.outstanding.abs();
-        return (same_sign(amount, item.outstanding) && within).then_some(MatchRule::Reference);
+        let rule = same_sign(amount, item.outstanding) && within;
+        return rule.then_some((MatchRule::Reference, credit));
     }
     if equal && name_matches(tx.counterparty_name, &item.client_name) {
-        return Some(MatchRule::AmountAndName);
+        return Some((MatchRule::AmountAndName, None));
     }
-    (equal && unique).then_some(MatchRule::AmountOnly)
+    (equal && unique).then_some((MatchRule::AmountOnly, None))
 }
 
 pub fn suggest(tx: &TxFacts<'_>, open: &[OpenItem]) -> Vec<Suggestion> {
@@ -69,13 +84,14 @@ pub fn suggest(tx: &TxFacts<'_>, open: &[OpenItem]) -> Vec<Suggestion> {
     let mut found: Vec<Suggestion> = open
         .into_iter()
         .filter_map(|item| {
-            let rule = rule(tx, &haystack, item, unique)?;
+            let (rule, credit_note_number) = rule(tx, &haystack, item, unique)?;
             Some(Suggestion {
                 document_id: item.document_id,
                 number: item.number.clone(),
                 client_name: item.client_name.clone(),
                 outstanding: plain(item.outstanding),
                 rule,
+                credit_note_number,
             })
         })
         .collect();
