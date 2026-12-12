@@ -175,7 +175,7 @@ async fn r3_resend_queues_a_new_mail_and_is_throttled_over_http() {
     let password = Token::generate().encode();
     pending(&app, &password).await;
     deliver(db).await;
-    let signed_up = sign_in(&app, &password).await;
+    let signed_up = sign_in(&router(db, false), &password).await;
     deliver(db).await;
     let cookie = signed_up.session();
     let session = go(&app, SESSION, &cookie, "", NO).await;
@@ -206,7 +206,7 @@ async fn r4_password_reset_flows_over_http() {
     let old = Token::generate().encode();
     pending(&app, &old).await;
     deliver(db).await;
-    let signed_up = sign_in(&app, &old).await;
+    let signed_up = sign_in(&router(db, false), &old).await;
     deliver(db).await;
     for email in [ANN, "nobody@example.com"] {
         let reply = go(&app, RESET, "", "", json!({ "email": email })).await;

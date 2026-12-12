@@ -20,6 +20,7 @@ use crate::passkey::{ceremony_invalid, internal, relying_party, stored_passkeys}
 use crate::session::{insert_session, mark_authenticated};
 use crate::throttle::{LoginPath, is_blocked, record_failure_in};
 use crate::token::Token;
+use crate::verify_email::require_verified;
 
 #[derive(Debug)]
 pub struct PasskeyContext<'a> {
@@ -172,6 +173,11 @@ pub async fn finish_login(
     };
     match verify_login(tx.conn(), &webauthn, state, credential).await? {
         Ok(user) => {
+            let context = EventContext::new(input.ip, input.user_agent, false);
+            if let Err(error) = require_verified(tx.conn(), user, mail, &context).await {
+                tx.commit().await?;
+                return Err(error);
+            }
             let result = signed_in(tx.conn(), user, mail, input).await?;
             tx.commit().await?;
             Ok(result)

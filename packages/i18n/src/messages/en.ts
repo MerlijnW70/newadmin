@@ -44,6 +44,7 @@ export const en = {
   "error.token_invalid": "This link is invalid or has expired. Request a new one.",
   "error.account_not_found": "No account exists for that address.",
   "error.email_already_verified": "Your email address is already verified.",
+  "error.email_not_verified": "Confirm your email address first. We just sent you a new link.",
   "security.event.email_verified": "Email address verified",
   "security.event.password_reset": "Password reset by email",
   "security.event.password_reset_requested": "Password reset requested",

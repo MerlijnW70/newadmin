@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 use crate::account_mail::{MailKind, MailSetup, enqueue, user_locale};
 use crate::account_mail_text::{verify_email as verify_text, verify_link};
-use crate::codes::{EMAIL_ALREADY_VERIFIED, TOKEN_INVALID};
+use crate::codes::{EMAIL_ALREADY_VERIFIED, EMAIL_NOT_VERIFIED, TOKEN_INVALID};
 use crate::events::{EventContext, EventKind, record_event};
 use crate::throttle::{LoginPath, is_blocked, record_failure_in};
 use crate::token::Token;
@@ -122,7 +122,7 @@ pub async fn verify_email(db: &Db, token: &str, context: &EventContext) -> Resul
     Ok(())
 }
 
-async fn verified_in(conn: &mut PgConnection, user: UserId) -> Result<bool, AppError> {
+pub(crate) async fn verified_in(conn: &mut PgConnection, user: UserId) -> Result<bool, AppError> {
     let verified =
         sqlx::query_scalar("SELECT email_verified_at IS NOT NULL FROM users WHERE id = $1")
             .bind(user.as_uuid())
@@ -137,6 +137,33 @@ pub async fn email_verified(db: &Db, user: UserId) -> Result<bool, AppError> {
     let verified = verified_in(tx.conn(), user).await?;
     tx.commit().await?;
     Ok(verified)
+}
+
+pub fn email_not_verified() -> AppError {
+    AppError::Denied {
+        code: EMAIL_NOT_VERIFIED,
+    }
+}
+
+pub async fn require_verified(
+    conn: &mut PgConnection,
+    user: UserId,
+    mail: Option<MailSetup<'_>>,
+    context: &EventContext,
+) -> Result<(), AppError> {
+    let Some(setup) = mail else {
+        return Ok(());
+    };
+    if verified_in(&mut *conn, user).await? {
+        return Ok(());
+    }
+    let path = LoginPath::VerifyResend(user);
+    if !is_blocked(&mut *conn, path).await? {
+        record_failure_in(&mut *conn, path).await?;
+        queue_verification(&mut *conn, setup, user).await?;
+    }
+    record_event(conn, EventKind::SigninUnverified, Some(user), context).await?;
+    Err(email_not_verified())
 }
 
 pub async fn resend_verification(
@@ -171,6 +198,19 @@ mod tests {
         assert_eq!(VERIFY_TTL.as_secs(), 86_400);
         assert_eq!(Purpose::VerifyEmail.as_str(), "verify_email");
         assert_eq!(Purpose::PasswordReset.as_str(), "password_reset");
+    }
+
+    #[test]
+    fn unverified_sign_ins_are_denied() {
+        let error = email_not_verified();
+        assert_eq!(error.status_code(), 403);
+        assert_eq!(error.code(), "email_not_verified");
+        assert_eq!(
+            error,
+            AppError::Denied {
+                code: EMAIL_NOT_VERIFIED
+            }
+        );
     }
 
     #[test]

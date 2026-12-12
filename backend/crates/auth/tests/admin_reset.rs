@@ -4,6 +4,7 @@ use std::net::IpAddr;
 
 use auth::codes::TOKEN_INVALID;
 use auth::mfa::current_step;
+use auth::testing::mark_verified;
 use auth::totp::{base32_decode, format_code, totp};
 use auth::{
     AdminReset, EventContext, LoginInput, LoginOutcome, MailSetup, PasswordPolicy, SignupInput,
@@ -232,6 +233,7 @@ async fn e2_mfa_survives_an_admin_reset() {
     confirm_totp(db, Some(&key), user, &code, &ctx())
         .await
         .unwrap();
+    mark_verified(db, user).await.unwrap();
     let reset = issue(db, ANN).await;
     let new = password();
     confirm(db, &token_of(&reset), &new).await.unwrap();

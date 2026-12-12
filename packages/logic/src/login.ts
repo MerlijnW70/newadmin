@@ -4,10 +4,13 @@ import { useApiClient } from "./provider";
 
 type LoginField = "email" | "password";
 
+export const EMAIL_NOT_VERIFIED = "email_not_verified";
+
 export interface LoginFormView {
   values: { email: string; password: string };
   fieldErrors: FieldErrors<LoginField>;
   formError: ErrorCode | undefined;
+  emailNotVerified?: boolean;
   submitting: boolean;
   canSubmit: boolean;
   setEmail(value: string): void;
@@ -46,6 +49,7 @@ export function useLoginForm(options: { onSuccess?: () => void } = {}): LoginFor
     values: form.values,
     fieldErrors: form.fieldErrors,
     formError: form.formError,
+    emailNotVerified: form.formError === EMAIL_NOT_VERIFIED,
     submitting: form.submitting,
     canSubmit: form.canSubmit,
     setEmail: (value) => form.setField("email", value),

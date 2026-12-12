@@ -14,7 +14,7 @@ use crate::screening::{PasswordContext, PasswordPolicy};
 use crate::signup::normalize_email;
 use crate::throttle::{LoginPath, is_blocked, record_failure_in};
 use crate::token::Token;
-use crate::verify_email::{Purpose, consume, drop_unused, store_token, token_invalid};
+use crate::verify_email::{Purpose, consume, drop_unused, store_token, token_invalid, verified_in};
 
 pub const RESET_TTL: Duration = Duration::from_secs(30 * 60);
 pub const ACCOUNT_NOT_FOUND: Code = Code::new("account_not_found");
@@ -194,6 +194,38 @@ async fn apply(conn: &mut PgConnection, user: UserId, hash: &str) -> Result<(), 
     drop_unused(conn, user, Purpose::PasswordReset).await
 }
 
+const OWN_CREDENTIALS: [&str; 3] = [
+    "DELETE FROM passkeys WHERE user_id = $1",
+    "DELETE FROM user_totp WHERE user_id = $1",
+    "DELETE FROM recovery_codes WHERE user_id = $1",
+];
+
+const AGENT_ACCESS: [&str; 2] = [
+    "UPDATE agent_tokens t SET revoked_at = coalesce(t.revoked_at, now()) \
+     FROM agent_grants g WHERE g.id = t.grant_id AND g.user_id = $1 \
+       AND g.revoked_at IS NULL AND t.revoked_at IS NULL",
+    "UPDATE agent_grants SET revoked_at = coalesce(revoked_at, now()) \
+     WHERE user_id = $1 AND revoked_at IS NULL",
+];
+
+async fn reclaim(conn: &mut PgConnection, user: UserId, verified: bool) -> Result<u64, AppError> {
+    let credentials = if verified {
+        &[][..]
+    } else {
+        &OWN_CREDENTIALS[..]
+    };
+    let mut changed = 0;
+    for sql in credentials.iter().chain(AGENT_ACCESS.iter()) {
+        changed += sqlx::query(sql)
+            .bind(user.as_uuid())
+            .execute(&mut *conn)
+            .await
+            .map_err(DbError::from)?
+            .rows_affected();
+    }
+    Ok(changed)
+}
+
 pub async fn confirm_reset(
     db: &Db,
     policy: &PasswordPolicy,
@@ -213,8 +245,13 @@ pub async fn confirm_reset(
     let hash = hash_password(new_password.to_string()).await?;
     let mut tx = db.system_tx().await?;
     let user = consume(tx.conn(), token, Purpose::PasswordReset).await?;
+    let verified = verified_in(tx.conn(), user).await?;
+    let reclaimed = reclaim(tx.conn(), user, verified).await?;
     apply(tx.conn(), user, &hash).await?;
     record_event(tx.conn(), EventKind::PasswordReset, Some(user), context).await?;
+    if reclaimed > 0 {
+        record_event(tx.conn(), EventKind::AccountReclaimed, Some(user), context).await?;
+    }
     queue_password_changed(tx.conn(), setup.key, user).await?;
     tx.commit().await?;
     Ok(())

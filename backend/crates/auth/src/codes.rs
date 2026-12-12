@@ -22,3 +22,4 @@ pub const PASSWORD_BREACHED: Code = Code::new("password_breached");
 pub const PASSKEY_INVALID: Code = Code::new("passkey_invalid");
 pub const PASSKEY_LIMIT: Code = Code::new("passkey_limit");
 pub const MFA_CODE_REQUIRED: Code = Code::new("mfa_code_required");
+pub const EMAIL_NOT_VERIFIED: Code = Code::new("email_not_verified");

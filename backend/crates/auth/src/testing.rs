@@ -96,3 +96,14 @@ impl TestPasskey {
         serde_json::to_value(&credential).map_err(failed)
     }
 }
+
+pub async fn mark_verified(db: &db::Db, user: kernel::UserId) -> Result<(), String> {
+    sqlx::query(
+        "UPDATE users SET email_verified_at = coalesce(email_verified_at, now()) WHERE id = $1",
+    )
+    .bind(user.as_uuid())
+    .execute(db.pool())
+    .await
+    .map_err(failed)?;
+    Ok(())
+}

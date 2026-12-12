@@ -14,6 +14,7 @@ use crate::password::{DUMMY_HASH, hash_password, needs_rehash, verify_password};
 use crate::session::{NewSession, insert_session, revoke_session};
 use crate::throttle::{LoginPath, clear_success, is_blocked, record_failure_in};
 use crate::token::Token;
+use crate::verify_email::require_verified;
 
 #[derive(Debug)]
 pub struct LoginInput {
@@ -139,6 +140,10 @@ pub async fn login(
             return Err(AppError::Unauthorized);
         }
     };
+    let mut tx = db.system_tx().await?;
+    let gate = require_verified(tx.conn(), user, mail, &context).await;
+    tx.commit().await?;
+    gate?;
     let rehashed = if needs_rehash(&stored) {
         Some(hash_password(input.password.clone()).await?)
     } else {

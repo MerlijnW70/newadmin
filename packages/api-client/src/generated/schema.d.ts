@@ -4571,6 +4571,14 @@ export interface operations {
                     "application/json": components["schemas"]["MfaChallengeBody"];
                 };
             };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -4656,6 +4664,14 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IssuedBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             default: {

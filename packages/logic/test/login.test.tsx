@@ -51,6 +51,7 @@ describe("formErrorFrom", () => {
     expect(formErrorFrom(apiError(202, "mfa_required"))).toBe("mfa_required");
     expect(formErrorFrom(apiError(401, "mfa_required"))).toBe("mfa_required");
     expect(formErrorFrom(apiError(403, "signup_disabled"))).toBe("signup_disabled");
+    expect(formErrorFrom(apiError(403, "email_not_verified"))).toBe("email_not_verified");
     expect(formErrorFrom(apiError(403, "unknown_error"))).toBe("unavailable");
     expect(formErrorFrom(apiError(500, "internal"))).toBe("unavailable");
     expect(formErrorFrom(apiError(503, "unavailable"))).toBe("unavailable");
@@ -114,6 +115,7 @@ describe("useLoginForm server errors", () => {
   it.each([
     ["a 401", () => errorResponse(401, "unauthorized"), "invalid_credentials"],
     ["a 429", () => errorResponse(429, "rate_limited"), "rate_limited"],
+    ["a 403 email_not_verified", () => errorResponse(403, "email_not_verified"), "email_not_verified"],
     ["a 503", () => errorResponse(503, "unavailable"), "unavailable"],
     ["a fetch rejection", () => Promise.reject(new TypeError("failed to fetch")), "unavailable"],
   ])("maps %s to a form error and stops submitting", async (_name, respond, code) => {
@@ -125,6 +127,28 @@ describe("useLoginForm server errors", () => {
     expect(result.current.canSubmit).toBe(true);
     expect(result.current.fieldErrors).toStrictEqual({});
     expect(server.requests).toHaveLength(1);
+  });
+
+  it("maps a 403 email_not_verified to its own outcome", async () => {
+    const { result, server } = renderLogin(() => errorResponse(403, "email_not_verified"));
+    expect(result.current.emailNotVerified).toBe(false);
+    fill(result.current);
+    act(() => result.current.submit());
+    await waitFor(() => expect(result.current.formError).toBe("email_not_verified"));
+    expect(result.current.emailNotVerified).toBe(true);
+    expect(result.current.submitting).toBe(false);
+    expect(result.current.fieldErrors).toStrictEqual({});
+    expect(server.requests).toHaveLength(1);
+    act(() => result.current.setPassword("another password"));
+    expect(result.current.emailNotVerified).toBe(false);
+  });
+
+  it("keeps other errors apart from email_not_verified", async () => {
+    const { result } = renderLogin(() => errorResponse(401, "unauthorized"));
+    fill(result.current);
+    act(() => result.current.submit());
+    await waitFor(() => expect(result.current.formError).toBe("invalid_credentials"));
+    expect(result.current.emailNotVerified).toBe(false);
   });
 
   it("is submitting and cannot submit while the request is in flight", async () => {

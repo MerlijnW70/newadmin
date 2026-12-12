@@ -223,6 +223,7 @@ async fn screen_login(
     responses(
         (status = 200, description = "Signed in", body = IssuedBody),
         (status = 202, description = "Password accepted; a second factor is required", body = MfaChallengeBody),
+        (status = 403, description = "Forbidden; email_not_verified when account mail is configured and the email address is not verified yet; a new verification mail is queued", body = ErrorResponse),
         (status = "default", description = "Error", body = ErrorResponse),
     ),
 )]

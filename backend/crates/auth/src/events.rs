@@ -44,6 +44,8 @@ pub enum EventKind {
     PasswordResetRequested,
     SignupRequested,
     PasswordResetIssuedByAdmin,
+    SigninUnverified,
+    AccountReclaimed,
 }
 
 impl EventKind {
@@ -80,6 +82,8 @@ impl EventKind {
             EventKind::PasswordResetRequested => "password_reset_requested",
             EventKind::SignupRequested => "signup_requested",
             EventKind::PasswordResetIssuedByAdmin => "password_reset_issued_by_admin",
+            EventKind::SigninUnverified => "signin_unverified",
+            EventKind::AccountReclaimed => "account_reclaimed",
         }
     }
 }
@@ -280,6 +284,8 @@ mod tests {
                 EventKind::PasswordResetIssuedByAdmin,
                 "password_reset_issued_by_admin",
             ),
+            (EventKind::SigninUnverified, "signin_unverified"),
+            (EventKind::AccountReclaimed, "account_reclaimed"),
         ];
         for (kind, name) in kinds {
             assert_eq!(kind.as_str(), name);

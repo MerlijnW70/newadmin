@@ -165,6 +165,9 @@ async fn r4_a_pending_signup_still_revokes_the_callers_session() {
     let password = Token::generate().encode();
     let body = signup("ann@example.com", &password, "Fictional Works");
     raw(&app, "POST", REGISTER, "", body).await;
+    let token = verify_token(&deliver(db).await[0]);
+    let verified = raw(&app, "POST", VERIFY, "", json!({ "token": token })).await;
+    assert_eq!(verified.status, 204);
     let login = json!({ "email": "ann@example.com", "password": password });
     let cookie = session_cookie(&raw(&app, "POST", LOGIN, "", login).await);
     assert_eq!(

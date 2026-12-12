@@ -3,7 +3,7 @@
 use std::net::IpAddr;
 
 use auth::mfa::current_step;
-use auth::testing::{TEST_ORIGIN, TestPasskey};
+use auth::testing::{TEST_ORIGIN, TestPasskey, mark_verified};
 use auth::totp::{base32_decode, format_code, totp};
 use auth::{
     EventContext, LoginInput, LoginOutcome, LoginResult, MailSetup, NewPasskey, PasskeyContext,
@@ -53,7 +53,9 @@ async fn person(db: &Db, password: &str, mail: Option<MailSetup<'_>>) -> UserId 
     let mailed = mail.is_some();
     let outcome = signup(db, &policy, mail, input, &ctx()).await.unwrap();
     if !mailed {
-        return outcome.signed_in().unwrap().user_id;
+        let user = outcome.signed_in().unwrap().user_id;
+        mark_verified(db, user).await.unwrap();
+        return user;
     }
     assert!(matches!(outcome, SignupOutcome::Pending));
     let sql = "SELECT id FROM users WHERE email = $1";

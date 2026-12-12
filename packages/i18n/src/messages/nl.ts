@@ -46,6 +46,7 @@ export const nl: Messages = {
   "error.token_invalid": "Deze link is ongeldig of verlopen. Vraag een nieuwe aan.",
   "error.account_not_found": "Er bestaat geen account voor dat adres.",
   "error.email_already_verified": "Je e-mailadres is al bevestigd.",
+  "error.email_not_verified": "Bevestig eerst je e-mailadres. We hebben je net een nieuwe link gestuurd.",
   "security.event.email_verified": "E-mailadres bevestigd",
   "security.event.password_reset": "Wachtwoord opnieuw ingesteld via e-mail",
   "security.event.password_reset_requested": "Wachtwoord herstellen aangevraagd",

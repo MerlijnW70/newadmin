@@ -2100,6 +2100,16 @@
               }
             }
           },
+          "403": {
+            "description": "Forbidden; email_not_verified when account mail is configured and the email address is not verified yet; a new verification mail is queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "default": {
             "description": "Error",
             "content": {
@@ -2205,6 +2215,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/IssuedBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden; email_not_verified when account mail is configured and the email address is not verified yet; a new verification mail is queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }

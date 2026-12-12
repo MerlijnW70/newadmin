@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use auth::codes::TOKEN_INVALID;
 use auth::mfa::current_step;
+use auth::testing::mark_verified;
 use auth::totp::{base32_decode, format_code, totp};
 use auth::{
     BreachList, EventContext, LoginInput, LoginOutcome, MailSetup, PasswordPolicy, SignupInput,
@@ -353,6 +354,7 @@ async fn r4_totp_is_still_required_after_a_reset() {
         .await
         .unwrap();
     let mailer = MemoryMailer::new();
+    mark_verified(db, user).await.unwrap();
     let token = reset_token(db, &mailer).await;
     let new = password();
     confirm(db, &token, &new).await.unwrap();
