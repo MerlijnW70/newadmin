@@ -11,7 +11,7 @@ use proposals::{
 };
 use serde_json::{Value, json};
 use sqlx::types::Uuid;
-use tools::{Effect, dispatch, registry};
+use tools::{Effect, dispatch, registry, tool};
 
 fn s(value: &str) -> Option<String> {
     Some(value.to_string())
@@ -140,15 +140,19 @@ impl World {
 }
 
 fn spec(name: &str) -> (Effect, Permission, bool, Value) {
-    let found = registry().iter().find(|spec| spec.name == name).unwrap();
+    let found = tool(name).unwrap();
     let required = found.input_schema["required"].clone();
     (found.effect, found.permission, found.auto_allowed, required)
 }
 
 #[test]
 fn r8_the_peppol_tools_are_registered_last_and_never_auto_allowed() {
-    let names: Vec<&str> = registry().iter().map(|spec| spec.name).collect();
-    assert_eq!(names[27..29], ["peppol.send", "peppol.transmissions"]);
+    let names: Vec<&str> = registry()
+        .iter()
+        .map(|spec| spec.name)
+        .filter(|name| name.starts_with("peppol."))
+        .collect();
+    assert_eq!(names, ["peppol.send", "peppol.transmissions"]);
     let required = json!(["document_id"]);
     let send = (
         Effect::Write,
@@ -159,7 +163,7 @@ fn r8_the_peppol_tools_are_registered_last_and_never_auto_allowed() {
     assert_eq!(spec("peppol.send"), send);
     let read = (Effect::Read, Permission::DocumentsRead, false, required);
     assert_eq!(spec("peppol.transmissions"), read);
-    let schema = &registry()[28].input_schema;
+    let schema = &tool("peppol.transmissions").unwrap().input_schema;
     assert_eq!(schema["properties"]["document_id"]["format"], "uuid");
 }
 

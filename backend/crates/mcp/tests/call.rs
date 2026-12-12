@@ -11,7 +11,7 @@ use mcp::tools::{entry, list};
 use proposals::{ToolAutonomyInput, UpdateAutonomy, get_proposal};
 use serde_json::{Value, json};
 use sqlx::types::Uuid;
-use tools::{Effect, dispatch, registry};
+use tools::{Effect, dispatch, registry, tools_for};
 
 const NAME: &str = "Ledger Lane";
 
@@ -451,20 +451,10 @@ async fn r3_e1_e2_the_list_holds_the_allowed_tools_in_registry_order() {
         .map(|spec| spec.name.to_string())
         .collect();
     assert_eq!(names(&reader), reads);
-    let readonly_reads = [
-        "clients.list",
-        "clients.get",
-        "documents.list",
-        "documents.get",
-        "payments.list",
-        "receivables.list",
-        "peppol.transmissions",
-        "inbox.list",
-        "inbox.get",
-        "mail.messages",
-        "reminders.list",
-        "documents.price_history",
-    ];
+    let readonly_reads: Vec<String> = tools_for(R::ReadOnly)
+        .iter()
+        .map(|spec| spec.name.to_string())
+        .collect();
     assert_eq!(names(&readonly), readonly_reads);
     let writer = w
         .agent_with(

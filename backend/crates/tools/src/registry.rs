@@ -153,3 +153,7 @@ pub fn tools_for(role: MembershipRole) -> Vec<&'static ToolSpec> {
         .filter(|spec| role_allows(role, spec.permission))
         .collect()
 }
+
+pub fn tool(name: &str) -> Option<&'static ToolSpec> {
+    registry().iter().find(|spec| spec.name == name)
+}

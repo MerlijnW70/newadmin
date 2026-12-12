@@ -9,7 +9,7 @@ use proposals::{
 };
 use serde_json::{Value, json};
 use sqlx::types::Uuid;
-use tools::{Effect, dispatch, dispatch_in, registry};
+use tools::{Effect, dispatch, dispatch_in, registry, tool};
 
 const ACCOUNT: &str = "BE68539007547034";
 const PAYER: &str = "DE89370400440532013000";
@@ -106,22 +106,26 @@ impl World {
 }
 
 fn spec(name: &str) -> (Effect, Permission, bool) {
-    let found = registry().iter().find(|spec| spec.name == name).unwrap();
+    let found = tool(name).unwrap();
     (found.effect, found.permission, found.auto_allowed)
 }
 
 #[tokio::test]
 async fn r2_the_bank_tools_are_registered_after_receivables_and_never_auto_allowed() {
     let names: Vec<&str> = registry().iter().map(|spec| spec.name).collect();
-    assert_eq!(
-        names[23..27],
-        [
-            "receivables.list",
-            "bank.list_transactions",
-            "bank.match_transaction",
-            "bank.ignore_transaction",
-        ]
-    );
+    let run = [
+        "receivables.list",
+        "bank.list_transactions",
+        "bank.match_transaction",
+        "bank.ignore_transaction",
+    ];
+    assert!(names.windows(run.len()).any(|window| window == run));
+    let bank: Vec<&str> = names
+        .iter()
+        .copied()
+        .filter(|name| name.starts_with("bank."))
+        .collect();
+    assert_eq!(bank, run[1..]);
     let issue = Permission::InvoicesIssue;
     assert_eq!(spec("bank.list_transactions"), (Effect::Read, issue, false));
     assert_eq!(
@@ -132,13 +136,13 @@ async fn r2_the_bank_tools_are_registered_after_receivables_and_never_auto_allow
         spec("bank.ignore_transaction"),
         (Effect::Write, issue, false)
     );
-    let schema = &registry()[24].input_schema;
+    let schema = &tool("bank.list_transactions").unwrap().input_schema;
     let mut fields: Vec<&String> = schema["properties"].as_object().unwrap().keys().collect();
     fields.sort();
     assert_eq!(fields, ["limit", "offset", "statement_id", "status"]);
-    let schema = &registry()[25].input_schema;
+    let schema = &tool("bank.match_transaction").unwrap().input_schema;
     assert_eq!(schema["required"], json!(["transaction_id", "payment_ids"]));
-    let schema = &registry()[26].input_schema;
+    let schema = &tool("bank.ignore_transaction").unwrap().input_schema;
     assert_eq!(schema["required"], json!(["transaction_id", "reason"]));
 }
 

@@ -13,7 +13,11 @@ use kernel::{Actor, ActorKind, MembershipRole as R, TenantId, UserId};
 use proposals::{apply_proposal, get_proposal};
 use serde_json::{Value, json};
 use sqlx::types::Uuid;
+use tool_names::{listed_names, role_tools};
 use tower::ServiceExt;
+
+#[path = "support/tool_names.rs"]
+mod tool_names;
 
 const NAME: &str = "Test App";
 const JSON: &str = "application/json";
@@ -169,11 +173,7 @@ async fn post_with(app: &Router, token: &str, extra: &[(&str, &str)], body: &str
 }
 
 fn names(reply: &Reply) -> Vec<String> {
-    let tools = reply.is(200)["result"]["tools"].as_array().unwrap();
-    tools
-        .iter()
-        .map(|tool| tool["name"].as_str().unwrap().to_string())
-        .collect()
+    listed_names(&reply.is(200)["result"]["tools"])
 }
 
 fn unknown_tool(reply: &Reply) {
@@ -453,10 +453,10 @@ async fn e2_a_readonly_members_propose_grant_sees_no_write_tools() {
     let (_, token) = w.grant(viewer, R::ReadOnly, &scopes).await;
     let listed = names(&ask(&app, &token, "tools/list", json!({})).await);
     for name in &listed {
-        let spec = tools::registry().iter().find(|spec| spec.name == name);
+        let spec = tools::tool(name);
         assert_eq!(spec.unwrap().effect, tools::Effect::Read, "{name}");
     }
-    assert_eq!(listed.len(), 12);
+    assert_eq!(listed, role_tools(R::ReadOnly));
     assert!(listed.contains(&"peppol.transmissions".to_string()));
     assert!(listed.contains(&"mail.messages".to_string()));
     unknown_tool(&ask(&app, &token, "tools/call", create_client()).await);

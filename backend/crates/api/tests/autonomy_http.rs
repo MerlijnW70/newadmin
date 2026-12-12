@@ -190,9 +190,16 @@ async fn autonomy_routes_answer_200_401_403_409_and_422() {
         (json!(0), json!(3))
     );
     let tools = initial["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 25);
-    let first = json!({ "tool": "clients.create", "level": "propose", "max_amount": null, "auto_allowed": true });
-    assert_eq!(tools[0], first);
+    let writes: Vec<&str> = tools::registry()
+        .iter()
+        .filter(|spec| spec.effect == tools::Effect::Write)
+        .map(|spec| spec.name)
+        .collect();
+    let listed: Vec<&str> = tools.iter().map(|t| t["tool"].as_str().unwrap()).collect();
+    assert_eq!(listed, writes);
+    let create = json!({ "tool": "clients.create", "level": "propose", "max_amount": null, "auto_allowed": true });
+    let found = tools.iter().find(|t| t["tool"] == "clients.create");
+    assert_eq!(found, Some(&create));
     let issue = tools
         .iter()
         .find(|t| t["tool"] == "documents.issue")

@@ -16,6 +16,11 @@ use serde_json::{Value, json};
 use tower::ServiceExt;
 use tracing_subscriber::fmt::MakeWriter;
 
+#[path = "support/tool_names.rs"]
+mod tool_names;
+
+use tool_names::{listed_names, role_tools};
+
 const PASSWORD: &str = "correct horse battery";
 const GRANTS: &str = "/api/v1/agents/grants";
 const WHOAMI: &str = "/api/v1/agent/whoami";
@@ -28,20 +33,6 @@ const SWITCH: &str = "/api/v1/auth/switch-organization";
 const REAUTH: &str = "/api/v1/account/reauth";
 const CHALLENGE: &str = "Bearer error=\"invalid_token\"";
 const NO: Value = Value::Null;
-const READONLY_TOOLS: [&str; 12] = [
-    "clients.list",
-    "clients.get",
-    "documents.list",
-    "documents.get",
-    "payments.list",
-    "receivables.list",
-    "peppol.transmissions",
-    "inbox.list",
-    "inbox.get",
-    "mail.messages",
-    "reminders.list",
-    "documents.price_history",
-];
 
 #[derive(Clone, Default)]
 struct Logs(Arc<Mutex<Vec<u8>>>);
@@ -269,14 +260,6 @@ impl Client {
     }
 }
 
-fn tool_names(reply: &Reply) -> Vec<String> {
-    let tools = reply.is(200)["tools"].as_array().unwrap();
-    tools
-        .iter()
-        .map(|tool| tool["name"].as_str().unwrap().to_string())
-        .collect()
-}
-
 async fn start() -> (TestDb, Router, Client) {
     logs();
     let test = TestDb::create().await.unwrap();
@@ -318,7 +301,10 @@ async fn the_full_flow_shows_the_token_once_and_revocation_ends_it_e3_e4() {
         "expires_at": grant["expires_at"] });
     assert_eq!(whoami.is(200), &expected);
     let tools = bearer(&app, TOOLS, &token).await;
-    assert_eq!(tool_names(&tools), ["clients.list", "documents.get"]);
+    assert_eq!(
+        listed_names(&tools.is(200)["tools"]),
+        ["clients.list", "documents.get"]
+    );
     let first = &tools.body["tools"][0];
     assert_eq!(first["effect"], "read");
     assert!(first["input_schema"].is_object());
@@ -445,14 +431,19 @@ async fn e1_a_lowered_role_narrows_the_tools_at_once() {
     let (test, app, ann) = start().await;
     let bob = ann.join("bob@example.com", "admin").await;
     let (_, token) = bob.grant(&["tools:read", "tools:propose"]).await;
-    let before = tool_names(&bearer(&app, TOOLS, &token).await);
+    let before = bearer(&app, TOOLS, &token).await;
+    let before = listed_names(&before.is(200)["tools"]);
     assert!(before.contains(&"clients.create".to_string()));
     assert!(before.contains(&"bank.list_transactions".to_string()));
     let uri = format!("{MEMBERS}/{}", bob.user);
     let lowered = ann.go("PATCH", &uri, json!({ "role": "readonly" })).await;
     assert_eq!(lowered.is(200)["role"], "readonly");
     let after = bearer(&app, TOOLS, &token).await;
-    assert_eq!(tool_names(&after), READONLY_TOOLS);
+    let mut readonly = role_tools(kernel::MembershipRole::ReadOnly);
+    readonly.sort();
+    let mut shown = listed_names(&after.is(200)["tools"]);
+    shown.sort();
+    assert_eq!(shown, readonly);
     let effects = after.body["tools"].as_array().unwrap();
     assert!(effects.iter().all(|tool| tool["effect"] == "read"));
     assert_eq!(

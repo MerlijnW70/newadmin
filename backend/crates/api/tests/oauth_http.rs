@@ -11,7 +11,11 @@ use config::{AppIdentity, Settings, WebauthnSettings};
 use db::{Db, TestDb};
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
+use tool_names::{listed_names, role_tools};
 use tower::ServiceExt;
+
+#[path = "support/tool_names.rs"]
+mod tool_names;
 
 const ORIGIN: &str = "https://app.example.com";
 const CB: &str = "https://client.example.com/cb";
@@ -23,7 +27,6 @@ const JSON: &str = "application/json";
 const PEER: &str = "198.51.100.7:4000";
 const READ: &str = "tools%3Aread";
 const BOTH: &str = "tools%3Aread%20tools%3Apropose";
-const READ_TOOLS: usize = 12;
 
 struct Reply {
     status: u16,
@@ -214,10 +217,6 @@ async fn mcp(app: &Router, access: &str, method: &str) -> Reply {
     send(app, ("POST", "/mcp"), &headers, &body.to_string()).await
 }
 
-fn tool_count(reply: &Reply) -> usize {
-    reply.is(200)["result"]["tools"].as_array().unwrap().len()
-}
-
 async fn sql(db: &Db, statement: &str) {
     sqlx::query(statement).execute(db.pool()).await.unwrap();
 }
@@ -279,7 +278,8 @@ async fn r3_r11_the_full_flow_runs_from_challenge_to_revocation() {
     let access = tokens.text("access_token");
     let init = mcp(&app, &access, "initialize").await;
     assert_eq!(init.is(200)["result"]["serverInfo"]["name"], "Test App");
-    assert_eq!(tool_count(&mcp(&app, &access, "tools/list").await), all);
+    let listed = listed_names(&mcp(&app, &access, "tools/list").await.is(200)["result"]["tools"]);
+    assert_eq!(listed.len(), all);
     let refresh = tokens.text("refresh_token");
     let form = format!("grant_type=refresh_token&refresh_token={refresh}&client_id={client_id}");
     let rotated = token(&app, &form).await;
@@ -485,13 +485,13 @@ async fn e3_e4_audience_and_the_role_ceiling_hold_at_mcp() {
     let shown = view(&app, &viewer, &id).await;
     let orgs = shown.is(200)["organizations"].as_array().unwrap();
     let readonly = orgs.iter().find(|o| o["role"] == "readonly").unwrap();
-    assert_eq!(readonly["tools"].as_array().unwrap().len(), READ_TOOLS);
     let code = approve(&app, &viewer, &id, &owner.org).await;
     let access = redeem(&app, &client_id, &code, VERIFIER)
         .await
         .text("access_token");
-    let listed = mcp(&app, &access, "tools/list").await;
-    assert_eq!(tool_count(&listed), READ_TOOLS);
+    let listed = listed_names(&mcp(&app, &access, "tools/list").await.is(200)["result"]["tools"]);
+    assert_eq!(listed, role_tools(kernel::MembershipRole::ReadOnly));
+    assert_eq!(readonly["tools"], json!(listed));
     let other = "UPDATE agent_grants SET resource = 'https://other.example.com/mcp'";
     sql(test.db(), other).await;
     let refused = mcp(&app, &access, "tools/list").await;

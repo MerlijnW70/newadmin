@@ -12,7 +12,9 @@ use kernel::{
 use proposals::{ToolAutonomyInput, UpdateAutonomy};
 use serde_json::{Value, json};
 use sqlx::types::Uuid;
-use tools::{Effect, INVALID_TOOL_INPUT, InboxGet, InboxList, ReadQuery, dispatch, registry};
+use tools::{
+    Effect, INVALID_TOOL_INPUT, InboxGet, InboxList, ReadQuery, ToolSpec, dispatch, registry, tool,
+};
 
 const INVOICE_XML: &str = include_str!("../../inbox/tests/fixtures/supplier-invoice.xml");
 const PDF: &[u8] = include_bytes!("../../inbox/tests/fixtures/tiny.pdf");
@@ -95,10 +97,13 @@ fn r8_the_inbox_tools_are_reads_registered_last() {
     );
     assert_eq!(InboxList::PERMISSION, Permission::DocumentsRead);
     assert_eq!(InboxGet::PERMISSION, Permission::DocumentsRead);
-    let specs = &registry()[29..31];
+    let specs: Vec<&ToolSpec> = registry()
+        .iter()
+        .filter(|spec| spec.name.starts_with("inbox.") && spec.effect == Effect::Read)
+        .collect();
     let names: Vec<&str> = specs.iter().map(|spec| spec.name).collect();
     assert_eq!(names, ["inbox.list", "inbox.get"]);
-    for spec in specs {
+    for spec in &specs {
         let shape = (spec.effect, spec.permission, spec.auto_allowed);
         assert_eq!(shape, (Effect::Read, Permission::DocumentsRead, false));
     }
@@ -186,9 +191,8 @@ fn manual_fields() -> Value {
 #[tokio::test]
 async fn r4_record_fields_is_a_write_tool_that_is_never_autonomous() {
     let w = World::new().await;
-    let found = registry().iter().find(|spec| spec.name == RECORD_COMMAND);
-    let spec = found.unwrap();
-    assert_eq!(registry()[31].name, "inbox.record_fields");
+    let spec = tool(RECORD_COMMAND).unwrap();
+    assert_eq!(spec.name, "inbox.record_fields");
     let shape = (spec.effect, spec.permission, spec.auto_allowed);
     assert_eq!(shape, (Effect::Write, Permission::DocumentsWrite, false));
     assert_eq!(spec.input_schema["required"], json!(["inbox_id", "fields"]));

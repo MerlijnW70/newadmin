@@ -10,6 +10,11 @@ use http_body_util::BodyExt;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
+#[path = "support/tool_names.rs"]
+mod tool_names;
+
+use tool_names::{listed_names, role_tools};
+
 const TOOLS: &str = "/api/v1/ai/tools";
 
 fn app(db: &Db) -> Router {
@@ -118,25 +123,18 @@ async fn owner_sees_all_thirty_one_tools_with_object_schemas() {
     let reply = send(&app, "GET", TOOLS, &owner, Value::Null).await;
     assert_eq!(reply.status, 200, "{}", reply.body);
     let tools = reply.body["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 38);
     for tool in tools {
         let keys: Vec<&String> = tool.as_object().unwrap().keys().collect();
         assert_eq!(keys, ["description", "effect", "input_schema", "name"]);
         assert_eq!(tool["input_schema"]["type"], "object", "{}", tool["name"]);
     }
-    assert_eq!(tools[0]["name"], "clients.list");
-    assert_eq!(tools[2]["name"], "clients.create");
-    assert_eq!(tools[2]["effect"], "write");
-    let names: Vec<&Value> = tools.iter().map(|t| &t["name"]).collect();
-    let expected: Vec<Value> = tools::registry().iter().map(|s| json!(s.name)).collect();
-    assert_eq!(names, expected.iter().collect::<Vec<_>>());
-    assert_eq!(
-        effects(&reply.body)
-            .iter()
-            .filter(|e| **e == "read")
-            .count(),
-        13
-    );
+    let create = tools.iter().find(|t| t["name"] == "clients.create");
+    assert_eq!(create.unwrap()["effect"], "write");
+    let all: Vec<&str> = tools::registry().iter().map(|s| s.name).collect();
+    assert_eq!(listed_names(&reply.body["tools"]), all);
+    let registered: Vec<Value> = tools::registry().iter().map(|s| json!(s.effect)).collect();
+    let served: Vec<Value> = tools.iter().map(|t| t["effect"].clone()).collect();
+    assert_eq!(served, registered);
     test_db.drop_db().await.unwrap();
 }
 
@@ -149,30 +147,9 @@ async fn read_only_sees_only_read_tools() {
     let reader = read_only_member(db, &app, &owner).await;
     let reply = send(&app, "GET", TOOLS, &reader, Value::Null).await;
     assert_eq!(reply.status, 200, "{}", reply.body);
-    assert_eq!(effects(&reply.body), ["read"; 12]);
-    let names: Vec<&str> = reply.body["tools"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|t| t["name"].as_str().unwrap())
-        .collect();
-    assert_eq!(
-        names,
-        [
-            "clients.list",
-            "clients.get",
-            "documents.list",
-            "documents.get",
-            "payments.list",
-            "receivables.list",
-            "peppol.transmissions",
-            "inbox.list",
-            "inbox.get",
-            "mail.messages",
-            "reminders.list",
-            "documents.price_history"
-        ]
-    );
+    let expected = role_tools(kernel::MembershipRole::ReadOnly);
+    assert_eq!(effects(&reply.body), vec!["read"; expected.len()]);
+    assert_eq!(listed_names(&reply.body["tools"]), expected);
     test_db.drop_db().await.unwrap();
 }
 

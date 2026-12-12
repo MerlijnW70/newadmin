@@ -429,9 +429,10 @@ async fn r7_mcp_lists_the_reminder_tools_and_proposes_their_writes() {
         .unwrap()
         .iter()
         .map(|tool| tool["name"].as_str().unwrap())
+        .filter(|name| name.starts_with("reminders."))
         .collect();
     assert_eq!(
-        names[34..37],
+        names,
         ["reminders.list", "reminders.send", "reminders.dismiss"]
     );
     let session = mcp::Session {

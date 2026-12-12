@@ -18,6 +18,6 @@ pub use mail_tools::MailMessages;
 pub use peppol_tools::{DocumentIdInput, PeppolTransmissions};
 pub use price_tools::PriceHistory;
 pub use read::{ClientsGet, ClientsList, DocumentsGet, DocumentsList, IdInput, Read, ReadQuery};
-pub use registry::{Effect, Tool, ToolSpec, registry, tools_for};
+pub use registry::{Effect, Tool, ToolSpec, registry, tool, tools_for};
 pub use reminder_tools::{RemindersList, RemindersSend};
 pub use schema::input_schema;

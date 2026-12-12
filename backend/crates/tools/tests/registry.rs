@@ -73,6 +73,21 @@ const READS: [(&str, Permission); 13] = [
     ("documents.price_history", Permission::DocumentsRead),
 ];
 
+const READ_ONLY: [&str; 12] = [
+    "clients.list",
+    "clients.get",
+    "documents.list",
+    "documents.get",
+    "payments.list",
+    "receivables.list",
+    "peppol.transmissions",
+    "inbox.list",
+    "inbox.get",
+    "mail.messages",
+    "reminders.list",
+    "documents.price_history",
+];
+
 fn writes() -> Vec<(&'static str, Permission)> {
     vec![
         (CreateClient::NAME, CreateClient::PERMISSION),
@@ -104,7 +119,7 @@ fn writes() -> Vec<(&'static str, Permission)> {
 }
 
 fn tool(name: &str) -> &'static ToolSpec {
-    registry().iter().find(|spec| spec.name == name).unwrap()
+    tools::tool(name).unwrap()
 }
 
 fn names(specs: &[&ToolSpec]) -> Vec<&'static str> {
@@ -162,6 +177,7 @@ fn write_tools_carry_their_command_name_and_permission() {
         .map(|spec| (spec.name, spec.permission))
         .collect();
     assert_eq!(found, writes());
+    assert_eq!(found.len(), 25);
     let reads: Vec<(&str, Permission)> = registry()
         .iter()
         .filter(|spec| spec.effect == Effect::Read)
@@ -306,8 +322,24 @@ fn read_only_gets_only_the_read_tools() {
         .iter()
         .filter(|(_, permission)| *permission != Permission::InvoicesIssue);
     let expected: Vec<&str> = readable.map(|(name, _)| *name).collect();
-    assert_eq!(expected.len(), 12);
-    assert_eq!(names(&tools), expected);
+    assert_eq!(expected, READ_ONLY);
+    assert_eq!(names(&tools), READ_ONLY);
+}
+
+#[test]
+fn lookup_finds_every_tool_by_its_name_and_nothing_else() {
+    for spec in registry() {
+        assert_eq!(tools::tool(spec.name), Some(spec));
+    }
+    for name in [
+        "",
+        "clients",
+        "clients.list ",
+        "Clients.list",
+        "unknown.tool",
+    ] {
+        assert_eq!(tools::tool(name), None, "{name}");
+    }
 }
 
 #[test]

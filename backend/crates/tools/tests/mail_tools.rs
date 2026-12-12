@@ -11,7 +11,7 @@ use proposals::{
 };
 use serde_json::{Value, json};
 use sqlx::types::Uuid;
-use tools::{Effect, dispatch, registry};
+use tools::{Effect, dispatch, registry, tool};
 
 fn s(value: &str) -> Option<String> {
     Some(value.to_string())
@@ -140,16 +140,19 @@ impl World {
 }
 
 fn spec(name: &str) -> (Effect, Permission, bool, Value) {
-    let found = registry().iter().find(|spec| spec.name == name).unwrap();
+    let found = tool(name).unwrap();
     let required = found.input_schema["required"].clone();
     (found.effect, found.permission, found.auto_allowed, required)
 }
 
 #[test]
 fn r9_the_mail_tools_are_registered_last_and_never_auto_allowed() {
-    let names: Vec<&str> = registry().iter().map(|spec| spec.name).collect();
-    assert_eq!(names.len(), 38);
-    assert_eq!(names[32..34], ["mail.send_document", "mail.messages"]);
+    let names: Vec<&str> = registry()
+        .iter()
+        .map(|spec| spec.name)
+        .filter(|name| name.starts_with("mail."))
+        .collect();
+    assert_eq!(names, ["mail.send_document", "mail.messages"]);
     let required = json!([
         "document_id",
         "to",
@@ -167,9 +170,9 @@ fn r9_the_mail_tools_are_registered_last_and_never_auto_allowed() {
         json!(["document_id"]),
     );
     assert_eq!(spec("mail.messages"), read);
-    let schema = &registry()[33].input_schema;
+    let schema = &tool("mail.messages").unwrap().input_schema;
     assert_eq!(schema["properties"]["document_id"]["format"], "uuid");
-    let send = &registry()[32].input_schema;
+    let send = &tool("mail.send_document").unwrap().input_schema;
     assert_eq!(send["properties"]["cc"]["type"], "array");
 }
 

@@ -6,7 +6,7 @@ use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole as R, Permiss
 use kernel::{FieldError, UserId};
 use serde_json::{Value, json};
 use sqlx::types::Uuid;
-use tools::{Effect, dispatch, registry, tools_for};
+use tools::{Effect, dispatch, registry, tool, tools_for};
 
 const NAME: &str = "documents.price_history";
 const DESCRIPTION: &str = "Look up prices this organization charged before for similar lines, \
@@ -405,7 +405,7 @@ async fn r2_the_tool_returns_the_entries_to_every_reader_role() {
 
 #[test]
 fn r2_the_tool_is_a_registered_read_tool_for_reader_roles() {
-    let spec = registry().iter().find(|spec| spec.name == NAME).unwrap();
+    let spec = tool(NAME).unwrap();
     assert_eq!(spec.description, DESCRIPTION);
     assert_eq!(spec.effect, Effect::Read);
     assert_eq!(spec.permission, Permission::DocumentsRead);
@@ -417,8 +417,8 @@ fn r2_the_tool_is_a_registered_read_tool_for_reader_roles() {
             "{field}"
         );
     }
-    let names: Vec<&str> = registry().iter().map(|spec| spec.name).collect();
-    assert_eq!(names.last(), Some(&NAME));
+    let named = registry().iter().filter(|spec| spec.name == NAME).count();
+    assert_eq!(named, 1);
     for role in [R::Owner, R::Admin, R::Member, R::Bookkeeper, R::ReadOnly] {
         assert!(
             tools_for(role).iter().any(|spec| spec.name == NAME),

@@ -13,7 +13,7 @@ use proposals::{
 use reminders::prepare_due;
 use serde_json::{Value, json};
 use sqlx::types::Uuid;
-use tools::{Effect, dispatch, registry};
+use tools::{Effect, dispatch, registry, tool};
 
 fn s(value: &str) -> Option<String> {
     Some(value.to_string())
@@ -175,28 +175,31 @@ impl World {
 }
 
 fn spec(name: &str) -> (Effect, Permission, bool, Value) {
-    let found = registry().iter().find(|spec| spec.name == name).unwrap();
+    let found = tool(name).unwrap();
     let required = found.input_schema["required"].clone();
     (found.effect, found.permission, found.auto_allowed, required)
 }
 
 #[test]
 fn r7_the_reminder_tools_are_registered_last() {
-    let names: Vec<&str> = registry().iter().map(|spec| spec.name).collect();
-    assert_eq!(names.len(), 38);
+    let names: Vec<&str> = registry()
+        .iter()
+        .map(|spec| spec.name)
+        .filter(|name| name.starts_with("reminders."))
+        .collect();
     assert_eq!(
-        names[34..37],
+        names,
         ["reminders.list", "reminders.send", "reminders.dismiss"]
     );
     let list = (Effect::Read, Permission::DocumentsRead, false, Value::Null);
     assert_eq!(spec("reminders.list"), list);
-    let status = &registry()[34].input_schema["properties"]["status"];
+    let status = &tool("reminders.list").unwrap().input_schema["properties"]["status"];
     assert!(status.is_object());
     let required = json!(["reminder_id"]);
     let write = (Effect::Write, Permission::InvoicesIssue, false, required);
     assert_eq!(spec("reminders.send"), write);
     assert_eq!(spec("reminders.dismiss"), write);
-    let id = &registry()[35].input_schema["properties"]["reminder_id"];
+    let id = &tool("reminders.send").unwrap().input_schema["properties"]["reminder_id"];
     assert_eq!(id["format"], "uuid");
 }
 

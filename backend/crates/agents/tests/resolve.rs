@@ -7,22 +7,14 @@ use commands::execute;
 use db::{Db, TestDb};
 use kernel::{Actor, ActorKind, AppError, MembershipRole as R, TenantId, UserId};
 use sqlx::types::Uuid;
-use tools::{Effect, registry};
+use tools::{Effect, registry, tools_for};
 
-const READONLY_TOOLS: [&str; 12] = [
-    "clients.list",
-    "clients.get",
-    "documents.list",
-    "documents.get",
-    "payments.list",
-    "receivables.list",
-    "peppol.transmissions",
-    "inbox.list",
-    "inbox.get",
-    "mail.messages",
-    "reminders.list",
-    "documents.price_history",
-];
+fn readonly_tools() -> Vec<&'static str> {
+    tools_for(R::ReadOnly)
+        .iter()
+        .map(|tool| tool.name)
+        .collect()
+}
 
 struct World {
     test_db: TestDb,
@@ -159,7 +151,7 @@ async fn a_valid_token_resolves_to_the_current_role_and_grant() {
     w.sql(sql, admin.as_uuid()).await;
     let lowered = resolve(w.db(), &created.token).await.unwrap();
     assert_eq!(lowered.role, R::ReadOnly);
-    assert_eq!(names(&lowered), READONLY_TOOLS);
+    assert_eq!(names(&lowered), readonly_tools());
     w.test_db.drop_db().await.unwrap();
 }
 
@@ -246,7 +238,7 @@ fn scopes_select_the_effects_the_role_permits() {
     let owner_both = principal(R::Owner, &[Read, Propose], None);
     assert_eq!(names(&owner_both), registry_names(None));
     let readonly = principal(R::ReadOnly, &[Read, Propose], None);
-    assert_eq!(names(&readonly), READONLY_TOOLS);
+    assert_eq!(names(&readonly), readonly_tools());
     assert_eq!(
         names(&principal(R::ReadOnly, &[Propose], None)),
         Vec::<&str>::new()
