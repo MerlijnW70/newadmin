@@ -30,7 +30,7 @@ async fn person(db: &Db, email: &str) -> SignupResult {
         organization_name: "Fictional Works".into(),
     };
     let context = EventContext::new(ip("192.0.2.20"), Some("Signup/1.0"), false);
-    signup(db, &PasswordPolicy::default(), input, &context)
+    signup(db, &PasswordPolicy::default(), None, input, &context)
         .await
         .unwrap()
 }
@@ -43,7 +43,7 @@ async fn sign_in(db: &Db, email: &str, from: &str, device: Option<Token>) -> Log
         user_agent: Some(format!("Browser/{}", "x".repeat(250))),
         device,
     };
-    login(db, input).await.unwrap().signed_in().unwrap()
+    login(db, None, input).await.unwrap().signed_in().unwrap()
 }
 
 type Meta = (Option<String>, Option<String>, Option<Vec<u8>>);

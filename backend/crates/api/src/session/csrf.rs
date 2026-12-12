@@ -5,6 +5,7 @@ use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use kernel::AppError;
 
+use crate::routes::account_mail::{RESET_CONFIRM_PATH, RESET_PATH, VERIFY_EMAIL_PATH};
 use crate::routes::auth::{LOGIN_MFA_PATH, LOGIN_PATH, REGISTER_PATH};
 use crate::routes::mcp::MCP_PATH;
 use crate::routes::passkeys::{LOGIN_FINISH_PATH, LOGIN_START_PATH};
@@ -29,6 +30,9 @@ fn is_exempt(request: &Request, state: &AppState) -> bool {
         LOGIN_MFA_PATH,
         LOGIN_START_PATH,
         LOGIN_FINISH_PATH,
+        VERIFY_EMAIL_PATH,
+        RESET_PATH,
+        RESET_CONFIRM_PATH,
         MCP_PATH,
         OAUTH_REGISTER_PATH,
         TOKEN_PATH,

@@ -286,6 +286,8 @@ dependencies = [
  "db",
  "hmac 0.13.0",
  "kernel",
+ "mail",
+ "outbox",
  "rand 0.8.8",
  "serde",
  "serde_json",

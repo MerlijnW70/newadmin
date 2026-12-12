@@ -69,7 +69,7 @@ async fn e3_session_needs_a_valid_cookie() {
     let account = &reply.body["account"];
     let org = &reply.body["active_organization_id"];
     let expected = json!({ "account": account, "active_organization_id": org,
-        "password_change_required": false });
+        "password_change_required": false, "email_verified": false });
     assert_eq!(current.body, expected);
     let unknown = format!("session={}", Token::generate().encode());
     let renamed = reply.session().replace("session=", "other=");

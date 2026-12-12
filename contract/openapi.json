@@ -916,6 +916,35 @@
         ]
       }
     },
+    "/api/v1/account/verify-email/resend": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "operationId": "resend",
+        "responses": {
+          "202": {
+            "description": "A new verification mail is queued"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/agent/tools": {
       "get": {
         "tags": [
@@ -2122,6 +2151,72 @@
         }
       }
     },
+    "/api/v1/auth/password-reset": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "operationId": "request_reset",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "If the account exists, a reset mail is queued"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password-reset/confirm": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "operationId": "confirm_reset",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetConfirmBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Password reset; every session and device ended"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "tags": [
@@ -2241,6 +2336,39 @@
             "session_cookie": []
           }
         ]
+      }
+    },
+    "/api/v1/auth/verify-email": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "operationId": "verify_email",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Email address verified"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/bank/statements": {
@@ -10388,6 +10516,33 @@
           "never"
         ]
       },
+      "ResetBody": {
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          }
+        }
+      },
+      "ResetConfirmBody": {
+        "type": "object",
+        "required": [
+          "token",
+          "new_password"
+        ],
+        "properties": {
+          "new_password": {
+            "type": "string",
+            "format": "password"
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
       "RevokedBody": {
         "type": "object",
         "required": [
@@ -10603,7 +10758,8 @@
         "type": "object",
         "required": [
           "account",
-          "password_change_required"
+          "password_change_required",
+          "email_verified"
         ],
         "properties": {
           "account": {
@@ -10618,6 +10774,9 @@
                 "type": "null"
               }
             ]
+          },
+          "email_verified": {
+            "type": "boolean"
           },
           "password_change_required": {
             "type": "boolean"
@@ -11245,6 +11404,17 @@
             "type": "string"
           },
           "taxable": {
+            "type": "string"
+          }
+        }
+      },
+      "VerifyEmailBody": {
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
             "type": "string"
           }
         }

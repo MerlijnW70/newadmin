@@ -34,6 +34,7 @@ async fn person(db: &Db, email: &str) -> SignupResult {
     signup(
         db,
         &PasswordPolicy::default(),
+        None,
         input,
         &EventContext::new(ip("192.0.2.10"), None, false),
     )
@@ -58,7 +59,7 @@ async fn try_sign_in(
         user_agent: None,
         device,
     };
-    login(db, input).await?.signed_in()
+    login(db, None, input).await?.signed_in()
 }
 
 async fn change(db: &Db, user: UserId, token: &Token, current: &str, new: &str) -> AppError {

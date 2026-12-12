@@ -1,4 +1,4 @@
-pub const OPERATIONS: [(&str, &str); 120] = [
+pub const OPERATIONS: [(&str, &str); 124] = [
     ("get", "/health"),
     ("get", "/ready"),
     ("get", "/api/v1/meta"),
@@ -13,6 +13,10 @@ pub const OPERATIONS: [(&str, &str); 120] = [
     ("get", "/api/v1/organization/profile"),
     ("put", "/api/v1/organization/profile"),
     ("put", "/api/v1/account/locale"),
+    ("post", "/api/v1/auth/verify-email"),
+    ("post", "/api/v1/account/verify-email/resend"),
+    ("post", "/api/v1/auth/password-reset"),
+    ("post", "/api/v1/auth/password-reset/confirm"),
     ("put", "/api/v1/account/password"),
     ("get", "/api/v1/account/sessions"),
     ("delete", "/api/v1/account/sessions/{id}"),

@@ -1,4 +1,5 @@
 pub mod account;
+pub mod account_mail;
 pub mod agents;
 pub mod ai;
 pub mod ai_chat;
@@ -46,6 +47,7 @@ pub fn router(settings: &Settings) -> Router<AppState> {
         .route("/api/v1/meta", get(meta::meta))
         .merge(auth::router())
         .merge(account::router())
+        .merge(account_mail::router())
         .merge(security::router())
         .merge(mfa::router())
         .merge(passkeys::router())

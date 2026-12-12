@@ -38,6 +38,9 @@ pub enum EventKind {
     PasskeyLoginSucceeded,
     PasskeyLoginFailed,
     PasswordBreachDetected,
+    EmailVerified,
+    PasswordReset,
+    PasswordResetRequested,
 }
 
 impl EventKind {
@@ -69,6 +72,9 @@ impl EventKind {
             EventKind::PasskeyLoginSucceeded => "passkey_login_succeeded",
             EventKind::PasskeyLoginFailed => "passkey_login_failed",
             EventKind::PasswordBreachDetected => "password_breach_detected",
+            EventKind::EmailVerified => "email_verified",
+            EventKind::PasswordReset => "password_reset",
+            EventKind::PasswordResetRequested => "password_reset_requested",
         }
     }
 }
@@ -238,6 +244,12 @@ mod tests {
             (
                 EventKind::PasswordBreachDetected,
                 "password_breach_detected",
+            ),
+            (EventKind::EmailVerified, "email_verified"),
+            (EventKind::PasswordReset, "password_reset"),
+            (
+                EventKind::PasswordResetRequested,
+                "password_reset_requested",
             ),
         ];
         for (kind, name) in kinds {

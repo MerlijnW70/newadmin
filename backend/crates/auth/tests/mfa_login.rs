@@ -45,6 +45,7 @@ async fn person(db: &Db, email: &str) -> UserId {
     signup(
         db,
         &PasswordPolicy::default(),
+        None,
         input,
         &EventContext::new(ip("192.0.2.50"), None, false),
     )
@@ -79,7 +80,7 @@ async fn sign_in(db: &Db, password: &str, device: Option<Token>) -> Result<Login
         user_agent: Some("Laptop/1.0".into()),
         device,
     };
-    login(db, input).await
+    login(db, None, input).await
 }
 
 async fn challenge(db: &Db, device: Option<Token>) -> Token {

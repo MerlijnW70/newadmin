@@ -17,6 +17,7 @@ use utoipa::ToSchema;
 
 use crate::client::{client_ip, user_agent};
 use crate::error_response::ErrorResponse;
+use crate::routes::account_mail::mail_setup;
 use crate::session::CurrentSession;
 use crate::session::cookies::{
     clear_csrf_cookie, clear_session_cookie, csrf_cookie, device_cookie, device_token,
@@ -69,6 +70,7 @@ pub struct SessionBody {
     account: Account,
     active_organization_id: Option<TenantId>,
     password_change_required: bool,
+    email_verified: bool,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -176,7 +178,8 @@ async fn register(
     };
     let ip = caller(&state, connect, &headers);
     let context = EventContext::new(ip, user_agent(&headers), false);
-    let result = auth::signup(db, &state.password_policy, input, &context).await?;
+    let mail = mail_setup(&state);
+    let result = auth::signup(db, &state.password_policy, mail, input, &context).await?;
     let active = Some(result.organization_id);
     issued(
         &state,
@@ -235,7 +238,7 @@ async fn login(
         user_agent: user_agent(&headers).map(str::to_string),
         device: device_token(&headers, &state.settings),
     };
-    let outcome = auth::login(db, input).await?;
+    let outcome = auth::login(db, mail_setup(&state), input).await?;
     let user = match &outcome {
         LoginOutcome::SignedIn(result) => result.user_id,
         LoginOutcome::MfaRequired { user, .. } => *user,
@@ -351,6 +354,7 @@ async fn session(
         account,
         active_organization_id: current.info.active_organization_id,
         password_change_required: auth::password_change_required(db, user).await?,
+        email_verified: auth::email_verified(db, user).await?,
     }))
 }
 

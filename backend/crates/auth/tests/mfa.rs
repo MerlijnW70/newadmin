@@ -40,6 +40,7 @@ async fn person(db: &Db, email: &str) -> UserId {
     signup(
         db,
         &PasswordPolicy::default(),
+        None,
         input,
         &EventContext::new(ip("192.0.2.30"), None, false),
     )
@@ -215,7 +216,7 @@ async fn e3_without_a_key_everything_is_unavailable() {
         user_agent: None,
         device: None,
     };
-    let LoginOutcome::MfaRequired { challenge, .. } = login(db, input).await.unwrap() else {
+    let LoginOutcome::MfaRequired { challenge, .. } = login(db, None, input).await.unwrap() else {
         unreachable!("the password alone signed in");
     };
     let completed = complete_mfa(db, None, &challenge, &code_now(&secret), &ctx()).await;

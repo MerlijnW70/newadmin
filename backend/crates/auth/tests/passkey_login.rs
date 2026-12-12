@@ -48,7 +48,7 @@ async fn person(db: &Db, email: &str) -> UserId {
         display_name: "Ann Fictional".into(),
         organization_name: "Fictional Works".into(),
     };
-    signup(db, &PasswordPolicy::default(), input, &ctx())
+    signup(db, &PasswordPolicy::default(), None, input, &ctx())
         .await
         .unwrap()
         .user_id
@@ -74,6 +74,7 @@ async fn passkey_sign_in(db: &Db, key: &mut TestPasskey) -> Result<LoginResult, 
     finish_login(
         db,
         settings().as_ref(),
+        None,
         &ceremony,
         &credential,
         &input(None),
@@ -89,7 +90,7 @@ async fn password(db: &Db, email: &str) -> LoginOutcome {
         user_agent: None,
         device: None,
     };
-    login(db, input).await.unwrap()
+    login(db, None, input).await.unwrap()
 }
 
 async fn events(db: &Db) -> Vec<(String, Option<Uuid>)> {
@@ -155,6 +156,7 @@ async fn e1_a_passkey_sign_in_skips_totp_and_is_fresh() {
     let result = finish_login(
         db,
         settings().as_ref(),
+        None,
         &ceremony,
         &credential,
         &input(None),
@@ -205,6 +207,7 @@ async fn e1_a_passkey_sign_in_skips_totp_and_is_fresh() {
     let again = finish_login(
         db,
         settings().as_ref(),
+        None,
         &ceremony,
         &credential,
         &input(Some(&device)),
@@ -225,6 +228,7 @@ async fn e1_a_passkey_sign_in_skips_totp_and_is_fresh() {
     let fresh = finish_login(
         db,
         settings().as_ref(),
+        None,
         &ceremony,
         &credential,
         &input(Some(&stranger)),
@@ -245,19 +249,19 @@ async fn e2_ceremonies_are_single_use_and_bound_to_their_challenge() {
     let (ceremony, options) = start_login(db, settings().as_ref(), ip()).await.unwrap();
     let credential = key.sign(&options).unwrap();
     let s = settings();
-    finish_login(db, s.as_ref(), &ceremony, &credential, &input(None))
+    finish_login(db, s.as_ref(), None, &ceremony, &credential, &input(None))
         .await
         .unwrap();
-    let replay = finish_login(db, s.as_ref(), &ceremony, &credential, &input(None)).await;
+    let replay = finish_login(db, s.as_ref(), None, &ceremony, &credential, &input(None)).await;
     assert_eq!(replay.map(|_| ()), Err(ceremony_invalid()));
     clear_events(db).await;
     let (other, _) = start_login(db, s.as_ref(), ip()).await.unwrap();
-    let crossed = finish_login(db, s.as_ref(), &other, &credential, &input(None)).await;
+    let crossed = finish_login(db, s.as_ref(), None, &other, &credential, &input(None)).await;
     assert_eq!(crossed.map(|_| ()), Err(AppError::Unauthorized));
     assert_eq!(events(db).await, [kind("passkey_login_failed", ann)]);
     assert_eq!(failures(db, "passkey", passkey_key(ip())).await, 1);
     let (ceremony, _) = start_login(db, s.as_ref(), ip()).await.unwrap();
-    let garbage = finish_login(db, s.as_ref(), &ceremony, &json!({}), &input(None)).await;
+    let garbage = finish_login(db, s.as_ref(), None, &ceremony, &json!({}), &input(None)).await;
     assert_eq!(garbage.map(|_| ()), Err(AppError::Unauthorized));
     let anonymous: Option<Uuid> =
         sqlx::query_scalar("SELECT user_id FROM auth_events ORDER BY id DESC LIMIT 1")
@@ -268,7 +272,7 @@ async fn e2_ceremonies_are_single_use_and_bound_to_their_challenge() {
     let (ceremony, options) = start_login(db, s.as_ref(), ip()).await.unwrap();
     key.use_origin("https://evil.example.net").unwrap();
     let evil = key.sign(&options).unwrap();
-    let refused = finish_login(db, s.as_ref(), &ceremony, &evil, &input(None)).await;
+    let refused = finish_login(db, s.as_ref(), None, &ceremony, &evil, &input(None)).await;
     assert_eq!(refused.map(|_| ()), Err(AppError::Unauthorized));
     assert_eq!(failures(db, "passkey", passkey_key(ip())).await, 3);
     test.drop_db().await.unwrap();
@@ -361,7 +365,15 @@ async fn r5_twenty_failures_per_ip_block_the_start() {
     }
     start_login(db, settings().as_ref(), ip()).await.unwrap();
     let (ceremony, _) = start_login(db, settings().as_ref(), ip()).await.unwrap();
-    let failed = finish_login(db, settings().as_ref(), &ceremony, &json!({}), &input(None)).await;
+    let failed = finish_login(
+        db,
+        settings().as_ref(),
+        None,
+        &ceremony,
+        &json!({}),
+        &input(None),
+    )
+    .await;
     assert_eq!(failed.map(|_| ()), Err(AppError::Unauthorized));
     let blocked = start_login(db, settings().as_ref(), ip()).await;
     assert_eq!(blocked.map(|_| ()), Err(AppError::RateLimited));
@@ -374,7 +386,7 @@ async fn r5_twenty_failures_per_ip_block_the_start() {
         start_login(db, None, ip()).await.map(|_| ()),
         Err(unavailable.clone())
     );
-    let none = finish_login(db, None, &ceremony, &json!({}), &input(None)).await;
+    let none = finish_login(db, None, None, &ceremony, &json!({}), &input(None)).await;
     assert_eq!(none.map(|_| ()), Err(unavailable));
     test.drop_db().await.unwrap();
 }

@@ -21,6 +21,10 @@ pub const OAUTH_REGISTER_WINDOW: Duration = Duration::from_secs(60 * 60);
 pub const MAX_OAUTH_REGISTER: i64 = 20;
 pub const OAUTH_TOKEN_WINDOW: Duration = Duration::from_secs(60);
 pub const MAX_OAUTH_TOKEN: i64 = 60;
+pub const ACCOUNT_MAIL_WINDOW: Duration = Duration::from_secs(60 * 60);
+pub const MAX_VERIFY_RESEND: i64 = 3;
+pub const MAX_RESET_EMAIL: i64 = 5;
+pub const MAX_RESET_IP: i64 = 20;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Scope {
@@ -34,9 +38,12 @@ pub enum Scope {
     Passkey,
     OauthRegister,
     OauthToken,
+    VerifyResend,
+    ResetEmail,
+    ResetIp,
 }
 
-pub const SCOPES: [Scope; 10] = [
+pub const SCOPES: [Scope; 13] = [
     Scope::EmailIp,
     Scope::Ip,
     Scope::Email,
@@ -47,6 +54,9 @@ pub const SCOPES: [Scope; 10] = [
     Scope::Passkey,
     Scope::OauthRegister,
     Scope::OauthToken,
+    Scope::VerifyResend,
+    Scope::ResetEmail,
+    Scope::ResetIp,
 ];
 
 impl Scope {
@@ -62,6 +72,9 @@ impl Scope {
             Scope::Passkey => "passkey",
             Scope::OauthRegister => "oauth_register",
             Scope::OauthToken => "oauth_token",
+            Scope::VerifyResend => "verify_resend",
+            Scope::ResetEmail => "reset_email",
+            Scope::ResetIp => "reset_ip",
         }
     }
 
@@ -77,6 +90,9 @@ impl Scope {
             Scope::Passkey => MAX_PASSKEY,
             Scope::OauthRegister => MAX_OAUTH_REGISTER,
             Scope::OauthToken => MAX_OAUTH_TOKEN,
+            Scope::VerifyResend => MAX_VERIFY_RESEND,
+            Scope::ResetEmail => MAX_RESET_EMAIL,
+            Scope::ResetIp => MAX_RESET_IP,
         }
     }
 
@@ -84,6 +100,7 @@ impl Scope {
         match self {
             Scope::OauthRegister => OAUTH_REGISTER_WINDOW,
             Scope::OauthToken => OAUTH_TOKEN_WINDOW,
+            Scope::VerifyResend | Scope::ResetEmail | Scope::ResetIp => ACCOUNT_MAIL_WINDOW,
             _ => LOGIN_WINDOW,
         }
     }
@@ -99,6 +116,8 @@ pub enum LoginPath<'a> {
     Passkey(IpAddr),
     OauthRegister(IpAddr),
     OauthToken(IpAddr),
+    VerifyResend(UserId),
+    Reset { email: &'a str, ip: IpAddr },
 }
 
 fn normalized(email: &str) -> String {
@@ -148,6 +167,18 @@ pub fn oauth_token_key(ip: IpAddr) -> [u8; 32] {
     Sha256::digest(format!("oauth_token:{ip}")).into()
 }
 
+pub fn verify_resend_key(user: UserId) -> [u8; 32] {
+    Sha256::digest(format!("verify_resend:{}", user.as_uuid())).into()
+}
+
+pub fn reset_email_key(email: &str) -> [u8; 32] {
+    Sha256::digest(format!("reset_email:{}", normalized(email))).into()
+}
+
+pub fn reset_ip_key(ip: IpAddr) -> [u8; 32] {
+    Sha256::digest(format!("reset_ip:{ip}")).into()
+}
+
 pub fn keys(path: LoginPath<'_>) -> Vec<(Scope, [u8; 32])> {
     match path {
         LoginPath::Device(token) => vec![(Scope::Device, device_key(token))],
@@ -162,7 +193,13 @@ pub fn keys(path: LoginPath<'_>) -> Vec<(Scope, [u8; 32])> {
         LoginPath::Mfa(user) => vec![(Scope::Mfa, mfa_key(user))],
         LoginPath::Reauth(user) => vec![(Scope::Reauth, reauth_key(user))],
         LoginPath::Passkey(ip) => vec![(Scope::Passkey, passkey_key(ip))],
-        LoginPath::OauthRegister(_) | LoginPath::OauthToken(_) => vec![success_key(path)],
+        LoginPath::Reset { email, ip } => vec![
+            (Scope::ResetEmail, reset_email_key(email)),
+            (Scope::ResetIp, reset_ip_key(ip)),
+        ],
+        LoginPath::OauthRegister(_) | LoginPath::OauthToken(_) | LoginPath::VerifyResend(_) => {
+            vec![success_key(path)]
+        }
     }
 }
 
@@ -176,6 +213,8 @@ pub fn success_key(path: LoginPath<'_>) -> (Scope, [u8; 32]) {
         LoginPath::Passkey(ip) => (Scope::Passkey, passkey_key(ip)),
         LoginPath::OauthRegister(ip) => (Scope::OauthRegister, oauth_register_key(ip)),
         LoginPath::OauthToken(ip) => (Scope::OauthToken, oauth_token_key(ip)),
+        LoginPath::VerifyResend(user) => (Scope::VerifyResend, verify_resend_key(user)),
+        LoginPath::Reset { email, .. } => (Scope::ResetEmail, reset_email_key(email)),
     }
 }
 
@@ -306,11 +345,14 @@ mod tests {
             (Scope::Passkey, "passkey", 20),
             (Scope::OauthRegister, "oauth_register", 20),
             (Scope::OauthToken, "oauth_token", 60),
+            (Scope::VerifyResend, "verify_resend", 3),
+            (Scope::ResetEmail, "reset_email", 5),
+            (Scope::ResetIp, "reset_ip", 20),
         ];
         for (scope, name, limit) in limits {
             assert_eq!((scope.as_str(), scope.limit()), (name, limit));
             let window = match name {
-                "oauth_register" => 3600,
+                "oauth_register" | "verify_resend" | "reset_email" | "reset_ip" => 3600,
                 "oauth_token" => 60,
                 _ => 900,
             };
@@ -387,5 +429,22 @@ mod tests {
         let token = LoginPath::OauthToken(IP);
         assert_eq!(keys(token), vec![(Scope::OauthToken, key)]);
         assert_eq!(success_key(token), (Scope::OauthToken, key));
+        let text = format!("verify_resend:{}", user.as_uuid());
+        let key: [u8; 32] = Sha256::digest(text.as_bytes()).into();
+        assert_eq!(verify_resend_key(user), key);
+        let resend = LoginPath::VerifyResend(user);
+        assert_eq!(keys(resend), vec![(Scope::VerifyResend, key)]);
+        assert_eq!(success_key(resend), (Scope::VerifyResend, key));
+        let email: [u8; 32] = Sha256::digest(b"reset_email:ann@example.com").into();
+        assert_eq!(reset_email_key(" Ann@Example.com"), email);
+        let ip: [u8; 32] = Sha256::digest(b"reset_ip:192.0.2.1").into();
+        assert_eq!(reset_ip_key(IP), ip);
+        let reset = LoginPath::Reset {
+            email: "ann@example.com",
+            ip: IP,
+        };
+        let expected = vec![(Scope::ResetEmail, email), (Scope::ResetIp, ip)];
+        assert_eq!(keys(reset), expected);
+        assert_eq!(success_key(reset), expected[0]);
     }
 }

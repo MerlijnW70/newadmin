@@ -11,6 +11,7 @@ use webauthn_rs::prelude::{
     PasskeyAuthentication, PublicKeyCredential, RequestChallengeResponse,
 };
 
+use crate::account_mail::{MailSetup, queue_login_alert};
 use crate::ceremony::{CeremonyKind, store, take};
 use crate::device::{issue_device, owns_device};
 use crate::events::{EventContext, EventKind, record_event};
@@ -122,6 +123,7 @@ async fn verify_login(
 async fn signed_in(
     conn: &mut PgConnection,
     user: UserId,
+    mail: Option<MailSetup<'_>>,
     input: &PasskeyContext<'_>,
 ) -> Result<LoginResult, AppError> {
     let trusted = match input.device {
@@ -134,6 +136,9 @@ async fn signed_in(
         None => {
             let token = issue_device(&mut *conn, user).await?;
             record_event(&mut *conn, EventKind::DeviceTrusted, Some(user), &context).await?;
+            if let Some(setup) = mail {
+                queue_login_alert(&mut *conn, setup.key, user, &context).await?;
+            }
             let hash = token.hash();
             (Some(token), hash)
         }
@@ -155,6 +160,7 @@ async fn signed_in(
 pub async fn finish_login(
     db: &Db,
     settings: Option<&WebauthnSettings>,
+    mail: Option<MailSetup<'_>>,
     ceremony: &Token,
     credential: &Value,
     input: &PasskeyContext<'_>,
@@ -166,7 +172,7 @@ pub async fn finish_login(
     };
     match verify_login(tx.conn(), &webauthn, state, credential).await? {
         Ok(user) => {
-            let result = signed_in(tx.conn(), user, input).await?;
+            let result = signed_in(tx.conn(), user, mail, input).await?;
             tx.commit().await?;
             Ok(result)
         }

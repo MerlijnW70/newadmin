@@ -64,7 +64,7 @@ async fn login(db: &Db, email: &str, password: &str, ip: IpAddr) -> Result<Login
         user_agent: None,
         device: None,
     };
-    auth::login(db, input).await?.signed_in()
+    auth::login(db, None, input).await?.signed_in()
 }
 
 async fn attempts(db: &Db, scope: &str, key: [u8; 32]) -> i64 {
@@ -95,9 +95,15 @@ async fn insert_org(db: &Db, slug: &str) -> TenantId {
 }
 
 async fn signed_up(db: &Db, email: &str) -> SignupResult {
-    signup(db, &PasswordPolicy::default(), input(email, "Acme"), &CX)
-        .await
-        .unwrap()
+    signup(
+        db,
+        &PasswordPolicy::default(),
+        None,
+        input(email, "Acme"),
+        &CX,
+    )
+    .await
+    .unwrap()
 }
 
 #[tokio::test]
@@ -388,7 +394,7 @@ async fn login_outcomes_are_events() {
             .unwrap()
             .device,
     };
-    let outcome = auth::login(db, input).await.unwrap().signed_in();
+    let outcome = auth::login(db, None, input).await.unwrap().signed_in();
     assert!(outcome.unwrap().device.is_none());
     let sql = format!(
         "SELECT string_agg(kind || ' ' || coalesce((user_id = '{ann}')::text, '-') \

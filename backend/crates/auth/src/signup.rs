@@ -5,10 +5,12 @@ use rand::rngs::OsRng;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+use crate::account_mail::MailSetup;
 use crate::events::EventContext;
 use crate::password::hash_password;
 use crate::screening::{PasswordContext, PasswordPolicy};
 use crate::session::{NewSession, insert_session};
+use crate::verify_email::queue_verification;
 
 pub use kernel::email::normalize_email;
 
@@ -141,6 +143,7 @@ async fn insert_organization(conn: &mut PgConnection, name: &str) -> Result<Tena
 pub async fn signup(
     db: &Db,
     policy: &PasswordPolicy,
+    mail: Option<MailSetup<'_>>,
     input: SignupInput,
     context: &EventContext,
 ) -> Result<SignupResult, AppError> {
@@ -185,6 +188,9 @@ pub async fn signup(
         .map_err(DbError::from)?;
     let active = Some(organization_id);
     let session = insert_session(tx.conn(), user_id, active, context, None).await?;
+    if let Some(setup) = mail {
+        queue_verification(tx.conn(), setup, user_id).await?;
+    }
     tx.commit().await?;
     Ok(SignupResult {
         user_id,

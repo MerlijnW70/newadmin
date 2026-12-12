@@ -37,7 +37,7 @@ async fn person(db: &Db, email: &str) -> Person {
         display_name: "Kim Fictional".into(),
         organization_name: "Fictional Works".into(),
     };
-    let made = signup(db, &PasswordPolicy::default(), input, &ctx())
+    let made = signup(db, &PasswordPolicy::default(), None, input, &ctx())
         .await
         .unwrap();
     Person {
@@ -54,7 +54,7 @@ async fn second_session(db: &Db, email: &str) -> Token {
         user_agent: None,
         device: None,
     };
-    login(db, input)
+    login(db, None, input)
         .await
         .unwrap()
         .signed_in()

@@ -5,6 +5,7 @@ use kernel::{AppError, TenantId, UserId};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+use crate::account_mail::{MailSetup, queue_login_alert};
 use crate::device::{check_device, issue_device, owns_device};
 use crate::events::{EventContext, EventKind, prune_if_due, record_event};
 use crate::mfa_login::{issue_challenge, totp_enabled};
@@ -99,7 +100,11 @@ async fn store_hash(conn: &mut PgConnection, user: UserId, hash: &str) -> Result
     Ok(())
 }
 
-pub async fn login(db: &Db, input: LoginInput) -> Result<LoginOutcome, AppError> {
+pub async fn login(
+    db: &Db,
+    mail: Option<MailSetup<'_>>,
+    input: LoginInput,
+) -> Result<LoginOutcome, AppError> {
     prune_if_due(db).await?;
     let trusted = trusted_user(db, &input).await?;
     let path = match (&input.device, trusted) {
@@ -156,6 +161,9 @@ pub async fn login(db: &Db, input: LoginInput) -> Result<LoginOutcome, AppError>
         _ => {
             let token = issue_device(tx.conn(), user).await?;
             record_event(tx.conn(), EventKind::DeviceTrusted, Some(user), &context).await?;
+            if let Some(setup) = mail {
+                queue_login_alert(tx.conn(), setup.key, user, &context).await?;
+            }
             let hash = token.hash();
             (Some(token), hash)
         }

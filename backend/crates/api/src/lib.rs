@@ -28,6 +28,7 @@ use tracing::Span;
 use crate::idempotency::Idempotency;
 use crate::routes::imports::IMPORT_BODY_LIMIT_BYTES;
 
+pub use auth::account_mail;
 pub use auth::{BreachList, PasswordPolicy};
 pub use error_response::ApiError;
 pub use request_id::RequestId;

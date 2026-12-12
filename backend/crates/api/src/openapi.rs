@@ -11,8 +11,8 @@ use utoipa::{Modify, OpenApi};
 use crate::ApiError;
 use crate::error_response::{ErrorDetail, ErrorResponse, FieldErrorBody};
 use crate::routes::{
-    account, agents, ai, ai_chat, audit, auth, autonomy, bank, clients, documents, einvoice,
-    health, imports, inbox, issuing, mail, members, meta, mfa, numbering, oauth_consent,
+    account, account_mail, agents, ai, ai_chat, audit, auth, autonomy, bank, clients, documents,
+    einvoice, health, imports, inbox, issuing, mail, members, meta, mfa, numbering, oauth_consent,
     organization, outbox, passkeys, payments, pdf, peppol, proposals, rompslomp, rompslomp_xlsx,
     security,
 };
@@ -67,6 +67,10 @@ impl Modify for SecuritySchemes {
         organization::profile,
         organization::update_profile,
         account::set_locale,
+        account_mail::verify_email,
+        account_mail::resend,
+        account_mail::request_reset,
+        account_mail::confirm_reset,
         security::change_password,
         security::list_sessions,
         security::revoke_session,

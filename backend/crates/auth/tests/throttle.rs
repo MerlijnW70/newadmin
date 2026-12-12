@@ -26,7 +26,7 @@ async fn owner(db: &Db) {
         organization_name: "Fictional Works".into(),
     };
     let context = auth::EventContext::new(ip("192.0.2.3"), None, false);
-    signup(db, &PasswordPolicy::default(), input, &context)
+    signup(db, &PasswordPolicy::default(), None, input, &context)
         .await
         .unwrap();
 }
@@ -44,7 +44,7 @@ async fn login(
         user_agent: None,
         device: device.cloned(),
     };
-    auth::login(db, input).await?.signed_in()
+    auth::login(db, None, input).await?.signed_in()
 }
 
 async fn count(db: &Db, sql: &str) -> i64 {

@@ -1,3 +1,4 @@
+mod account_mail;
 mod inbound;
 mod worker;
 
@@ -11,7 +12,7 @@ use api::{BreachList, PasswordPolicy};
 use config::settings::DATABASE_URL_VAR;
 use config::{AiSettings, Environment, MailSettings, SecretUrl, Settings};
 use db::Db;
-use mail::{MailSender, SharedMailer};
+use mail::{MailSender, Mailbox, SharedMailer};
 use outbox::Registry;
 use peppol::{PeppolSender, SharedAccessPoint};
 use tokio::sync::watch;
@@ -92,8 +93,23 @@ async fn run() -> Result<(), String> {
         migrate(&db, &url).await?;
     }
     let access_point = peppol::access_point(&settings.peppol);
+    let account_mailer = mailer.clone();
+    let account_from = Mailbox::address(&from);
     let registry = outbox_registry(&db, access_point.clone(), (mailer, from))?;
     let (stop, stopped) = watch::channel(false);
+    let account_mail = match settings.data_key.clone() {
+        Some(key) if account_mail::polls(&mail_settings) => {
+            let outgoing = account_mail::Outgoing {
+                key,
+                mailer: account_mailer,
+                from: account_from,
+            };
+            let interval = account_mail::INTERVAL;
+            let poller = account_mail::run(db.clone(), outgoing, interval, stopped.clone());
+            Some(tokio::spawn(poller))
+        }
+        _ => None,
+    };
     let inbound = inbound::polls(&settings.peppol).then(|| {
         let poller = inbound::run(db.clone(), access_point.clone(), poll, stopped.clone());
         tokio::spawn(poller)
@@ -126,6 +142,11 @@ async fn run() -> Result<(), String> {
         && let Err(error) = inbound.await
     {
         tracing::error!(error = %error, "peppol inbound poller failed");
+    }
+    if let Some(account_mail) = account_mail
+        && let Err(error) = account_mail.await
+    {
+        tracing::error!(error = %error, "account mail poller failed");
     }
     tracing::info!("stopped");
     Ok(())

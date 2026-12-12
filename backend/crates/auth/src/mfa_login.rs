@@ -6,6 +6,7 @@ use kernel::{AppError, UserId};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+use crate::account_mail::queue_login_alert;
 use crate::device::issue_device;
 use crate::events::{EventContext, EventKind, record_event};
 use crate::login::{LoginResult, oldest_organization};
@@ -141,6 +142,7 @@ pub async fn complete_mfa(
             let token = issue_device(tx.conn(), user).await?;
             let kind = EventKind::DeviceTrusted;
             record_event(tx.conn(), kind, Some(user), &context).await?;
+            queue_login_alert(tx.conn(), key, user, &context).await?;
             let hash = token.hash();
             (Some(token), hash)
         }

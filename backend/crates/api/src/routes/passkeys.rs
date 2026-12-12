@@ -18,6 +18,7 @@ use utoipa::ToSchema;
 
 use crate::client::user_agent;
 use crate::error_response::ErrorResponse;
+use crate::routes::account_mail::mail_setup;
 use crate::routes::auth::{IssuedBody, caller, db_of, issued, revoke_existing};
 use crate::routes::members::path_id;
 use crate::session::cookies::device_token;
@@ -158,7 +159,8 @@ async fn finish_login(
         device: device.as_ref(),
     };
     let credential = &body.credential;
-    let result = auth::finish_login(db, Some(settings), &token, credential, &input).await?;
+    let mail = mail_setup(&state);
+    let result = auth::finish_login(db, Some(settings), mail, &token, credential, &input).await?;
     let active = result.active_organization_id;
     let session = result.session;
     issued(

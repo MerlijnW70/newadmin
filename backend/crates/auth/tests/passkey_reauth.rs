@@ -36,7 +36,7 @@ async fn person(db: &Db, email: &str) -> UserId {
         display_name: "Ann Fictional".into(),
         organization_name: "Fictional Works".into(),
     };
-    signup(db, &PasswordPolicy::default(), input, &ctx())
+    signup(db, &PasswordPolicy::default(), None, input, &ctx())
         .await
         .unwrap()
         .user_id
@@ -64,7 +64,7 @@ async fn password(db: &Db, email: &str) -> LoginOutcome {
         user_agent: None,
         device: None,
     };
-    login(db, input).await.unwrap()
+    login(db, None, input).await.unwrap()
 }
 
 async fn events(db: &Db) -> Vec<(String, Option<Uuid>)> {

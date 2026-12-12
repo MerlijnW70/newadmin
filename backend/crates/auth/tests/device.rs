@@ -18,7 +18,7 @@ async fn person(db: &Db, email: &str) -> SignupResult {
         organization_name: "Fictional Works".into(),
     };
     let context = EventContext::new([192, 0, 2, 3].into(), None, false);
-    signup(db, &PasswordPolicy::default(), input, &context)
+    signup(db, &PasswordPolicy::default(), None, input, &context)
         .await
         .unwrap()
 }
@@ -230,7 +230,7 @@ async fn retention_prunes_old_events_and_expired_devices() {
         user_agent: None,
         device: Some(kept),
     };
-    auth::login(db, input).await.unwrap();
+    auth::login(db, None, input).await.unwrap();
     let kinds = "SELECT string_agg(kind, ' ' ORDER BY id) FROM auth_events";
     let kinds: String = sqlx::query_scalar(kinds)
         .fetch_one(db.pool())

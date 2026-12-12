@@ -39,9 +39,15 @@ async fn on_session(db: &Db, token: &Token, sql: &str) -> bool {
 }
 
 async fn signed_up(db: &Db, email: &str) -> SignupResult {
-    signup(db, &PasswordPolicy::default(), input(email, "Acme"), &CX)
-        .await
-        .unwrap()
+    signup(
+        db,
+        &PasswordPolicy::default(),
+        None,
+        input(email, "Acme"),
+        &CX,
+    )
+    .await
+    .unwrap()
 }
 
 #[tokio::test]
@@ -51,6 +57,7 @@ async fn e4_signup_creates_user_org_owner_and_session() {
     let result = signup(
         db,
         &PasswordPolicy::default(),
+        None,
         input("  Ann@Example.COM ", " Acme "),
         &CX,
     )
@@ -117,6 +124,7 @@ async fn e5_duplicate_email_and_shared_org_names() {
     let again = signup(
         db,
         &PasswordPolicy::default(),
+        None,
         input("ANN@example.com", "Other"),
         &CX,
     )
@@ -146,7 +154,7 @@ async fn e6_validation_lists_every_failing_field() {
     let mut bad = input("not-an-email", "Acme");
     bad.password = "short".into();
     let Err(AppError::Validation { fields }) =
-        signup(db, &PasswordPolicy::default(), bad, &CX).await
+        signup(db, &PasswordPolicy::default(), None, bad, &CX).await
     else {
         unreachable!("invalid input must fail validation");
     };
