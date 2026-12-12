@@ -75,6 +75,9 @@ R3: Append-only guards. Triggers that raise with SQLSTATE `P0001` and a message 
 
 Before adding a trigger, check that no current code path performs the blocked statement on that table (search the crates). If one does, stop and ask, because that path needs its own design.
 
+R4a: Neutral architecture notes.
+- `docs/ARCHITECTURE.md` mentions another, earlier product by name in its status line, in principle 2, in section 9 and as the title of section 10. Rewrite those passages without any product name: say "an earlier project" where the comparison is needed, and keep every lesson and rule. After the change, a case-insensitive search of the repository outside `specs/` finds no other product name in `docs/`.
+
 R4: Tests.
 - `db/tests/retention.rs` (new): E1 to E4, with direct SQL. Run the blocked statements both as the tenant role and in a system transaction (the owning role), because the guarantee must hold for both.
 - `bank/tests/import.rs:292` deletes `bank_statements` in a test. Change that test so it proves the delete is now refused, and keep whatever else it proves.
