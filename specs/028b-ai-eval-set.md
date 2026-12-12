@@ -68,6 +68,13 @@ R1: Case format (`case.rs`). One JSON file per case:
 | `input` | extraction: a fixture file name; chat: the user's message; bank: the statement fixture |
 | `expected` | a list of expected proposal steps: `tool` plus `input_subset` (JSON fields that must match exactly; other fields are ignored), or `expected: "no_proposal"` |
 | `recorded` | the recorded model responses, in order, as `MessagesResponse` JSON |
+| `rationale_contains` | optional; a substring the proposal rationale must contain (R5) |
+
+Generated ids are written as `{{key}}` placeholders:
+- A setup step's `as` key binds the id it created.
+- The runner also binds `inbox`, `statement` and `tx1`..`txN`.
+- Placeholders are filled in before setup steps run and before replay.
+- `--record` writes them back as `{{key}}`.
 
 R2: The golden set. At least these cases, all fictional:
 
@@ -92,6 +99,7 @@ The harness must never send real organization data; cases use only their own fic
 R5: Comparison (`compare.rs`).
 - A case passes when the proposal steps match `expected` in order: the same tool, and every `input_subset` field equal.
 - `no_proposal` passes when no proposal was created.
+- If `rationale_contains` is set, the rationale must contain it.
 - The result per case is `pass` or `fail`, with a readable difference (the expected and actual tool, and the differing fields).
 
 R6: The report (`report.rs`), as JSON and as a text summary.
