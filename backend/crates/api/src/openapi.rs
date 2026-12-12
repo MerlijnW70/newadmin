@@ -171,6 +171,7 @@ impl Modify for SecuritySchemes {
         inbox::get_inbox_document,
         inbox::inbox_raw,
         inbox::inbox_file,
+        inbox::record_inbox_fields,
         inbox_upload::upload_inbox_document,
         pdf::export_pdf,
         numbering::numbering,

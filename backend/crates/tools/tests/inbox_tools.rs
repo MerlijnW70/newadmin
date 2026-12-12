@@ -1,15 +1,21 @@
 #![cfg(test)]
 
+use commands::execute;
 use db::{Db, TestDb};
+use inbox::record::RECORD_COMMAND;
 use inbox::store::PEPPOL;
 use inbox::ubl_read::XML_INVALID;
-use inbox::{Arrival, NewInboxDocument, read_document, receive};
-use kernel::{Actor, ActorKind, AppResult, MembershipRole as R, Permission, TenantId, UserId};
+use inbox::{Arrival, NewInboxDocument, UploadInboxDocument, read_document, receive};
+use kernel::{
+    Actor, ActorKind, AppError, AppResult, MembershipRole as R, Permission, TenantId, UserId,
+};
+use proposals::{ToolAutonomyInput, UpdateAutonomy};
 use serde_json::{Value, json};
 use sqlx::types::Uuid;
 use tools::{Effect, INVALID_TOOL_INPUT, InboxGet, InboxList, ReadQuery, dispatch, registry};
 
 const INVOICE_XML: &str = include_str!("../../inbox/tests/fixtures/supplier-invoice.xml");
+const PDF: &[u8] = include_bytes!("../../inbox/tests/fixtures/tiny.pdf");
 
 struct World {
     test_db: TestDb,
@@ -154,5 +160,79 @@ async fn r8_inbox_get_returns_the_parsed_document_without_raw() {
     assert_eq!(missing.unwrap_err().code(), "not_found");
     let bad = w.call("inbox.get", json!({})).await;
     assert_eq!(bad.unwrap_err().code(), INVALID_TOOL_INPUT);
+    w.drop().await;
+}
+
+fn manual_fields() -> Value {
+    json!({
+        "kind": "credit_note",
+        "number": "CN-2026-0007",
+        "issue_date": "2026-07-01",
+        "due_date": null,
+        "currency": "EUR",
+        "supplier_name": "Fictional Supplier BV",
+        "supplier_vat": null,
+        "supplier_coc": null,
+        "payee_iban": null,
+        "lines": [{ "description": "Fictional refund", "quantity": "1", "line_extension_cents": 500 }],
+        "line_extension_cents": 500,
+        "tax_exclusive_cents": 500,
+        "tax_cents": 105,
+        "tax_inclusive_cents": 605,
+        "payable_cents": 605,
+    })
+}
+
+#[tokio::test]
+async fn r4_record_fields_is_a_write_tool_that_is_never_autonomous() {
+    let w = World::new().await;
+    let found = registry().iter().find(|spec| spec.name == RECORD_COMMAND);
+    let spec = found.unwrap();
+    assert_eq!(registry()[31].name, "inbox.record_fields");
+    let shape = (spec.effect, spec.permission, spec.auto_allowed);
+    assert_eq!(shape, (Effect::Write, Permission::DocumentsWrite, false));
+    assert_eq!(spec.input_schema["required"], json!(["inbox_id", "fields"]));
+    let human = Actor {
+        user_id: w.user,
+        kind: ActorKind::Human,
+    };
+    let upload = UploadInboxDocument::new(Some("scan.pdf".into()), PDF.to_vec());
+    let pending = execute(w.db(), human, w.org, R::Owner, upload)
+        .await
+        .unwrap();
+    let input = json!({ "inbox_id": pending.id, "fields": manual_fields() });
+    let denied = w.call(RECORD_COMMAND, input.clone()).await;
+    assert_eq!(denied.unwrap_err().code(), "permission_denied");
+    let recorded = dispatch(
+        w.db(),
+        human,
+        w.org,
+        R::Member,
+        RECORD_COMMAND,
+        input.clone(),
+    );
+    let recorded = recorded.await.unwrap();
+    assert_eq!(recorded["status"], "received");
+    assert_eq!(recorded["fields_source"], "manual");
+    assert_eq!(recorded["kind"], "credit_note");
+    assert_eq!(recorded["payable_cents"], 605);
+    let again = dispatch(w.db(), human, w.org, R::Member, RECORD_COMMAND, input).await;
+    assert_eq!(again.unwrap_err().code(), "inbox_fields_not_pending");
+    let autonomous = ToolAutonomyInput {
+        tool: RECORD_COMMAND.into(),
+        level: "autonomous".into(),
+        max_amount: None,
+    };
+    let update = UpdateAutonomy {
+        expected_version: 0,
+        deadline_days: 3,
+        tools: vec![autonomous],
+    };
+    let refused = execute(w.db(), human, w.org, R::Owner, update).await;
+    let Err(AppError::Validation { fields }) = refused else {
+        unreachable!("{refused:?}")
+    };
+    let codes: Vec<(&str, &str)> = fields.iter().map(|f| (f.field.as_str(), f.code)).collect();
+    assert_eq!(codes, [("tools[0].level", "approval_required")]);
     w.drop().await;
 }

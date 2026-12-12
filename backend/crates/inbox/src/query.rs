@@ -51,6 +51,7 @@ pub struct InboxSummary {
     pub currency: Option<String>,
     pub supplier_name: Option<String>,
     pub payable_cents: Option<i64>,
+    pub fields_source: Option<String>,
     #[schema(format = DateTime)]
     pub received_at: String,
 }
@@ -89,6 +90,7 @@ pub struct InboxDocument {
     pub tax_cents: Option<i64>,
     pub tax_inclusive_cents: Option<i64>,
     pub payable_cents: Option<i64>,
+    pub fields_source: Option<String>,
     #[sqlx(json)]
     pub lines: Vec<ReadLine>,
     #[schema(format = DateTime)]
@@ -105,7 +107,7 @@ fn summary_sql() -> String {
     format!(
         "SELECT id, source, {FILE_COLUMNS}, status, error_code, check_failures, kind, number, \
          to_char(issue_date, 'YYYY-MM-DD') AS issue_date, currency, supplier_name, \
-         payable_cents, {RECEIVED_AT} FROM inbox_documents \
+         payable_cents, fields_source, {RECEIVED_AT} FROM inbox_documents \
          WHERE ($1::text IS NULL OR status = $1) \
          AND ($2::uuid IS NULL OR (received_at, id) < \
          (SELECT prev.received_at, prev.id FROM inbox_documents prev WHERE prev.id = $2)) \
@@ -119,12 +121,12 @@ fn document_sql() -> String {
          to_char(issue_date, 'YYYY-MM-DD') AS issue_date, \
          to_char(due_date, 'YYYY-MM-DD') AS due_date, currency, supplier_name, supplier_vat, \
          supplier_coc, sender_scheme, sender_value, payee_iban, tax_exclusive_cents, \
-         tax_cents, tax_inclusive_cents, payable_cents, lines, {RECEIVED_AT} \
+         tax_cents, tax_inclusive_cents, payable_cents, fields_source, lines, {RECEIVED_AT} \
          FROM inbox_documents WHERE id = $1"
     )
 }
 
-async fn known(conn: &mut PgConnection, id: Uuid) -> AppResult<bool> {
+pub(crate) async fn known(conn: &mut PgConnection, id: Uuid) -> AppResult<bool> {
     let sql = "SELECT EXISTS (SELECT 1 FROM inbox_documents WHERE id = $1)";
     let found = sqlx::query_scalar(sql)
         .bind(id)

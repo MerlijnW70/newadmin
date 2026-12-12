@@ -5,6 +5,7 @@ use bank::{IgnoreTransaction, LinkBankTransaction};
 use clients::{ArchiveClient, CreateClient, RestoreClient, UpdateClient};
 use commands::Batch;
 use documents::{AddLine, CreateDocument, MoveLine, RemoveLine, UpdateHeader, UpdateLine};
+use inbox::RecordInboxFields;
 use invoicing::{AcceptQuote, ConvertQuote, CreditInvoice, DeclineQuote, IssueInvoice, SendQuote};
 use kernel::{AppResult, MembershipRole, Permission, role_allows};
 use mail::SendDocumentMail;
@@ -130,6 +131,7 @@ tools! {
     Read<PeppolTransmissions> => false, "List the Peppol transmissions of one document, newest first, with their status.",
     Read<InboxList> => false, "List the documents received in the inbox, newest first, optionally filtered by status, with their check failures.",
     Read<InboxGet> => false, "Get one received inbox document by its id, with its parsed fields, lines and check failures.",
+    Write<RecordInboxFields> => false, "Enter the fields of an inbox document that waits for extraction, such as a PDF or image; the checks run and the document becomes received.",
     Write<SendDocumentMail> => false, "Queue an email to the client of an issued invoice or credit note or a sent or accepted quote, with its PDF and optionally its UBL file attached.",
     Read<MailMessages> => false, "List the emails queued for one document, newest first, with their recipients, attachments and status.",
     Read<RemindersList> => false, "List payment reminders, newest first, optionally filtered by status, with the invoice number, client, level and amount outstanding when prepared.",

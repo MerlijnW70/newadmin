@@ -13,6 +13,8 @@ pub const UPLOAD: &str = "upload";
 pub const RECEIVED: &str = "received";
 pub const INVALID: &str = "invalid";
 pub const PENDING_EXTRACTION: &str = "pending_extraction";
+pub const UBL: &str = "ubl";
+pub const MANUAL: &str = "manual";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Arrival<'a> {
@@ -69,9 +71,9 @@ const INSERT_SQL: &str = "INSERT INTO inbox_documents (tenant_id, source, extern
      file, content_type, file_name, uploaded_by, raw_sha256, status, error_code, \
      check_failures, kind, number, issue_date, due_date, currency, supplier_name, \
      supplier_vat, supplier_coc, sender_scheme, sender_value, payee_iban, \
-     tax_exclusive_cents, tax_cents, tax_inclusive_cents, payable_cents, lines) \
+     tax_exclusive_cents, tax_cents, tax_inclusive_cents, payable_cents, lines, fields_source) \
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::date, \
-     $16::date, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28) \
+     $16::date, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29) \
      ON CONFLICT (tenant_id, source, external_id) DO NOTHING RETURNING id";
 
 pub fn sha256(raw: &str) -> Vec<u8> {
@@ -91,6 +93,7 @@ struct Columns<'a> {
     text: [Option<&'a str>; 10],
     amounts: [Option<i64>; 4],
     lines: &'a [ReadLine],
+    fields_source: Option<&'static str>,
 }
 
 fn columns<'a>(arrival: &'a Arrival<'_>) -> Columns<'a> {
@@ -102,11 +105,13 @@ fn columns<'a>(arrival: &'a Arrival<'_>) -> Columns<'a> {
         Arrival::Invalid { code } => Columns {
             status: INVALID,
             error_code: Some(*code),
+            fields_source: Some(UBL),
             ..Columns::default()
         },
         Arrival::Read { document, failures } => Columns {
             status: RECEIVED,
             error_code: None,
+            fields_source: Some(UBL),
             failures: failures.clone(),
             kind: Some(document.kind),
             text: [
@@ -164,7 +169,11 @@ pub async fn insert(
         .amounts
         .iter()
         .fold(query, |query, value| query.bind(*value));
-    let stored = query.bind(Json(columns.lines)).fetch_optional(conn).await?;
+    let stored = query
+        .bind(Json(columns.lines))
+        .bind(columns.fields_source)
+        .fetch_optional(conn)
+        .await?;
     Ok(stored)
 }
 

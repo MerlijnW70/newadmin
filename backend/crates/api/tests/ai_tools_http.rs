@@ -118,7 +118,7 @@ async fn owner_sees_all_thirty_one_tools_with_object_schemas() {
     let reply = send(&app, "GET", TOOLS, &owner, Value::Null).await;
     assert_eq!(reply.status, 200, "{}", reply.body);
     let tools = reply.body["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 36);
+    assert_eq!(tools.len(), 37);
     for tool in tools {
         let keys: Vec<&String> = tool.as_object().unwrap().keys().collect();
         assert_eq!(keys, ["description", "effect", "input_schema", "name"]);

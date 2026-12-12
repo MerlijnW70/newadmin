@@ -148,8 +148,8 @@ fn spec(name: &str) -> (Effect, Permission, bool, Value) {
 #[test]
 fn r9_the_mail_tools_are_registered_last_and_never_auto_allowed() {
     let names: Vec<&str> = registry().iter().map(|spec| spec.name).collect();
-    assert_eq!(names.len(), 36);
-    assert_eq!(names[31..33], ["mail.send_document", "mail.messages"]);
+    assert_eq!(names.len(), 37);
+    assert_eq!(names[32..34], ["mail.send_document", "mail.messages"]);
     let required = json!([
         "document_id",
         "to",
@@ -167,9 +167,9 @@ fn r9_the_mail_tools_are_registered_last_and_never_auto_allowed() {
         json!(["document_id"]),
     );
     assert_eq!(spec("mail.messages"), read);
-    let schema = &registry()[32].input_schema;
+    let schema = &registry()[33].input_schema;
     assert_eq!(schema["properties"]["document_id"]["format"], "uuid");
-    let send = &registry()[31].input_schema;
+    let send = &registry()[32].input_schema;
     assert_eq!(send["properties"]["cc"]["type"], "array");
 }
 

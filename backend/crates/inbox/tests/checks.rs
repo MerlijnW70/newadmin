@@ -3,7 +3,7 @@
 use inbox::checks::{
     CURRENCY, IBAN, LINE_SUM, PAYABLE, TAX_SUM, currency_valid, iban_valid, line_sum,
 };
-use inbox::{ReadDocument, ReadLine, check, read_document};
+use inbox::{DocumentFields, ReadDocument, ReadLine, check, read_document};
 
 fn fixture() -> ReadDocument {
     read_document(include_str!("fixtures/supplier-invoice.xml")).unwrap()
@@ -41,13 +41,13 @@ fn r4_the_fixtures_pass_every_check() {
 #[test]
 fn r4_the_lines_must_sum_to_the_line_total() {
     let mut document = fixture();
-    assert_eq!(line_sum(&document), Some(25050));
+    assert_eq!(line_sum(&DocumentFields::from(&document)), Some(25050));
     document.line_extension_cents = 25051;
     assert_eq!(check(&document), [LINE_SUM]);
     document.line_extension_cents = 25049;
     assert_eq!(check(&document), [LINE_SUM]);
     document.lines = vec![line(i64::MAX), line(1)];
-    assert_eq!(line_sum(&document), None);
+    assert_eq!(line_sum(&DocumentFields::from(&document)), None);
     assert_eq!(check(&document), [LINE_SUM]);
     document.lines = vec![line(30000), line(-4950)];
     document.line_extension_cents = 25050;
@@ -132,4 +132,100 @@ fn r4_every_failure_is_listed_in_order() {
         check(&document),
         [LINE_SUM, TAX_SUM, PAYABLE, IBAN, CURRENCY]
     );
+}
+
+fn manual() -> DocumentFields {
+    let line = |description: &str, quantity: &str, cents| ReadLine {
+        description: description.into(),
+        quantity: quantity.into(),
+        line_extension_cents: cents,
+    };
+    DocumentFields {
+        kind: "invoice".into(),
+        number: "SUP-2026-0101".into(),
+        issue_date: "2026-03-02".into(),
+        due_date: Some("2026-04-01".into()),
+        currency: "EUR".into(),
+        supplier_name: "Fictional Supplier BV".into(),
+        supplier_vat: Some("BE0123456749".into()),
+        supplier_coc: Some("0123456749".into()),
+        payee_iban: Some("BE68539007547034".into()),
+        lines: vec![
+            line("Fictional consulting", "2", 20000),
+            line("Fictional licence & support", "1.5", 5050),
+        ],
+        line_extension_cents: 25050,
+        tax_exclusive_cents: 25050,
+        tax_cents: 5261,
+        tax_inclusive_cents: 30311,
+        payable_cents: 30311,
+    }
+}
+
+type Pair = fn(&mut ReadDocument, &mut DocumentFields);
+
+const SAME_VALUES: [(Pair, &[&str]); 7] = [
+    (|_, _| {}, &[]),
+    (
+        |d, f| (d.line_extension_cents, f.line_extension_cents) = (25051, 25051),
+        &[LINE_SUM],
+    ),
+    (|d, f| (d.tax_cents, f.tax_cents) = (5262, 5262), &[TAX_SUM]),
+    (
+        |d, f| (d.payable_cents, f.payable_cents) = (30312, 30312),
+        &[PAYABLE],
+    ),
+    (
+        |d, f| {
+            let iban = Some("BE68539007547035".to_string());
+            (d.payee_iban, f.payee_iban) = (iban.clone(), iban);
+        },
+        &[IBAN],
+    ),
+    (
+        |d, f| (d.currency, f.currency) = ("eur".into(), "eur".into()),
+        &[CURRENCY],
+    ),
+    (
+        |d, f| {
+            d.lines[0].line_extension_cents = 1;
+            f.lines[0].line_extension_cents = 1;
+            (d.tax_exclusive_cents, f.tax_exclusive_cents) = (0, 0);
+        },
+        &[LINE_SUM, TAX_SUM],
+    ),
+];
+
+#[test]
+fn r2_r5_ubl_and_manual_give_identical_failures_for_the_same_values() {
+    assert_eq!(DocumentFields::from(&fixture()), manual());
+    for (index, (change, expected)) in SAME_VALUES.into_iter().enumerate() {
+        let (mut document, mut fields) = (fixture(), manual());
+        change(&mut document, &mut fields);
+        assert_eq!(DocumentFields::from(&document), fields, "case {index}");
+        assert_eq!(check(&document), expected, "case {index}");
+        assert_eq!(check(&fields), expected, "case {index}");
+        assert_eq!(check(fields), expected, "case {index}");
+    }
+}
+
+#[test]
+fn e1_a_credit_note_keeps_positive_amounts_and_the_kind_carries_the_sign() {
+    let credit = include_str!("fixtures/supplier-credit-note.xml");
+    let fields = DocumentFields::from(&read_document(credit).unwrap());
+    assert_eq!(fields.kind, "credit_note");
+    let amounts = [
+        fields.line_extension_cents,
+        fields.tax_exclusive_cents,
+        fields.tax_cents,
+        fields.tax_inclusive_cents,
+        fields.payable_cents,
+    ];
+    assert_eq!(amounts, [25050, 25050, 5261, 30311, 30311]);
+    assert_eq!(check(&fields), Vec::<&str>::new());
+    let manual = DocumentFields {
+        kind: "credit_note".into(),
+        ..manual()
+    };
+    assert_eq!(check(&manual), Vec::<&str>::new());
 }

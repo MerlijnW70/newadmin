@@ -431,7 +431,7 @@ async fn r7_mcp_lists_the_reminder_tools_and_proposes_their_writes() {
         .map(|tool| tool["name"].as_str().unwrap())
         .collect();
     assert_eq!(
-        names[33..],
+        names[34..],
         ["reminders.list", "reminders.send", "reminders.dismiss"]
     );
     let session = mcp::Session {

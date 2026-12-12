@@ -4993,6 +4993,96 @@
         ]
       }
     },
+    "/api/v1/inbox/{id}/fields": {
+      "put": {
+        "tags": [
+          "inbox"
+        ],
+        "operationId": "record_inbox_fields",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Inbox document id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "Replays the first response for a repeated key",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The document with the entered fields and its check failures; it is now received",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxDocument"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "inbox_fields_not_pending: the document does not wait for extraction",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation_failed, with one error per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "csrf_header": [],
+            "session_cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/inbox/{id}/file": {
       "get": {
         "tags": [
@@ -8174,6 +8264,91 @@
           }
         }
       },
+      "DocumentFields": {
+        "type": "object",
+        "required": [
+          "kind",
+          "number",
+          "issue_date",
+          "currency",
+          "supplier_name",
+          "lines",
+          "line_extension_cents",
+          "tax_exclusive_cents",
+          "tax_cents",
+          "tax_inclusive_cents",
+          "payable_cents"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "due_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "issue_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "line_extension_cents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadLine"
+            }
+          },
+          "number": {
+            "type": "string"
+          },
+          "payable_cents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "payee_iban": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "supplier_coc": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "supplier_name": {
+            "type": "string"
+          },
+          "supplier_vat": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tax_cents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tax_exclusive_cents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tax_inclusive_cents": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "DocumentLine": {
         "type": "object",
         "required": [
@@ -9121,6 +9296,12 @@
           "external_id": {
             "type": "string"
           },
+          "fields_source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "file_name": {
             "type": [
               "string",
@@ -9294,6 +9475,12 @@
             ]
           },
           "error_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fields_source": {
             "type": [
               "string",
               "null"

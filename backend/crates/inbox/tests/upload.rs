@@ -2,7 +2,9 @@
 
 use commands::execute;
 use db::{Db, TestDb};
-use inbox::store::{Body, NewInboxDocument, PENDING_EXTRACTION, PEPPOL, UPLOAD, sha256_bytes};
+use inbox::store::{
+    Body, INVALID, NewInboxDocument, PENDING_EXTRACTION, PEPPOL, UPLOAD, sha256, sha256_bytes,
+};
 use inbox::ubl_read::{AMOUNT_INVALID, XML_INVALID};
 use inbox::upload::{
     CUSTOMER_MISMATCH, DUPLICATE, FILE_EMPTY, FILE_NAME_MISSING, FILE_TYPE_UNSUPPORTED,
@@ -379,4 +381,93 @@ fn r3_names_are_percent_decoded_trimmed_and_bounded() {
         ["upload", "pending_extraction"]
     );
     assert_eq!(InboxStatus::PendingExtraction.as_str(), PENDING_EXTRACTION);
+}
+
+#[derive(Clone)]
+struct Probe {
+    source: &'static str,
+    raw: Option<&'static str>,
+    file: Option<&'static [u8]>,
+    content_type: Option<&'static str>,
+    file_name: Option<String>,
+    status: &'static str,
+    error_code: Option<&'static str>,
+}
+
+fn uploaded() -> Probe {
+    Probe {
+        source: UPLOAD,
+        raw: None,
+        file: Some(PDF),
+        content_type: Some("application/pdf"),
+        file_name: Some("scan.pdf".into()),
+        status: PENDING_EXTRACTION,
+        error_code: None,
+    }
+}
+
+async fn probe(db: &Db, tenant: TenantId, probe: Probe) -> Option<String> {
+    let sql = "INSERT INTO inbox_documents (tenant_id, source, external_id, raw, file, \
+               content_type, file_name, raw_sha256, status, error_code) \
+               VALUES ($1, $2, gen_random_uuid()::text, $3, $4, $5, $6, $7, $8, $9)";
+    let inserted = sqlx::query(sql)
+        .bind(tenant.as_uuid())
+        .bind(probe.source)
+        .bind(probe.raw)
+        .bind(probe.file)
+        .bind(probe.content_type)
+        .bind(probe.file_name)
+        .bind(sha256(""))
+        .bind(probe.status)
+        .bind(probe.error_code)
+        .execute(db.pool())
+        .await;
+    inserted.err().map(|error| {
+        let constraint = error.as_database_error().and_then(|db| db.constraint());
+        constraint.map_or_else(|| error.to_string(), str::to_string)
+    })
+}
+
+type Change = fn(&mut Probe);
+
+const CHECKS: [(Change, Option<&str>); 18] = [
+    (|_| {}, None),
+    (|p| p.content_type = Some("application/xml"), None),
+    (|p| p.content_type = Some("image/png"), None),
+    (|p| p.content_type = Some("image/jpeg"), None),
+    (|p| p.file_name = Some("a".repeat(200)), None),
+    (
+        |p| (p.status, p.error_code) = (INVALID, Some(XML_INVALID)),
+        None,
+    ),
+    (
+        |p| (p.source, p.raw, p.file) = (PEPPOL, Some("<a/>"), None),
+        None,
+    ),
+    (|p| p.raw = Some("<a/>"), Some("body")),
+    (|p| p.file = None, Some("body")),
+    (|p| p.content_type = None, Some("upload")),
+    (|p| p.file_name = None, Some("upload")),
+    (|p| p.content_type = Some("image/gif"), Some("content_type")),
+    (|p| p.file_name = Some("a".repeat(201)), Some("file_name")),
+    (|p| p.file_name = Some(String::new()), Some("file_name")),
+    (|p| p.source = "email", Some("source")),
+    (|p| p.status = "booked", Some("status")),
+    (|p| p.error_code = Some(XML_INVALID), Some("error")),
+    (|p| p.status = INVALID, Some("error")),
+];
+
+#[tokio::test]
+async fn r1_upload_rows_obey_the_new_checks() {
+    let test_db = TestDb::create().await.unwrap();
+    let db = test_db.db();
+    let alpha = organization(db, "alpha", "12345678").await;
+    for (index, (change, expected)) in CHECKS.into_iter().enumerate() {
+        let mut row = uploaded();
+        change(&mut row);
+        let refused = probe(db, alpha, row).await;
+        let expected = expected.map(|name| format!("inbox_documents_{name}_check"));
+        assert_eq!(refused, expected, "case {index}");
+    }
+    test_db.drop_db().await.unwrap();
 }

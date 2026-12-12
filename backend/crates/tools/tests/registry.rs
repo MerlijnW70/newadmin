@@ -6,6 +6,7 @@ use bank::{IgnoreTransaction, LinkBankTransaction};
 use clients::{ArchiveClient, CreateClient, RestoreClient, UpdateClient};
 use commands::Command;
 use documents::{AddLine, CreateDocument, MoveLine, RemoveLine, UpdateHeader, UpdateLine};
+use inbox::RecordInboxFields;
 use invoicing::{AcceptQuote, ConvertQuote, CreditInvoice, DeclineQuote, IssueInvoice, SendQuote};
 use kernel::{MembershipRole as R, Permission, role_allows};
 use mail::SendDocumentMail;
@@ -15,7 +16,7 @@ use reminders::DismissReminder;
 use serde_json::{Value, json};
 use tools::{Effect, IdInput, RemindersSend, Tool, ToolSpec, input_schema, registry, tools_for};
 
-const NAMES: [&str; 36] = [
+const NAMES: [&str; 37] = [
     "clients.list",
     "clients.get",
     "clients.create",
@@ -47,6 +48,7 @@ const NAMES: [&str; 36] = [
     "peppol.transmissions",
     "inbox.list",
     "inbox.get",
+    "inbox.record_fields",
     "mail.send_document",
     "mail.messages",
     "reminders.list",
@@ -92,6 +94,7 @@ fn writes() -> Vec<(&'static str, Permission)> {
         (LinkBankTransaction::NAME, LinkBankTransaction::PERMISSION),
         (IgnoreTransaction::NAME, IgnoreTransaction::PERMISSION),
         (SendViaPeppol::NAME, SendViaPeppol::PERMISSION),
+        (RecordInboxFields::NAME, RecordInboxFields::PERMISSION),
         (SendDocumentMail::NAME, SendDocumentMail::PERMISSION),
         (RemindersSend::NAME, RemindersSend::PERMISSION),
         (DismissReminder::NAME, DismissReminder::PERMISSION),
@@ -142,7 +145,7 @@ fn the_registry_holds_exactly_the_thirty_one_tools_in_order() {
     let all: Vec<&ToolSpec> = registry().iter().collect();
     assert_eq!(names(&all), NAMES);
     let unique: BTreeSet<&str> = registry().iter().map(|spec| spec.name).collect();
-    assert_eq!(unique.len(), 36);
+    assert_eq!(unique.len(), 37);
     for spec in registry() {
         assert!(spec.description.ends_with('.'), "{}", spec.name);
         assert!(spec.description.len() > 20, "{}", spec.name);
@@ -206,6 +209,7 @@ fn r1_only_the_non_final_write_tools_may_run_automatically() {
             "bank.match_transaction",
             "bank.ignore_transaction",
             "peppol.send",
+            "inbox.record_fields",
             "mail.send_document",
             "reminders.send",
             "reminders.dismiss",

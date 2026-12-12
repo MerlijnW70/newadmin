@@ -1392,6 +1392,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inbox/{id}/fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["record_inbox_fields"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inbox/{id}/file": {
         parameters: {
             query?: never;
@@ -2142,6 +2158,23 @@ export interface components {
             valid_until?: string | null;
             version: number;
         };
+        DocumentFields: {
+            currency: string;
+            due_date?: string | null;
+            issue_date: string;
+            kind: string;
+            line_extension_cents: number;
+            lines: components["schemas"]["ReadLine"][];
+            number: string;
+            payable_cents: number;
+            payee_iban?: string | null;
+            supplier_coc?: string | null;
+            supplier_name: string;
+            supplier_vat?: string | null;
+            tax_cents: number;
+            tax_exclusive_cents: number;
+            tax_inclusive_cents: number;
+        };
         DocumentLine: {
             description: string;
             effective_unit_price: string;
@@ -2341,6 +2374,7 @@ export interface components {
             due_date?: string | null;
             error_code?: string | null;
             external_id: string;
+            fields_source?: string | null;
             file_name?: string | null;
             id: string;
             issue_date?: string | null;
@@ -2372,6 +2406,7 @@ export interface components {
             content_type?: string | null;
             currency?: string | null;
             error_code?: string | null;
+            fields_source?: string | null;
             file_name?: string | null;
             id: string;
             issue_date?: string | null;
@@ -6139,6 +6174,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InboxDocument"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    record_inbox_fields: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentFields"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxDocument"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             default: {

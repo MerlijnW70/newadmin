@@ -4,11 +4,12 @@ use axum::http::header::{
 };
 use axum::http::{HeaderMap, HeaderValue};
 use axum::response::{IntoResponse, Response};
-use axum::routing::get;
+use axum::routing::{get, put};
 use axum::{Json, Router};
+use commands::execute;
 use db::Db;
-use inbox::{InboxDocument, InboxFile, InboxPage, InboxQuery};
-use kernel::{AppError, Permission};
+use inbox::{DocumentFields, InboxDocument, InboxFile, InboxPage, InboxQuery, RecordInboxFields};
+use kernel::{Actor, ActorKind, AppError, Permission};
 
 use crate::error_response::ErrorResponse;
 use crate::routes::einvoice::{XML_CONTENT_TYPE, allowed};
@@ -20,6 +21,7 @@ pub const INBOX_PATH: &str = "/api/v1/inbox";
 pub const INBOX_DOCUMENT_PATH: &str = "/api/v1/inbox/{id}";
 pub const INBOX_RAW_PATH: &str = "/api/v1/inbox/{id}/raw";
 pub const INBOX_FILE_PATH: &str = "/api/v1/inbox/{id}/file";
+pub const INBOX_FIELDS_PATH: &str = "/api/v1/inbox/{id}/fields";
 
 pub fn router() -> Router<AppState> {
     Router::new()
@@ -27,6 +29,7 @@ pub fn router() -> Router<AppState> {
         .route(INBOX_DOCUMENT_PATH, get(get_inbox_document))
         .route(INBOX_RAW_PATH, get(inbox_raw))
         .route(INBOX_FILE_PATH, get(inbox_file))
+        .route(INBOX_FIELDS_PATH, put(record_inbox_fields))
 }
 
 fn readable(state: &AppState, current: &CurrentTenant) -> Result<Db, AppError> {
@@ -178,6 +181,40 @@ async fn inbox_file(
     let db = readable(&state, &current)?;
     let file = inbox::inbox_file(&db, current.tenant, id).await?;
     Ok((file_headers(&file)?, file.bytes).into_response())
+}
+
+#[utoipa::path(
+    put,
+    path = INBOX_FIELDS_PATH,
+    tag = "inbox",
+    params(
+        ("id" = Uuid, Path, description = "Inbox document id"),
+        ("idempotency-key" = Option<String>, Header, description = "Replays the first response for a repeated key"),
+    ),
+    request_body = DocumentFields,
+    responses(
+        (status = 200, description = "The document with the entered fields and its check failures; it is now received", body = InboxDocument),
+        (status = 409, description = "inbox_fields_not_pending: the document does not wait for extraction", body = ErrorResponse),
+        (status = 422, description = "validation_failed, with one error per invalid field", body = ErrorResponse),
+        (status = "default", description = "Error", body = ErrorResponse),
+    ),
+    security(("session_cookie" = [], "csrf_header" = [])),
+)]
+async fn record_inbox_fields(
+    State(state): State<AppState>,
+    current: CurrentTenant,
+    Path(id): Path<String>,
+    Json(fields): Json<DocumentFields>,
+) -> Result<Json<InboxDocument>, ApiError> {
+    let inbox_id = path_id(&id)?;
+    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let actor = Actor {
+        user_id: current.user_id,
+        kind: ActorKind::Human,
+    };
+    let command = RecordInboxFields { inbox_id, fields };
+    let recorded = execute(db, actor, current.tenant, current.role, command).await?;
+    Ok(Json(recorded))
 }
 
 #[cfg(test)]

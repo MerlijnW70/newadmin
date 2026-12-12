@@ -1,4 +1,4 @@
-use crate::ubl_read::ReadDocument;
+use crate::fields::DocumentFields;
 
 pub const LINE_SUM: &str = "inbox_check_line_sum";
 pub const TAX_SUM: &str = "inbox_check_tax_sum";
@@ -32,33 +32,34 @@ pub fn currency_valid(currency: &str) -> bool {
     currency.len() == 3 && currency.bytes().all(|byte| byte.is_ascii_uppercase())
 }
 
-pub fn line_sum(document: &ReadDocument) -> Option<i64> {
-    document
+pub fn line_sum(fields: &DocumentFields) -> Option<i64> {
+    fields
         .lines
         .iter()
         .try_fold(0i64, |sum, line| sum.checked_add(line.line_extension_cents))
 }
 
-pub fn check(document: &ReadDocument) -> Vec<&'static str> {
+pub fn check(fields: impl Into<DocumentFields>) -> Vec<&'static str> {
+    let fields: DocumentFields = fields.into();
     let mut failures = Vec::new();
-    if line_sum(document) != Some(document.line_extension_cents) {
+    if line_sum(&fields) != Some(fields.line_extension_cents) {
         failures.push(LINE_SUM);
     }
-    let taxed = document.tax_exclusive_cents.checked_add(document.tax_cents);
-    if taxed != Some(document.tax_inclusive_cents) {
+    let taxed = fields.tax_exclusive_cents.checked_add(fields.tax_cents);
+    if taxed != Some(fields.tax_inclusive_cents) {
         failures.push(TAX_SUM);
     }
-    if document.payable_cents > document.tax_inclusive_cents {
+    if fields.payable_cents > fields.tax_inclusive_cents {
         failures.push(PAYABLE);
     }
-    if document
+    if fields
         .payee_iban
         .as_deref()
         .is_some_and(|iban| !iban_valid(iban))
     {
         failures.push(IBAN);
     }
-    if !currency_valid(&document.currency) {
+    if !currency_valid(&fields.currency) {
         failures.push(CURRENCY);
     }
     failures

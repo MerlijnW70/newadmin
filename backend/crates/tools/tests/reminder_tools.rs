@@ -183,20 +183,20 @@ fn spec(name: &str) -> (Effect, Permission, bool, Value) {
 #[test]
 fn r7_the_reminder_tools_are_registered_last() {
     let names: Vec<&str> = registry().iter().map(|spec| spec.name).collect();
-    assert_eq!(names.len(), 36);
+    assert_eq!(names.len(), 37);
     assert_eq!(
-        names[33..],
+        names[34..],
         ["reminders.list", "reminders.send", "reminders.dismiss"]
     );
     let list = (Effect::Read, Permission::DocumentsRead, false, Value::Null);
     assert_eq!(spec("reminders.list"), list);
-    let status = &registry()[33].input_schema["properties"]["status"];
+    let status = &registry()[34].input_schema["properties"]["status"];
     assert!(status.is_object());
     let required = json!(["reminder_id"]);
     let write = (Effect::Write, Permission::InvoicesIssue, false, required);
     assert_eq!(spec("reminders.send"), write);
     assert_eq!(spec("reminders.dismiss"), write);
-    let id = &registry()[34].input_schema["properties"]["reminder_id"];
+    let id = &registry()[35].input_schema["properties"]["reminder_id"];
     assert_eq!(id["format"], "uuid");
 }
 
