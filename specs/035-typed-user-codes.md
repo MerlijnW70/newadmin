@@ -17,6 +17,7 @@ Ground rules, as before:
 ```lightjob-scope
 backend/crates/**
 packages/i18n/test/**
+packages/i18n/src/messages/**
 tools/error-codes-internal.txt
 ```
 
