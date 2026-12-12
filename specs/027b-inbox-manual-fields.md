@@ -23,6 +23,8 @@ backend/crates/inbox/src/store.rs
 backend/crates/inbox/src/query.rs
 backend/crates/inbox/src/ubl_read.rs
 backend/crates/inbox/tests/checks.rs
+backend/crates/inbox/tests/ubl_read.rs
+backend/crates/inbox/tests/upload.rs
 backend/crates/inbox/tests/record.rs
 backend/crates/inbox/tests/store.rs
 backend/crates/commands/src/event.rs
