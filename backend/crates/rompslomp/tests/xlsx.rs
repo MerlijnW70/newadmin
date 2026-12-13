@@ -5,6 +5,7 @@ use documents::{Descriptions, validate_line_with};
 use importer::batch::line_input;
 use kernel::AppError;
 use kernel::money::line_net;
+use rompslomp::read_batch;
 use rompslomp::xlsx::{
     ExportRow, PAID, REQUIRED, amount, cents, date, float_text, read_invoice_export, serial_date,
     text, text_amount,
@@ -310,4 +311,40 @@ fn e2_a_hidden_negative_quantity_gives_a_positive_net() {
         5000,
     );
     assert_eq!(imported_net(line), expected);
+}
+
+#[test]
+fn e5_the_paid_column_becomes_the_paid_amount() {
+    let set = |columns: &mut Vec<(&'static str, Cell)>, name: &str, cell: Cell| {
+        if let Some(slot) = columns.iter_mut().find(|(n, _)| *n == name) {
+            slot.1 = cell;
+        }
+    };
+    let mut columns = record();
+    set(&mut columns, "Bedrag excl. BTW", Cell::Number(500.0));
+    set(&mut columns, "BTW", Cell::Number(105.0));
+    set(&mut columns, "Bedrag incl. BTW", Cell::Number(605.0));
+    set(&mut columns, PAID, Cell::Number(605.0));
+    let mut rows = sheet(&columns, 2);
+    let index = columns.iter().position(|(n, _)| *n == PAID).unwrap();
+    rows[2][index] = t("");
+    rows[2][0] = Cell::Number(2026010008.0);
+    let (batch, errors) = read_batch(&workbook(&[rows])).unwrap();
+    assert!(errors.is_empty());
+    let found: Vec<(&str, Option<&str>, Option<&str>)> = batch
+        .documents
+        .iter()
+        .map(|d| {
+            let payable = d.source_totals.as_ref().map(|t| t.payable.as_str());
+            (d.number.as_str(), payable, d.source_paid.as_deref())
+        })
+        .collect();
+    let expected = [
+        ("2026010007", Some("605.00"), Some("605.00")),
+        ("2026010008", Some("605.00"), Some("0")),
+    ];
+    assert_eq!(found, expected);
+    let without: Vec<_> = record().into_iter().filter(|(n, _)| *n != PAID).collect();
+    let (batch, _) = read_batch(&workbook(&[sheet(&without, 1)])).unwrap();
+    assert_eq!(batch.documents[0].source_paid, None);
 }

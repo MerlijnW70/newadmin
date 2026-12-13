@@ -22,6 +22,9 @@ rust_decimal.workspace = true
 [dev-dependencies]
 db = { workspace = true, features = ["testing"] }
 tokio.workspace = true
+payments.workspace = true
+bank.workspace = true
+reminders.workspace = true
 
 [lints]
 workspace = true

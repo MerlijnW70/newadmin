@@ -1618,6 +1618,7 @@ dependencies = [
 name = "importer"
 version = "0.1.0"
 dependencies = [
+ "bank",
  "clients",
  "commands",
  "db",
@@ -1626,6 +1627,8 @@ dependencies = [
  "kernel",
  "numbering",
  "org",
+ "payments",
+ "reminders",
  "rust_decimal",
  "serde",
  "serde_json",

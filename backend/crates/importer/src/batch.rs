@@ -81,6 +81,7 @@ pub struct ImportDocument {
     pub notes: Option<String>,
     pub lines: Vec<ImportLine>,
     pub source_totals: Option<SourceTotals>,
+    pub source_paid: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
@@ -190,6 +191,7 @@ mod tests {
             notes: None,
             lines: vec![line(None); lines],
             source_totals: None,
+            source_paid: None,
         }
     }
 

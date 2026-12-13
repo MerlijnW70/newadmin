@@ -2,6 +2,7 @@ use db::{Db, DbError};
 use kernel::Code;
 use kernel::{AppError, AppResult, FieldError, TenantId};
 use numbering::Kind;
+use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::types::Uuid;
@@ -11,6 +12,7 @@ use crate::batch::ImportSource;
 
 pub const TOTALS_MISMATCH: Code = Code::new("totals_mismatch");
 pub const DROPPED_INVALID: Code = Code::new("dropped_invalid");
+pub const PAID_AMOUNT_UNKNOWN: Code = Code::new("paid_amount_unknown");
 pub const MAX_RUNS: i64 = 50;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
@@ -142,10 +144,35 @@ impl ActionCounts {
     }
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct OpeningBalances {
+    pub count: usize,
+    pub total: String,
+}
+
+impl OpeningBalances {
+    pub fn of(amounts: &[Decimal]) -> OpeningBalances {
+        let mut total: Decimal = amounts.iter().sum();
+        total.rescale(2);
+        OpeningBalances {
+            count: amounts.len(),
+            total: total.to_string(),
+        }
+    }
+}
+
+impl Default for OpeningBalances {
+    fn default() -> OpeningBalances {
+        OpeningBalances::of(&[])
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct ImportCounts {
     pub clients: ActionCounts,
     pub documents: ActionCounts,
+    #[serde(default)]
+    pub opening_balances: OpeningBalances,
 }
 
 impl ImportCounts {
@@ -242,10 +269,11 @@ mod tests {
         let clean = ImportCounts {
             clients: ActionCounts::of([Action::Create, Action::Link].into_iter()),
             documents: ActionCounts::of([Action::AlreadyImported].into_iter()),
+            opening_balances: OpeningBalances::default(),
         };
         assert!(!clean.has_errors());
         for (clients, documents) in [(1, 0), (0, 1)] {
-            let mut counts = clean;
+            let mut counts = clean.clone();
             counts.clients.error = clients;
             counts.documents.error = documents;
             assert!(counts.has_errors());
@@ -299,5 +327,23 @@ mod tests {
             found,
             vec![ImportError::new(RecordKind::Document, "d1", "", NOT_FOUND)]
         );
+    }
+
+    #[test]
+    fn opening_balances_count_and_sum_to_cents() {
+        let amounts = [
+            Decimal::new(60_500, 2),
+            Decimal::new(2, 1),
+            Decimal::new(7, 0),
+        ];
+        let found = OpeningBalances::of(&amounts);
+        assert_eq!((found.count, found.total.as_str()), (3, "612.20"));
+        let empty = OpeningBalances::default();
+        assert_eq!((empty.count, empty.total.as_str()), (0, "0.00"));
+        let zero = ActionCounts::default();
+        let old = json!({ "clients": zero, "documents": zero });
+        let decoded: ImportCounts = serde_json::from_value(old).unwrap();
+        assert_eq!(decoded, ImportCounts::default());
+        assert_eq!(PAID_AMOUNT_UNKNOWN.as_str(), "paid_amount_unknown");
     }
 }

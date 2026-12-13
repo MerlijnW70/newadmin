@@ -2,14 +2,17 @@
 
 mod mock;
 
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::Ordering;
 
-use importer::{ImportError, RecordKind};
+use importer::documents::paid_unknown;
+use importer::{ImportError, ImportWarning, RecordKind};
 use kernel::AppError;
 use kernel::codes::UNSUPPORTED_CURRENCY;
 use mock::{COMPANY, Mock, TOKEN};
 use numbering::Kind;
-use rompslomp::model::Contact;
+use rompslomp::map::map_invoice;
+use rompslomp::model::{Contact, SalesInvoice};
 use rompslomp::{AdapterSummary, RompslompClient, fetch_batch};
 
 fn client(mock: &Mock) -> RompslompClient {
@@ -187,4 +190,61 @@ async fn e5_a_usd_invoice_is_an_adapter_error() {
     );
     assert_eq!(errors, vec![expected]);
     assert_eq!((batch.documents.len(), summary.invoices), (3, 1));
+}
+
+fn api_invoice(id: i64, status: Option<&str>, payable: Option<&str>) -> SalesInvoice {
+    SalesInvoice {
+        id,
+        invoice_number: Some(format!("2026-{id}")),
+        date: Some("2026-01-05".into()),
+        payment_status: status.map(String::from),
+        contact_id: Some(101),
+        price_without_vat: Some("500.00".into()),
+        vat_amount: Some("105.00".into()),
+        price_with_vat: payable.map(String::from),
+        ..SalesInvoice::default()
+    }
+}
+
+#[tokio::test]
+async fn e5_the_payment_status_decides_the_paid_amount() {
+    let mock = Mock::start().await;
+    let (batch, _, _) = fetch_batch(&client(&mock)).await.unwrap();
+    let paid: Vec<Option<&str>> = batch
+        .documents
+        .iter()
+        .map(|d| d.source_paid.as_deref())
+        .collect();
+    assert_eq!(paid, [Some("0"), None, None]);
+    let types = HashMap::new();
+    let credits = HashSet::from([9]);
+    let map = |invoice: SalesInvoice| map_invoice(&invoice, &credits, &types).unwrap();
+    let cases = [
+        (Some("paid"), Some("605.00"), Some("605.00")),
+        (Some("unpaid"), Some("605.00"), Some("0")),
+        (Some("partially_paid"), Some("605.00"), None),
+        (Some("paid"), None, None),
+        (Some("unpaid"), None, None),
+        (Some("late"), Some("605.00"), None),
+        (None, Some("605.00"), None),
+    ];
+    for (status, payable, expected) in cases {
+        let document = map(api_invoice(1, status, payable));
+        assert_eq!(document.source_paid.as_deref(), expected, "{status:?}");
+    }
+    let credit = map(api_invoice(9, Some("paid"), Some("-60.50")));
+    assert_eq!((credit.kind, credit.source_paid), (Kind::CreditNote, None));
+    let partial = map(api_invoice(1, Some("partially_paid"), Some("605.00")));
+    let warning = ImportWarning {
+        code: "paid_amount_unknown".into(),
+        external_id: "invoice-1".into(),
+        field: "source_paid".into(),
+        ours: String::new(),
+        theirs: "partially_paid".into(),
+    };
+    assert_eq!(paid_unknown(&partial), Some(warning));
+    assert_eq!(
+        paid_unknown(&map(api_invoice(1, Some("paid"), Some("605.00")))),
+        None
+    );
 }

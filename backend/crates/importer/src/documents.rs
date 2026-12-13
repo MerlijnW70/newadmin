@@ -20,7 +20,8 @@ use crate::batch::{
 };
 use crate::clients::{id_errors, repeated};
 use crate::report::{
-    Action, DocumentPlan, ImportError, ImportWarning, RecordKind, TOTALS_MISMATCH,
+    Action, DocumentPlan, ImportError, ImportWarning, OpeningBalances, PAID_AMOUNT_UNKNOWN,
+    RecordKind, TOTALS_MISMATCH,
 };
 
 pub const INVALID_NUMBER: Code = Code::new("invalid_number");
@@ -31,6 +32,9 @@ pub use kernel::codes::INVALID_AMOUNT;
 pub use kernel::codes::INVALID_LENGTH;
 pub use kernel::codes::NUMBER_TAKEN;
 pub const MAX_SOURCE_AMOUNT: i64 = 1_000_000_000_000;
+pub const SOURCE_PAID_EXCEEDS_PAYABLE: Code = Code::new("source_paid_exceeds_payable");
+pub const PARTIALLY_PAID: &str = "partially_paid";
+pub const SOURCE_PAID: &str = "source_paid";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ValidDocument {
@@ -38,6 +42,7 @@ pub(crate) struct ValidDocument {
     pub(crate) locale: Option<Locale>,
     pub(crate) notes: Option<String>,
     pub(crate) source_totals: Option<[Decimal; 3]>,
+    pub(crate) source_paid: Option<Decimal>,
 }
 
 pub(crate) struct PlannedDocuments {
@@ -45,6 +50,7 @@ pub(crate) struct PlannedDocuments {
     pub(crate) valid: Vec<Option<ValidDocument>>,
     pub(crate) errors: Vec<ImportError>,
     pub(crate) warnings: Vec<ImportWarning>,
+    pub(crate) opening_balances: OpeningBalances,
 }
 
 pub(crate) struct Known<'a> {
@@ -110,6 +116,42 @@ pub(crate) fn source_amounts(theirs: &SourceTotals) -> Result<[Decimal; 3], Vec<
     }
 }
 
+pub(crate) fn paid_amount(
+    document: &ImportDocument,
+    payable: Option<Decimal>,
+) -> Result<Option<Decimal>, Code> {
+    let Some(text) = document.source_paid.as_deref() else {
+        return Ok(None);
+    };
+    let allowed = document.kind == Kind::Invoice && document.source_totals.is_some();
+    let paid = amount(text)
+        .filter(|paid| allowed && *paid >= Decimal::ZERO)
+        .ok_or(INVALID_AMOUNT)?;
+    if paid > Decimal::ZERO && payable.is_some_and(|payable| paid > payable) {
+        Err(SOURCE_PAID_EXCEEDS_PAYABLE)
+    } else {
+        Ok(Some(paid))
+    }
+}
+
+pub(crate) fn opening_balance(valid: &ValidDocument) -> Option<Decimal> {
+    valid.source_paid.filter(|paid| *paid > Decimal::ZERO)
+}
+
+pub fn paid_unknown(document: &ImportDocument) -> Option<ImportWarning> {
+    let unknown = document.kind == Kind::Invoice
+        && document.source_totals.is_some()
+        && document.source_paid.is_none()
+        && document.source_status.as_deref() == Some(PARTIALLY_PAID);
+    unknown.then(|| ImportWarning {
+        code: PAID_AMOUNT_UNKNOWN.to_string(),
+        external_id: document.external_id.clone(),
+        field: SOURCE_PAID.into(),
+        ours: String::new(),
+        theirs: PARTIALLY_PAID.into(),
+    })
+}
+
 fn date_errors(document: &ImportDocument) -> Vec<&'static str> {
     let dates = [
         ("issue_date", Some(&document.issue_date)),
@@ -158,6 +200,10 @@ pub(crate) fn check(
             None
         }
     };
+    let source_paid = paid_amount(document, source_totals.map(|amounts| amounts[2]))
+        .map_err(|code| errors.push(error(SOURCE_PAID, code)))
+        .ok()
+        .flatten();
     let header = HeaderInput {
         client_id: Uuid::nil(),
         locale: document.locale.clone(),
@@ -189,6 +235,7 @@ pub(crate) fn check(
             locale: header.locale,
             notes: header.notes,
             source_totals,
+            source_paid,
         }),
         _ => Err(errors),
     }
@@ -281,7 +328,9 @@ pub(crate) async fn plan_documents(
         valid: Vec::new(),
         errors: Vec::new(),
         warnings: Vec::new(),
+        opening_balances: OpeningBalances::default(),
     };
+    let mut opening = Vec::new();
     for document in &batch.documents {
         let target_id = known.refs.get(&document.external_id).copied();
         let (action, valid) = match target_id {
@@ -293,6 +342,8 @@ pub(crate) async fn plan_documents(
                         let found = mismatches(&document.external_id, &ours, theirs);
                         planned.warnings.extend(found);
                     }
+                    planned.warnings.extend(paid_unknown(document));
+                    opening.extend(opening_balance(&valid));
                     (Action::Create, Some(valid))
                 }
                 Err(errors) => {
@@ -310,6 +361,7 @@ pub(crate) async fn plan_documents(
         });
         planned.valid.push(valid);
     }
+    planned.opening_balances = OpeningBalances::of(&opening);
     Ok(planned)
 }
 

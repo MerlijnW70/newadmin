@@ -295,6 +295,8 @@ async fn e7_a_fictional_export_imports_end_to_end() {
     assert_eq!(actions(&report, "clients"), ["create"; 3]);
     assert_eq!(actions(&report, "documents"), ["create"; 4]);
     assert_eq!(report["errors"], json!([]));
+    let opening = json!({ "count": 2, "total": "342.00" });
+    assert_eq!(report["counts"]["opening_balances"], opening);
     let warnings = report["warnings"].as_array().unwrap();
     let dropped: Vec<&Value> = warnings
         .iter()
@@ -306,7 +308,13 @@ async fn e7_a_fictional_export_imports_end_to_end() {
     let mismatched = warnings.iter().filter(|w| w["code"] == "totals_mismatch");
     let ids: Vec<&Value> = mismatched.map(|w| &w["external_id"]).collect();
     assert_eq!(ids, [&json!("invoice-2026010002"); 3]);
-    for table in ["clients", "documents", "import_refs", "import_runs"] {
+    for table in [
+        "clients",
+        "documents",
+        "import_refs",
+        "import_runs",
+        "payments",
+    ] {
         assert_eq!(count(db, table).await, 0, "{table}");
     }
     let committed = owner.upload(COMMIT, XLSX, file.clone()).await;
@@ -315,6 +323,10 @@ async fn e7_a_fictional_export_imports_end_to_end() {
     let counts = &committed["report"]["counts"];
     assert_eq!(counts["clients"]["create"], 3);
     assert_eq!(counts["documents"]["create"], 4);
+    assert_eq!(
+        (&counts["opening_balances"], count(db, "payments").await),
+        (&opening, 2)
+    );
     let clients = owner.go("GET", "/api/v1/clients", Value::Null).await;
     let clients = clients.is(200)["clients"].as_array().unwrap().clone();
     let alfa = clients

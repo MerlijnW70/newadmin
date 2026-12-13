@@ -77,6 +77,7 @@ pub(crate) async fn prepare(
     let counts = ImportCounts {
         clients: ActionCounts::of(clients.iter().map(|plan| plan.action)),
         documents: ActionCounts::of(documents.plans.iter().map(|plan| plan.action)),
+        opening_balances: documents.opening_balances,
     };
     let report = ImportReport {
         source,

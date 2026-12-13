@@ -4,11 +4,14 @@ use std::collections::hash_map::Entry;
 use clients::CreateClient;
 use commands::{Command, CommandCtx};
 use db::DbError;
+use db::clock::today;
 use documents::freeze;
 use documents::model::ValidLine;
 use invoicing::snapshot::{buyer, load_client, seller};
-use kernel::{AppError, AppResult, Permission, TenantId};
+use kernel::date::Date;
+use kernel::{AppError, AppResult, Permission, TenantId, UserId};
 use org::load_profile;
+use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -19,9 +22,12 @@ use crate::batch::{ImportBatch, ImportDocument, ImportSource, client_input};
 use crate::clients::lenient;
 use crate::codes::IMPORT_HAS_ERRORS;
 use crate::counters::apply;
-use crate::documents::ValidDocument;
+use crate::documents::{ValidDocument, opening_balance};
 use crate::plan::prepare;
 use crate::report::{Action, ImportResult, RecordKind};
+
+pub const OPENING_BALANCE: &str = "opening_balance";
+pub const OPENING_BALANCE_NOTE: &str = "Opening balance from import";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct CommitImport {
@@ -183,6 +189,35 @@ async fn finalize(
     Ok(())
 }
 
+struct Opening {
+    document_id: Uuid,
+    amount: Decimal,
+    paid_on: Date,
+    created_by: UserId,
+}
+
+async fn insert_opening_balance(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    opening: Opening,
+) -> AppResult<()> {
+    sqlx::query(
+        "INSERT INTO payments (organization_id, document_id, amount, paid_on, method, \
+         reference, note, created_by) VALUES ($1, $2, $3, $4::date, $5, NULL, $6, $7)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(opening.document_id)
+    .bind(opening.amount)
+    .bind(opening.paid_on.to_string())
+    .bind(OPENING_BALANCE)
+    .bind(OPENING_BALANCE_NOTE)
+    .bind(opening.created_by.as_uuid())
+    .execute(conn)
+    .await
+    .map_err(DbError::from)?;
+    Ok(())
+}
+
 async fn store_run(conn: &mut PgConnection, tenant: TenantId, result: &Value) -> AppResult<Uuid> {
     let id = sqlx::query_scalar(
         "INSERT INTO import_runs (organization_id, source, report) \
@@ -215,6 +250,7 @@ impl Command for CommitImport {
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<ImportResult> {
         let tenant = ctx.tenant();
+        let user = ctx.actor().user_id;
         let source = self.source;
         let prepared = prepare(ctx.conn(), tenant, source, &self.batch).await?;
         if prepared.report.counts.has_errors() {
@@ -241,6 +277,7 @@ impl Command for CommitImport {
             client_ids.insert(client.external_id.clone(), target_id);
         }
         let conn = ctx.conn();
+        let paid_on = today(&mut *conn).await?;
         let seller = to_json(&seller(&load_profile(&mut *conn).await?))?;
         let mut buyers: HashMap<Uuid, String> = HashMap::new();
         let planned = self.batch.documents.iter().zip(&prepared.valid);
@@ -272,6 +309,15 @@ impl Command for CommitImport {
                 target_id: id,
             };
             record_ref(&mut *conn, tenant, entry).await?;
+            if let Some(amount) = opening_balance(valid) {
+                let opening = Opening {
+                    document_id: id,
+                    amount,
+                    paid_on,
+                    created_by: user,
+                };
+                insert_opening_balance(&mut *conn, tenant, opening).await?;
+            }
             plan.target_id = Some(id);
         }
         apply(&mut *conn, tenant, &report.counters).await?;

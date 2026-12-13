@@ -252,6 +252,7 @@ async fn e2_commit_creates_imported_documents_and_a_second_commit_changes_nothin
     let counts = json!({
         "clients": { "create": 3, "link": 0, "already_imported": 0, "error": 0 },
         "documents": { "create": 4, "link": 0, "already_imported": 0, "error": 0 },
+        "opening_balances": { "count": 0, "total": "0.00" },
     });
     let input = json!({ "source": "manual", "clients": 3, "documents": 4 });
     let expected =

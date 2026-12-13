@@ -2383,6 +2383,7 @@ export interface components {
         ImportCounts: {
             clients: components["schemas"]["ActionCounts"];
             documents: components["schemas"]["ActionCounts"];
+            opening_balances?: components["schemas"]["OpeningBalances"];
         };
         ImportDocument: {
             client_external_id: string;
@@ -2394,6 +2395,7 @@ export interface components {
             locale?: string | null;
             notes?: string | null;
             number: string;
+            source_paid?: string | null;
             source_status?: string | null;
             source_totals?: components["schemas"]["SourceTotals"] | null;
             valid_until?: string | null;
@@ -2667,6 +2669,10 @@ export interface components {
         };
         Numbering: {
             series: components["schemas"]["SeriesView"][];
+        };
+        OpeningBalances: {
+            count: number;
+            total: string;
         };
         OrganizationLocale: {
             default_locale: components["schemas"]["Locale"];
