@@ -71,6 +71,12 @@ R4: Optimized hashing in tests (`backend/Cargo.toml`), and docs.
 - Add `[profile.dev.package.argon2]` with `opt-level = 3`, and the same for the hashing crates it uses for its inner loops (`blake2` and any other crate that the Argon2 computation spends its time in, as listed by `cargo tree -p argon2`). Production profiles do not change.
 - `docs/development.md` (create the file if it does not exist) gets a short section on test databases: they are copies of `test_template_<id>`, a new migration builds a new template on the next test run, and old templates can be removed with `DROP DATABASE` after `ALTER DATABASE ... IS_TEMPLATE false`.
 
+R4b: Few connections per test (v2).
+- The merge run of delivery 1 failed with Windows error 10048 ("address already in use") while connecting to Postgres: faster tests open and close TCP connections faster than closed sockets leave TIME_WAIT, so the ephemeral port range runs out. About 1,800 sockets to the test database port were still in TIME_WAIT after the run.
+- One **process-wide admin connection**, opened once and guarded by an async mutex, is reused for resolving the template, every CREATE DATABASE and every DROP DATABASE. Reconnect once when it is broken; never open a new admin connection per test.
+- The pool of each test database opens connections lazily and keeps no idle minimum, so a test that needs one connection opens one.
+- In the delivery notes, report the number of TCP connections the full `cargo test` opens to the database port before and after (for example by counting sockets in TIME_WAIT to that port right after each run, on an otherwise idle machine), next to the timings.
+
 R5: Tests (`db/tests/template.rs`, new).
 - E1 to E4.
 - Report in the delivery notes the wall time of the full `cargo test` step of the gate before (from the pinned commit) and after this change, measured on the same machine.
