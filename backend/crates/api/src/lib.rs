@@ -1,6 +1,7 @@
 pub mod client;
 pub mod codes;
 pub mod error_response;
+pub mod extract;
 pub mod idempotency;
 pub mod openapi;
 pub mod request_id;

@@ -1,5 +1,5 @@
 use axum::Router;
-use axum::extract::{Path, State};
+use axum::extract::State;
 use axum::http::header::{CONTENT_DISPOSITION, CONTENT_TYPE};
 use axum::http::{HeaderMap, HeaderName, HeaderValue};
 use axum::response::{IntoResponse, Response};
@@ -13,6 +13,7 @@ use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
 use crate::error_response::ErrorResponse;
+use crate::extract::ApiPath;
 use crate::routes::einvoice::allowed;
 use crate::routes::members::path_id;
 use crate::session::CurrentTenant;
@@ -74,7 +75,7 @@ async fn load(db: &Db, tenant: TenantId, id: Uuid) -> AppResult<(Document, Parti
 async fn export_pdf(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<Response, ApiError> {
     let id = path_id(&id)?;
     allowed(current.role, Permission::DocumentsRead)?;

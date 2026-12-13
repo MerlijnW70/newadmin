@@ -4,9 +4,8 @@ use kernel::{AppError, FieldError};
 use rand::rngs::OsRng;
 
 use crate::codes::PASSWORD_LENGTH;
+use crate::limits::{MAX_PASSWORD_CHARS, MIN_PASSWORD_CHARS, PASSWORD_CHARS};
 
-pub const MIN_PASSWORD_CHARS: usize = 12;
-pub const MAX_PASSWORD_CHARS: usize = 128;
 pub const MEMORY_KIB: u32 = 19456;
 pub const ITERATIONS: u32 = 2;
 pub const PARALLELISM: u32 = 1;
@@ -14,7 +13,7 @@ pub const DUMMY_HASH: &str = "$argon2id$v=19$m=19456,t=2,p=1$BHPQkiFdsrTfknlNOrT
 
 pub fn password_error(password: &str) -> Option<FieldError> {
     let length = password.chars().count();
-    if (MIN_PASSWORD_CHARS..=MAX_PASSWORD_CHARS).contains(&length) {
+    if PASSWORD_CHARS.contains(&length) {
         return None;
     }
     Some(FieldError {

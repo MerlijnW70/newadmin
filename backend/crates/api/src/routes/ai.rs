@@ -1,5 +1,5 @@
 use ai::Mode;
-use axum::extract::{Query, State};
+use axum::extract::State;
 use axum::routing::get;
 use axum::{Json, Router};
 use kernel::AppError;
@@ -10,6 +10,7 @@ use tools::{Effect, ToolSpec, tools_for};
 use utoipa::ToSchema;
 
 use crate::error_response::ErrorResponse;
+use crate::extract::ApiQuery;
 use crate::routes::proposals::readable;
 use crate::session::CurrentTenant;
 use crate::{ApiError, AppState};
@@ -114,7 +115,7 @@ async fn status(State(state): State<AppState>, _current: CurrentTenant) -> Json<
 async fn metrics(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Query(query): Query<MetricsQuery>,
+    ApiQuery(query): ApiQuery<MetricsQuery>,
 ) -> Result<Json<AiMetrics>, ApiError> {
     readable(&current)?;
     let db = state.db.as_ref().ok_or(AppError::Unavailable)?;

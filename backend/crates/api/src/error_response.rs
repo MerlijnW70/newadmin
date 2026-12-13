@@ -10,6 +10,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 
 use crate::RequestId;
+use crate::extract::invalid_body;
 use crate::idempotency::IDEMPOTENT_REPLAYED;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -113,10 +114,13 @@ pub fn error_body(error: &AppError, request_id: &str) -> ErrorResponse {
     }
 }
 
-fn json_response(status: StatusCode, body: ErrorResponse) -> Response {
-    let mut response = (status, Json(body)).into_response();
+pub fn mark_rendered(mut response: Response) -> Response {
     response.extensions_mut().insert(Rendered);
     response
+}
+
+fn json_response(status: StatusCode, body: ErrorResponse) -> Response {
+    mark_rendered((status, Json(body)).into_response())
 }
 
 pub fn render_error(error: &AppError, request_id: &str) -> Response {
@@ -167,6 +171,9 @@ pub async fn render_errors(request: Request, next: Next) -> Response {
         StatusCode::PAYLOAD_TOO_LARGE => render_error(&AppError::PayloadTooLarge, &request_id),
         StatusCode::UNSUPPORTED_MEDIA_TYPE => {
             render_error(&AppError::UnsupportedMediaType, &request_id)
+        }
+        StatusCode::BAD_REQUEST | StatusCode::UNPROCESSABLE_ENTITY => {
+            render_error(&invalid_body(), &request_id)
         }
         _ => response,
     }

@@ -7,6 +7,7 @@ use importer::{CommitImport, ImportReport, ImportResult, ImportRuns, dry_run, li
 use kernel::{Actor, ActorKind, AppError, Permission, role_allows};
 
 use crate::error_response::ErrorResponse;
+use crate::extract::ApiJson;
 use crate::session::CurrentTenant;
 use crate::{ApiError, AppState};
 
@@ -45,7 +46,7 @@ pub(crate) fn managing(current: &CurrentTenant) -> Result<(), ApiError> {
 async fn dry_run_import(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Json(body): Json<CommitImport>,
+    ApiJson(body): ApiJson<CommitImport>,
 ) -> Result<Json<ImportReport>, ApiError> {
     managing(&current)?;
     let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
@@ -67,7 +68,7 @@ async fn dry_run_import(
 async fn commit_import(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Json(body): Json<CommitImport>,
+    ApiJson(body): ApiJson<CommitImport>,
 ) -> Result<(StatusCode, Json<ImportResult>), ApiError> {
     let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
     let actor = Actor {

@@ -247,7 +247,7 @@ describe("App session gate", () => {
     renderApp({
       [SESSION]: () => failure(503, "unavailable"),
       [META]: meta,
-      [LOGIN]: () => failure(401, "invalid_credentials"),
+      [LOGIN]: () => failure(401, "unauthorized"),
     });
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText(messages.en["field.email"]), "owner@example.test");

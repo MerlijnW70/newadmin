@@ -11,7 +11,7 @@ use crate::codes::{
     IDEMPOTENCY_KEY_INVALID, IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_NOT_SUPPORTED,
     IDEMPOTENCY_OUTCOME_UNKNOWN, IDEMPOTENCY_REPLAY_UNAVAILABLE,
 };
-use crate::error_response::{ErrorDetail, ErrorResponse};
+use crate::error_response::{ErrorDetail, ErrorResponse, mark_rendered};
 
 pub use middleware::{Idempotency, guard};
 
@@ -77,7 +77,7 @@ impl Refusal {
                 request_id: request_id.to_string(),
             },
         };
-        (self.status(), Json(body)).into_response()
+        mark_rendered((self.status(), Json(body)).into_response())
     }
 }
 

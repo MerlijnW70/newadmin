@@ -1,4 +1,4 @@
-use axum::extract::{Path, Query, State};
+use axum::extract::State;
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use commands::{AuditTrail, execute};
@@ -9,6 +9,7 @@ use reminders::{
 };
 
 use crate::error_response::ErrorResponse;
+use crate::extract::{ApiJson, ApiPath, ApiQuery};
 use crate::routes::einvoice::allowed;
 use crate::routes::members::path_id;
 use crate::session::extract::require_fresh;
@@ -75,7 +76,7 @@ async fn update_reminder_policy(
     State(state): State<AppState>,
     session: CurrentSession,
     current: CurrentTenant,
-    Json(input): Json<PolicyInput>,
+    ApiJson(input): ApiJson<PolicyInput>,
 ) -> Result<Json<ReminderPolicy>, ApiError> {
     let recent_auth = require_fresh(&session.info).is_ok();
     let command = UpdatePolicy { input, recent_auth };
@@ -101,7 +102,7 @@ async fn update_reminder_policy(
 async fn list_payment_reminders(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Query(query): Query<ReminderQuery>,
+    ApiQuery(query): ApiQuery<ReminderQuery>,
 ) -> Result<Json<Vec<ReminderView>>, ApiError> {
     allowed(current.role, Permission::DocumentsRead)?;
     let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
@@ -126,7 +127,7 @@ async fn list_payment_reminders(
 async fn send_payment_reminder(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<Json<SentReminder>, ApiError> {
     let input = SendReminder {
         reminder_id: path_id(&id)?,
@@ -152,7 +153,7 @@ async fn send_payment_reminder(
 async fn dismiss_payment_reminder(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<Json<ReminderView>, ApiError> {
     let command = DismissReminder {
         reminder_id: path_id(&id)?,
@@ -177,7 +178,7 @@ async fn dismiss_payment_reminder(
 async fn list_document_reminders(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<Json<Vec<ReminderView>>, ApiError> {
     let id = path_id(&id)?;
     allowed(current.role, Permission::DocumentsRead)?;

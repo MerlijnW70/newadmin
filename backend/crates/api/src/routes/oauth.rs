@@ -21,6 +21,7 @@ use oauth::tokens::NO_STORE;
 use oauth::{AuthorizeRejection, Failure, OauthError, Params, unavailable};
 use serde_json::Value;
 
+use crate::error_response::mark_rendered;
 use crate::routes::auth::caller;
 use crate::{ApiError, AppState};
 
@@ -60,7 +61,7 @@ fn configured(state: &AppState) -> Result<(OauthIssuer, &Db), AppError> {
 pub fn oauth_error(error: &OauthError) -> Response {
     let status = StatusCode::from_u16(error.status()).unwrap_or(StatusCode::BAD_REQUEST);
     let headers = [(CACHE_CONTROL, NO_STORE)];
-    (status, headers, Json(error.to_json())).into_response()
+    mark_rendered((status, headers, Json(error.to_json())).into_response())
 }
 
 fn failure(failure: Failure) -> Response {

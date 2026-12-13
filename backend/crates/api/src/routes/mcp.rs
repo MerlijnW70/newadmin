@@ -17,7 +17,7 @@ use mcp::jsonrpc::{Message, RpcError, failure};
 use mcp::{INITIALIZE, Session, TOOLS_CALL, VERSION_HEADER, header_version, parse, respond};
 use serde_json::Value;
 
-use crate::error_response::{ErrorDetail, ErrorResponse, render_error};
+use crate::error_response::{ErrorDetail, ErrorResponse, mark_rendered, render_error};
 use crate::session::bearer::{BearerRejection, bearer_token};
 use crate::{AppState, RequestId};
 
@@ -86,7 +86,7 @@ fn request_id(parts: &Parts) -> String {
 }
 
 fn json(status: StatusCode, body: Value) -> Response {
-    (status, Json(body)).into_response()
+    mark_rendered((status, Json(body)).into_response())
 }
 
 fn not_acceptable(request_id: &str) -> Response {
@@ -99,7 +99,7 @@ fn not_acceptable(request_id: &str) -> Response {
             request_id: request_id.into(),
         },
     };
-    (StatusCode::NOT_ACCEPTABLE, Json(body)).into_response()
+    mark_rendered((StatusCode::NOT_ACCEPTABLE, Json(body)).into_response())
 }
 
 fn too_many(retry_after: u64, request_id: &str) -> Response {

@@ -1,5 +1,5 @@
 import { errorMessage, t, type Locale } from "@app/i18n";
-import type { ErrorCode, LogoutView, PasswordChangeView } from "@app/logic";
+import { PASSWORD_LIMITS, type ErrorCode, type LogoutView, type PasswordChangeView } from "@app/logic";
 import { Button } from "../primitives/Button";
 import { FormError } from "../primitives/FormError";
 import { TextField } from "../primitives/TextField";
@@ -16,7 +16,7 @@ export interface PasswordChangeFormProps {
 const PASSWORD_MISMATCH = "password_mismatch";
 
 function messageOf(locale: Locale, code: ErrorCode): string {
-  return code === PASSWORD_MISMATCH ? t(locale, "reset.password_mismatch") : errorMessage(locale, code);
+  return code === PASSWORD_MISMATCH ? t(locale, "reset.password_mismatch") : errorMessage(locale, code, PASSWORD_LIMITS);
 }
 
 export function PasswordChangeForm({ view, logout, locale, appName }: PasswordChangeFormProps) {
@@ -32,7 +32,7 @@ export function PasswordChangeForm({ view, logout, locale, appName }: PasswordCh
           view.submit();
         }}
       >
-        <FormError message={view.formError === undefined ? undefined : errorMessage(locale, view.formError)} />
+        <FormError message={view.formError === undefined ? undefined : errorMessage(locale, view.formError, PASSWORD_LIMITS)} />
         <TextField
           id="change-current-password"
           label={t(locale, "password_change.current_label")}
@@ -51,7 +51,7 @@ export function PasswordChangeForm({ view, logout, locale, appName }: PasswordCh
           onChange={view.setPassword}
           autoComplete="new-password"
           errors={messages(view.fieldErrors.password)}
-          hint={t(locale, "field.password.hint")}
+          hint={t(locale, "field.password.hint", PASSWORD_LIMITS)}
           required
         />
         <TextField

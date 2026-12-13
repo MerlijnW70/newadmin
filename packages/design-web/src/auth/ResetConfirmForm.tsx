@@ -1,5 +1,5 @@
 import { errorMessage, t, type Locale } from "@app/i18n";
-import type { ResetConfirmView } from "@app/logic";
+import { PASSWORD_LIMITS, type ResetConfirmView } from "@app/logic";
 import { Button } from "../primitives/Button";
 import { FormError } from "../primitives/FormError";
 import { TextField } from "../primitives/TextField";
@@ -22,7 +22,7 @@ const PASSWORD_MISMATCH = "password_mismatch";
 
 function fieldMessages(locale: Locale, codes: string[] = []): string[] {
   return codes.map((code) =>
-    code === PASSWORD_MISMATCH ? t(locale, "reset.password_mismatch") : errorMessage(locale, code),
+    code === PASSWORD_MISMATCH ? t(locale, "reset.password_mismatch") : errorMessage(locale, code, PASSWORD_LIMITS),
   );
 }
 
@@ -52,7 +52,7 @@ function ConfirmFields({ view, locale }: Pick<ResetConfirmFormProps, "view" | "l
         view.submit();
       }}
     >
-      <FormError message={view.formError === undefined ? undefined : errorMessage(locale, view.formError)} />
+      <FormError message={view.formError === undefined ? undefined : errorMessage(locale, view.formError, PASSWORD_LIMITS)} />
       <TextField
         id="reset-new-password"
         label={t(locale, "field.new_password")}
@@ -61,7 +61,7 @@ function ConfirmFields({ view, locale }: Pick<ResetConfirmFormProps, "view" | "l
         onChange={view.setPassword}
         autoComplete="new-password"
         errors={fieldMessages(locale, view.fieldErrors.password)}
-        hint={t(locale, "field.password.hint")}
+        hint={t(locale, "field.password.hint", PASSWORD_LIMITS)}
         required
       />
       <TextField

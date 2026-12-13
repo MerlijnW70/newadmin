@@ -1,4 +1,4 @@
-use axum::extract::{Path, Query, State};
+use axum::extract::State;
 use axum::http::StatusCode;
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -12,6 +12,7 @@ use serde::Deserialize;
 use utoipa::ToSchema;
 
 use crate::error_response::ErrorResponse;
+use crate::extract::{ApiJson, ApiPath, ApiQuery};
 use crate::routes::members::path_id;
 use crate::session::CurrentTenant;
 use crate::{ApiError, AppState};
@@ -84,8 +85,8 @@ async fn run<C: Command>(
 async fn record_payment(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
-    Json(body): Json<PaymentBody>,
+    ApiPath(id): ApiPath<String>,
+    ApiJson(body): ApiJson<PaymentBody>,
 ) -> Result<(StatusCode, Json<Payment>), ApiError> {
     let command = RecordPayment {
         document_id: path_id(&id)?,
@@ -113,7 +114,7 @@ async fn record_payment(
 async fn list_payments(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<Json<DocumentPayments>, ApiError> {
     let id = path_id(&id)?;
     readable(&current)?;
@@ -136,8 +137,8 @@ async fn list_payments(
 async fn void_payment(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
-    Json(body): Json<VoidBody>,
+    ApiPath(id): ApiPath<String>,
+    ApiJson(body): ApiJson<VoidBody>,
 ) -> Result<Json<Payment>, ApiError> {
     let command = VoidPayment {
         id: path_id(&id)?,
@@ -165,7 +166,7 @@ async fn void_payment(
 async fn list_receivables(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Query(query): Query<ReceivablesQuery>,
+    ApiQuery(query): ApiQuery<ReceivablesQuery>,
 ) -> Result<Json<ReceivablesPage>, ApiError> {
     readable(&current)?;
     let page = payments::receivables(db_of(&state)?, current.tenant, query).await?;

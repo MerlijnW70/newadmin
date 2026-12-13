@@ -1,4 +1,5 @@
-import { messages } from "@app/i18n";
+import { errorMessage, messages, t } from "@app/i18n";
+import { PASSWORD_LIMITS } from "@app/logic";
 import { cleanup, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -36,7 +37,7 @@ describe("RegisterForm", () => {
   it("describes the password with the localized hint", () => {
     renderRegister(registerView(), "nl");
     const password = screen.getByLabelText(messages.nl["field.password"]);
-    expect(descriptionOf(password)).toEqual([messages.nl["field.password.hint"]]);
+    expect(descriptionOf(password)).toEqual([t("nl", "field.password.hint", PASSWORD_LIMITS)]);
     expect(screen.getByLabelText(messages.nl["field.email"]).hasAttribute("aria-describedby")).toBe(false);
   });
 
@@ -55,8 +56,8 @@ describe("RegisterForm", () => {
     const password = screen.getByLabelText("Password");
     expect(password.getAttribute("aria-invalid")).toBe("true");
     expect(descriptionOf(password)).toEqual([
-      messages.en["field.password.hint"],
-      messages.en["error.password_length"],
+      t("en", "field.password.hint", PASSWORD_LIMITS),
+      errorMessage("en", "password_length", PASSWORD_LIMITS),
     ]);
     expect(screen.getByLabelText("Email address").hasAttribute("aria-invalid")).toBe(false);
   });

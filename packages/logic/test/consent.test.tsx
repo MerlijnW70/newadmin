@@ -201,7 +201,7 @@ describe("useOauthConsent decision", () => {
 
   it("shows the code of another decision failure and allows a new attempt", async () => {
     const answers = [errorResponse(403, "forbidden"), jsonResponse(200, { redirect_to: REDIRECT })];
-    const { result, navigate } = renderConsent({ [DECIDE]: () => answers.shift() ?? errorResponse(500, "x") });
+    const { result, navigate } = renderConsent({ [DECIDE]: () => answers.shift() ?? errorResponse(500, "internal") });
     await ready(result);
     act(() => result.current.approve());
     await waitFor(() => expect(result.current.formError).toBe("forbidden"));
@@ -258,7 +258,7 @@ describe("useOauthConsent reauthentication", () => {
   it("asks for the password, reauthenticates and retries the decision", async () => {
     const answers = [errorResponse(403, "reauth_required"), jsonResponse(200, { redirect_to: REDIRECT })];
     const { result, server, navigate } = renderConsent({
-      [DECIDE]: () => answers.shift() ?? errorResponse(500, "x"),
+      [DECIDE]: () => answers.shift() ?? errorResponse(500, "internal"),
       [REAUTH]: () => new Response(null, { status: 204 }),
     });
     await ready(result);

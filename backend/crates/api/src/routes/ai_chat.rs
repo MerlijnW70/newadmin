@@ -8,6 +8,7 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::error_response::ErrorResponse;
+use crate::extract::ApiJson;
 use crate::session::CurrentTenant;
 use crate::{ApiError, AppState};
 
@@ -40,7 +41,7 @@ pub fn router() -> Router<AppState> {
 async fn chat(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Json(input): Json<ChatInput>,
+    ApiJson(input): ApiJson<ChatInput>,
 ) -> Result<Json<ChatOutcome>, ApiError> {
     let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
     let outcome = run_turn(
@@ -71,7 +72,7 @@ async fn chat(
 async fn reconcile(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Json(input): Json<ReconcileInput>,
+    ApiJson(input): ApiJson<ReconcileInput>,
 ) -> Result<Json<ChatOutcome>, ApiError> {
     let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
     let outcome = reconcile_statement(

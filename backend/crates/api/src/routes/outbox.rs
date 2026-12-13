@@ -1,4 +1,4 @@
-use axum::extract::{Path, Query, State};
+use axum::extract::State;
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use commands::{PERMISSION_DENIED, execute};
@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::error_response::ErrorResponse;
+use crate::extract::{ApiPath, ApiQuery};
 use crate::routes::members::path_id;
 use crate::session::{CurrentTenant, RecentTenant};
 use crate::{ApiError, AppState};
@@ -49,7 +50,7 @@ pub fn router() -> Router<AppState> {
 async fn list_deliveries(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Query(query): Query<DeliveriesQuery>,
+    ApiQuery(query): ApiQuery<DeliveriesQuery>,
 ) -> Result<Json<DeliveriesBody>, ApiError> {
     if !role_allows(current.role, Permission::OrgManage) {
         return Err(AppError::Denied {
@@ -83,7 +84,7 @@ async fn list_deliveries(
 async fn retry_delivery(
     State(state): State<AppState>,
     RecentTenant(current): RecentTenant,
-    Path((event_id, handler)): Path<(String, String)>,
+    ApiPath((event_id, handler)): ApiPath<(String, String)>,
 ) -> Result<Json<DeliveryEntry>, ApiError> {
     let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
     let actor = Actor {

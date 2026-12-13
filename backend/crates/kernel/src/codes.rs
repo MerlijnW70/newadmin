@@ -42,3 +42,6 @@ pub const UNSUPPORTED_CURRENCY: Code = Code::new("unsupported_currency");
 pub const XML_TOO_DEEP: Code = Code::new("xml_too_deep");
 pub const SPREADSHEET_TOO_LARGE: Code = Code::new("spreadsheet_too_large");
 pub const AI_BUDGET_EXHAUSTED: Code = Code::new("ai_budget_exhausted");
+pub const INVALID_BODY: Code = Code::new("invalid_body");
+pub const INVALID_VALUE: Code = Code::new("invalid_value");
+pub const INVALID_PARAMETER: Code = Code::new("invalid_parameter");

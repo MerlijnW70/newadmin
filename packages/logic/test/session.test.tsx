@@ -43,7 +43,7 @@ describe("ApiProvider", () => {
     const { retry, refetchOnWindowFocus } = first.getDefaultOptions().queries ?? {};
     expect(refetchOnWindowFocus).toBe(true);
     if (typeof retry !== "function") throw new Error("retry must be a function");
-    const apiError = (status: number) => new ApiError(status, "code", "message", undefined, []);
+    const apiError = (status: number) => new ApiError(status, "internal", "message", undefined, []);
     expect(retry(0, apiError(401))).toBe(false);
     expect(retry(0, apiError(499))).toBe(false);
     expect(retry(0, apiError(500))).toBe(true);

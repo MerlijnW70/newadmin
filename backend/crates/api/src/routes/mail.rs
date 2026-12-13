@@ -1,4 +1,4 @@
-use axum::extract::{Path, State};
+use axum::extract::State;
 use axum::http::StatusCode;
 use axum::routing::get;
 use axum::{Json, Router};
@@ -9,6 +9,7 @@ use serde::Deserialize;
 use utoipa::ToSchema;
 
 use crate::error_response::ErrorResponse;
+use crate::extract::{ApiJson, ApiPath};
 use crate::routes::einvoice::allowed;
 use crate::routes::members::path_id;
 use crate::session::CurrentTenant;
@@ -48,7 +49,7 @@ pub fn router() -> Router<AppState> {
 async fn document_mail_draft(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<Json<MailDraft>, ApiError> {
     let id = path_id(&id)?;
     allowed(current.role, Permission::DocumentsRead)?;
@@ -74,8 +75,8 @@ async fn document_mail_draft(
 async fn send_document_mail(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
-    Json(body): Json<MailBody>,
+    ApiPath(id): ApiPath<String>,
+    ApiJson(body): ApiJson<MailBody>,
 ) -> Result<(StatusCode, Json<MailView>), ApiError> {
     let command = SendDocumentMail {
         document_id: path_id(&id)?,
@@ -109,7 +110,7 @@ async fn send_document_mail(
 async fn list_document_mail(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<Json<Vec<MailView>>, ApiError> {
     let id = path_id(&id)?;
     allowed(current.role, Permission::DocumentsRead)?;

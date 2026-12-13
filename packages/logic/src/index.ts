@@ -12,6 +12,7 @@ export { useLoginForm, type LoginFormView, type LoginView } from "./login";
 export { useMfaStep, type MfaFormView } from "./mfa";
 export { usePasswordChange, type PasswordChangeView } from "./password_change";
 export { useRegisterForm, type RegisterFormView } from "./register";
+export { DISPLAY_NAME_LIMITS, ORGANIZATION_NAME_LIMITS, PASSWORD_LIMITS, type LengthLimits } from "./limits";
 export { useAppMeta, type AppMeta } from "./meta";
 export { useOauthConsent, type ConsentOrganization, type ConsentScope, type ConsentView } from "./consent";
 export { takeFragmentToken, type FragmentHistory, type FragmentLocation } from "./fragment";

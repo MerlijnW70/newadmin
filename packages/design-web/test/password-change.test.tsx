@@ -1,5 +1,5 @@
-import { messages } from "@app/i18n";
-import type { LogoutView, PasswordChangeView } from "@app/logic";
+import { errorMessage, messages, t } from "@app/i18n";
+import { PASSWORD_LIMITS, type LogoutView, type PasswordChangeView } from "@app/logic";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -54,7 +54,7 @@ describe("PasswordChangeForm", () => {
       expect(input.value).toBe(value);
     }
     expect(descriptionOf(screen.getByLabelText(messages.nl["field.new_password"]))).toEqual([
-      messages.nl["field.password.hint"],
+      t("nl", "field.password.hint", PASSWORD_LIMITS),
     ]);
     const forms = container.querySelectorAll("form");
     expect(forms).toHaveLength(2);
@@ -80,8 +80,8 @@ describe("PasswordChangeForm", () => {
     expect(current.getAttribute("aria-invalid")).toBe("true");
     expect(descriptionOf(current)).toEqual([messages.en["error.current_password_invalid"]]);
     expect(descriptionOf(screen.getByLabelText(messages.en["field.new_password"]))).toEqual([
-      messages.en["field.password.hint"],
-      messages.en["error.password_length"],
+      t("en", "field.password.hint", PASSWORD_LIMITS),
+      errorMessage("en", "password_length", PASSWORD_LIMITS),
     ]);
     expect(descriptionOf(screen.getByLabelText(messages.en["field.repeat_password"]))).toEqual([
       messages.en["reset.password_mismatch"],

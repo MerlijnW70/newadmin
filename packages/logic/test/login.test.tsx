@@ -55,7 +55,7 @@ describe("formErrorFrom", () => {
     expect(formErrorFrom(apiError(401, "mfa_code_invalid"))).toBe("mfa_code_invalid");
     expect(formErrorFrom(apiError(400, "unauthorized"))).toBe("unauthorized");
     expect(formErrorFrom(apiError(429, "rate_limited"))).toBe("rate_limited");
-    expect(formErrorFrom(apiError(429, "slow_down"))).toBe("rate_limited");
+    expect(formErrorFrom(apiError(429, "ai_budget_exhausted"))).toBe("rate_limited");
     expect(formErrorFrom(apiError(401, "mfa_required"))).toBe("mfa_required");
     expect(formErrorFrom(apiError(409, "email_taken"))).toBe("email_taken");
     expect(formErrorFrom(apiError(404, "not_found"))).toBe("not_found");

@@ -1,5 +1,6 @@
 use std::net::{IpAddr, SocketAddr};
 
+use auth::limits;
 use auth::{
     Account, EventContext, LoginInput, LoginOutcome, LogoutInput, NewSession, SignupInput,
     SignupOutcome, Token, load_account,
@@ -18,6 +19,7 @@ use utoipa::ToSchema;
 use crate::client::{client_ip, user_agent};
 use crate::codes::SIGNUP_DISABLED;
 use crate::error_response::ErrorResponse;
+use crate::extract::ApiJson;
 use crate::routes::account_mail::mail_setup;
 use crate::session::CurrentSession;
 use crate::session::cookies::{
@@ -37,9 +39,11 @@ pub const SWITCH_PATH: &str = "/api/v1/auth/switch-organization";
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct RegisterBody {
     email: String,
-    #[schema(format = Password)]
+    #[schema(schema_with = limits::password_schema)]
     password: String,
+    #[schema(schema_with = limits::display_name_schema)]
     display_name: String,
+    #[schema(schema_with = limits::organization_name_schema)]
     organization_name: String,
 }
 
@@ -163,7 +167,7 @@ async fn register(
     State(state): State<AppState>,
     connect: Option<Extension<ConnectInfo<SocketAddr>>>,
     headers: HeaderMap,
-    Json(body): Json<RegisterBody>,
+    ApiJson(body): ApiJson<RegisterBody>,
 ) -> Result<Response, ApiError> {
     if !state.settings.allow_signup {
         return Err(AppError::Denied {
@@ -232,7 +236,7 @@ async fn login(
     State(state): State<AppState>,
     connect: Option<Extension<ConnectInfo<SocketAddr>>>,
     headers: HeaderMap,
-    Json(body): Json<LoginBody>,
+    ApiJson(body): ApiJson<LoginBody>,
 ) -> Result<Response, ApiError> {
     let db = db_of(&state)?;
     revoke_existing(db, &headers, &state).await?;
@@ -287,7 +291,7 @@ async fn login_mfa(
     State(state): State<AppState>,
     connect: Option<Extension<ConnectInfo<SocketAddr>>>,
     headers: HeaderMap,
-    Json(body): Json<MfaBody>,
+    ApiJson(body): ApiJson<MfaBody>,
 ) -> Result<Response, ApiError> {
     let db = db_of(&state)?;
     let challenge = Token::decode(&body.challenge).ok_or(AppError::Unauthorized)?;
@@ -379,7 +383,7 @@ async fn session(
 async fn switch_organization(
     State(state): State<AppState>,
     current: CurrentSession,
-    Json(body): Json<SwitchBody>,
+    ApiJson(body): ApiJson<SwitchBody>,
 ) -> Result<Response, ApiError> {
     let db = db_of(&state)?;
     let org = body.organization_id;

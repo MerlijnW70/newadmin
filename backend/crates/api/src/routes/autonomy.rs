@@ -6,6 +6,7 @@ use kernel::{Actor, ActorKind, AppError};
 use proposals::{AutonomyView, UpdateAutonomy, autonomy_view};
 
 use crate::error_response::ErrorResponse;
+use crate::extract::ApiJson;
 use crate::session::{CurrentTenant, RecentTenant};
 use crate::{ApiError, AppState};
 
@@ -48,7 +49,7 @@ async fn autonomy(
 async fn update_autonomy(
     State(state): State<AppState>,
     RecentTenant(current): RecentTenant,
-    Json(command): Json<UpdateAutonomy>,
+    ApiJson(command): ApiJson<UpdateAutonomy>,
 ) -> Result<Json<AutonomyView>, ApiError> {
     let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
     let actor = Actor {

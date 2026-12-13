@@ -10837,7 +10837,9 @@
           },
           "new_password": {
             "type": "string",
-            "format": "password"
+            "format": "password",
+            "maxLength": 128,
+            "minLength": 12
           }
         }
       },
@@ -11740,17 +11742,23 @@
         ],
         "properties": {
           "display_name": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
           },
           "email": {
             "type": "string"
           },
           "organization_name": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
           },
           "password": {
             "type": "string",
-            "format": "password"
+            "format": "password",
+            "maxLength": 128,
+            "minLength": 12
           }
         }
       },
@@ -11915,7 +11923,9 @@
         ],
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
           }
         }
       },
@@ -11966,7 +11976,9 @@
         "properties": {
           "new_password": {
             "type": "string",
-            "format": "password"
+            "format": "password",
+            "maxLength": 128,
+            "minLength": 12
           },
           "token": {
             "type": "string"

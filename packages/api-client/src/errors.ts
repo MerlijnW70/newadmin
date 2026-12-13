@@ -1,9 +1,19 @@
+import { ERROR_CODES, type ErrorCode } from "./generated/error-codes";
 import type { components } from "./generated/schema";
 
 type ErrorResponse = components["schemas"]["ErrorResponse"];
 type FieldErrorBody = components["schemas"]["FieldErrorBody"];
 
+export const CLIENT_ERROR_CODES = ["client_closed", "unknown_error"] as const;
+
+export type ApiErrorCode = ErrorCode | (typeof CLIENT_ERROR_CODES)[number];
+
 const UNKNOWN_ERROR = "unknown_error";
+const KNOWN_CODES: ReadonlySet<string> = new Set([...ERROR_CODES, ...CLIENT_ERROR_CODES]);
+
+export function isApiErrorCode(code: string): code is ApiErrorCode {
+  return KNOWN_CODES.has(code);
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -33,7 +43,7 @@ function isErrorResponse(body: unknown): body is ErrorResponse {
 
 export class ApiError extends Error {
   readonly status: number;
-  readonly code: string;
+  readonly code: ApiErrorCode;
   readonly requestId: string | undefined;
   readonly fields: FieldErrorBody[];
 
@@ -41,7 +51,7 @@ export class ApiError extends Error {
     super(message);
     this.name = "ApiError";
     this.status = status;
-    this.code = code;
+    this.code = isApiErrorCode(code) ? code : UNKNOWN_ERROR;
     this.requestId = requestId;
     this.fields = fields;
   }

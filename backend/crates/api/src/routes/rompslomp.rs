@@ -12,6 +12,7 @@ use utoipa::ToSchema;
 
 use crate::codes::INVALID_ID;
 use crate::error_response::ErrorResponse;
+use crate::extract::ApiJson;
 use crate::routes::imports::managing;
 use crate::session::CurrentTenant;
 use crate::{ApiError, AppState};
@@ -85,7 +86,7 @@ fn client(state: &AppState, body: &RompslompImportRequest) -> Result<RompslompCl
 async fn dry_run_rompslomp(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Json(body): Json<RompslompImportRequest>,
+    ApiJson(body): ApiJson<RompslompImportRequest>,
 ) -> Result<Json<RompslompDryRun>, ApiError> {
     managing(&current)?;
     let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
@@ -110,7 +111,7 @@ async fn dry_run_rompslomp(
 async fn commit_rompslomp(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Json(body): Json<RompslompImportRequest>,
+    ApiJson(body): ApiJson<RompslompImportRequest>,
 ) -> Result<(StatusCode, Json<RompslompImportResult>), ApiError> {
     managing(&current)?;
     let db = state.db.as_ref().ok_or(AppError::Unavailable)?;

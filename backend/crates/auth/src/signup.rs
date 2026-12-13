@@ -1,3 +1,5 @@
+use std::ops::RangeInclusive;
+
 use db::{Db, DbError};
 use kernel::Code;
 use kernel::codes::{INVALID_EMAIL, INVALID_LENGTH};
@@ -10,6 +12,10 @@ use uuid::Uuid;
 use crate::account_mail::{MailSetup, queue_signup_existing};
 use crate::codes::{EMAIL_TAKEN, SLUG_TAKEN};
 use crate::events::{EventContext, EventKind, record_event};
+use crate::limits::{
+    DISPLAY_NAME_CHARS, MAX_DISPLAY_NAME_CHARS, MAX_ORGANIZATION_NAME_CHARS, MIN_NAME_CHARS,
+    ORGANIZATION_NAME_CHARS,
+};
 use crate::password::hash_password;
 use crate::screening::{PasswordContext, PasswordPolicy};
 use crate::session::{NewSession, insert_session};
@@ -18,7 +24,6 @@ use crate::verify_email::queue_verification;
 
 pub use kernel::email::normalize_email;
 
-pub const MAX_NAME_CHARS: usize = 120;
 pub const MIN_SLUG_CHARS: usize = 2;
 pub const MAX_SLUG_CHARS: usize = 50;
 pub const SLUG_SUFFIX_CHARS: usize = 6;
@@ -61,44 +66,48 @@ struct Valid {
     organization_name: String,
 }
 
-fn name(value: &str) -> Option<String> {
+fn name(value: &str, chars: RangeInclusive<usize>) -> Option<String> {
     let value = value.trim();
     let length = value.chars().count();
-    (1..=MAX_NAME_CHARS)
-        .contains(&length)
-        .then(|| value.to_string())
+    chars.contains(&length).then(|| value.to_string())
 }
 
-fn field(field: &str, code: Code, message: &str) -> FieldError {
+fn field(field: &str, code: Code, message: String) -> FieldError {
     FieldError {
         field: field.into(),
         code,
         detail: None,
-        message: message.into(),
+        message,
     }
 }
 
 fn validate(input: &SignupInput, password: Option<FieldError>) -> Result<Valid, AppError> {
     let email = normalize_email(&input.email);
-    let display_name = name(&input.display_name);
-    let organization_name = name(&input.organization_name);
+    let display_name = name(&input.display_name, DISPLAY_NAME_CHARS);
+    let organization_name = name(&input.organization_name, ORGANIZATION_NAME_CHARS);
     let mut fields = Vec::new();
     if email.is_none() {
-        fields.push(field("email", INVALID_EMAIL, "Email address is invalid"));
+        fields.push(field(
+            "email",
+            INVALID_EMAIL,
+            "Email address is invalid".into(),
+        ));
     }
     fields.extend(password);
     if display_name.is_none() {
         fields.push(field(
             "display_name",
             INVALID_LENGTH,
-            "Display name must be 1 to 120 characters",
+            format!("Display name must be {MIN_NAME_CHARS} to {MAX_DISPLAY_NAME_CHARS} characters"),
         ));
     }
     if organization_name.is_none() {
         fields.push(field(
             "organization_name",
             INVALID_LENGTH,
-            "Organization name must be 1 to 120 characters",
+            format!(
+                "Organization name must be {MIN_NAME_CHARS} to {MAX_ORGANIZATION_NAME_CHARS} characters"
+            ),
         ));
     }
     match (email, display_name, organization_name) {

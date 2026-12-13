@@ -1,4 +1,4 @@
-use axum::extract::{Path, Query, State};
+use axum::extract::State;
 use axum::http::header::{
     CONTENT_DISPOSITION, CONTENT_SECURITY_POLICY, CONTENT_TYPE, X_CONTENT_TYPE_OPTIONS,
 };
@@ -13,6 +13,7 @@ use kernel::{Actor, ActorKind, AppError, Permission};
 use proposals::Proposal;
 
 use crate::error_response::ErrorResponse;
+use crate::extract::{ApiJson, ApiPath, ApiQuery};
 use crate::routes::einvoice::{XML_CONTENT_TYPE, allowed};
 use crate::routes::members::path_id;
 use crate::session::CurrentTenant;
@@ -72,7 +73,7 @@ pub fn raw_headers(id: &str) -> Result<HeaderMap, AppError> {
 async fn list_inbox(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Query(query): Query<InboxQuery>,
+    ApiQuery(query): ApiQuery<InboxQuery>,
 ) -> Result<Json<InboxPage>, ApiError> {
     let db = readable(&state, &current)?;
     Ok(Json(inbox::list_inbox(&db, current.tenant, query).await?))
@@ -92,7 +93,7 @@ async fn list_inbox(
 async fn get_inbox_document(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<Json<InboxDocument>, ApiError> {
     let id = path_id(&id)?;
     let db = readable(&state, &current)?;
@@ -124,7 +125,7 @@ async fn get_inbox_document(
 async fn inbox_raw(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<Response, ApiError> {
     let id = path_id(&id)?;
     let db = readable(&state, &current)?;
@@ -181,7 +182,7 @@ pub fn file_headers(file: &InboxFile) -> Result<HeaderMap, AppError> {
 async fn inbox_file(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<Response, ApiError> {
     let id = path_id(&id)?;
     let db = readable(&state, &current)?;
@@ -209,8 +210,8 @@ async fn inbox_file(
 async fn record_inbox_fields(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
-    Json(fields): Json<DocumentFields>,
+    ApiPath(id): ApiPath<String>,
+    ApiJson(fields): ApiJson<DocumentFields>,
 ) -> Result<Json<InboxDocument>, ApiError> {
     let inbox_id = path_id(&id)?;
     let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
@@ -243,7 +244,7 @@ async fn record_inbox_fields(
 async fn extract_inbox_fields(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<(StatusCode, Json<Proposal>), ApiError> {
     let inbox_id = path_id(&id)?;
     allowed(current.role, Permission::DocumentsWrite)?;

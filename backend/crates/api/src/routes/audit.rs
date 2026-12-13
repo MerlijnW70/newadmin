@@ -1,4 +1,4 @@
-use axum::extract::{Path, Query, State};
+use axum::extract::State;
 use axum::routing::get;
 use axum::{Json, Router};
 use commands::{
@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::error_response::ErrorResponse;
+use crate::extract::{ApiPath, ApiQuery};
 use crate::routes::members::path_id;
 use crate::session::CurrentTenant;
 use crate::{ApiError, AppState};
@@ -80,7 +81,7 @@ pub fn subject_type(text: &str) -> Result<SubjectType, AppError> {
 async fn list(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Query(query): Query<AuditQuery>,
+    ApiQuery(query): ApiQuery<AuditQuery>,
 ) -> Result<Json<AuditBody>, ApiError> {
     let db = auditor(&state, &current)?;
     let limit = query.limit.unwrap_or(DEFAULT_LIMIT);
@@ -105,7 +106,7 @@ async fn list(
 async fn subject(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path((kind, id)): Path<(String, String)>,
+    ApiPath((kind, id)): ApiPath<(String, String)>,
 ) -> Result<Json<TrailBody>, ApiError> {
     let db = auditor(&state, &current)?;
     let kind = subject_type(&kind)?;
@@ -131,7 +132,7 @@ async fn subject(
 async fn export(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Query(query): Query<ExportQuery>,
+    ApiQuery(query): ApiQuery<ExportQuery>,
 ) -> Result<Json<TrailPage>, ApiError> {
     let db = auditor(&state, &current)?;
     let page = export_trail(db, current.tenant, query.after_id, query.limit).await?;

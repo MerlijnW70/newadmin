@@ -1,4 +1,4 @@
-use axum::extract::{Path, State};
+use axum::extract::State;
 use axum::http::StatusCode;
 use axum::routing::post;
 use axum::{Json, Router};
@@ -11,6 +11,7 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::error_response::ErrorResponse;
+use crate::extract::{ApiJson, ApiPath};
 use crate::routes::members::path_id;
 use crate::session::CurrentTenant;
 use crate::{ApiError, AppState};
@@ -84,8 +85,8 @@ async fn run<C: Command>(
 async fn issue_invoice(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
-    Json(body): Json<IssueBody>,
+    ApiPath(id): ApiPath<String>,
+    ApiJson(body): ApiJson<IssueBody>,
 ) -> Result<Json<Document>, ApiError> {
     let command = IssueInvoice {
         id: path_id(&id)?,
@@ -110,8 +111,8 @@ async fn issue_invoice(
 async fn send_quote(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
-    Json(body): Json<SendBody>,
+    ApiPath(id): ApiPath<String>,
+    ApiJson(body): ApiJson<SendBody>,
 ) -> Result<Json<Document>, ApiError> {
     let command = SendQuote {
         id: path_id(&id)?,
@@ -137,8 +138,8 @@ async fn send_quote(
 async fn accept_quote(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
-    Json(body): Json<DecisionBody>,
+    ApiPath(id): ApiPath<String>,
+    ApiJson(body): ApiJson<DecisionBody>,
 ) -> Result<Json<Document>, ApiError> {
     let command = AcceptQuote {
         id: path_id(&id)?,
@@ -162,8 +163,8 @@ async fn accept_quote(
 async fn decline_quote(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
-    Json(body): Json<DecisionBody>,
+    ApiPath(id): ApiPath<String>,
+    ApiJson(body): ApiJson<DecisionBody>,
 ) -> Result<Json<Document>, ApiError> {
     let command = DeclineQuote {
         id: path_id(&id)?,
@@ -187,8 +188,8 @@ async fn decline_quote(
 async fn credit_invoice(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
-    Json(body): Json<DecisionBody>,
+    ApiPath(id): ApiPath<String>,
+    ApiJson(body): ApiJson<DecisionBody>,
 ) -> Result<(StatusCode, Json<Document>), ApiError> {
     let command = CreditInvoice {
         id: path_id(&id)?,
@@ -213,8 +214,8 @@ async fn credit_invoice(
 async fn convert_quote(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
-    Json(body): Json<ConvertBody>,
+    ApiPath(id): ApiPath<String>,
+    ApiJson(body): ApiJson<ConvertBody>,
 ) -> Result<(StatusCode, Json<Document>), ApiError> {
     let command = ConvertQuote {
         id: path_id(&id)?,

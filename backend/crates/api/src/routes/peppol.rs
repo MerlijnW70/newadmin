@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use axum::extract::{Path, State};
+use axum::extract::State;
 use axum::http::StatusCode;
 use axum::routing::get;
 use axum::{Json, Router};
@@ -15,6 +15,7 @@ use tokio::time::error::Elapsed;
 use utoipa::ToSchema;
 
 use crate::error_response::ErrorResponse;
+use crate::extract::ApiPath;
 use crate::routes::einvoice::allowed;
 use crate::routes::members::path_id;
 use crate::session::CurrentTenant;
@@ -73,7 +74,7 @@ pub fn verdict(
 async fn send_via_peppol(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<(StatusCode, Json<Transmission>), ApiError> {
     let command = SendViaPeppol {
         document_id: path_id(&id)?,
@@ -101,7 +102,7 @@ async fn send_via_peppol(
 async fn list_peppol(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<Json<Vec<Transmission>>, ApiError> {
     let id = path_id(&id)?;
     allowed(current.role, Permission::DocumentsRead)?;
@@ -123,7 +124,7 @@ async fn list_peppol(
 async fn lookup_peppol(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<Json<PeppolLookup>, ApiError> {
     let id = path_id(&id)?;
     allowed(current.role, Permission::ClientsRead)?;

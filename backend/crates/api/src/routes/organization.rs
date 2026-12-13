@@ -1,3 +1,4 @@
+use auth::limits;
 use axum::extract::State;
 use axum::routing::{get, patch, put};
 use axum::{Json, Router};
@@ -11,6 +12,7 @@ use serde::Deserialize;
 use utoipa::ToSchema;
 
 use crate::error_response::ErrorResponse;
+use crate::extract::ApiJson;
 use crate::routes::account::LocaleBody;
 use crate::session::{CurrentTenant, RecentTenant};
 use crate::{ApiError, AppState};
@@ -21,6 +23,7 @@ pub const PROFILE_PATH: &str = "/api/v1/organization/profile";
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct RenameBody {
+    #[schema(schema_with = limits::organization_name_schema)]
     name: String,
 }
 
@@ -51,7 +54,7 @@ pub fn router() -> Router<AppState> {
 async fn rename(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Json(body): Json<RenameBody>,
+    ApiJson(body): ApiJson<RenameBody>,
 ) -> Result<Json<RenamedOrganization>, ApiError> {
     let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
     let actor = Actor {
@@ -77,7 +80,7 @@ async fn rename(
 async fn set_default_locale(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Json(body): Json<LocaleBody>,
+    ApiJson(body): ApiJson<LocaleBody>,
 ) -> Result<Json<OrganizationLocale>, ApiError> {
     let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
     let actor = Actor {
@@ -130,7 +133,7 @@ async fn profile(
 async fn update_profile(
     State(state): State<AppState>,
     RecentTenant(current): RecentTenant,
-    Json(body): Json<ProfileBody>,
+    ApiJson(body): ApiJson<ProfileBody>,
 ) -> Result<Json<OrganizationProfile>, ApiError> {
     let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
     let actor = Actor {

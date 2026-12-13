@@ -1,4 +1,4 @@
-use axum::extract::{Path, State};
+use axum::extract::State;
 use axum::http::StatusCode;
 use axum::routing::{delete, get, patch, post};
 use axum::{Json, Router};
@@ -15,6 +15,7 @@ use uuid::Uuid;
 
 use crate::codes::INVALID_ID;
 use crate::error_response::ErrorResponse;
+use crate::extract::{ApiJson, ApiPath};
 use crate::session::{CurrentTenant, CurrentUser, RecentTenant};
 use crate::{ApiError, AppState};
 
@@ -134,7 +135,7 @@ async fn invitations(
 async fn invite(
     State(state): State<AppState>,
     RecentTenant(current): RecentTenant,
-    Json(body): Json<InviteMember>,
+    ApiJson(body): ApiJson<InviteMember>,
 ) -> Result<(StatusCode, Json<Invited>), ApiError> {
     let invited = run(&state, current, body).await?;
     Ok((StatusCode::CREATED, Json(invited)))
@@ -154,7 +155,7 @@ async fn invite(
 async fn revoke(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<StatusCode, ApiError> {
     let command = RevokeInvitation {
         invitation_id: path_id(&id)?,
@@ -179,8 +180,8 @@ async fn revoke(
 async fn change_role(
     State(state): State<AppState>,
     RecentTenant(current): RecentTenant,
-    Path(user_id): Path<String>,
-    Json(body): Json<RoleBody>,
+    ApiPath(user_id): ApiPath<String>,
+    ApiJson(body): ApiJson<RoleBody>,
 ) -> Result<Json<Member>, ApiError> {
     let command = ChangeMemberRole {
         user_id: UserId::from_uuid(path_id(&user_id)?),
@@ -204,7 +205,7 @@ async fn change_role(
 async fn remove(
     State(state): State<AppState>,
     RecentTenant(current): RecentTenant,
-    Path(user_id): Path<String>,
+    ApiPath(user_id): ApiPath<String>,
 ) -> Result<StatusCode, ApiError> {
     let command = RemoveMember {
         user_id: UserId::from_uuid(path_id(&user_id)?),
@@ -227,7 +228,7 @@ async fn remove(
 async fn accept(
     State(state): State<AppState>,
     user: CurrentUser,
-    Json(body): Json<AcceptBody>,
+    ApiJson(body): ApiJson<AcceptBody>,
 ) -> Result<Json<Accepted>, ApiError> {
     let accepted = accept_invitation(db_of(&state)?, user.user_id, &body.token).await?;
     Ok(Json(accepted))

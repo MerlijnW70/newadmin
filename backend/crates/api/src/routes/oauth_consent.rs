@@ -1,6 +1,6 @@
 use agents::{AgentScope, scope_for};
 use auth::load_account;
-use axum::extract::{Path, State};
+use axum::extract::State;
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use kernel::{AppError, FieldError, MembershipRole, TenantId, role_allows};
@@ -12,6 +12,7 @@ use utoipa::ToSchema;
 
 use crate::codes::ORGANIZATION_REQUIRED;
 use crate::error_response::ErrorResponse;
+use crate::extract::{ApiJson, ApiPath};
 use crate::routes::members::path_id;
 use crate::routes::oauth::issuer_of;
 use crate::session::{CurrentUser, RecentTenant};
@@ -92,7 +93,7 @@ fn missing_organization() -> AppError {
 async fn consent_request(
     State(state): State<AppState>,
     current: CurrentUser,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<Json<ConsentRequestBody>, ApiError> {
     issuer_of(&state)?;
     let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
@@ -137,8 +138,8 @@ async fn consent_request(
 async fn consent_decision(
     State(state): State<AppState>,
     RecentTenant(current): RecentTenant,
-    Path(id): Path<String>,
-    Json(body): Json<DecisionBody>,
+    ApiPath(id): ApiPath<String>,
+    ApiJson(body): ApiJson<DecisionBody>,
 ) -> Result<Json<DecisionResultBody>, ApiError> {
     let issuer = issuer_of(&state)?;
     let db = state.db.as_ref().ok_or(AppError::Unavailable)?;

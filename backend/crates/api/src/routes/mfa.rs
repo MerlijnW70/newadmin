@@ -10,6 +10,7 @@ use utoipa::ToSchema;
 
 use crate::client::user_agent;
 use crate::error_response::ErrorResponse;
+use crate::extract::ApiJson;
 use crate::routes::auth::{caller, db_of};
 use crate::session::cookies::device_token;
 use crate::session::{CurrentUser, RecentUser};
@@ -112,7 +113,7 @@ async fn confirm_totp(
     connect: Connect,
     headers: HeaderMap,
     current: CurrentUser,
-    Json(body): Json<CodeBody>,
+    ApiJson(body): ApiJson<CodeBody>,
 ) -> Result<Json<RecoveryCodes>, ApiError> {
     let ctx = context(&state, &current, connect, &headers).await?;
     let db = db_of(&state)?;
@@ -138,7 +139,7 @@ async fn disable_totp(
     connect: Connect,
     headers: HeaderMap,
     RecentUser(current): RecentUser,
-    Json(body): Json<DisableBody>,
+    ApiJson(body): ApiJson<DisableBody>,
 ) -> Result<StatusCode, ApiError> {
     let ctx = context(&state, &current, connect, &headers).await?;
     let db = db_of(&state)?;
@@ -165,7 +166,7 @@ async fn regenerate_recovery_codes(
     connect: Connect,
     headers: HeaderMap,
     RecentUser(current): RecentUser,
-    Json(body): Json<CodeBody>,
+    ApiJson(body): ApiJson<CodeBody>,
 ) -> Result<Json<RecoveryCodes>, ApiError> {
     let ctx = context(&state, &current, connect, &headers).await?;
     let db = db_of(&state)?;

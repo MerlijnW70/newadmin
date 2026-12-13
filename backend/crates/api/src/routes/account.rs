@@ -8,6 +8,7 @@ use serde::Deserialize;
 use utoipa::ToSchema;
 
 use crate::error_response::ErrorResponse;
+use crate::extract::ApiJson;
 use crate::session::CurrentTenant;
 use crate::{ApiError, AppState};
 
@@ -36,7 +37,7 @@ pub fn router() -> Router<AppState> {
 async fn set_locale(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Json(body): Json<LocaleBody>,
+    ApiJson(body): ApiJson<LocaleBody>,
 ) -> Result<Json<UserLocale>, ApiError> {
     let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
     let actor = Actor {

@@ -1,7 +1,8 @@
 use std::net::SocketAddr;
 
+use auth::limits;
 use auth::{ChangePassword, DeviceView, EventContext, EventPage, SessionView, request_context};
-use axum::extract::{ConnectInfo, Path, Query, State};
+use axum::extract::{ConnectInfo, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::routing::{delete, get, post, put};
 use axum::{Extension, Json, Router};
@@ -10,6 +11,7 @@ use utoipa::ToSchema;
 
 use crate::client::user_agent;
 use crate::error_response::ErrorResponse;
+use crate::extract::{ApiJson, ApiPath, ApiQuery};
 use crate::routes::auth::{caller, db_of};
 use crate::routes::members::path_id;
 use crate::session::CurrentUser;
@@ -31,7 +33,7 @@ type Connect = Option<Extension<ConnectInfo<SocketAddr>>>;
 pub struct PasswordBody {
     #[schema(format = Password)]
     current_password: String,
-    #[schema(format = Password)]
+    #[schema(schema_with = limits::password_schema)]
     new_password: String,
 }
 
@@ -104,7 +106,7 @@ async fn change_password(
     connect: Connect,
     headers: HeaderMap,
     current: CurrentUser,
-    Json(body): Json<PasswordBody>,
+    ApiJson(body): ApiJson<PasswordBody>,
 ) -> Result<StatusCode, ApiError> {
     let ctx = context(&state, &current, connect, &headers).await?;
     let input = ChangePassword {
@@ -153,7 +155,7 @@ async fn revoke_session(
     connect: Connect,
     headers: HeaderMap,
     current: CurrentUser,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<StatusCode, ApiError> {
     let id = path_id(&id)?;
     let ctx = context(&state, &current, connect, &headers).await?;
@@ -220,7 +222,7 @@ async fn revoke_device(
     connect: Connect,
     headers: HeaderMap,
     current: CurrentUser,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<StatusCode, ApiError> {
     let id = path_id(&id)?;
     let ctx = context(&state, &current, connect, &headers).await?;
@@ -245,7 +247,7 @@ async fn revoke_device(
 async fn list_events(
     State(state): State<AppState>,
     current: CurrentUser,
-    Query(query): Query<EventsQuery>,
+    ApiQuery(query): ApiQuery<EventsQuery>,
 ) -> Result<Json<EventPage>, ApiError> {
     let db = db_of(&state)?;
     let page = auth::list_events(db, current.user_id, query.before_id, query.limit).await?;
@@ -268,7 +270,7 @@ async fn reauthenticate(
     connect: Connect,
     headers: HeaderMap,
     current: CurrentUser,
-    Json(body): Json<ReauthBody>,
+    ApiJson(body): ApiJson<ReauthBody>,
 ) -> Result<StatusCode, ApiError> {
     let ctx = context(&state, &current, connect, &headers).await?;
     let db = db_of(&state)?;

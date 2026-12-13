@@ -1,6 +1,7 @@
 import { unwrap } from "@app/api-client";
 import { useState } from "react";
 import { emailError, useSessionForm, type ErrorCode, type FieldErrors } from "./form";
+import { DISPLAY_NAME_LIMITS, ORGANIZATION_NAME_LIMITS, passwordError, withinLimits, type LengthLimits } from "./limits";
 import { useApiClient } from "./provider";
 
 type RegisterField = "email" | "password" | "displayName" | "organizationName";
@@ -19,11 +20,10 @@ export interface RegisterFormView {
   submit(): void;
 }
 
+export { passwordError } from "./limits";
+
 const ACCEPTED = 202;
 const EMPTY_BODY = "register_response_without_body";
-const MIN_PASSWORD_CHARS = 12;
-const MAX_PASSWORD_CHARS = 128;
-const MAX_NAME_CHARS = 120;
 
 const INITIAL: Record<RegisterField, string> = { email: "", password: "", displayName: "", organizationName: "" };
 const FIELDS: readonly RegisterField[] = ["email", "password", "displayName", "organizationName"];
@@ -34,27 +34,17 @@ const SERVER_FIELDS: ReadonlyMap<string, RegisterField> = new Map([
   ["organization_name", "organizationName"],
 ]);
 
-function codePoints(value: string): number {
-  return [...value].length;
-}
-
-export function passwordError(password: string): ErrorCode | undefined {
-  if (password === "") return "required";
-  const length = codePoints(password);
-  return length < MIN_PASSWORD_CHARS || length > MAX_PASSWORD_CHARS ? "password_length" : undefined;
-}
-
-function nameError(name: string): ErrorCode | undefined {
+function nameError(name: string, limits: LengthLimits): ErrorCode | undefined {
   if (name === "") return "required";
-  return codePoints(name.trim()) > MAX_NAME_CHARS ? "invalid_length" : undefined;
+  return withinLimits(name.trim(), limits) ? undefined : "invalid_length";
 }
 
 function validate(values: Record<RegisterField, string>): FieldErrors<RegisterField> {
   const checks: Record<RegisterField, ErrorCode | undefined> = {
     email: emailError(values.email),
     password: passwordError(values.password),
-    displayName: nameError(values.displayName),
-    organizationName: nameError(values.organizationName),
+    displayName: nameError(values.displayName, DISPLAY_NAME_LIMITS),
+    organizationName: nameError(values.organizationName, ORGANIZATION_NAME_LIMITS),
   };
   const errors: FieldErrors<RegisterField> = {};
   for (const field of FIELDS) {

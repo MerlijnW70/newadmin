@@ -1,5 +1,5 @@
 use axum::Router;
-use axum::extract::{Path, State};
+use axum::extract::State;
 use axum::http::header::{CONTENT_DISPOSITION, CONTENT_TYPE};
 use axum::http::{HeaderMap, HeaderName, HeaderValue};
 use axum::response::{IntoResponse, Response};
@@ -9,6 +9,7 @@ use einvoice::{UblFile, to_ubl};
 use kernel::{AppError, MembershipRole, Permission, role_allows};
 
 use crate::error_response::ErrorResponse;
+use crate::extract::ApiPath;
 use crate::routes::members::path_id;
 use crate::session::CurrentTenant;
 use crate::{ApiError, AppState};
@@ -75,7 +76,7 @@ pub fn headers(file: &UblFile) -> Result<HeaderMap, AppError> {
 async fn export_ubl(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<Response, ApiError> {
     let id = path_id(&id)?;
     allowed(current.role, Permission::DocumentsRead)?;

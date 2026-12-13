@@ -6,6 +6,7 @@ pub mod ceremony;
 pub mod codes;
 pub mod device;
 pub mod events;
+pub mod limits;
 pub mod login;
 pub mod mfa;
 pub mod mfa_login;

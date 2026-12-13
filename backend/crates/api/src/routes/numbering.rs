@@ -1,4 +1,4 @@
-use axum::extract::{Path, State};
+use axum::extract::State;
 use axum::routing::{get, put};
 use axum::{Json, Router};
 use commands::{Command, PERMISSION_DENIED, execute};
@@ -8,6 +8,7 @@ use serde::Deserialize;
 use utoipa::ToSchema;
 
 use crate::error_response::ErrorResponse;
+use crate::extract::{ApiJson, ApiPath};
 use crate::session::CurrentTenant;
 use crate::{ApiError, AppState};
 
@@ -87,8 +88,8 @@ async fn numbering(
 async fn update_series(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(kind): Path<String>,
-    Json(body): Json<SeriesBody>,
+    ApiPath(kind): ApiPath<String>,
+    ApiJson(body): ApiJson<SeriesBody>,
 ) -> Result<Json<SeriesView>, ApiError> {
     let command = UpdateSeries {
         kind: Kind::parse(&kind)?,
@@ -114,8 +115,8 @@ async fn update_series(
 async fn set_next(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(kind): Path<String>,
-    Json(body): Json<NextBody>,
+    ApiPath(kind): ApiPath<String>,
+    ApiJson(body): ApiJson<NextBody>,
 ) -> Result<Json<SeriesView>, ApiError> {
     let command = SetNext {
         kind: Kind::parse(&kind)?,

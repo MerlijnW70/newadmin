@@ -1,5 +1,5 @@
 use agents::{AgentScope, CreateGrant, GrantView, RevokeGrant, Viewer, list_grants};
-use axum::extract::{Path, State};
+use axum::extract::State;
 use axum::http::StatusCode;
 use axum::routing::{delete, get};
 use axum::{Json, Router};
@@ -13,6 +13,7 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::error_response::ErrorResponse;
+use crate::extract::{ApiJson, ApiPath};
 use crate::routes::members::path_id;
 use crate::session::{AgentAuth, CurrentTenant, RecentTenant};
 use crate::{ApiError, AppState};
@@ -123,7 +124,7 @@ async fn list_agent_grants(
 async fn create_agent_grant(
     State(state): State<AppState>,
     RecentTenant(current): RecentTenant,
-    Json(body): Json<CreateGrant>,
+    ApiJson(body): ApiJson<CreateGrant>,
 ) -> Result<(StatusCode, Json<CreatedGrantBody>), ApiError> {
     let db = db_of(&state)?;
     let created = execute(db, human(&current), current.tenant, current.role, body).await?;
@@ -148,7 +149,7 @@ async fn create_agent_grant(
 async fn revoke_agent_grant(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<StatusCode, ApiError> {
     let command = RevokeGrant {
         grant_id: path_id(&id)?,

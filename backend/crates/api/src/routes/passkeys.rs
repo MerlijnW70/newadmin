@@ -4,7 +4,7 @@ use auth::passkey::{ceremony_invalid, unavailable};
 use auth::{
     EventContext, NewPasskey, PasskeyContext, PasskeyReauth, PasskeyView, Token, request_context,
 };
-use axum::extract::{ConnectInfo, Path, State};
+use axum::extract::{ConnectInfo, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
 use axum::routing::{get, patch, post};
@@ -18,6 +18,7 @@ use utoipa::ToSchema;
 
 use crate::client::user_agent;
 use crate::error_response::ErrorResponse;
+use crate::extract::{ApiJson, ApiPath};
 use crate::routes::account_mail::mail_setup;
 use crate::routes::auth::{IssuedBody, caller, db_of, issued, revoke_existing};
 use crate::routes::members::path_id;
@@ -148,7 +149,7 @@ async fn finish_login(
     State(state): State<AppState>,
     connect: Connect,
     headers: HeaderMap,
-    Json(body): Json<CredentialBody>,
+    ApiJson(body): ApiJson<CredentialBody>,
 ) -> Result<Response, ApiError> {
     let (db, settings) = configured(&state)?;
     let token = ceremony(&body.ceremony)?;
@@ -215,7 +216,7 @@ async fn finish_registration(
     connect: Connect,
     headers: HeaderMap,
     RecentUser(current): RecentUser,
-    Json(body): Json<NewPasskeyBody>,
+    ApiJson(body): ApiJson<NewPasskeyBody>,
 ) -> Result<(StatusCode, Json<PasskeyView>), ApiError> {
     let (db, settings) = configured(&state)?;
     let token = ceremony(&body.ceremony)?;
@@ -266,8 +267,8 @@ async fn rename_passkey(
     connect: Connect,
     headers: HeaderMap,
     current: CurrentUser,
-    Path(id): Path<String>,
-    Json(body): Json<PasskeyNameBody>,
+    ApiPath(id): ApiPath<String>,
+    ApiJson(body): ApiJson<PasskeyNameBody>,
 ) -> Result<Json<PasskeyView>, ApiError> {
     let (db, _) = configured(&state)?;
     let id = path_id(&id)?;
@@ -293,7 +294,7 @@ async fn remove_passkey(
     connect: Connect,
     headers: HeaderMap,
     RecentUser(current): RecentUser,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<StatusCode, ApiError> {
     let (db, _) = configured(&state)?;
     let id = path_id(&id)?;
@@ -338,7 +339,7 @@ async fn finish_reauth(
     connect: Connect,
     headers: HeaderMap,
     current: CurrentUser,
-    Json(body): Json<CredentialBody>,
+    ApiJson(body): ApiJson<CredentialBody>,
 ) -> Result<StatusCode, ApiError> {
     let (db, settings) = configured(&state)?;
     let token = ceremony(&body.ceremony)?;

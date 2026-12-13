@@ -1,10 +1,11 @@
 use ai::{ChatOutcome, DraftQuoteInput, PriceCheck, draft_quote, price_check};
-use axum::extract::{Path, State};
+use axum::extract::State;
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use kernel::AppError;
 
 use crate::error_response::ErrorResponse;
+use crate::extract::{ApiJson, ApiPath};
 use crate::routes::members::path_id;
 use crate::routes::proposals::readable;
 use crate::session::CurrentTenant;
@@ -34,7 +35,7 @@ pub fn router() -> Router<AppState> {
 async fn draft(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Json(input): Json<DraftQuoteInput>,
+    ApiJson(input): ApiJson<DraftQuoteInput>,
 ) -> Result<Json<ChatOutcome>, ApiError> {
     let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
     let outcome = draft_quote(
@@ -64,7 +65,7 @@ async fn draft(
 async fn check(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<Json<PriceCheck>, ApiError> {
     let id = path_id(&id)?;
     readable(&current)?;

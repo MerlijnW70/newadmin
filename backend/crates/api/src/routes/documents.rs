@@ -1,4 +1,4 @@
-use axum::extract::{Path, Query, State};
+use axum::extract::State;
 use axum::http::StatusCode;
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
@@ -13,6 +13,7 @@ use serde::Deserialize;
 use utoipa::{IntoParams, ToSchema};
 
 use crate::error_response::ErrorResponse;
+use crate::extract::{ApiJson, ApiPath, ApiQuery};
 use crate::routes::members::path_id;
 use crate::session::CurrentTenant;
 use crate::{ApiError, AppState};
@@ -115,7 +116,7 @@ async fn run<C: Command>(
 async fn list_documents(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Query(query): Query<DocumentQuery>,
+    ApiQuery(query): ApiQuery<DocumentQuery>,
 ) -> Result<Json<DocumentPage>, ApiError> {
     readable(&current)?;
     let page = documents::list_documents(db_of(&state)?, current.tenant, query).await?;
@@ -136,7 +137,7 @@ async fn list_documents(
 async fn create_document(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Json(body): Json<CreateDocumentBody>,
+    ApiJson(body): ApiJson<CreateDocumentBody>,
 ) -> Result<(StatusCode, Json<Document>), ApiError> {
     let command = CreateDocument {
         kind: body.kind,
@@ -160,7 +161,7 @@ async fn create_document(
 async fn get_document(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<Json<Document>, ApiError> {
     let id = path_id(&id)?;
     readable(&current)?;
@@ -183,8 +184,8 @@ async fn get_document(
 async fn update_header(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
-    Json(body): Json<HeaderBody>,
+    ApiPath(id): ApiPath<String>,
+    ApiJson(body): ApiJson<HeaderBody>,
 ) -> Result<Json<Document>, ApiError> {
     let command = UpdateHeader {
         id: path_id(&id)?,
@@ -209,8 +210,8 @@ async fn update_header(
 async fn add_line(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
-    Json(body): Json<AddLineBody>,
+    ApiPath(id): ApiPath<String>,
+    ApiJson(body): ApiJson<AddLineBody>,
 ) -> Result<(StatusCode, Json<Document>), ApiError> {
     let command = AddLine {
         id: path_id(&id)?,
@@ -240,8 +241,8 @@ async fn add_line(
 async fn update_line(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path((id, line_id)): Path<(String, String)>,
-    Json(body): Json<LineBody>,
+    ApiPath((id, line_id)): ApiPath<(String, String)>,
+    ApiJson(body): ApiJson<LineBody>,
 ) -> Result<Json<Document>, ApiError> {
     let command = UpdateLine {
         id: path_id(&id)?,
@@ -270,8 +271,8 @@ async fn update_line(
 async fn remove_line(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path((id, line_id)): Path<(String, String)>,
-    Query(query): Query<VersionQuery>,
+    ApiPath((id, line_id)): ApiPath<(String, String)>,
+    ApiQuery(query): ApiQuery<VersionQuery>,
 ) -> Result<Json<Document>, ApiError> {
     let command = RemoveLine {
         id: path_id(&id)?,
@@ -299,8 +300,8 @@ async fn remove_line(
 async fn move_line(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path((id, line_id)): Path<(String, String)>,
-    Json(body): Json<MoveBody>,
+    ApiPath((id, line_id)): ApiPath<(String, String)>,
+    ApiJson(body): ApiJson<MoveBody>,
 ) -> Result<Json<Document>, ApiError> {
     let command = MoveLine {
         id: path_id(&id)?,

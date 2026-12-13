@@ -4,7 +4,7 @@ import { useState } from "react";
 import { emailError, fieldErrorsFrom, formErrorFrom, type ErrorCode, type FieldErrors } from "./form";
 import { useApiClient } from "./provider";
 import { repeatError } from "./password_change";
-import { passwordError } from "./register";
+import { passwordError } from "./limits";
 import { HOME_PATH, isTokenInvalid, type NavigateOptions } from "./verify_email";
 
 type ConfirmField = "password" | "repeat";

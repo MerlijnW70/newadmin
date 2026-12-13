@@ -1,5 +1,5 @@
 use axum::body::Bytes;
-use axum::extract::{Path, Query, State};
+use axum::extract::State;
 use axum::http::header::CONTENT_TYPE;
 use axum::http::{HeaderMap, StatusCode};
 use axum::routing::{get, post};
@@ -16,6 +16,7 @@ use serde::Deserialize;
 use utoipa::ToSchema;
 
 use crate::error_response::ErrorResponse;
+use crate::extract::{ApiJson, ApiPath, ApiQuery};
 use crate::routes::members::path_id;
 use crate::session::CurrentTenant;
 use crate::{ApiError, AppState};
@@ -151,7 +152,7 @@ async fn list_statements(
 async fn list_transactions(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Query(query): Query<TransactionsQuery>,
+    ApiQuery(query): ApiQuery<TransactionsQuery>,
 ) -> Result<Json<TransactionsPage>, ApiError> {
     issuing(&current)?;
     let page = bank::list_transactions(db_of(&state)?, current.tenant, query).await?;
@@ -173,8 +174,8 @@ async fn list_transactions(
 async fn match_transaction(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
-    Json(body): Json<MatchBody>,
+    ApiPath(id): ApiPath<String>,
+    ApiJson(body): ApiJson<MatchBody>,
 ) -> Result<Json<BankTransaction>, ApiError> {
     let input = MatchTransaction {
         transaction_id: path_id(&id)?,
@@ -201,8 +202,8 @@ async fn match_transaction(
 async fn ignore_transaction(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
-    Json(body): Json<ReasonBody>,
+    ApiPath(id): ApiPath<String>,
+    ApiJson(body): ApiJson<ReasonBody>,
 ) -> Result<Json<BankTransaction>, ApiError> {
     let command = IgnoreTransaction {
         transaction_id: path_id(&id)?,
@@ -229,8 +230,8 @@ async fn ignore_transaction(
 async fn unmatch_transaction(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
-    Json(body): Json<ReasonBody>,
+    ApiPath(id): ApiPath<String>,
+    ApiJson(body): ApiJson<ReasonBody>,
 ) -> Result<Json<BankTransaction>, ApiError> {
     let input = UnmatchTransaction {
         transaction_id: path_id(&id)?,
@@ -257,7 +258,7 @@ async fn unmatch_transaction(
 async fn auto_match(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<Json<AutoMatchResult>, ApiError> {
     let statement_id = path_id(&id)?;
     let db = db_of(&state)?;

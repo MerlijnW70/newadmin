@@ -1,12 +1,22 @@
 import { act, cleanup, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SESSION_KEY, useRegisterForm, type RegisterFormView } from "../src/index";
+import {
+  DISPLAY_NAME_LIMITS,
+  ORGANIZATION_NAME_LIMITS,
+  PASSWORD_LIMITS,
+  SESSION_KEY,
+  useRegisterForm,
+  type RegisterFormView,
+} from "../src/index";
 import { account, bodyOf, errorResponse, fakeServer, issuedResponse, renderWithApi } from "./helpers";
 
 afterEach(cleanup);
 
 const REGISTER = "POST /api/v1/auth/register";
 const SMILE = "\u{1F600}";
+const { min: MIN, max: MAX } = PASSWORD_LIMITS;
+const NAME_MAX = DISPLAY_NAME_LIMITS.max;
+const ORG_MAX = ORGANIZATION_NAME_LIMITS.max;
 
 type Values = RegisterFormView["values"];
 
@@ -43,9 +53,9 @@ function checkLocally(values: Values) {
 }
 
 describe("useRegisterForm checks", () => {
-  it("rejects an 11-character password without sending", () => {
+  it("rejects a password one below the minimum without sending", () => {
     const { result, server } = renderRegister(() => issuedResponse(201));
-    fill(result.current, { ...valid, password: "a".repeat(11) });
+    fill(result.current, { ...valid, password: "a".repeat(MIN - 1) });
     act(() => result.current.submit());
     expect(result.current.fieldErrors).toStrictEqual({ password: ["password_length"] });
     expect(server.requests).toHaveLength(0);
@@ -69,33 +79,39 @@ describe("useRegisterForm checks", () => {
   });
 
   it("counts password length in code points", () => {
-    expect(checkLocally({ ...valid, password: "a".repeat(10) + SMILE })).toStrictEqual({ password: ["password_length"] });
-    expect(checkLocally({ ...valid, password: "a".repeat(11) + SMILE })).toStrictEqual({});
-    expect(checkLocally({ ...valid, password: "a".repeat(127) + SMILE })).toStrictEqual({});
-    expect(checkLocally({ ...valid, password: "a".repeat(128) + SMILE })).toStrictEqual({ password: ["password_length"] });
-    expect(checkLocally({ ...valid, password: "a".repeat(12) })).toStrictEqual({});
-    expect(checkLocally({ ...valid, password: "a".repeat(128) })).toStrictEqual({});
-    expect(checkLocally({ ...valid, password: "a".repeat(129) })).toStrictEqual({ password: ["password_length"] });
+    expect(checkLocally({ ...valid, password: "a".repeat(MIN - 2) + SMILE })).toStrictEqual({ password: ["password_length"] });
+    expect(checkLocally({ ...valid, password: "a".repeat(MIN - 1) + SMILE })).toStrictEqual({});
+    expect(checkLocally({ ...valid, password: "a".repeat(MAX - 1) + SMILE })).toStrictEqual({});
+    expect(checkLocally({ ...valid, password: "a".repeat(MAX) + SMILE })).toStrictEqual({ password: ["password_length"] });
+    expect(checkLocally({ ...valid, password: "a".repeat(MIN) })).toStrictEqual({});
+    expect(checkLocally({ ...valid, password: "a".repeat(MAX) })).toStrictEqual({});
+    expect(checkLocally({ ...valid, password: "a".repeat(MAX + 1) })).toStrictEqual({ password: ["password_length"] });
   });
 
-  it("limits the trimmed display name to 120 code points", () => {
+  it("limits the trimmed display name to its maximum in code points", () => {
     const { result, server } = renderRegister(() => issuedResponse(201));
-    fill(result.current, { ...valid, displayName: "a".repeat(121) });
+    fill(result.current, { ...valid, displayName: "a".repeat(NAME_MAX + 1) });
     act(() => result.current.submit());
     expect(result.current.fieldErrors).toStrictEqual({ displayName: ["invalid_length"] });
     expect(server.requests).toHaveLength(0);
-    act(() => result.current.setDisplayName(`  ${"a".repeat(119)}${SMILE}  `));
+    act(() => result.current.setDisplayName(`  ${"a".repeat(NAME_MAX - 1)}${SMILE}  `));
     act(() => result.current.setOrganizationName(""));
     act(() => result.current.submit());
     expect(result.current.fieldErrors).toStrictEqual({ organizationName: ["required"] });
   });
 
-  it("limits the trimmed organization name to 120 code points", () => {
-    expect(checkLocally({ ...valid, organizationName: `  ${"a".repeat(120)}  ` })).toStrictEqual({});
-    expect(checkLocally({ ...valid, organizationName: "a".repeat(119) + SMILE })).toStrictEqual({});
-    expect(checkLocally({ ...valid, organizationName: "a".repeat(121) })).toStrictEqual({
+  it("limits the trimmed organization name to its maximum in code points", () => {
+    expect(checkLocally({ ...valid, organizationName: `  ${"a".repeat(ORG_MAX)}  ` })).toStrictEqual({});
+    expect(checkLocally({ ...valid, organizationName: "a".repeat(ORG_MAX - 1) + SMILE })).toStrictEqual({});
+    expect(checkLocally({ ...valid, organizationName: "a".repeat(ORG_MAX + 1) })).toStrictEqual({
       organizationName: ["invalid_length"],
     });
+  });
+
+  it("needs at least the minimum after trimming", () => {
+    const shortest = SMILE.repeat(ORGANIZATION_NAME_LIMITS.min);
+    expect(checkLocally({ ...valid, organizationName: shortest })).toStrictEqual({});
+    expect(checkLocally({ ...valid, organizationName: "   " })).toStrictEqual({ organizationName: ["invalid_length"] });
   });
 
   it("clears only the edited field", () => {

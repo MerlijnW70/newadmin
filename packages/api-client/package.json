@@ -7,7 +7,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "generate": "node scripts/generate.mjs",
+    "generate": "node scripts/generate.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/error-codes.mjs",
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run --typecheck"
   },

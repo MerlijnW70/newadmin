@@ -1,4 +1,4 @@
-use axum::extract::{Path, Query, State};
+use axum::extract::State;
 use axum::http::StatusCode;
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -13,6 +13,7 @@ use serde::Deserialize;
 use utoipa::ToSchema;
 
 use crate::error_response::ErrorResponse;
+use crate::extract::{ApiJson, ApiPath, ApiQuery};
 use crate::routes::members::path_id;
 use crate::session::CurrentTenant;
 use crate::{ApiError, AppState};
@@ -87,7 +88,7 @@ async fn run<C: Command>(
 async fn list_clients(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Query(query): Query<ListQuery>,
+    ApiQuery(query): ApiQuery<ListQuery>,
 ) -> Result<Json<ClientPage>, ApiError> {
     readable(&current)?;
     let page = clients::list_clients(db_of(&state)?, current.tenant, query).await?;
@@ -108,7 +109,7 @@ async fn list_clients(
 async fn create_client(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Json(input): Json<ClientInput>,
+    ApiJson(input): ApiJson<ClientInput>,
 ) -> Result<(StatusCode, Json<Client>), ApiError> {
     let client = run(&state, current, CreateClient { input }).await?;
     Ok((StatusCode::CREATED, Json(client)))
@@ -128,7 +129,7 @@ async fn create_client(
 async fn get_client(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<Json<Client>, ApiError> {
     let id = path_id(&id)?;
     readable(&current)?;
@@ -151,8 +152,8 @@ async fn get_client(
 async fn update_client(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
-    Json(body): Json<UpdateBody>,
+    ApiPath(id): ApiPath<String>,
+    ApiJson(body): ApiJson<UpdateBody>,
 ) -> Result<Json<Client>, ApiError> {
     let command = UpdateClient {
         id: path_id(&id)?,
@@ -177,8 +178,8 @@ async fn update_client(
 async fn archive_client(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
-    Json(body): Json<VersionBody>,
+    ApiPath(id): ApiPath<String>,
+    ApiJson(body): ApiJson<VersionBody>,
 ) -> Result<Json<Client>, ApiError> {
     let command = ArchiveClient {
         id: path_id(&id)?,
@@ -202,8 +203,8 @@ async fn archive_client(
 async fn restore_client(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
-    Json(body): Json<VersionBody>,
+    ApiPath(id): ApiPath<String>,
+    ApiJson(body): ApiJson<VersionBody>,
 ) -> Result<Json<Client>, ApiError> {
     let command = RestoreClient {
         id: path_id(&id)?,

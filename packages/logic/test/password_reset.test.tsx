@@ -1,6 +1,6 @@
 import { act, cleanup, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { usePasswordResetConfirm, usePasswordResetRequest } from "../src/index";
+import { PASSWORD_LIMITS, usePasswordResetConfirm, usePasswordResetRequest } from "../src/index";
 import { bodyOf, errorResponse, fakeServer, renderWithApi, type FakeServer } from "./helpers";
 
 afterEach(cleanup);
@@ -155,13 +155,25 @@ describe("usePasswordResetConfirm client checks (R5)", () => {
     expect(server.requests).toHaveLength(0);
   });
 
-  it("applies the password length rule", () => {
+  it.each([
+    ["one below the minimum", PASSWORD_LIMITS.min - 1],
+    ["one above the maximum", PASSWORD_LIMITS.max + 1],
+  ])("applies the password length rule to a password %s", (_name, length) => {
     const { result, server } = renderConfirm();
-    const short = newPassword().slice(0, 11);
-    fill(result, short, short);
+    const password = "a".repeat(length);
+    fill(result, password, password);
     act(() => result.current.submit());
     expect(result.current.fieldErrors).toEqual({ password: ["password_length"] });
     expect(server.requests).toHaveLength(0);
+  });
+
+  it.each([PASSWORD_LIMITS.min, PASSWORD_LIMITS.max])("sends a password of %i characters", async (length) => {
+    const { result, server } = renderConfirm();
+    const password = "a".repeat(length);
+    fill(result, password, password);
+    act(() => result.current.submit());
+    expect(result.current.fieldErrors).toEqual({});
+    await waitFor(() => expect(sent(server, CONFIRM)).toBe(1));
   });
 
   it("clears only the edited field error and the form error", () => {
@@ -242,7 +254,8 @@ describe("usePasswordResetConfirm outcomes (R5)", () => {
   it.each([
     ["429", () => errorResponse(429, "rate_limited"), "rate_limited"],
     ["503", () => errorResponse(503, "unavailable"), "unavailable"],
-    ["400 with another code", () => errorResponse(400, "bad_request"), "bad_request"],
+    ["400 with another code", () => errorResponse(400, "invalid_body"), "invalid_body"],
+    ["400 with a code the client does not know", () => errorResponse(400, "made_up_code"), "unavailable"],
     ["a network failure", () => Promise.reject(new TypeError("offline")), "unavailable"],
   ])("maps %s to its form error", async (_name, respond: Respond, expected) => {
     const { result, server } = renderConfirm(respond);

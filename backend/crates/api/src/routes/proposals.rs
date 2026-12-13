@@ -1,4 +1,4 @@
-use axum::extract::{Path, Query, State};
+use axum::extract::State;
 use axum::http::StatusCode;
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -14,6 +14,7 @@ use serde::Deserialize;
 use utoipa::ToSchema;
 
 use crate::error_response::ErrorResponse;
+use crate::extract::{ApiJson, ApiPath, ApiQuery};
 use crate::routes::members::path_id;
 use crate::session::CurrentTenant;
 use crate::{ApiError, AppState};
@@ -107,7 +108,7 @@ async fn run<C: Command>(
 async fn list_proposals(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Query(query): Query<ProposalQuery>,
+    ApiQuery(query): ApiQuery<ProposalQuery>,
 ) -> Result<Json<ProposalList>, ApiError> {
     readable(&current)?;
     let db = db_of(&state)?;
@@ -132,7 +133,7 @@ async fn list_proposals(
 async fn create_proposal(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Json(body): Json<ProposalCreateBody>,
+    ApiJson(body): ApiJson<ProposalCreateBody>,
 ) -> Result<(StatusCode, Json<Proposal>), ApiError> {
     let command = CreateProposal {
         summary: body.summary,
@@ -163,7 +164,7 @@ async fn create_proposal(
 async fn get_proposal(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
+    ApiPath(id): ApiPath<String>,
 ) -> Result<Json<Proposal>, ApiError> {
     let id = path_id(&id)?;
     readable(&current)?;
@@ -186,8 +187,8 @@ async fn get_proposal(
 async fn update_proposal(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
-    Json(body): Json<ProposalUpdateBody>,
+    ApiPath(id): ApiPath<String>,
+    ApiJson(body): ApiJson<ProposalUpdateBody>,
 ) -> Result<Json<Proposal>, ApiError> {
     let command = UpdateProposal {
         id: path_id(&id)?,
@@ -213,8 +214,8 @@ async fn update_proposal(
 async fn apply(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
-    Json(body): Json<ProposalVersionBody>,
+    ApiPath(id): ApiPath<String>,
+    ApiJson(body): ApiJson<ProposalVersionBody>,
 ) -> Result<Json<Proposal>, ApiError> {
     let id = path_id(&id)?;
     let db = db_of(&state)?;
@@ -238,8 +239,8 @@ async fn apply(
 async fn reject(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
-    Json(body): Json<ProposalVersionBody>,
+    ApiPath(id): ApiPath<String>,
+    ApiJson(body): ApiJson<ProposalVersionBody>,
 ) -> Result<Json<Proposal>, ApiError> {
     let command = RejectProposal {
         id: path_id(&id)?,
@@ -263,8 +264,8 @@ async fn reject(
 async fn acknowledge(
     State(state): State<AppState>,
     current: CurrentTenant,
-    Path(id): Path<String>,
-    Json(body): Json<ProposalVersionBody>,
+    ApiPath(id): ApiPath<String>,
+    ApiJson(body): ApiJson<ProposalVersionBody>,
 ) -> Result<Json<Proposal>, ApiError> {
     let command = AcknowledgeProposal {
         id: path_id(&id)?,

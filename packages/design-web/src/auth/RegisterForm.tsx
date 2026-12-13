@@ -1,5 +1,5 @@
 import { errorMessage, t, type Locale } from "@app/i18n";
-import type { RegisterFormView } from "@app/logic";
+import { PASSWORD_LIMITS, type RegisterFormView } from "@app/logic";
 import { Button } from "../primitives/Button";
 import { FormError } from "../primitives/FormError";
 import { TextField } from "../primitives/TextField";
@@ -14,7 +14,7 @@ export interface RegisterFormProps {
 }
 
 export function RegisterForm({ view, locale, appName, onSwitchToLogin }: RegisterFormProps) {
-  const messages = (codes: string[] = []) => codes.map((code) => errorMessage(locale, code));
+  const messages = (codes: string[] = []) => codes.map((code) => errorMessage(locale, code, PASSWORD_LIMITS));
   const switchToLogin = (
     <button type="button" className={styles.switch} onClick={onSwitchToLogin}>
       {t(locale, "auth.register.switch_to_login")}
@@ -44,7 +44,7 @@ export function RegisterForm({ view, locale, appName, onSwitchToLogin }: Registe
           view.submit();
         }}
       >
-        <FormError message={view.formError === undefined ? undefined : errorMessage(locale, view.formError)} />
+        <FormError message={view.formError === undefined ? undefined : errorMessage(locale, view.formError, PASSWORD_LIMITS)} />
         <TextField
           id="register-email"
           label={t(locale, "field.email")}
@@ -63,7 +63,7 @@ export function RegisterForm({ view, locale, appName, onSwitchToLogin }: Registe
           onChange={view.setPassword}
           autoComplete="new-password"
           errors={messages(view.fieldErrors.password)}
-          hint={t(locale, "field.password.hint")}
+          hint={t(locale, "field.password.hint", PASSWORD_LIMITS)}
           required
         />
         <TextField

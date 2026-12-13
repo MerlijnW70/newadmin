@@ -9,6 +9,7 @@ testing = ["dep:webauthn-authenticator-rs"]
 
 [dependencies]
 kernel.workspace = true
+org.workspace = true
 config.workspace = true
 db.workspace = true
 mail.workspace = true

@@ -1,5 +1,11 @@
-import { LOCALES, messages, type Locale } from "@app/i18n";
-import type { ResendVerificationView, ResetConfirmView, ResetRequestView, VerifyEmailView } from "@app/logic";
+import { errorMessage, LOCALES, messages, t, type Locale } from "@app/i18n";
+import {
+  PASSWORD_LIMITS,
+  type ResendVerificationView,
+  type ResetConfirmView,
+  type ResetRequestView,
+  type VerifyEmailView,
+} from "@app/logic";
 import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -121,7 +127,8 @@ describe("ResetConfirmForm (R5)", () => {
       expect(input.getAttribute("type")).toBe("password");
       expect(input.getAttribute("autocomplete")).toBe("new-password");
     }
-    expect(descriptionOf(password)).toEqual([messages[locale]["field.password.hint"]]);
+    expect(descriptionOf(password)).toEqual([t(locale, "field.password.hint", PASSWORD_LIMITS)]);
+    expect(descriptionOf(password).join()).not.toContain("{");
     const submit = screen.getByRole("button", { name: messages[locale]["reset.confirm.submit"] });
     expect(submit.hasAttribute("disabled")).toBe(false);
     await userEvent.setup().click(submit);
@@ -134,8 +141,8 @@ describe("ResetConfirmForm (R5)", () => {
     const password = screen.getByLabelText(messages[locale]["field.new_password"]);
     const repeat = screen.getByLabelText(messages[locale]["field.repeat_password"]);
     expect(descriptionOf(password)).toEqual([
-      messages[locale]["field.password.hint"],
-      messages[locale]["error.password_length"],
+      t(locale, "field.password.hint", PASSWORD_LIMITS),
+      errorMessage(locale, "password_length", PASSWORD_LIMITS),
     ]);
     expect(descriptionOf(repeat)).toEqual([
       messages[locale]["reset.password_mismatch"],

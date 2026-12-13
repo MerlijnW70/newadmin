@@ -78,9 +78,12 @@ describe("t", () => {
     expect(t("nl", "field.email")).toBe(messages.nl["field.email"]);
   });
 
-  it("mentions the password length range in the hint", () => {
+  it("mentions the password length range in the hint and the error through placeholders", () => {
     for (const locale of LOCALES) {
-      expect(t(locale, "field.password.hint")).toMatch(/\b12\b.*\b128\b/);
+      expect(messages[locale]["field.password.hint"]).toMatch(/\{min\}.*\{max\}/);
+      expect(messages[locale]["error.password_length"]).toMatch(/\{min\}.*\{max\}/);
+      expect(messages[locale]["field.password.hint"]).not.toMatch(/\d/);
+      expect(messages[locale]["error.password_length"]).not.toMatch(/\d/);
     }
   });
 

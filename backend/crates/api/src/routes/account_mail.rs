@@ -1,15 +1,17 @@
 use std::net::SocketAddr;
 
+use auth::limits;
 use auth::{EventContext, MailSetup};
 use axum::extract::{ConnectInfo, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::routing::post;
-use axum::{Extension, Json, Router};
+use axum::{Extension, Router};
 use serde::Deserialize;
 use utoipa::ToSchema;
 
 use crate::client::user_agent;
 use crate::error_response::ErrorResponse;
+use crate::extract::ApiJson;
 use crate::routes::auth::{caller, db_of};
 use crate::session::CurrentUser;
 use crate::{ApiError, AppState};
@@ -34,7 +36,7 @@ pub struct ResetBody {
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct ResetConfirmBody {
     token: String,
-    #[schema(format = Password)]
+    #[schema(schema_with = limits::password_schema)]
     new_password: String,
 }
 
@@ -74,7 +76,7 @@ async fn verify_email(
     State(state): State<AppState>,
     connect: Connect,
     headers: HeaderMap,
-    Json(body): Json<VerifyEmailBody>,
+    ApiJson(body): ApiJson<VerifyEmailBody>,
 ) -> Result<StatusCode, ApiError> {
     let db = db_of(&state)?;
     let context = context(&state, connect, &headers);
@@ -115,7 +117,7 @@ async fn request_reset(
     State(state): State<AppState>,
     connect: Connect,
     headers: HeaderMap,
-    Json(body): Json<ResetBody>,
+    ApiJson(body): ApiJson<ResetBody>,
 ) -> Result<StatusCode, ApiError> {
     let db = db_of(&state)?;
     let context = context(&state, connect, &headers);
@@ -137,7 +139,7 @@ async fn confirm_reset(
     State(state): State<AppState>,
     connect: Connect,
     headers: HeaderMap,
-    Json(body): Json<ResetConfirmBody>,
+    ApiJson(body): ApiJson<ResetConfirmBody>,
 ) -> Result<StatusCode, ApiError> {
     let db = db_of(&state)?;
     let context = context(&state, connect, &headers);
