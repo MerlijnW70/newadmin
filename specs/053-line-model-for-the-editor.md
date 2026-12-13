@@ -73,6 +73,7 @@ backend/crates/invoicing/tests/convert.rs
 backend/crates/einvoice/src/lines.rs
 backend/crates/einvoice/src/codes.rs
 backend/crates/einvoice/tests/line_model.rs
+backend/crates/tools/tests/registry.rs
 backend/crates/pdf/src/build.rs
 backend/crates/pdf/src/labels.rs
 backend/crates/pdf/tests/layout_text.rs
