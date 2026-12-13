@@ -25,6 +25,8 @@ backend/crates/bank/src/camt.rs
 backend/crates/bank/tests/camt.rs
 backend/crates/einvoice/src/lines.rs
 backend/crates/einvoice/tests/issue_date.rs
+backend/crates/einvoice/tests/ubl_golden.rs
+backend/crates/einvoice/tests/ubl_parts.rs
 backend/crates/pdf/src/build.rs
 backend/Cargo.lock
 backend/crates/kernel/src/lib.rs
