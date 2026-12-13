@@ -16,7 +16,7 @@ import { LineMenu, type MenuCommand, type MenuItem } from "./LineMenu";
 import editor from "./LinesEditor.module.css";
 import styles from "./LineWrite.module.css";
 import { TiersPanel } from "./TiersPanel";
-import { currencySymbol, formatAmount, formatRate } from "./TotalsCard";
+import { currencySymbol, formatAmount, formatQuantity, formatRate } from "./TotalsCard";
 
 export interface LineWriteProps {
   view: DocumentLinesView;
@@ -37,6 +37,11 @@ function vatChoices(current: VatKey): readonly VatKey[] {
 
 function hasDate(draft: LineDraft): boolean {
   return draft.periodStart !== "" || draft.periodEnd !== "" || draft.periodLabel !== "";
+}
+
+function packageQuantities(draft: LineDraft): string[] {
+  const quantities = draft.tiers.map((tier) => tier.fromQuantity).filter((quantity) => quantity.trim() !== "");
+  return quantities.includes(draft.quantity) ? quantities : [draft.quantity, ...quantities];
 }
 
 const NO_PERIOD = { periodStart: "", periodEnd: "", periodLabel: "" };
@@ -101,16 +106,33 @@ export function LineWrite({ view, row, index, count, today, locale }: LineWriteP
           <span className={editor.mobileLabel} aria-hidden="true">
             {t(locale, "lines.column.quantity")}
           </span>
-          <input
-            id={fieldId("quantity")}
-            className={`${styles.input} ${styles.number}`}
-            type="text"
-            inputMode="decimal"
-            value={draft.quantity}
-            aria-label={t(locale, "lines.column.quantity")}
-            onChange={(event) => view.edit({ quantity: event.target.value })}
-            {...invalidProps("quantity", errors["quantity"])}
-          />
+          {packaged ? (
+            <select
+              id={fieldId("quantity")}
+              className={`${styles.input} ${styles.number}`}
+              value={draft.quantity}
+              aria-label={t(locale, "lines.column.quantity")}
+              onChange={(event) => view.edit({ quantity: event.target.value })}
+              {...invalidProps("quantity", errors["quantity"])}
+            >
+              {packageQuantities(draft).map((quantity, index) => (
+                <option key={`${index}-${quantity}`} value={quantity}>
+                  {formatQuantity(locale, quantity)}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              id={fieldId("quantity")}
+              className={`${styles.input} ${styles.number}`}
+              type="text"
+              inputMode="decimal"
+              value={draft.quantity}
+              aria-label={t(locale, "lines.column.quantity")}
+              onChange={(event) => view.edit({ quantity: event.target.value })}
+              {...invalidProps("quantity", errors["quantity"])}
+            />
+          )}
           <select
             id={fieldId("unit")}
             className={styles.select}

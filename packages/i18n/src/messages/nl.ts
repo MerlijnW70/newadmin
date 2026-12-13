@@ -407,6 +407,7 @@ export const nl: Messages = {
   "lines.client.choose": "Kies een optie",
   "lines.client.include": "Optioneel meenemen in totaal",
   "lines.client.per_unit": "{price} / {unit}",
+  "lines.client.standard": "Standaard",
   "lines.totals.title": "Overzicht",
   "lines.totals.quote": "Offerte",
   "lines.totals.invoice": "Factuur",

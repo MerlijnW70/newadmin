@@ -181,6 +181,69 @@ describe("client view (E9)", () => {
   });
 });
 
+function totalsOf(net: string, tax: string, payable: string): Partial<LinesDocument> {
+  return {
+    totals: {
+      lines_net: net,
+      allowance_total: "0.00",
+      tax_exclusive: net,
+      vat_total: tax,
+      payable,
+      breakdown: [{ category: "S", basis_points: 2100, lines_net: net, allowance: "0.00", taxable: net, tax }],
+    },
+    optional_lines_net: "0.00",
+  };
+}
+
+describe("client view unit tiers (E9)", () => {
+  it("offers the base quantity as standard and every unit tier, and updates the totals without saving", async () => {
+    const user = userEvent.setup();
+    const tiers = [
+      { from_quantity: "10", unit_price: "9" },
+      { from_quantity: "25", unit_price: "8" },
+    ];
+    const { calls } = renderEditor(doc([saved("u", 1, { quantity: "5", unit_price: "10", tiers, net: "50.00" })], totalsOf("50.00", "10.50", "60.50")));
+    await user.click(screen.getByRole("tab", { name: en["lines.view.client"] }));
+    const totals = within(screen.getByRole("complementary"));
+    expect(totals.getByText(euro(6_050n))).toBeTruthy();
+    const options = within(screen.getByRole("group", { name: en["lines.client.choose"] })).getAllByRole("button");
+    expect(options).toHaveLength(3);
+    expect(options.map((option) => option.getAttribute("aria-pressed"))).toEqual(["true", "false", "false"]);
+    expect(options[0]?.textContent).toContain(en["lines.client.standard"]);
+    expect(options[0]?.textContent).not.toContain("%");
+    expect(options[1]?.textContent).toContain(t("en", "lines.tiers.saving", { percent: 10 }));
+    expect(options[1]?.textContent).toContain(euro(900n));
+    expect(options[2]?.textContent).toContain(t("en", "lines.tiers.saving", { percent: 20 }));
+    expect(options[2]?.textContent).toContain(euro(800n));
+    await user.click(options[2]!);
+    expect(options.map((option) => option.getAttribute("aria-pressed"))).toEqual(["false", "false", "true"]);
+    expect(totals.getByText(euro(24_200n))).toBeTruthy();
+    expect(screen.getAllByText(euro(20_000n)).length).toBeGreaterThanOrEqual(2);
+    const again = within(screen.getByRole("group", { name: en["lines.client.choose"] })).getAllByRole("button");
+    expect(again).toHaveLength(3);
+    await user.click(again[0]!);
+    expect(totals.getByText(euro(6_050n))).toBeTruthy();
+    expect(again.map((option) => option.getAttribute("aria-pressed"))).toEqual(["true", "false", "false"]);
+    expect(calls.PUT).not.toHaveBeenCalled();
+    expect(calls.POST).not.toHaveBeenCalled();
+    expect(calls.GET).not.toHaveBeenCalled();
+  });
+
+  it("offers no standard option at or above the first tier and no options on an invoice", async () => {
+    const user = userEvent.setup();
+    const tiers = [{ from_quantity: "10", unit_price: "9" }];
+    renderEditor(doc([saved("u", 1, { quantity: "10", unit_price: "10", tiers, net: "90.00" })], totalsOf("90.00", "18.90", "108.90")));
+    await user.click(screen.getByRole("tab", { name: en["lines.view.client"] }));
+    const options = within(screen.getByRole("group", { name: en["lines.client.choose"] })).getAllByRole("button");
+    expect(options).toHaveLength(1);
+    expect(options[0]?.getAttribute("aria-pressed")).toBe("true");
+    cleanup();
+    renderEditor(doc([saved("u", 1, { quantity: "5", unit_price: "10", tiers, net: "50.00" })], { ...totalsOf("50.00", "10.50", "60.50"), kind: "invoice" }));
+    await user.click(screen.getByRole("tab", { name: en["lines.view.client"] }));
+    expect(screen.queryByRole("group", { name: en["lines.client.choose"] })).toBeNull();
+  });
+});
+
 describe("discount and package rows", () => {
   it("marks discount lines and package prices in the scan and client views", async () => {
     const user = userEvent.setup();
@@ -208,7 +271,7 @@ describe("discount and package rows", () => {
     await user.click(screen.getByRole("tab", { name: en["lines.view.client"] }));
     expect(container.querySelector('[data-kind="discount"]')?.className).toBe(`${clientStyles.line} ${clientStyles.discount}`);
     expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(screen.getAllByRole("group", { name: en["lines.client.choose"] })).toHaveLength(1);
+    expect(screen.getAllByRole("group", { name: en["lines.client.choose"] })).toHaveLength(2);
     expect(screen.getByText("Loyalty").className).toBe(clientStyles.title);
   });
 

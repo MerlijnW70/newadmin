@@ -13,6 +13,7 @@ import {
   previewTotals,
   savingPercent,
   serverTotals,
+  unitTierOptions,
   type LinePreviewInput,
   type TotalsLine,
 } from "../src/line_preview";
@@ -462,5 +463,31 @@ describe("draft helpers", () => {
     expect(savingPercent(undefined, "1")).toBeUndefined();
     expect(savingPercent("1", undefined)).toBeUndefined();
     expect(savingPercent("x", "1")).toBeUndefined();
+  });
+});
+
+describe("unitTierOptions", () => {
+  const tiers = [
+    { fromQuantity: "10", unitPrice: "9" },
+    { fromQuantity: "25", unitPrice: "8" },
+  ];
+
+  it("offers the base quantity as standard below the first tier, then every tier", () => {
+    expect(unitTierOptions("5", "10", tiers)).toEqual([
+      { quantity: "5", unitPrice: "10", tier: undefined, saving: undefined },
+      { quantity: "10", unitPrice: "9", tier: 0, saving: 10 },
+      { quantity: "25", unitPrice: "8", tier: 1, saving: 20 },
+    ]);
+    expect(unitTierOptions("-5", "10", tiers)).toHaveLength(3);
+  });
+
+  it("offers only the tiers from the first tier on or without a valid base", () => {
+    expect(unitTierOptions("10", "10", tiers).map((option) => option.tier)).toEqual([0, 1]);
+    expect(unitTierOptions("30", "10", tiers)).toHaveLength(2);
+    expect(unitTierOptions("x", "10", tiers)).toHaveLength(2);
+    expect(unitTierOptions("5", "10", [{ fromQuantity: "x", unitPrice: "1" }])).toEqual([
+      { quantity: "x", unitPrice: "1", tier: 0, saving: 90 },
+    ]);
+    expect(unitTierOptions("5", "10", [])).toEqual([]);
   });
 });

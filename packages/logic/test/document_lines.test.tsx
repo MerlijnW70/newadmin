@@ -145,7 +145,7 @@ describe("useDocumentLines saving (E1)", () => {
 });
 
 describe("useDocumentLines field errors (E2)", () => {
-  it("maps a refused package quantity onto the quantity field and keeps the typed value", async () => {
+  it("maps a package quantity refused by the server onto the quantity field and keeps the chosen value", async () => {
     const packages = [
       { from_quantity: "500", unit_price: "95" },
       { from_quantity: "1000", unit_price: "135" },
@@ -158,18 +158,30 @@ describe("useDocumentLines field errors (E2)", () => {
       ]);
     const { result } = renderLines(start, { [`PUT ${LINES}/a`]: refuse });
     expect(result.current.panel).toBe("tiers");
-    act(() => result.current.edit({ quantity: "750" }));
-    expect(result.current.rows[0]?.preview.errors).toEqual({ quantity: "package_quantity_not_a_tier" });
+    act(() => result.current.edit({ quantity: "1000" }));
+    expect(result.current.rows[0]?.preview.errors).toEqual({});
+    expect(result.current.rows[0]?.net).toBe("135.00");
     act(() => result.current.leave());
     await waitFor(() => expect(result.current.focusField).toBe("quantity"));
     expect(result.current.fieldErrors).toEqual({ quantity: "package_quantity_not_a_tier", "tiers[1].unit_price": "invalid_price" });
-    expect(result.current.draft?.quantity).toBe("750");
+    expect(result.current.draft?.quantity).toBe("1000");
     expect(result.current.formError).toBeUndefined();
-    act(() => result.current.edit({ quantity: "1000" }));
+    act(() => result.current.edit({ quantity: "500" }));
     expect(result.current.fieldErrors).toEqual({ "tiers[1].unit_price": "invalid_price" });
     expect(result.current.focusField).toBeUndefined();
     act(() => result.current.edit({ tiers: [] }));
     expect(result.current.fieldErrors).toEqual({});
+  });
+
+  it("maps an invalid quantity on a unit line onto the quantity field and keeps the typed value", async () => {
+    const refuse = () => errorResponse(422, "validation_failed", [{ field: "line.quantity", code: "invalid_quantity", message: "x" }]);
+    const { result } = renderLines(TWO, { [`PUT ${LINES}/a`]: refuse });
+    act(() => result.current.edit({ quantity: "2.00005" }));
+    expect(result.current.rows[0]?.preview.errors).toEqual({ quantity: "invalid_quantity" });
+    act(() => result.current.leave());
+    await waitFor(() => expect(result.current.focusField).toBe("quantity"));
+    expect(result.current.fieldErrors).toEqual({ quantity: "invalid_quantity" });
+    expect(result.current.draft?.quantity).toBe("2.00005");
   });
 
   it("stays on the line when a save fails and reports errors without fields", async () => {

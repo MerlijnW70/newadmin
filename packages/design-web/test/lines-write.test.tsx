@@ -110,7 +110,7 @@ function euro(cents: bigint): string {
 }
 
 describe("write view preview (E5)", () => {
-  it("previews the package net while typing and marks the chosen package", async () => {
+  it("previews the package net when a package quantity is chosen and marks it as the default choice", async () => {
     const user = userEvent.setup();
     const { client, calls } = stub();
     renderEditor(doc([saved("p", 1, { quantity: "500", tier_mode: "package", tiers: PACKAGES, net: "95.00", unit: "sheet" })]), client);
@@ -118,18 +118,55 @@ describe("write view preview (E5)", () => {
     expect(net.textContent).toBe(euro(9_500n));
     const radios = screen.getAllByRole("radio", { name: en["lines.tiers.default_choice"] });
     expect(radios.map((radio) => radio.getAttribute("aria-checked"))).toEqual(["true", "false", "false"]);
-    const quantity = screen.getByRole("textbox", { name: en["lines.column.quantity"] });
-    await user.clear(quantity);
-    await user.type(quantity, "2500");
+    expect(screen.queryByRole("textbox", { name: en["lines.column.quantity"] })).toBeNull();
+    const quantity = screen.getByRole("combobox", { name: en["lines.column.quantity"] }) as HTMLSelectElement;
+    expect([...quantity.options].map((option) => option.textContent)).toEqual(["500", "1,000", "2,500"]);
+    await user.selectOptions(quantity, "2500");
+    expect(quantity.value).toBe("2500");
     expect(net.textContent).toBe(euro(19_500n));
     expect(radios.map((radio) => radio.getAttribute("aria-checked"))).toEqual(["false", "false", "true"]);
     expect(screen.getByText(en["lines.price.package"])).toBeTruthy();
     expect(within(screen.getByRole("complementary")).getByText(euro(23_595n))).toBeTruthy();
-    expect(document.activeElement).toBe(quantity);
     expect(calls.PUT).not.toHaveBeenCalled();
     await user.click(radios[1]!);
-    expect((quantity as HTMLInputElement).value).toBe("1000");
+    expect(quantity.value).toBe("1000");
     expect(net.textContent).toBe(euro(13_500n));
+  });
+
+  it("keeps a package quantity the server refused in the select with its error", async () => {
+    const user = userEvent.setup();
+    const { client } = stub(() => refused("line.quantity", "package_quantity_not_a_tier"));
+    renderEditor(doc([saved("p", 1, { quantity: "750", tier_mode: "package", tiers: PACKAGES, net: "95.00" })]), client);
+    const quantity = screen.getByRole("combobox", { name: en["lines.column.quantity"] }) as HTMLSelectElement;
+    expect([...quantity.options].map((option) => option.value)).toEqual(["750", "500", "1000", "2500"]);
+    await user.selectOptions(quantity, "1000");
+    await user.selectOptions(quantity, "2500");
+    await user.click(document.body);
+    const message = await screen.findByText(errorMessage("en", "package_quantity_not_a_tier"));
+    expect(quantity.value).toBe("2500");
+    expect(quantity.getAttribute("aria-invalid")).toBe("true");
+    expect(quantity.getAttribute("aria-describedby")).toBe(message.id);
+    await waitFor(() => expect(document.activeElement).toBe(quantity));
+  });
+
+  it("previews the unit tier price while typing a quantity", async () => {
+    const user = userEvent.setup();
+    const tiers = [
+      { from_quantity: "10", unit_price: "9" },
+      { from_quantity: "25", unit_price: "8" },
+    ];
+    const { client, calls } = stub();
+    renderEditor(doc([saved("u", 1, { quantity: "5", tiers, net: "50.00" })]), client);
+    const quantity = screen.getByRole("textbox", { name: en["lines.column.quantity"] });
+    await user.clear(quantity);
+    await user.type(quantity, "30");
+    expect(screen.getByRole("status", { name: en["lines.column.net"] }).textContent).toBe(euro(24_000n));
+    const radios = screen.getAllByRole("radio", { name: en["lines.tiers.default_choice"] });
+    expect(radios.map((radio) => radio.getAttribute("aria-checked"))).toEqual(["false", "true"]);
+    const chosen = radios[1]!.closest("[data-tier]") as HTMLElement;
+    expect((within(chosen).getByRole("textbox", { name: en["lines.tiers.unit_price"] }) as HTMLInputElement).value).toBe("8");
+    expect(document.activeElement).toBe(quantity);
+    expect(calls.PUT).not.toHaveBeenCalled();
   });
 
   it("shows the live saving per unit tier and edits tiers in the panel", async () => {

@@ -405,6 +405,7 @@ export const en = {
   "lines.client.choose": "Choose an option",
   "lines.client.include": "Include in the total",
   "lines.client.per_unit": "{price} / {unit}",
+  "lines.client.standard": "Standard",
   "lines.totals.title": "Overview",
   "lines.totals.quote": "Quote",
   "lines.totals.invoice": "Invoice",

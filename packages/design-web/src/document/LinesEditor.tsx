@@ -59,6 +59,7 @@ export function LinesEditor({ view, today, locale }: LinesEditorProps) {
                       docKind={view.docKind}
                       currency={currency}
                       included={view.included.has(row.draft.key)}
+                      baseQuantity={view.document.lines.find((line) => line.id === row.draft.id)?.quantity ?? row.draft.quantity}
                       onToggle={view.toggleIncluded}
                       onChoose={view.chooseQuantity}
                       locale={locale}

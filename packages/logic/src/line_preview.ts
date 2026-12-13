@@ -346,3 +346,23 @@ export function savingPercent(base: string | undefined, price: string | undefine
   const percent = Number(divideRounded((reference - value) * 100n, reference));
   return percent > 0 ? percent : undefined;
 }
+
+export interface TierOption {
+  readonly quantity: string;
+  readonly unitPrice: string;
+  readonly tier: number | undefined;
+  readonly saving: number | undefined;
+}
+
+export function unitTierOptions(baseQuantity: string, unitPrice: string, tiers: readonly TierText[]): TierOption[] {
+  const base = parseScaled(baseQuantity, MAX_QUANTITY);
+  const first = tiers[0] === undefined ? undefined : parseScaled(tiers[0].fromQuantity, MAX_QUANTITY);
+  const standard = base !== undefined && first !== undefined && abs(base) < first;
+  const options = tiers.map((tier, index) => ({
+    quantity: tier.fromQuantity,
+    unitPrice: tier.unitPrice,
+    tier: index,
+    saving: savingPercent(unitPrice, tier.unitPrice),
+  }));
+  return standard ? [{ quantity: baseQuantity, unitPrice, tier: undefined, saving: undefined }, ...options] : options;
+}

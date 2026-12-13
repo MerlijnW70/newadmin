@@ -1,5 +1,5 @@
 import { t, type Locale } from "@app/i18n";
-import { packageUnitPrice, savingPercent, type DocKind, type LineRow } from "@app/logic";
+import { packageUnitPrice, savingPercent, unitTierOptions, type DocKind, type LineRow } from "@app/logic";
 import editor from "./LinesEditor.module.css";
 import styles from "./LineClient.module.css";
 import { detailLines, LineDate } from "./LineScan";
@@ -10,12 +10,13 @@ export interface LineClientProps {
   docKind: DocKind;
   currency: string;
   included: boolean;
+  baseQuantity: string;
   onToggle(key: string): void;
   onChoose(key: string, quantity: string): void;
   locale: Locale;
 }
 
-export function LineClient({ row, docKind, currency, included, onToggle, onChoose, locale }: LineClientProps) {
+export function LineClient({ row, docKind, currency, included, baseQuantity, onToggle, onChoose, locale }: LineClientProps) {
   const { draft, preview } = row;
   const discount = draft.kind === "discount";
   const optional = draft.optional && docKind === "quote";
@@ -83,6 +84,36 @@ export function LineClient({ row, docKind, currency, included, onToggle, onChoos
                       </button>
                     );
                   })}
+                </div>
+              </div>
+            ) : null}
+            {!packaged && draft.tiers.length > 0 && docKind === "quote" ? (
+              <div className={styles.options} role="group" aria-label={t(locale, "lines.client.choose")}>
+                <span className={styles.muted}>{t(locale, "lines.client.choose")}</span>
+                <div className={`${styles.cards} ${styles.three}`}>
+                  {unitTierOptions(baseQuantity, draft.unitPrice, draft.tiers).map((option) => (
+                    <button
+                      key={option.tier ?? "standard"}
+                      type="button"
+                      className={styles.card}
+                      aria-pressed={option.tier === preview.appliedTier?.index}
+                      onClick={() => onChoose(draft.key, option.quantity)}
+                    >
+                      <span className={styles.cardHead}>
+                        <span>
+                          {formatQuantity(locale, option.quantity)} {unit}
+                        </span>
+                        {option.saving === undefined ? null : (
+                          <span className={styles.saving}>{t(locale, "lines.tiers.saving", { percent: option.saving })}</span>
+                        )}
+                      </span>
+                      <span className={styles.cardFoot}>
+                        {option.tier === undefined
+                          ? t(locale, "lines.client.standard")
+                          : t(locale, "lines.client.per_unit", { price: formatPrice(locale, option.unitPrice, currency), unit })}
+                      </span>
+                    </button>
+                  ))}
                 </div>
               </div>
             ) : null}
