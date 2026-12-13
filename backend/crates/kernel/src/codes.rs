@@ -35,5 +35,6 @@ pub const INVALID_STATUS: Code = Code::new("invalid_status");
 pub const INVALID_VAT_NUMBER: Code = Code::new("invalid_vat_number");
 pub const REQUIRED: Code = Code::new("required");
 pub const SCOPES_INVALID: Code = Code::new("scopes_invalid");
+pub const NUMBER_TAKEN: Code = Code::new("number_taken");
 pub const STALE_VERSION: Code = Code::new("stale_version");
 pub const UNSUPPORTED_CURRENCY: Code = Code::new("unsupported_currency");

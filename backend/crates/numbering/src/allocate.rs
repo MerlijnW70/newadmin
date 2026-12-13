@@ -6,6 +6,23 @@ use crate::date::{invalid_date, parse_date};
 use crate::series::{Kind, load_series};
 use crate::template::{period_key, render};
 
+pub fn series_key(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Quote => "quote",
+        Kind::Invoice | Kind::CreditNote => "invoice",
+    }
+}
+
+pub async fn lock_series(conn: &mut PgConnection, tenant: TenantId, kind: Kind) -> AppResult<()> {
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1::text || '/' || $2, 0))")
+        .bind(tenant.as_uuid())
+        .bind(series_key(kind))
+        .execute(conn)
+        .await
+        .map_err(DbError::from)?;
+    Ok(())
+}
+
 pub async fn allocate(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -30,4 +47,16 @@ pub async fn allocate(
     .await
     .map_err(DbError::from)?;
     Ok(render(&series.template, date, i64::from(value)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn invoices_and_credit_notes_share_one_series_key() {
+        assert_eq!(series_key(Kind::Invoice), "invoice");
+        assert_eq!(series_key(Kind::CreditNote), "invoice");
+        assert_eq!(series_key(Kind::Quote), "quote");
+    }
 }

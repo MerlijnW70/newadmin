@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use db::DbError;
 use kernel::{AppResult, TenantId};
 use numbering::template::parse;
-use numbering::{Date, Kind, Period, Series, load_series, parse_date, period_key};
+use numbering::{Date, Kind, Period, Series, load_series, lock_series, parse_date, period_key};
 use sqlx::PgConnection;
 
 use crate::batch::ImportBatch;
@@ -65,6 +65,7 @@ pub(crate) async fn raises(
         if creates.is_empty() {
             continue;
         }
+        lock_series(&mut *conn, tenant, kind).await?;
         let series = load_series(&mut *conn, tenant, kind).await?;
         for (number, issued) in creates {
             if let Some((period, seq)) = raise_for(&series, number, issued) {

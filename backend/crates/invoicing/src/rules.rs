@@ -5,7 +5,7 @@ use kernel::codes::{CLIENT_ARCHIVED, INVALID_RANGE, REQUIRED};
 use kernel::money::Money;
 use kernel::{AppError, AppResult, FieldError, TenantId};
 use numbering::date::invalid_date;
-use numbering::{Date, Kind, parse_date};
+use numbering::{Date, Kind, parse_date, series_key};
 use sqlx::PgConnection;
 
 use crate::codes::{
@@ -83,6 +83,14 @@ pub async fn resolve_date(conn: &mut PgConnection, input: Option<&str>) -> AppRe
     pick_date(input, today).map(format_date)
 }
 
+pub fn same_series(kind: Kind) -> Vec<&'static str> {
+    Kind::ALL
+        .into_iter()
+        .filter(|other| series_key(*other) == series_key(kind))
+        .map(|other| other.as_str())
+        .collect()
+}
+
 pub async fn ensure_chronological(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -90,11 +98,11 @@ pub async fn ensure_chronological(
     date: &str,
 ) -> AppResult<()> {
     let later: bool = sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM documents WHERE organization_id = $1 AND kind = $2 \
-         AND status NOT IN ('draft', 'imported') AND issue_date > $3::date)",
+        "SELECT EXISTS (SELECT 1 FROM documents WHERE organization_id = $1 AND kind = ANY($2) \
+         AND status <> 'draft' AND issue_date > $3::date)",
     )
     .bind(tenant.as_uuid())
-    .bind(kind.as_str())
+    .bind(same_series(kind))
     .bind(date)
     .fetch_one(conn)
     .await
@@ -257,6 +265,13 @@ mod tests {
         );
         assert_eq!(exceeds_invoice().code(), "exceeds_invoice");
         assert_eq!(exceeds_invoice().status_code(), 409);
+    }
+
+    #[test]
+    fn invoices_and_credit_notes_are_one_series() {
+        assert_eq!(same_series(Kind::Invoice), ["invoice", "credit_note"]);
+        assert_eq!(same_series(Kind::CreditNote), ["invoice", "credit_note"]);
+        assert_eq!(same_series(Kind::Quote), ["quote"]);
     }
 
     #[test]

@@ -8,7 +8,7 @@ use documents::{Descriptions, HeaderInput, validate_line_with};
 use kernel::Code;
 use kernel::money::{Currency, DocumentInput, LineAmount, Money, Totals, compute_totals, line_net};
 use kernel::{AppResult, Locale};
-use numbering::parse_date;
+use numbering::{Kind, parse_date, series_key};
 use rust_decimal::Decimal;
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
@@ -26,9 +26,9 @@ pub const INVALID_NUMBER: Code = Code::new("invalid_number");
 pub use documents::codes::UNKNOWN_CLIENT;
 pub use kernel::codes::INVALID_DATE;
 pub const DUPLICATE_NUMBER: Code = Code::new("duplicate_number");
-pub const NUMBER_TAKEN: Code = Code::new("number_taken");
 pub use kernel::codes::INVALID_AMOUNT;
 pub use kernel::codes::INVALID_LENGTH;
+pub use kernel::codes::NUMBER_TAKEN;
 pub const MAX_SOURCE_AMOUNT: i64 = 1_000_000_000_000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -58,6 +58,10 @@ fn key(document: &ImportDocument) -> (String, String) {
     (document.kind.as_str().into(), document.number.clone())
 }
 
+fn series_number(document: &ImportDocument) -> (String, String) {
+    (series_key(document.kind).into(), document.number.clone())
+}
+
 pub(crate) fn line_field(index: usize, field: &str) -> String {
     let name = field.strip_prefix("line.").unwrap_or(field);
     format!("lines[{index}].{name}")
@@ -72,7 +76,7 @@ fn number_errors(document: &ImportDocument, known: &Known<'_>) -> Vec<Code> {
     if known.repeated_numbers.contains(&key(document)) {
         codes.push(DUPLICATE_NUMBER);
     }
-    if known.taken.contains(&key(document)) {
+    if known.taken.contains(&series_number(document)) {
         codes.push(NUMBER_TAKEN);
     }
     codes
@@ -243,7 +247,9 @@ async fn taken_numbers(
             .fetch_all(conn)
             .await
             .map_err(DbError::from)?;
-    Ok(rows.into_iter().collect())
+    rows.into_iter()
+        .map(|(kind, number)| Ok((series_key(Kind::parse(&kind)?).into(), number)))
+        .collect()
 }
 
 pub(crate) async fn plan_documents(

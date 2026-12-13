@@ -8,9 +8,10 @@ use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
-use crate::codes::{INVALID_TRANSITION, NOT_EDITABLE};
+use crate::codes::{CREDIT_NOTE_CLIENT, INVALID_TRANSITION, NOT_EDITABLE};
 use crate::model::{ClientInfo, ResolvedHeader};
 use crate::model::{Document, HeaderInput};
+use crate::relation::CREDITS;
 use crate::validate::{normalize_header, validate_header};
 use crate::view::load_document;
 
@@ -71,6 +72,35 @@ pub(crate) fn normalized_header(input: &HeaderInput) -> Value {
             value
         }
         _ => json!(input),
+    }
+}
+
+pub fn credit_note_client() -> AppError {
+    AppError::Validation {
+        fields: vec![FieldError {
+            field: "client_id".into(),
+            code: CREDIT_NOTE_CLIENT,
+            detail: None,
+            message: "A credit note always belongs to the client of its invoice".into(),
+        }],
+    }
+}
+
+async fn ensure_credit_client(conn: &mut PgConnection, id: Uuid, client: Uuid) -> AppResult<()> {
+    let moved: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM documents \
+         WHERE id = $1 AND relation = $2 AND client_id <> $3)",
+    )
+    .bind(id)
+    .bind(CREDITS)
+    .bind(client)
+    .fetch_one(conn)
+    .await
+    .map_err(DbError::from)?;
+    if moved {
+        Err(credit_note_client())
+    } else {
+        Ok(())
     }
 }
 
@@ -244,6 +274,7 @@ impl Command for UpdateHeader {
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Document> {
         let (header, reference) = resolve(ctx.conn(), None, &self.header).await?;
         claim(ctx.conn(), self.id, self.expected_version).await?;
+        ensure_credit_client(ctx.conn(), self.id, header.client_id).await?;
         sqlx::query(
             "UPDATE documents SET client_id = $2, locale = $3, discount_basis_points = $4, \
              notes = $5, buyer_reference = $6 WHERE id = $1",

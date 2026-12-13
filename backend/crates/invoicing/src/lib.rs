@@ -2,6 +2,7 @@ pub mod codes;
 pub mod convert;
 pub mod copy;
 pub mod credit;
+pub mod credit_check;
 pub mod issue;
 pub mod quote;
 pub mod rules;

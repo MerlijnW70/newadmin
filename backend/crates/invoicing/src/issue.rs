@@ -1,18 +1,17 @@
 use commands::{Command, CommandCtx, DomainEvent, SubjectType, after_state, topics};
 use db::DbError;
-use documents::{
-    CREDITS, Document, claim, invalid_transition, load_document, open_amount, payable_of,
-};
+use documents::{Document, claim, invalid_transition, load_document};
+use kernel::codes::NUMBER_TAKEN;
 use kernel::{AppError, AppResult, Permission};
-use numbering::{Kind, allocate};
+use numbering::{Kind, allocate, lock_series};
 use org::{load_profile, missing_for_invoicing, missing_for_quotes};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
-use crate::rules::{blocking, ensure_chronological, ensure_within, problems, resolve_date};
+use crate::credit_check::{check_credit, ensure_credit_date};
+use crate::rules::{blocking, ensure_chronological, problems, resolve_date};
 use crate::snapshot::{buyer, load_client, seller};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
@@ -32,6 +31,7 @@ pub(crate) struct Issue<'a> {
     pub(crate) valid_days: Option<i32>,
 }
 
+pub const INVOICE_NUMBER_KEY: &str = "documents_invoice_number_key";
 pub const INVOICE_KINDS: [Kind; 2] = [Kind::Invoice, Kind::CreditNote];
 
 pub(crate) fn document_event(
@@ -59,23 +59,27 @@ pub fn accepted(planned: Kind, stored: &str) -> Option<Kind> {
     kinds.iter().copied().find(|kind| kind.as_str() == stored)
 }
 
-pub fn credited_invoice(document: &Document) -> AppResult<Uuid> {
-    match &document.related {
-        Some(related) if related.relation == CREDITS => Ok(related.id),
-        _ => Err(AppError::Internal("credit note without its invoice".into())),
+pub fn number_taken() -> AppError {
+    AppError::Conflict {
+        code: NUMBER_TAKEN,
+        message: "This document number is already in use".into(),
     }
 }
 
-async fn check_credit(conn: &mut PgConnection, document: &Document) -> AppResult<Document> {
-    let invoice = credited_invoice(document)?;
-    sqlx::query("SELECT id FROM documents WHERE id = $1 FOR UPDATE")
-        .bind(invoice)
-        .execute(&mut *conn)
-        .await
-        .map_err(DbError::from)?;
-    let credit = payable_of(&mut *conn, document.id).await?;
-    ensure_within(credit, open_amount(&mut *conn, invoice).await?)?;
-    load_document(conn, invoice).await
+pub fn taken_or(constraint: Option<&str>, error: DbError) -> AppError {
+    if constraint == Some(INVOICE_NUMBER_KEY) {
+        number_taken()
+    } else {
+        error.into()
+    }
+}
+
+fn number_error(error: sqlx::Error) -> AppError {
+    let constraint = match &error {
+        sqlx::Error::Database(database) => database.constraint().map(String::from),
+        _ => None,
+    };
+    taken_or(constraint.as_deref(), DbError::from(error))
 }
 
 pub(crate) async fn issue(ctx: &mut CommandCtx<'_>, plan: Issue<'_>) -> AppResult<Document> {
@@ -85,6 +89,10 @@ pub(crate) async fn issue(ctx: &mut CommandCtx<'_>, plan: Issue<'_>) -> AppResul
     let document = load_document(&mut *conn, plan.id).await?;
     let kind = accepted(plan.kind, &document.kind).ok_or_else(invalid_transition)?;
     let date = resolve_date(&mut *conn, plan.issue_date).await?;
+    lock_series(&mut *conn, tenant, kind).await?;
+    if kind == Kind::CreditNote {
+        ensure_credit_date(&document, &date)?;
+    }
     ensure_chronological(&mut *conn, tenant, kind, &date).await?;
     let client = load_client(&mut *conn, document.client_id).await?;
     let profile = load_profile(&mut *conn).await?;
@@ -118,7 +126,7 @@ pub(crate) async fn issue(ctx: &mut CommandCtx<'_>, plan: Issue<'_>) -> AppResul
     .bind(buyer)
     .execute(&mut *conn)
     .await
-    .map_err(DbError::from)?;
+    .map_err(number_error)?;
     load_document(conn, plan.id).await
 }
 
@@ -177,5 +185,22 @@ mod tests {
             Some(Kind::CreditNote)
         );
         assert_eq!(accepted(Kind::CreditNote, "invoice"), None);
+    }
+
+    #[test]
+    fn only_the_shared_number_index_means_number_taken() {
+        let duplicate = || DbError::UniqueViolation("duplicate".into());
+        assert_eq!(
+            taken_or(Some(INVOICE_NUMBER_KEY), duplicate()),
+            number_taken()
+        );
+        assert_eq!(
+            taken_or(Some("documents_number_key"), duplicate()).code(),
+            "conflict"
+        );
+        assert_eq!(taken_or(None, duplicate()).code(), "conflict");
+        assert_eq!(number_taken().code(), "number_taken");
+        assert_eq!(number_taken().status_code(), 409);
+        assert_eq!(INVOICE_NUMBER_KEY, "documents_invoice_number_key");
     }
 }

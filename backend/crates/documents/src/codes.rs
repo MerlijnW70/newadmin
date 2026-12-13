@@ -9,3 +9,4 @@ pub const TIERS_NOT_ALLOWED: Code = Code::new("tiers_not_allowed");
 pub const TOO_MANY_TIERS: Code = Code::new("too_many_tiers");
 pub const TIERS_NOT_ASCENDING: Code = Code::new("tiers_not_ascending");
 pub const UNKNOWN_CLIENT: Code = Code::new("unknown_client");
+pub const CREDIT_NOTE_CLIENT: Code = Code::new("credit_note_client");

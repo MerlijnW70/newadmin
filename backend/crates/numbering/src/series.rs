@@ -13,6 +13,7 @@ use crate::template::{Reset, Template, period_key, render, validate};
 pub use kernel::codes::INVALID_KIND;
 pub const INVALID_NEXT: Code = Code::new("invalid_next");
 pub const WOULD_REUSE_NUMBER: Code = Code::new("would_reuse_number");
+pub const TEMPLATE_SHARED: Code = Code::new("template_shared");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -30,6 +31,14 @@ impl Kind {
             Kind::Invoice => "invoice",
             Kind::Quote => "quote",
             Kind::CreditNote => "credit_note",
+        }
+    }
+
+    pub fn partner(&self) -> Option<Kind> {
+        match self {
+            Kind::Invoice => Some(Kind::CreditNote),
+            Kind::CreditNote => Some(Kind::Invoice),
+            Kind::Quote => None,
         }
     }
 
@@ -116,6 +125,17 @@ pub fn invalid_next() -> AppError {
     }
 }
 
+pub fn template_shared() -> AppError {
+    AppError::Validation {
+        fields: vec![FieldError {
+            field: "template".into(),
+            code: TEMPLATE_SHARED,
+            detail: None,
+            message: "Invoices and credit notes need different number formats".into(),
+        }],
+    }
+}
+
 fn series(text: String, reset: &str, version: i32) -> AppResult<Series> {
     let (template, reset) = validate(&text, reset)
         .map_err(|_| AppError::Internal(format!("stored numbering series is invalid: {text}")))?;
@@ -144,6 +164,22 @@ pub async fn load_series(
     match row {
         Some((text, reset, version)) => series(text, &reset, version),
         None => series(kind.default_template().into(), Reset::Yearly.as_str(), 0),
+    }
+}
+
+async fn ensure_own_template(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    kind: Kind,
+    template: &str,
+) -> AppResult<()> {
+    let Some(other) = kind.partner() else {
+        return Ok(());
+    };
+    if load_series(conn, tenant, other).await?.text == template {
+        Err(template_shared())
+    } else {
+        Ok(())
     }
 }
 
@@ -201,6 +237,7 @@ impl Command for UpdateSeries {
         let (_, reset) = validate(&self.template, &self.reset)?;
         let tenant = ctx.tenant();
         let conn = ctx.conn();
+        ensure_own_template(&mut *conn, tenant, self.kind, &self.template).await?;
         let saved: Option<i32> = if self.expected_version == 0 {
             sqlx::query_scalar(
                 "INSERT INTO number_series (organization_id, kind, template, reset) \

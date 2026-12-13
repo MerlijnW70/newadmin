@@ -319,12 +319,13 @@ async fn e5_taken_and_duplicate_numbers_are_errors() {
         triple("d1", "number", "number_taken"),
         triple("d2", "number", "duplicate_number"),
         triple("d3", "number", "duplicate_number"),
+        triple("d5", "number", "number_taken"),
         triple("x2", "number", "number_taken"),
     ];
     assert_eq!(errors(&report), expected);
     let actions: Vec<Action> = report.documents.iter().map(|d| d.action).collect();
     let (c, e, a) = (Action::Create, Action::Error, Action::AlreadyImported);
-    assert_eq!(actions, [e, e, e, c, c, a, e]);
+    assert_eq!(actions, [e, e, e, c, e, a, e]);
     assert_eq!(
         world.commit(&docs).await.unwrap_err().code(),
         "import_has_errors"
@@ -333,7 +334,7 @@ async fn e5_taken_and_duplicate_numbers_are_errors() {
 }
 
 #[tokio::test]
-async fn e6_imported_documents_are_read_only_and_ignored_by_chronology() {
+async fn e6_imported_documents_are_read_only_and_count_for_chronology() {
     let world = World::new().await;
     let docs = batch(vec![document("d1", "invoice", "H-1", "2026-11-30")]);
     let result = world.commit(&docs).await.unwrap();
@@ -356,13 +357,8 @@ async fn e6_imported_documents_are_read_only_and_ignored_by_chronology() {
     assert_eq!(world.run(update).await.unwrap_err().code(), "not_editable");
     let error = world.issue(&imported, "2026-11-30").await.unwrap_err();
     assert_eq!(error.code(), "not_editable");
-    let issued = world
-        .issue(&world.draft().await, "2026-03-02")
-        .await
-        .unwrap();
-    assert_eq!(issued.issue_date.as_deref(), Some("2026-03-02"));
     let early = world
-        .issue(&world.draft().await, "2026-03-01")
+        .issue(&world.draft().await, "2026-03-02")
         .await
         .unwrap_err();
     assert_eq!(early.code(), "date_before_last_issued");

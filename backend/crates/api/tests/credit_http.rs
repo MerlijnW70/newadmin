@@ -270,3 +270,53 @@ async fn e8_accepted_quotes_are_converted_over_http() {
         .fails(409, "already_converted");
     test_db.drop_db().await.unwrap();
 }
+
+#[tokio::test]
+async fn credit_notes_stay_within_each_vat_group_and_after_the_invoice_over_http() {
+    let test_db = TestDb::create().await.unwrap();
+    let app = app(test_db.db());
+    let owner = User::register(&app, "ann@example.com").await;
+    let client_id = setup(&owner).await;
+    let invoice = draft(&owner, "invoice", &client_id, false).await;
+    let zero = json!({ "version": invoice["version"], "line": {
+        "description": "Export", "quantity": "1", "unit": "piece", "unit_price": "100.00",
+        "vat": { "category": "Z", "basis_points": 0 },
+    }});
+    let lines = format!("{}/lines", path_of(&invoice));
+    let invoice = owner.go("POST", &lines, zero).await.is(201).clone();
+    let body = json!({ "version": invoice["version"], "issue_date": "2026-03-02" });
+    let invoice = act(&owner, &invoice, "issue", body).await;
+    assert_eq!(invoice["totals"]["payable"], "221.00");
+    let uri = format!("{}/credit", path_of(&invoice));
+    let body = json!({ "version": invoice["version"] });
+    let note = owner.go("POST", &uri, body).await.is(201).clone();
+    let early = json!({ "version": note["version"], "issue_date": "2026-03-01" });
+    let refused = owner
+        .go("POST", &format!("{}/issue", path_of(&note)), early)
+        .await;
+    refused.fails(422, "validation_failed");
+    let field = &refused.body["error"]["fields"][0];
+    assert_eq!(field["field"], "issue_date");
+    assert_eq!(field["code"], "credit_before_invoice");
+    let line = |index: usize| note["lines"][index]["id"].as_str().unwrap().to_string();
+    let first = format!("{}/lines/{}", path_of(&note), line(0));
+    let raised = json!({ "version": note["version"], "line": {
+        "description": "Design", "quantity": "-1", "unit": "piece", "unit_price": "182.64",
+        "vat": { "category": "S", "basis_points": 2100 },
+    }});
+    let note = owner.go("PUT", &first, raised).await.is(200).clone();
+    let second = format!(
+        "{}/lines/{}?version={}",
+        path_of(&note),
+        line(1),
+        note["version"]
+    );
+    let note = owner.go("DELETE", &second, NO).await.is(200).clone();
+    assert_eq!(note["totals"]["payable"], "-220.99");
+    let body = json!({ "version": note["version"], "issue_date": "2026-03-02" });
+    let refused = owner
+        .go("POST", &format!("{}/issue", path_of(&note)), body)
+        .await;
+    refused.fails(409, "credit_exceeds_vat_group");
+    test_db.drop_db().await.unwrap();
+}

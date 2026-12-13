@@ -2,7 +2,7 @@
 
 use commands::Command;
 use kernel::{AppError, MembershipRole as R, Permission};
-use numbering::series::INVALID_NEXT;
+use numbering::series::{INVALID_NEXT, TEMPLATE_SHARED};
 use numbering::series::{invalid_next, stale_version, would_reuse_number};
 use numbering::template::INVALID_TEMPLATE;
 use numbering::template::RESET_NEEDS_PERIOD_TOKEN;
@@ -214,5 +214,32 @@ async fn counters_and_series_are_tenant_rows_without_delete() {
         assert!(refused.is_err(), "{table}");
         tx.rollback().await.unwrap();
     }
+    w.drop().await;
+}
+
+#[tokio::test]
+async fn e3_invoices_and_credit_notes_keep_different_templates() {
+    let w = World::new().await;
+    assert_eq!(Kind::Invoice.partner(), Some(Kind::CreditNote));
+    assert_eq!(Kind::CreditNote.partner(), Some(Kind::Invoice));
+    assert_eq!(Kind::Quote.partner(), None);
+    let shared = update(Kind::CreditNote, 0, "F-{YYYY}-{SEQ:4}", "yearly");
+    let refused = w.run(w.org, R::Owner, shared).await;
+    assert_eq!(field_codes(refused), one("template", TEMPLATE_SHARED));
+    assert_eq!(TEMPLATE_SHARED.as_str(), "template_shared");
+    let shared = update(Kind::Invoice, 0, "C-{YYYY}-{SEQ:4}", "yearly");
+    let refused = w.run(w.org, R::Owner, shared).await;
+    assert_eq!(field_codes(refused), one("template", TEMPLATE_SHARED));
+    let quote = update(Kind::Quote, 0, "F-{YYYY}-{SEQ:4}", "yearly");
+    w.run(w.org, R::Owner, quote).await.unwrap();
+    let moved = update(Kind::Invoice, 0, "INV-{YYYY}-{SEQ:4}", "yearly");
+    w.run(w.org, R::Owner, moved).await.unwrap();
+    let freed = update(Kind::CreditNote, 0, "F-{YYYY}-{SEQ:4}", "yearly");
+    w.run(w.org, R::Owner, freed).await.unwrap();
+    let back = update(Kind::Invoice, 1, "F-{YYYY}-{SEQ:4}", "yearly");
+    let refused = w.run(w.org, R::Owner, back).await;
+    assert_eq!(field_codes(refused), one("template", TEMPLATE_SHARED));
+    let elsewhere = update(Kind::CreditNote, 0, "INV-{YYYY}-{SEQ:4}", "yearly");
+    w.run(w.other, R::Owner, elsewhere).await.unwrap();
     w.drop().await;
 }
