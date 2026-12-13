@@ -78,3 +78,20 @@ export {
   type LineUnit,
   type SavedLine,
 } from "./document_lines";
+export {
+  PAGE_SIZE,
+  businessToday,
+  useClientOptions,
+  useCreateDocument,
+  useDocument,
+  useDocumentList,
+  type ClientField,
+  type ClientOption,
+  type ClientOptionsView,
+  type CreateDocumentView,
+  type DocumentFilter,
+  type DocumentListView,
+  type DocumentState,
+  type DocumentSummary,
+  type NewDocumentKind,
+} from "./documents";

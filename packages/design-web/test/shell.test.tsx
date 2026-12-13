@@ -30,7 +30,14 @@ function renderSignedIn(overrides: Partial<SignedInProps> = {}) {
     resendVerification: resendView(),
     ...overrides,
   };
-  return { ...render(<SignedIn {...props} />), onLogout };
+  return {
+    ...render(
+      <SignedIn {...props}>
+        <p>screen content</p>
+      </SignedIn>,
+    ),
+    onLogout,
+  };
 }
 
 describe("SignedIn verify notice (R6)", () => {
@@ -40,7 +47,7 @@ describe("SignedIn verify notice (R6)", () => {
     expect(notice.className).toBe(noticeStyles.notice);
     expect(within(notice).getByText(messages.nl["verify.notice"])).toBeTruthy();
     expect(within(notice).getByRole("button").textContent).toBe(messages.nl["verify.notice.resend"]);
-    expect(screen.getByRole("main").textContent).toBe(messages.nl["shell.signed_in"]);
+    expect(screen.getByRole("main").textContent).toBe("screen content");
     expect(notice.previousElementSibling).toBe(screen.getByRole("banner"));
   });
 
@@ -77,11 +84,11 @@ describe("SignedIn", () => {
     expect(within(header).getAllByRole("definition").map((value) => value.textContent)).toEqual(["Owner Name"]);
   });
 
-  it("shows the localized signed-in placeholder in a width-limited main area", () => {
+  it("renders its children in a width-limited main area", () => {
     renderSignedIn({ locale: "nl" });
     const main = screen.getByRole("main");
     expect(main.className).toBe(signedInStyles.main);
-    expect(main.textContent).toBe(messages.nl["shell.signed_in"]);
+    expect(main.innerHTML).toBe("<p>screen content</p>");
     expect(screen.getByRole("button").textContent).toBe(messages.nl["shell.sign_out"]);
     expect(screen.getByText(messages.nl["shell.organization"])).toBeTruthy();
     expect(screen.getByText(messages.nl["shell.user"])).toBeTruthy();
@@ -126,6 +133,25 @@ describe("SignedIn sign-out error", () => {
     const { container } = renderSignedIn();
     expect(container.querySelector('[aria-live="polite"]')?.textContent).toBe("");
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("SignedIn without children", () => {
+  it("leaves the main area empty", () => {
+    render(
+      <SignedIn
+        appName={APP_NAME}
+        userName="Owner Name"
+        organizationName={undefined}
+        locale="en"
+        onLogout={vi.fn()}
+        loggingOut={false}
+        logoutError={undefined}
+        emailVerified
+        resendVerification={resendView()}
+      />,
+    );
+    expect(screen.getByRole("main").textContent).toBe("");
   });
 });
 

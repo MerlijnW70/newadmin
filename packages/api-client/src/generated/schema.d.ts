@@ -2291,6 +2291,7 @@ export interface components {
             client_id: string;
             client_name: string;
             created_at: string;
+            currency: string;
             id: string;
             issue_date?: string | null;
             kind: string;
@@ -2631,6 +2632,7 @@ export interface components {
         };
         MembershipRole: "owner" | "admin" | "member" | "bookkeeper" | "readonly";
         MetaBody: {
+            business_time_zone: string;
             name: string;
             slug: string;
             version: string;

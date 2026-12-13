@@ -16,7 +16,6 @@ const ERROR_CODES = [
 ];
 const SHELL_KEYS = [
   "shell.loading",
-  "shell.signed_in",
   "shell.sign_out",
   "shell.organization",
   "shell.user",
@@ -107,8 +106,8 @@ describe("shell keys", () => {
   it("are translated", () => {
     expect(t("en", "shell.sign_out")).toBe("Sign out");
     expect(t("nl", "shell.sign_out")).toBe("Uitloggen");
-    expect(t("en", "shell.signed_in")).toBe("You are signed in.");
-    expect(t("nl", "shell.signed_in")).toBe("Je bent ingelogd.");
+    expect(t("en", "documents.title")).toBe("Documents");
+    expect(t("nl", "documents.title")).toBe("Documenten");
     for (const key of SHELL_KEYS) expect(t("nl", key)).not.toBe(t("en", key));
   });
 
@@ -148,5 +147,30 @@ describe("errorMessage", () => {
       const texts = ERROR_CODES.map((code) => errorMessage(locale, code));
       expect(new Set(texts).size).toBe(ERROR_CODES.length);
     }
+  });
+});
+
+describe("documents keys", () => {
+  const family = (locale: (typeof LOCALES)[number], prefix: string) =>
+    Object.keys(messages[locale])
+      .filter((key) => key.startsWith(prefix))
+      .map((key) => key.slice(prefix.length));
+
+  it("name exactly the kinds and statuses the backend has", () => {
+    for (const locale of LOCALES) {
+      expect(family(locale, "documents.kind.")).toEqual(["quote", "invoice", "credit_note"]);
+      expect(family(locale, "documents.status.")).toEqual(["draft", "issued", "sent", "accepted", "declined", "imported"]);
+    }
+  });
+
+  it("are translated", () => {
+    expect(t("en", "documents.new_quote")).toBe("New quote");
+    expect(t("nl", "documents.new_quote")).toBe("Nieuwe offerte");
+    expect(t("en", "documents.new_invoice")).toBe("New invoice");
+    expect(t("nl", "documents.new_invoice")).toBe("Nieuwe factuur");
+    expect(t("en", "documents.draft")).toBe("Draft");
+    expect(t("nl", "documents.draft")).toBe("Concept");
+    expect(t("en", "documents.not_found")).toBe("This document does not exist.");
+    expect(t("nl", "documents.not_found")).toBe("Dit document bestaat niet.");
   });
 });

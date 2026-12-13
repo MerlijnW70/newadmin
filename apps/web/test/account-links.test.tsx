@@ -61,7 +61,11 @@ function visit(path: string) {
 
 function renderApp(routes: Record<string, Respond>, locale: Locale = "en") {
   const requests: Request[] = [];
-  const known: Record<string, Respond> = { [META]: meta, ...routes };
+  const known: Record<string, Respond> = {
+    [META]: meta,
+    "GET /api/v1/documents": () => json(200, { documents: [], next_cursor: null }),
+    ...routes,
+  };
   const fetch = async (request: Request): Promise<Response> => {
     requests.push(request);
     const key = `${request.method} ${new URL(request.url).pathname}`;

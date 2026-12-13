@@ -13,6 +13,7 @@ type Respond = (request: Request) => Response | Promise<Response>;
 const SESSION = "GET /api/v1/auth/session";
 const META = "GET /api/v1/meta";
 const LOGOUT = "POST /api/v1/auth/logout";
+const DOCUMENTS = "GET /api/v1/documents";
 const META_NAME = "Meta Name";
 
 const dutchUser: Account = {
@@ -29,7 +30,11 @@ function anonymous(): Response {
 }
 
 function renderApp(routes: Record<string, Respond>, locale: Locale) {
-  const known: Record<string, Respond> = { [META]: () => json(200, { name: META_NAME, slug: "meta-name", version: "1.0.0" }), ...routes };
+  const known: Record<string, Respond> = {
+    [META]: () => json(200, { name: META_NAME, slug: "meta-name", version: "1.0.0" }),
+    [DOCUMENTS]: () => json(200, { documents: [], next_cursor: null }),
+    ...routes,
+  };
   const fetch = async (request: Request): Promise<Response> => {
     const respond = known[`${request.method} ${new URL(request.url).pathname}`];
     if (respond === undefined) throw new Error(`unexpected request ${request.method} ${request.url}`);
@@ -58,7 +63,7 @@ describe("App locale (E2)", () => {
     renderApp({ [SESSION]: () => json(200, { account: dutchUser, active_organization_id: "o1" }), [LOGOUT]: () => new Response(null, { status: 204 }) }, "en");
     const signOut = await screen.findByRole("button", { name: messages.nl["shell.sign_out"] });
     expect(document.documentElement.lang).toBe("nl");
-    expect(screen.getByText(messages.nl["shell.signed_in"])).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: messages.nl["documents.title"] })).toBeTruthy();
     await userEvent.setup().click(signOut);
     expect(await screen.findByRole("heading", { level: 1, name: messages.en["auth.login.title"] })).toBeTruthy();
     expect(document.documentElement.lang).toBe("en");
@@ -72,11 +77,11 @@ describe("App locale (E2)", () => {
     ];
     const unsaved = { user, organizations };
     const queryClient = renderApp({ [SESSION]: () => json(200, { account: unsaved, active_organization_id: "o1" }) }, "en");
-    expect(await screen.findByText(messages.nl["shell.signed_in"])).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: messages.nl["documents.title"] })).toBeTruthy();
     expect(document.documentElement.lang).toBe("nl");
     const session = queryClient.getQueryData<{ status: string }>(SESSION_KEY);
     act(() => queryClient.setQueryData(SESSION_KEY, { ...session, activeOrganizationId: "o2" }));
-    expect(await screen.findByText(messages.en["shell.signed_in"])).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: messages.en["documents.title"] })).toBeTruthy();
     expect(document.documentElement.lang).toBe("en");
   });
 

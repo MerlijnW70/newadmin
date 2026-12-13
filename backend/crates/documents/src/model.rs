@@ -215,6 +215,7 @@ pub struct DocumentSummary {
     pub client_id: Uuid,
     pub client_name: String,
     pub locale: Locale,
+    pub currency: String,
     pub payable: String,
     pub number: Option<String>,
     #[schema(format = Date)]
@@ -306,6 +307,7 @@ pub(crate) struct SummaryRow {
     pub(crate) client_name: String,
     #[sqlx(try_from = "String")]
     pub(crate) locale: Locale,
+    pub(crate) currency: String,
     pub(crate) discount_basis_points: Option<i32>,
     pub(crate) frozen_payable: Option<Decimal>,
     pub(crate) number: Option<String>,

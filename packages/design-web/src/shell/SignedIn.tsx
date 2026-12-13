@@ -1,5 +1,6 @@
 import { errorMessage, t, type Locale } from "@app/i18n";
 import type { ResendVerificationView } from "@app/logic";
+import type { ReactNode } from "react";
 import { Button } from "../primitives/Button";
 import { FormError } from "../primitives/FormError";
 import styles from "./SignedIn.module.css";
@@ -15,6 +16,7 @@ export interface SignedInProps {
   logoutError: string | undefined;
   emailVerified: boolean | undefined;
   resendVerification: ResendVerificationView;
+  children?: ReactNode;
 }
 
 export function SignedIn({
@@ -27,6 +29,7 @@ export function SignedIn({
   logoutError,
   emailVerified,
   resendVerification,
+  children,
 }: SignedInProps) {
   return (
     <div className={styles.shell}>
@@ -58,9 +61,7 @@ export function SignedIn({
         </form>
       </header>
       {emailVerified === false ? <VerifyNotice view={resendVerification} locale={locale} /> : null}
-      <main className={styles.main}>
-        <p className={styles.placeholder}>{t(locale, "shell.signed_in")}</p>
-      </main>
+      <main className={styles.main}>{children}</main>
     </div>
   );
 }

@@ -52,6 +52,7 @@ fn summary(row: SummaryRow, lines: &[LineRow]) -> AppResult<DocumentSummary> {
         client_id: row.client_id,
         client_name: row.client_name,
         locale: row.locale,
+        currency: row.currency,
         number: row.number,
         issue_date: row.issue_date,
         related_document_id: row.related_document_id,
@@ -88,7 +89,7 @@ pub async fn get_document(db: &Db, tenant: TenantId, id: Uuid) -> AppResult<Docu
 }
 
 const SUMMARY_SQL: &str = "SELECT d.id, d.kind, d.status, d.client_id, c.name AS client_name, \
-     d.locale, d.discount_basis_points, d.number, \
+     d.locale, d.currency, d.discount_basis_points, d.number, \
      (d.frozen_totals->>'payable')::numeric AS frozen_payable, \
      to_char(d.issue_date, 'YYYY-MM-DD') AS issue_date, d.related_document_id, \
      to_char(d.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at, \
@@ -155,6 +156,7 @@ mod tests {
             client_id: Uuid::from_u128(50),
             client_name: "Acme".into(),
             locale: Locale::Nl,
+            currency: "EUR".into(),
             discount_basis_points: discount,
             frozen_payable: None,
             number: Some(format!("F-{id}")),
@@ -261,6 +263,7 @@ mod tests {
             client_id: Uuid::from_u128(50),
             client_name: "Acme".into(),
             locale: Locale::Nl,
+            currency: "EUR".into(),
             payable: "181.50".into(),
             number: Some("F-1".into()),
             issue_date: Some("d1".into()),

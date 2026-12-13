@@ -8890,6 +8890,7 @@
           "client_id",
           "client_name",
           "locale",
+          "currency",
           "payable",
           "created_at",
           "updated_at"
@@ -8905,6 +8906,9 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "currency": {
+            "type": "string"
           },
           "id": {
             "type": "string",
@@ -10560,9 +10564,13 @@
         "required": [
           "name",
           "slug",
-          "version"
+          "version",
+          "business_time_zone"
         ],
         "properties": {
+          "business_time_zone": {
+            "type": "string"
+          },
           "name": {
             "type": "string"
           },

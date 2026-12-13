@@ -5,6 +5,9 @@ import { useEffect, type ReactNode } from "react";
 import { AccountLinkScreen, RESET_PASSWORD_PATH, VERIFY_EMAIL_PATH } from "./AccountLinkScreen";
 import { AuthScreen } from "./AuthScreen";
 import { ConsentScreen } from "./ConsentScreen";
+import { DocumentScreen } from "./DocumentScreen";
+import { DocumentsScreen } from "./DocumentsScreen";
+import { routeOf, usePath } from "./navigation";
 
 export interface AppProps {
   locale: Locale;
@@ -31,12 +34,12 @@ export function App({ locale: browserLocale }: AppProps) {
   const logout = useLogout();
   const resendVerification = useResendVerification();
   const passwordChange = usePasswordChange();
+  const path = usePath();
   const locale = useLocale(browserLocale, DEFAULT_LOCALE);
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
   const appName = meta.name ?? t(locale, "shell.app_name_fallback");
-  const path = window.location.pathname;
   if (path === VERIFY_EMAIL_PATH || path === RESET_PASSWORD_PATH) {
     return <AccountLinkScreen locale={locale} appName={appName} path={path} />;
   }
@@ -59,6 +62,7 @@ export function App({ locale: browserLocale }: AppProps) {
         const requestId = new URLSearchParams(window.location.search).get(REQUEST_PARAMETER);
         return <ConsentScreen locale={locale} appName={appName} requestId={requestId} />;
       }
+      const route = routeOf(path);
       return (
         <NamedScreen key="shell" appName={appName}>
           <SignedIn
@@ -74,7 +78,13 @@ export function App({ locale: browserLocale }: AppProps) {
             logoutError={logout.formError}
             emailVerified={session.emailVerified}
             resendVerification={resendVerification}
-          />
+          >
+            {route.screen === "document" ? (
+              <DocumentScreen key={route.id} id={route.id} locale={locale} />
+            ) : (
+              <DocumentsScreen locale={locale} />
+            )}
+          </SignedIn>
         </NamedScreen>
       );
   }

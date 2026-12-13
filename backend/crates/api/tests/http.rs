@@ -173,6 +173,8 @@ async fn e2_meta_returns_identity_and_version() {
     assert_eq!(body["name"], "Test App");
     assert_eq!(body["slug"], "test-app");
     assert_eq!(body["version"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(body["business_time_zone"], kernel::date::BUSINESS_TZ);
+    assert_eq!(body["business_time_zone"], "Europe/Amsterdam");
 }
 
 #[tokio::test]

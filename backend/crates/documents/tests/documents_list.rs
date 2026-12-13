@@ -142,6 +142,10 @@ async fn list_in_order(stamps: Option<&str>) -> (Vec<Uuid>, Vec<Uuid>) {
     assert_eq!(state, ("draft", "0.00"));
     let full = get_document(w.db(), w.org, first.id).await.unwrap();
     let stamps = (&first.created_at, &first.updated_at);
+    assert_eq!(
+        (first.currency.as_str(), full.currency.as_str()),
+        ("EUR", "EUR")
+    );
     assert_eq!(stamps, (&full.created_at, &full.updated_at));
     let mut listed = expected.clone();
     listed.retain(|id| invoices.contains(id));

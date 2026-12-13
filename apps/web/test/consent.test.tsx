@@ -2,7 +2,7 @@ import { createApiClient, type components } from "@app/api-client";
 import { messages, type Locale } from "@app/i18n";
 import { ApiProvider } from "@app/logic";
 import { QueryClient } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App";
@@ -14,6 +14,7 @@ const REQUEST_ID = "7f1c2a9e-0000-4000-8000-000000000001";
 const SESSION = "GET /api/v1/auth/session";
 const META = "GET /api/v1/meta";
 const LOGIN = "POST /api/v1/auth/login";
+const DOCUMENTS = "GET /api/v1/documents";
 const LOAD = `GET /api/v1/oauth/requests/${REQUEST_ID}`;
 const DECIDE = `POST /api/v1/oauth/requests/${REQUEST_ID}/decision`;
 const REDIRECT = "https://client.example.com/cb?code=abc&state=xyz";
@@ -56,7 +57,7 @@ function visit(path: string) {
 function renderApp(path: string, routes: Record<string, Respond>, locale: Locale = "en") {
   const assign = visit(path);
   const requests: Request[] = [];
-  const known: Record<string, Respond> = { [META]: meta, ...routes };
+  const known: Record<string, Respond> = { [META]: meta, [DOCUMENTS]: () => json(200, { documents: [], next_cursor: null }), ...routes };
   const fetch = async (request: Request): Promise<Response> => {
     requests.push(request);
     const key = `${request.method} ${new URL(request.url).pathname}`;
@@ -157,8 +158,8 @@ describe("consent route (R2)", () => {
     for (const path of ["/", `/oauth/consent/?request=${REQUEST_ID}`, `/oauth/authorize?request=${REQUEST_ID}`]) {
       const { paths } = renderApp(path, { [SESSION]: signedIn });
       expect(await screen.findByRole("banner")).toBeTruthy();
-      expect(screen.getByRole("main").textContent).toBe(messages.en["shell.signed_in"]);
-      expect(paths().sort()).toEqual([SESSION, META]);
+      expect(within(screen.getByRole("main")).getByRole("heading", { level: 1 }).textContent).toBe(messages.en["documents.title"]);
+      await waitFor(() => expect(paths().sort()).toEqual([SESSION, DOCUMENTS, META]));
       cleanup();
     }
   });

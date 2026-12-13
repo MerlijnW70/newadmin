@@ -23,6 +23,7 @@ const META = "GET /api/v1/meta";
 const LOGIN = "POST /api/v1/auth/login";
 const LOGOUT = "POST /api/v1/auth/logout";
 const REGISTER = "POST /api/v1/auth/register";
+const DOCUMENTS = "GET /api/v1/documents";
 const META_NAME = "Meta Name";
 
 const account: Account = {
@@ -39,6 +40,10 @@ function json(status: number, body: unknown): Response {
 
 function failure(status: number, code: string): Response {
   return json(status, { error: { code, message: code, request_id: "rid", fields: [] } });
+}
+
+function noDocuments(): Response {
+  return json(200, { documents: [], next_cursor: null });
 }
 
 function meta(): Response {
@@ -59,7 +64,7 @@ function fakeServer(routes: Record<string, Respond>) {
 }
 
 function renderApp(routes: Record<string, Respond>, locale: Locale = "en") {
-  const server = fakeServer(routes);
+  const server = fakeServer({ [DOCUMENTS]: noDocuments, ...routes });
   const client = createApiClient({ baseUrl: "http://app.test", fetch: server.fetch, getCsrfToken: () => "test-csrf" });
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const result = render(
@@ -83,6 +88,10 @@ async function register() {
 
 function heading(level: number): string | null {
   return screen.getByRole("heading", { level }).textContent;
+}
+
+function listHeading(): string | null {
+  return within(screen.getByRole("main")).getByRole("heading", { level: 1 }).textContent;
 }
 
 function announced(text: string) {
@@ -197,7 +206,7 @@ describe("App session gate", () => {
     expect(within(header).getByRole("heading", { level: 1 }).textContent).toBe(META_NAME);
     const values = within(header).getAllByRole("definition").map((value) => value.textContent);
     expect(values).toEqual(["Second Org", "Owner Person"]);
-    expect(screen.getByRole("main").textContent).toBe(messages.en["shell.signed_in"]);
+    expect(listHeading()).toBe(messages.en["documents.title"]);
     await waitFor(() => expect(server.paths().filter((path) => path === SESSION)).toHaveLength(2));
     const loginRequest = server.requests.find((request) => new URL(request.url).pathname === "/api/v1/auth/login");
     expect(await loginRequest?.clone().json()).toEqual({ email: "owner@example.test", password: "correct horse battery" });
@@ -229,15 +238,15 @@ describe("App session gate", () => {
     const { server } = renderApp({ [SESSION]: () => json(200, { account, active_organization_id: "o1" }), [META]: meta });
     expect(window.location.pathname).not.toBe("/oauth/consent");
     expect(await screen.findByRole("banner")).toBeTruthy();
-    expect(screen.getByRole("main").textContent).toBe(messages.en["shell.signed_in"]);
-    expect(server.paths().sort()).toEqual([SESSION, META]);
+    expect(listHeading()).toBe(messages.en["documents.title"]);
+    await waitFor(() => expect(server.paths().sort()).toEqual([SESSION, DOCUMENTS, META]));
   });
 
   it("shows no organization when the active one is unknown", async () => {
     renderApp({ [SESSION]: () => json(200, { account, active_organization_id: null }), [META]: meta }, "nl");
     const header = await screen.findByRole("banner");
     expect(within(header).getAllByRole("definition").map((value) => value.textContent)).toEqual(["Owner Person"]);
-    expect(screen.getByRole("button").textContent).toBe(messages.en["shell.sign_out"]);
+    expect(within(header).getByRole("button").textContent).toBe(messages.en["shell.sign_out"]);
   });
 
   it("shows login with the localized unavailable alert when the session fails (E5)", async () => {
@@ -283,15 +292,15 @@ describe("App sign-in flows (046)", () => {
     expect(heading(1)).toBe(messages.en["password_change.title"]);
     expect(screen.getByText(messages.en["password_change.required_notice"])).toBeTruthy();
     expect(screen.queryByText(messages.en["shell.user"])).toBeNull();
-    expect(screen.queryByText(messages.en["shell.signed_in"])).toBeNull();
+    expect(screen.queryByText(messages.en["documents.title"])).toBeNull();
     await user.type(current, "old horse battery staple");
     await user.type(screen.getByLabelText(messages.en["field.new_password"]), "new horse battery staple");
     await user.type(screen.getByLabelText(messages.en["field.repeat_password"]), "new horse battery staple");
     await user.click(screen.getByRole("button", { name: messages.en["reset.confirm.submit"] }));
-    expect(await screen.findByText(messages.en["shell.signed_in"])).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: messages.en["documents.title"] })).toBeTruthy();
     const header = screen.getByRole("banner");
     expect(within(header).getAllByRole("definition").map((value) => value.textContent)).toEqual(["First Org", "Owner Person"]);
-    expect(screen.getByRole("main").textContent).toBe(messages.en["shell.signed_in"]);
+    expect(listHeading()).toBe(messages.en["documents.title"]);
     const change = server.requests.find((request) => request.method === "PUT");
     expect(await change?.clone().json()).toEqual({
       current_password: "old horse battery staple",
@@ -330,7 +339,7 @@ describe("App sign-in flows (046)", () => {
     });
     await userEvent.setup().click(await screen.findByRole("button", { name: messages.en["verify.notice.resend"] }));
     await waitFor(() => expect(heading(1)).toBe(messages.en["auth.login.title"]));
-    expect(screen.queryByText(messages.en["shell.signed_in"])).toBeNull();
+    expect(screen.queryByText(messages.en["documents.title"])).toBeNull();
   });
 
   it("signs in with a second factor", async () => {
@@ -350,7 +359,7 @@ describe("App sign-in flows (046)", () => {
     await user.click(screen.getByRole("button", { name: messages.en["auth.login.submit"] }));
     await user.type(await screen.findByLabelText(messages.en["mfa.code_label"]), "123456");
     await user.click(screen.getByRole("button", { name: messages.en["mfa.submit"] }));
-    expect(await screen.findByText(messages.en["shell.signed_in"])).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: messages.en["documents.title"] })).toBeTruthy();
   });
 });
 
@@ -456,8 +465,11 @@ describe("app sources", () => {
       "src/App.tsx",
       "src/AuthScreen.tsx",
       "src/ConsentScreen.tsx",
+      "src/DocumentScreen.tsx",
+      "src/DocumentsScreen.tsx",
       "src/env.ts",
       "src/main.tsx",
+      "src/navigation.ts",
     ]);
     for (const path of sources) expect(readFileSync(join(WEB_ROOT, path), "utf8"), path).not.toMatch(/\bstyle\s*=/);
   });
