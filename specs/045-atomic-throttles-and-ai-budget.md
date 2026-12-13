@@ -23,6 +23,7 @@ Ground rules, as before:
 
 ```lightjob-scope
 backend/migrations/0054_signup_throttle.sql
+backend/crates/auth/tests/password_change.rs
 backend/crates/auth/src/mfa.rs
 backend/crates/auth/src/passkey_login.rs
 backend/crates/auth/src/password_change.rs
@@ -119,6 +120,7 @@ R8 (v2): Decisions.
 - The coded 429 is a new variant `AppError::LimitReached { code }`, next to `RateLimited`, following the existing plain/coded pairs (`Forbidden`/`Denied`, `Unauthorized`/`Unauthenticated`).
 - The budget is `AiSettings.daily_token_budget`; the eval CLI runs without it.
 - A chat turn that reaches the budget after its first round records that round's usage and answers 429 `ai_budget_exhausted`; no proposal is created from a partial turn.
+- (v3) `auth/tests/password_change.rs` e2 ages the oldest `password_change` attempt, not the oldest row of any scope, since sign-ups now record one too.
 
 ## Edge cases
 
