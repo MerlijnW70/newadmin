@@ -42,7 +42,7 @@ pub async fn health() -> Json<StatusBody> {
     ),
 )]
 pub async fn ready(State(state): State<AppState>) -> Result<Json<StatusBody>, ApiError> {
-    let db = state.db.as_ref().ok_or(ApiError(AppError::Unavailable))?;
+    let db = state.db()?;
     db.ping().await.map_err(|error| {
         tracing::warn!(error = %error, "readiness check failed");
         ApiError(AppError::Unavailable)
