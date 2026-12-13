@@ -30,6 +30,9 @@ backend/crates/outbox/src/admin.rs
 backend/crates/outbox/src/dispatch.rs
 backend/crates/payments/src/query.rs
 backend/crates/documents/tests/list_order.rs
+backend/crates/api/tests/contract.rs
+backend/crates/db/tests/db.rs
+backend/crates/kernel/tests/code_registry.rs
 backend/crates/db/tests/insertion_order.rs
 ```
 
@@ -57,6 +60,10 @@ R2: Queries order by the sequence.
 - Orders that mean a real time stay on that time: `last_used_at`, `last_seen_at`, `paid_on` and the like. Where such an order uses `created_at` only as a tie-breaker (for example `paid_on, created_at, id`), the tie-breaker becomes `seq`.
 - Outbox dispatch processes events in `seq` order.
 - No JSON field is added or removed; `created_at` stays in every view.
+
+R2b: Tests find the workspace at run time.
+- A job-116 gate run failed in `kernel/tests/code_registry.rs` with "path not found": a shared cargo target directory reused a test binary built in another, since deleted clone, and `env!("CARGO_MANIFEST_DIR")` had baked that clone's path into it.
+- Tests that read files of the repository (`api/tests/contract.rs`, `db/tests/db.rs`, `kernel/tests/code_registry.rs`) take the manifest directory at run time with `std::env::var("CARGO_MANIFEST_DIR")` (Cargo sets it when it runs a test), so a reused binary always reads the checkout it runs in. A missing variable fails the test with a clear message.
 
 R3: Tests.
 - `db/tests/insertion_order.rs` (new): E1.
