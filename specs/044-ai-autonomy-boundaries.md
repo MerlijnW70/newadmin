@@ -21,6 +21,23 @@ Ground rules, as before:
 - Every new user-facing code is a `kernel::Code`, declared once, with `error.<code>` texts in both en and nl.
 
 ```lightjob-scope
+backend/crates/extraction/src/run.rs
+backend/crates/ai/tests/price_check.rs
+backend/crates/proposals/tests/trail.rs
+backend/crates/api/tests/audit_trail_http.rs
+backend/crates/mcp/tests/call.rs
+backend/crates/proposals/tests/support/apply_world.rs
+backend/crates/tools/tests/bank_tools.rs
+backend/crates/tools/tests/inbox_tools.rs
+backend/crates/tools/tests/mail_tools.rs
+backend/crates/tools/tests/peppol_tools.rs
+backend/crates/tools/tests/reminder_tools.rs
+backend/crates/proposals/Cargo.toml
+backend/crates/proposals/tests/apply_guards.rs
+backend/crates/proposals/tests/apply_steps.rs
+backend/crates/ai/tests/agent_turns.rs
+backend/crates/mcp/src/call.rs
+backend/Cargo.lock
 backend/migrations/0053_autonomy_boundaries.sql
 backend/crates/tools/src/registry.rs
 backend/crates/tools/src/lib.rs
@@ -107,6 +124,12 @@ R8: Tests.
 - `mcp/tests/autonomy.rs` (new, or the existing MCP test file that covers proposals if one fits under 500 lines): E8.
 - `api/tests/proposals_http.rs`: one 403 `proposal_not_yours`.
 - Existing policy, autonomy and edit tests are adapted only where the new rules change their expected decision, and each such change is listed in the delivery notes.
+
+R8 (v2): Callers and tests that follow the new rules.
+- New fields in struct literals: proposals created from extracted document fields are `untrusted: true`; other literals set `untrusted: false` and `max_amount_per_day: None`.
+- `public_message` moves to `proposals::apply`, with a `logged_message` that logs internal detail through `tracing` and returns only the public text; `mcp` re-exports it. `proposals` depends on `tracing`.
+- Existing tests take the public texts (R5), acknowledge as the proposal's owner (R6), and expect MCP proposals to wait for review, applying one as a human where outputs are checked (R2).
+- `third_party_text` is true for `payments.list`, `bank.list_transactions`, `inbox.list` and `inbox.get`. Recipient fields are `/input/email`, `/input/vat_number`, `/input/coc_number` for `clients.update` and `/to`, `/cc` for `mail.send_document`.
 
 ## Edge cases
 
