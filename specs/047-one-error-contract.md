@@ -22,6 +22,27 @@ Ground rules, as before:
 - Every new user-facing code is a `kernel::Code`, declared once, with `error.<code>` texts in both en and nl.
 
 ```lightjob-scope
+backend/crates/api/src/idempotency/mod.rs
+backend/crates/api/src/routes/mcp.rs
+backend/crates/api/src/routes/oauth.rs
+backend/Cargo.toml
+backend/Cargo.lock
+backend/crates/api/Cargo.toml
+backend/crates/auth/Cargo.toml
+packages/api-client/src/generated/limits.ts
+packages/api-client/test/generated.test.ts
+packages/api-client/src/index.ts
+tools/rust-codes.ts
+packages/logic/test/login.test.tsx
+packages/logic/test/password_reset.test.tsx
+packages/logic/test/session.test.tsx
+packages/design-web/src/auth/RegisterForm.tsx
+packages/design-web/src/auth/ResetConfirmForm.tsx
+packages/design-web/src/auth/PasswordChangeForm.tsx
+packages/design-web/src/auth/LoginForm.tsx
+packages/design-web/test/account-mail.test.tsx
+packages/design-web/test/password-change.test.tsx
+packages/i18n/test/i18n.test.ts
 backend/crates/kernel/src/codes.rs
 backend/crates/api/src/error_response.rs
 backend/crates/api/src/extract.rs
@@ -142,6 +163,18 @@ R7: Tests.
 - `i18n/test/interpolation.test.ts` (new): E5.
 - `api-client/test/error-codes.test.ts` (new): R4.
 - Register and reset logic tests use the shared limits.
+
+R9 (v2): Decisions.
+- Responses that render their own JSON error on purpose are marked as rendered with an exported `mark_rendered` from `api/src/error_response.rs`: the idempotency refusals, the MCP JSON-RPC answers and the OAuth errors. The backstop rewrites only unmarked 400/422 responses.
+- Id paths keep their existing `invalid_id` contract through `members::path_id`; `invalid_parameter` covers query values and typed paths. E3 asserts `invalid_id` for a malformed document id.
+- `ApiJson` deserializes through `serde_path_to_error` (a workspace dependency, already in the lock file through axum) to name the field path; it does not parse axum's message text.
+- A missing or non-JSON content type keeps 415 `unsupported_media_type`; `invalid_body` is for unreadable or malformed bodies.
+- The organization name limit is declared once in `org` and re-exported by `auth::limits` (`auth` depends on `org`).
+- Schemas take the limits through `schema_with` functions built from the constants.
+- `generate.mjs` also writes `packages/api-client/src/generated/limits.ts` from the contract; `index.ts` exports it, and `generated.test.ts` checks it is fresh.
+- The Rust code scanner moves unchanged to `tools/rust-codes.ts`; the i18n test support re-exports it and the api-client script imports it.
+- `ApiError.code` is typed as `ErrorCode` or one of the client-side codes the client itself produces (such as `client_closed`, `unknown_error`); the constructor narrows any other string to `unknown_error` at run time. Tests that build `ApiError` with arbitrary strings use real codes.
+- Forms pass the limits when rendering hint and error texts with `{min}`/`{max}`; `errorMessage` takes optional values. Tests expect the interpolated texts, and `i18n.test.ts` asserts the placeholders.
 
 ## Edge cases
 
