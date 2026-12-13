@@ -2,7 +2,7 @@
 
 use documents::{
     BuyerSnapshot, Document, DocumentLine, DocumentTotals, LineTier, LineVat, RelatedDocument,
-    SellerSnapshot, SnapshotAddress, Unit, VatBreakdown,
+    SellerSnapshot, SnapshotAddress, TierMode, Unit, VatBreakdown,
 };
 use kernel::Locale;
 use pdf::build::Kind;
@@ -76,6 +76,9 @@ fn line(position: i32, description: &str, quantity: &str, price: &str, rate: u32
         tiers: Vec::new(),
         effective_unit_price: price.into(),
         next_tier: None,
+        details: None,
+        period: None,
+        tier_mode: TierMode::Unit,
     }
 }
 

@@ -1,4 +1,4 @@
-use documents::{Document, DocumentLine, LineVat};
+use documents::{Document, DocumentLine, LinePeriod, LineVat, TierMode};
 use kernel::AppResult;
 use kernel::money::Cents;
 
@@ -18,6 +18,9 @@ pub struct UblLine {
     pub description: Option<String>,
     pub category: Category,
     pub price: String,
+    pub note: Option<String>,
+    pub period: Option<(String, String)>,
+    pub base_quantity: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -39,12 +42,25 @@ pub fn item_name(description: &str) -> String {
     first.trim().chars().take(MAX_NAME_CHARS).collect()
 }
 
+pub fn period(period: &LinePeriod) -> (String, String) {
+    let end = period.end.as_ref().unwrap_or(&period.start);
+    (period.start.clone(), end.clone())
+}
+
 pub fn item(line: &DocumentLine, sign: Sign) -> AppResult<UblLine> {
     let name = item_name(&line.description);
     let description = (line.description != name).then(|| line.description.clone());
+    let quantity = sign.quantity(&line.quantity);
+    let package = line.tier_mode == TierMode::Package;
+    let price = if package {
+        &line.unit_price
+    } else {
+        &line.effective_unit_price
+    };
     Ok(UblLine {
         position: line.position,
-        quantity: sign.quantity(&line.quantity),
+        base_quantity: package.then(|| quantity.clone()),
+        quantity,
         unit_code: unit_code(line.unit),
         net: sign.apply(
             Cents::parse(&line.net, UBL_FRACTION, UBL_SIGN)
@@ -53,7 +69,9 @@ pub fn item(line: &DocumentLine, sign: Sign) -> AppResult<UblLine> {
         name,
         description,
         category: category(&line.vat),
-        price: line.effective_unit_price.clone(),
+        price: price.clone(),
+        note: line.details.clone(),
+        period: line.period.as_ref().map(period),
     })
 }
 

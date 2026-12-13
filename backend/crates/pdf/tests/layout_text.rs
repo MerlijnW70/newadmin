@@ -1,13 +1,19 @@
 #![cfg(test)]
 
-use documents::Unit;
+use documents::{
+    BuyerSnapshot, Document, DocumentLine, DocumentTotals, LinePeriod, LineTier, LineVat,
+    SellerSnapshot, SnapshotAddress, TierMode, Unit,
+};
 use kernel::Locale;
 use layout_model::{CLOSE, find, model, one};
+use pdf::build::{build, period_text};
 use pdf::labels::{TEXTS, Text, UNITS, fill, unit_label};
 use pdf::layout::layout;
+use pdf::model::Parties;
 use pdf::model::PdfModel;
 use pdf::text::{encode, substitute, units, width, winansi, wrap};
 use pdf::theme::{BaseFont, PdfTheme};
+use uuid::Uuid;
 
 #[path = "support/layout_model.rs"]
 pub mod layout_model;
@@ -140,4 +146,179 @@ fn renderer_inconsistencies_are_internal_errors() {
         pdf::format::inconsistent("kind"),
         kernel::AppError::Internal("pdf_inconsistent: kind".into())
     );
+}
+
+fn address() -> SnapshotAddress {
+    SnapshotAddress {
+        street: None,
+        postal_code: None,
+        city: None,
+        country_code: "NL".into(),
+    }
+}
+
+fn parties() -> Parties {
+    Parties {
+        seller: SellerSnapshot {
+            legal_name: "Seller Test BV".into(),
+            address: address(),
+            vat_number: None,
+            coc_number: None,
+            iban: None,
+            bic: None,
+            email: None,
+            phone: None,
+            website: None,
+        },
+        buyer: BuyerSnapshot {
+            name: "Koper Test BV".into(),
+            kind: "company".into(),
+            address: address(),
+            vat_number: None,
+            coc_number: None,
+            email: Some("koper@example.com".into()),
+        },
+    }
+}
+
+fn tier(from_quantity: &str, unit_price: &str) -> LineTier {
+    LineTier {
+        from_quantity: from_quantity.into(),
+        unit_price: unit_price.into(),
+    }
+}
+
+fn flyers() -> DocumentLine {
+    DocumentLine {
+        id: Uuid::from_u128(1),
+        position: 1,
+        description: "Flyers".into(),
+        quantity: "1000".into(),
+        unit: Unit::Sheet,
+        unit_price: "135".into(),
+        vat: LineVat {
+            category: "S".into(),
+            basis_points: 2100,
+        },
+        net: "135.00".into(),
+        kind: "item".into(),
+        optional: false,
+        tiers: vec![tier("500", "95"), tier("1000", "135"), tier("2500", "195")],
+        effective_unit_price: "0.135".into(),
+        next_tier: Some(tier("2500", "195")),
+        details: Some("Full colour, both sides".into()),
+        period: Some(LinePeriod {
+            start: "2026-03-01".into(),
+            end: Some("2026-03-31".into()),
+            label: Some("Periode".into()),
+        }),
+        tier_mode: TierMode::Package,
+    }
+}
+
+fn quote(lines: Vec<DocumentLine>) -> Document {
+    let money = |value: &str| value.to_string();
+    Document {
+        id: Uuid::from_u128(9),
+        kind: "quote".into(),
+        status: "draft".into(),
+        client_id: Uuid::from_u128(2),
+        locale: Locale::Nl,
+        currency: "EUR".into(),
+        discount_basis_points: None,
+        notes: None,
+        buyer_reference: None,
+        lines,
+        totals: DocumentTotals {
+            lines_net: money("135.00"),
+            allowance_total: money("0.00"),
+            tax_exclusive: money("135.00"),
+            vat_total: money("28.35"),
+            payable: money("163.35"),
+            breakdown: Vec::new(),
+        },
+        source_totals: None,
+        optional_lines_net: money("0.00"),
+        number: None,
+        issue_date: None,
+        due_date: None,
+        valid_until: None,
+        issued_at: None,
+        seller: None,
+        buyer: None,
+        related: None,
+        credit_notes: Vec::new(),
+        credited_total: None,
+        open_total: None,
+        converted_to: None,
+        created_at: "2026-03-01T09:00:00.000000Z".into(),
+        updated_at: "2026-03-01T09:00:00.000000Z".into(),
+        version: 1,
+    }
+}
+
+#[test]
+fn details_and_the_period_print_under_the_description() {
+    let built = build(&quote(vec![flyers()]), &parties(), Locale::Nl).unwrap();
+    let row = &built.lines[0];
+    let expected = "Flyers\nFull colour, both sides\nPeriode 1 maart 2026 – 31 maart 2026";
+    assert_eq!(row.description, expected);
+    let laid = layout(&built, &PdfTheme::default());
+    let texts = [
+        "Flyers",
+        "Full colour, both sides",
+        "Periode 1 maart 2026 – 31 maart 2026",
+    ];
+    for text in texts {
+        assert_eq!(find(&laid, text).len(), 1, "{text}");
+    }
+    assert!(!laid.substituted);
+}
+
+#[test]
+fn a_package_line_prints_its_quantity_unit_and_package_price() {
+    let built = build(&quote(vec![flyers()]), &parties(), Locale::Nl).unwrap();
+    let row = &built.lines[0];
+    let printed = [&row.quantity, &row.unit, &row.unit_price, &row.amount];
+    assert_eq!(printed, ["1000", "vel", "€ 135,00", "€ 135,00"]);
+    let mut unit = flyers();
+    unit.tier_mode = TierMode::Unit;
+    let built = build(&quote(vec![unit]), &parties(), Locale::En).unwrap();
+    let row = &built.lines[0];
+    assert_eq!([&row.unit, &row.unit_price], ["sheet", "€0.14"]);
+}
+
+#[test]
+fn a_period_prints_with_or_without_label_and_end() {
+    let period = |end: Option<&str>, label: Option<&str>| LinePeriod {
+        start: "2026-03-05".into(),
+        end: end.map(String::from),
+        label: label.map(String::from),
+    };
+    let cases = [
+        (period(None, None), Locale::En, "5 March 2026"),
+        (
+            period(None, Some("Leverdatum")),
+            Locale::Nl,
+            "Leverdatum 5 maart 2026",
+        ),
+        (
+            period(Some("2026-04-01"), None),
+            Locale::En,
+            "5 March 2026 – 1 April 2026",
+        ),
+    ];
+    for (period, locale, expected) in cases {
+        assert_eq!(period_text(&period, locale).unwrap(), expected);
+    }
+    let broken = period(Some("2026-13-01"), None);
+    assert_eq!(
+        period_text(&broken, Locale::En).unwrap_err().code(),
+        "internal"
+    );
+    let mut plain = flyers();
+    plain.details = None;
+    plain.period = None;
+    let built = build(&quote(vec![plain]), &parties(), Locale::Nl).unwrap();
+    assert_eq!(built.lines[0].description, "Flyers");
 }

@@ -2127,6 +2127,7 @@ export interface components {
         };
         ConvertBody: {
             include_optional?: string[] | null;
+            packages?: components["schemas"]["PackageChoice"][] | null;
             version: number;
         };
         ConvertedTo: {
@@ -2250,14 +2251,17 @@ export interface components {
         };
         DocumentLine: {
             description: string;
+            details?: string | null;
             effective_unit_price: string;
             id: string;
             kind: string;
             net: string;
             next_tier?: components["schemas"]["LineTier"] | null;
             optional: boolean;
+            period?: components["schemas"]["LinePeriod"] | null;
             position: number;
             quantity: string;
+            tier_mode: components["schemas"]["TierMode"];
             tiers: components["schemas"]["LineTier"][];
             unit: components["schemas"]["Unit"];
             unit_price: string;
@@ -2543,13 +2547,21 @@ export interface components {
         };
         LineInput: {
             description: string;
+            details?: string | null;
             kind?: string | null;
             optional?: boolean | null;
+            period?: components["schemas"]["PeriodInput"] | null;
             quantity: string;
+            tier_mode?: components["schemas"]["TierMode"] | null;
             tiers?: components["schemas"]["TierInput"][] | null;
             unit: string;
             unit_price: string;
             vat: components["schemas"]["LineVat"];
+        };
+        LinePeriod: {
+            end?: string | null;
+            label?: string | null;
+            start: string;
         };
         LineTier: {
             from_quantity: string;
@@ -2690,6 +2702,10 @@ export interface components {
             version: number;
             website?: string | null;
         };
+        PackageChoice: {
+            line_id: string;
+            quantity: string;
+        };
         PasskeyNameBody: {
             name: string;
         };
@@ -2742,6 +2758,11 @@ export interface components {
             reachability: components["schemas"]["PeppolReachability"];
         };
         PeppolReachability: "reachable" | "not_registered" | "unknown";
+        PeriodInput: {
+            end?: string | null;
+            label?: string | null;
+            start?: string | null;
+        };
         PolicyInput: {
             auto_send: boolean;
             enabled: boolean;
@@ -3068,6 +3089,7 @@ export interface components {
             from_quantity: string;
             unit_price: string;
         };
+        TierMode: "unit" | "package";
         ToolAutonomy: {
             auto_allowed: boolean;
             level: string;
@@ -3114,7 +3136,7 @@ export interface components {
             sent_at?: string | null;
             status: string;
         };
-        Unit: "piece" | "hour" | "day" | "week" | "month" | "year" | "kilometre" | "metre" | "square_metre" | "cubic_metre" | "kilogram" | "litre" | "lump_sum";
+        Unit: "piece" | "hour" | "day" | "week" | "month" | "year" | "kilometre" | "metre" | "square_metre" | "cubic_metre" | "kilogram" | "litre" | "lump_sum" | "sheet" | "set";
         UpdateAutonomy: {
             deadline_days: number;
             expected_version: number;

@@ -1,7 +1,8 @@
 use documents::extras::QUOTE;
 use documents::header::DRAFT;
 use documents::{
-    BuyerSnapshot, CREDIT_NOTE, Document, DocumentLine, INVOICE, SellerSnapshot, SnapshotAddress,
+    BuyerSnapshot, CREDIT_NOTE, Document, DocumentLine, INVOICE, LinePeriod, SellerSnapshot,
+    SnapshotAddress, TierMode,
 };
 use kernel::format::{date, decimal, money, money_value, percent, quantity};
 use kernel::{AppResult, Locale};
@@ -132,13 +133,38 @@ fn vat_label(category: &str, basis_points: u32, locale: Locale) -> String {
     }
 }
 
+pub fn period_text(period: &LinePeriod, locale: Locale) -> AppResult<String> {
+    let start = date(&period.start, locale)?;
+    let dates = match &period.end {
+        Some(end) => format!("{start} – {}", date(end, locale)?),
+        None => start,
+    };
+    Ok(match &period.label {
+        Some(label) => format!("{label} {dates}"),
+        None => dates,
+    })
+}
+
+pub fn description(line: &DocumentLine, locale: Locale) -> AppResult<String> {
+    let mut parts = vec![line.description.clone()];
+    parts.extend(line.details.clone());
+    if let Some(period) = &line.period {
+        parts.push(period_text(period, locale)?);
+    }
+    Ok(parts.join("\n"))
+}
+
 fn line(line: &DocumentLine, locale: Locale) -> AppResult<LineRow> {
     let amount = money(&line.net, locale)?;
+    let price = match line.tier_mode {
+        TierMode::Package => &line.unit_price,
+        TierMode::Unit => &line.effective_unit_price,
+    };
     Ok(LineRow {
-        description: line.description.clone(),
+        description: description(line, locale)?,
         quantity: quantity(&line.quantity, locale)?,
         unit: unit_label(line.unit, locale).to_string(),
-        unit_price: money(&line.effective_unit_price, locale)?,
+        unit_price: money(price, locale)?,
         vat: vat_label(&line.vat.category, line.vat.basis_points, locale),
         amount: if line.optional {
             format!("({amount})")

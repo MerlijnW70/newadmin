@@ -292,14 +292,27 @@ fn e1_add_line_reaches_line_input_and_its_nested_types() {
     let mut nested = Vec::new();
     refs(line, &mut nested);
     let nested: BTreeSet<String> = nested.into_iter().collect();
-    let expected: BTreeSet<String> = ["#/$defs/LineVat", "#/$defs/TierInput"]
-        .map(String::from)
-        .into();
+    let expected: BTreeSet<String> = [
+        "#/$defs/LineVat",
+        "#/$defs/PeriodInput",
+        "#/$defs/TierInput",
+        "#/$defs/TierMode",
+    ]
+    .map(String::from)
+    .into();
     assert_eq!(nested, expected);
     for reference in nested {
         let target = reference.strip_prefix("#/$defs/").unwrap();
-        assert!(schema["$defs"][target]["properties"].is_object());
+        let def = &schema["$defs"][target];
+        assert!(
+            def["properties"].is_object() || def["enum"].is_array(),
+            "{target}"
+        );
     }
+    assert_eq!(
+        schema["$defs"]["TierMode"]["enum"],
+        json!(["unit", "package"])
+    );
 }
 
 #[test]

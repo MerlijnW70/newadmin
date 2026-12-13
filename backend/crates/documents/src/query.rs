@@ -140,6 +140,7 @@ pub async fn list_documents(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tiers::TierMode;
     use crate::unit::Unit;
     use base64::Engine;
     use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -177,6 +178,11 @@ mod tests {
             vat_basis_points: 2100,
             kind: "item".into(),
             optional: false,
+            details: None,
+            period_start: None,
+            period_end: None,
+            period_label: None,
+            tier_mode: TierMode::Unit,
             tiers: Vec::new(),
         }
     }

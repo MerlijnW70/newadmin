@@ -228,8 +228,15 @@ fn lines(xml: &mut Xml, export: &Export) -> io::Result<()> {
     for line in &export.amounts.lines {
         xml.open(element, &[])?;
         xml.text("cbc:ID", &line.position.to_string())?;
+        xml.optional("cbc:Note", line.note.as_deref())?;
         xml.leaf(quantity, &[("unitCode", line.unit_code)], &line.quantity)?;
         xml.amount("cbc:LineExtensionAmount", line.net, export.currency)?;
+        if let Some((start, end)) = &line.period {
+            xml.open("cac:InvoicePeriod", &[])?;
+            xml.text("cbc:StartDate", start)?;
+            xml.text("cbc:EndDate", end)?;
+            xml.close("cac:InvoicePeriod")?;
+        }
         xml.open("cac:Item", &[])?;
         xml.optional("cbc:Description", line.description.as_deref())?;
         xml.text("cbc:Name", &line.name)?;
@@ -238,6 +245,9 @@ fn lines(xml: &mut Xml, export: &Export) -> io::Result<()> {
         xml.open("cac:Price", &[])?;
         let currency = [("currencyID", export.currency)];
         xml.leaf("cbc:PriceAmount", &currency, &line.price)?;
+        if let Some(base) = &line.base_quantity {
+            xml.leaf("cbc:BaseQuantity", &[("unitCode", line.unit_code)], base)?;
+        }
         xml.close("cac:Price")?;
         xml.close(element)?;
     }

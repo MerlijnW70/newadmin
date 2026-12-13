@@ -1,4 +1,5 @@
 use kernel::Locale;
+use kernel::date::Date;
 use kernel::money::{Quantity, UnitPrice, VatRate};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
@@ -9,7 +10,7 @@ use utoipa::ToSchema;
 use crate::extras::LineKind;
 use crate::relation::{ConvertedTo, CreditNoteEntry, RelatedDocument};
 use crate::source::DocumentSourceTotals;
-use crate::tiers::Tier;
+use crate::tiers::{Tier, TierMode};
 use crate::unit::Unit;
 use crate::view::plain;
 
@@ -26,6 +27,15 @@ pub struct TierInput {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct PeriodInput {
+    #[schema(format = Date)]
+    pub start: Option<String>,
+    #[schema(format = Date)]
+    pub end: Option<String>,
+    pub label: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct LineInput {
     pub description: String,
     pub quantity: String,
@@ -35,6 +45,33 @@ pub struct LineInput {
     pub kind: Option<String>,
     pub optional: Option<bool>,
     pub tiers: Option<Vec<TierInput>>,
+    pub details: Option<String>,
+    pub period: Option<PeriodInput>,
+    pub tier_mode: Option<TierMode>,
+}
+
+impl LineInput {
+    pub fn item(
+        description: impl Into<String>,
+        quantity: impl Into<String>,
+        unit: impl Into<String>,
+        unit_price: impl Into<String>,
+        vat: LineVat,
+    ) -> LineInput {
+        LineInput {
+            description: description.into(),
+            quantity: quantity.into(),
+            unit: unit.into(),
+            unit_price: unit_price.into(),
+            vat,
+            kind: None,
+            optional: None,
+            tiers: None,
+            details: None,
+            period: None,
+            tier_mode: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
@@ -61,6 +98,18 @@ pub struct DocumentLine {
     pub tiers: Vec<LineTier>,
     pub effective_unit_price: String,
     pub next_tier: Option<LineTier>,
+    pub details: Option<String>,
+    pub period: Option<LinePeriod>,
+    pub tier_mode: TierMode,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
+pub struct LinePeriod {
+    #[schema(format = Date)]
+    pub start: String,
+    #[schema(format = Date)]
+    pub end: Option<String>,
+    pub label: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
@@ -231,6 +280,12 @@ pub(crate) struct LineRow {
     pub(crate) vat_basis_points: i32,
     pub(crate) kind: String,
     pub(crate) optional: bool,
+    pub(crate) details: Option<String>,
+    pub(crate) period_start: Option<String>,
+    pub(crate) period_end: Option<String>,
+    pub(crate) period_label: Option<String>,
+    #[sqlx(try_from = "String")]
+    pub(crate) tier_mode: TierMode,
     #[sqlx(skip)]
     pub(crate) tiers: Vec<TierRow>,
 }
@@ -274,7 +329,26 @@ pub(crate) const DOCUMENT_COLUMNS: &str = "id, kind, status, client_id, locale, 
      version";
 
 pub(crate) const LINE_COLUMNS: &str = "id, document_id, position, description, quantity, unit, \
-     unit_price, vat_category, vat_basis_points, kind, optional";
+     unit_price, vat_category, vat_basis_points, kind, optional, details, \
+     to_char(period_start, 'YYYY-MM-DD') AS period_start, \
+     to_char(period_end, 'YYYY-MM-DD') AS period_end, period_label, tier_mode";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Period {
+    pub start: Date,
+    pub end: Option<Date>,
+    pub label: Option<String>,
+}
+
+impl Period {
+    pub fn audit(&self) -> Value {
+        json!({
+            "start": self.start.to_string(),
+            "end": self.end.map(|end| end.to_string()),
+            "label": self.label,
+        })
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ValidLine {
@@ -286,9 +360,23 @@ pub struct ValidLine {
     pub kind: LineKind,
     pub optional: bool,
     pub tiers: Vec<Tier>,
+    pub details: Option<String>,
+    pub period: Option<Period>,
+    pub tier_mode: TierMode,
 }
 
 impl ValidLine {
+    pub(crate) fn period_columns(&self) -> (Option<String>, Option<String>, Option<String>) {
+        match &self.period {
+            None => (None, None, None),
+            Some(period) => (
+                Some(period.start.to_string()),
+                period.end.map(|end| end.to_string()),
+                period.label.clone(),
+            ),
+        }
+    }
+
     pub fn audit(&self) -> Value {
         json!({
             "description": self.description,
@@ -302,6 +390,9 @@ impl ValidLine {
             "kind": self.kind.as_str(),
             "optional": self.optional,
             "tiers": self.tiers.iter().map(Tier::audit).collect::<Vec<_>>(),
+            "details": self.details,
+            "period": self.period.as_ref().map(Period::audit),
+            "tier_mode": self.tier_mode.as_str(),
         })
     }
 }

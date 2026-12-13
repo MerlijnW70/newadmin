@@ -152,10 +152,13 @@ async fn insert(
     .await
     .map_err(DbError::from)?;
     let tenant = ctx.tenant();
+    let (start, end, label) = line.period_columns();
     let line_id: Uuid = sqlx::query_scalar(
         "INSERT INTO document_lines (organization_id, document_id, position, description, \
-         quantity, unit, unit_price, vat_category, vat_basis_points, kind, optional) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id",
+         quantity, unit, unit_price, vat_category, vat_basis_points, kind, optional, details, \
+         period_start, period_end, period_label, tier_mode) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::date, $14::date, $15, \
+         $16) RETURNING id",
     )
     .bind(tenant.as_uuid())
     .bind(id)
@@ -168,6 +171,11 @@ async fn insert(
     .bind(i64::from(line.vat.basis_points()))
     .bind(line.kind.as_str())
     .bind(line.optional)
+    .bind(&line.details)
+    .bind(start)
+    .bind(end)
+    .bind(label)
+    .bind(line.tier_mode.as_str())
     .fetch_one(ctx.conn())
     .await
     .map_err(DbError::from)?;
@@ -235,10 +243,12 @@ impl Command for UpdateLine {
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Document> {
         let line = checked_line(ctx.conn(), self.id, &self.line).await?;
         claim(ctx.conn(), self.id, self.expected_version).await?;
+        let (start, end, label) = line.period_columns();
         let updated = sqlx::query(
             "UPDATE document_lines SET description = $3, quantity = $4, unit = $5, \
              unit_price = $6, vat_category = $7, vat_basis_points = $8, kind = $9, \
-             optional = $10 WHERE id = $1 AND document_id = $2",
+             optional = $10, details = $11, period_start = $12::date, period_end = $13::date, \
+             period_label = $14, tier_mode = $15 WHERE id = $1 AND document_id = $2",
         )
         .bind(self.line_id)
         .bind(self.id)
@@ -250,6 +260,11 @@ impl Command for UpdateLine {
         .bind(i64::from(line.vat.basis_points()))
         .bind(line.kind.as_str())
         .bind(line.optional)
+        .bind(&line.details)
+        .bind(start)
+        .bind(end)
+        .bind(label)
+        .bind(line.tier_mode.as_str())
         .execute(ctx.conn())
         .await
         .map_err(DbError::from)?;
@@ -336,19 +351,16 @@ mod tests {
     use crate::model::LineVat;
 
     fn line(quantity: &str) -> LineInput {
-        LineInput {
-            description: " Work ".into(),
-            quantity: quantity.into(),
-            unit: "day".into(),
-            unit_price: "500.00".into(),
-            vat: LineVat {
+        LineInput::item(
+            " Work ",
+            quantity,
+            "day",
+            "500.00",
+            LineVat {
                 category: "S".into(),
                 basis_points: 2100,
             },
-            kind: None,
-            optional: None,
-            tiers: None,
-        }
+        )
     }
 
     #[test]
@@ -416,6 +428,9 @@ mod tests {
             "kind": "item",
             "optional": false,
             "tiers": [],
+            "details": null,
+            "period": null,
+            "tier_mode": "unit",
         });
         let add = AddLine {
             id,

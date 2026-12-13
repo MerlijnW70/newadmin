@@ -45,19 +45,16 @@ pub fn complete() -> ProfileInput {
 }
 
 pub fn line(description: &str, price: &str, basis_points: u32) -> LineInput {
-    LineInput {
-        description: description.into(),
-        quantity: "1".into(),
-        unit: "piece".into(),
-        unit_price: price.into(),
-        vat: LineVat {
+    LineInput::item(
+        description,
+        "1",
+        "piece",
+        price,
+        LineVat {
             category: "S".into(),
             basis_points,
         },
-        kind: None,
-        optional: None,
-        tiers: None,
-    }
+    )
 }
 
 pub fn two_lines() -> [LineInput; 2] {

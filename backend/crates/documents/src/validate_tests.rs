@@ -35,16 +35,7 @@ fn vat(category: &str, basis_points: u32) -> LineVat {
 }
 
 fn line() -> LineInput {
-    LineInput {
-        description: " Work ".into(),
-        quantity: "1.5".into(),
-        unit: "hour".into(),
-        unit_price: "80.00".into(),
-        vat: vat("S", 2100),
-        kind: None,
-        optional: None,
-        tiers: None,
-    }
+    LineInput::item(" Work ", "1.5", "hour", "80.00", vat("S", 2100))
 }
 
 fn header(edit: impl Fn(&mut HeaderInput)) -> HeaderInput {
@@ -100,6 +91,7 @@ fn a_valid_line_is_normalized() {
         "unit_price": "80",
         "vat": { "category": "S", "basis_points": 2100 },
         "kind": "item", "optional": false, "tiers": [],
+        "details": null, "period": null, "tier_mode": "unit",
     });
     assert_eq!(valid.audit(), audit);
 }
@@ -306,4 +298,140 @@ fn headers_normalize_without_the_client() {
     assert_eq!(normalize_header(&header(|_| {})).unwrap().locale, None);
     let errors = found(normalize_header(&header(|i| i.locale = s("xx"))).unwrap_err());
     assert_eq!(errors, pairs(&[("locale", INVALID_LOCALE)]));
+}
+
+fn period(start: &str, end: &str, label: &str) -> Option<PeriodInput> {
+    let part = |text: &str| (!text.is_empty()).then(|| text.to_string());
+    Some(PeriodInput {
+        start: part(start),
+        end: part(end),
+        label: part(label),
+    })
+}
+
+type PeriodCase = (Option<PeriodInput>, &'static [(&'static str, Code)]);
+
+fn date(text: &str) -> Date {
+    Date::parse(text).unwrap()
+}
+
+#[test]
+fn a_period_needs_valid_ordered_dates_and_a_short_label() {
+    let accepted = |input: Option<PeriodInput>| {
+        let line = LineInput {
+            period: input,
+            ..line()
+        };
+        validate_line(&line).unwrap().period
+    };
+    let full = Period {
+        start: date("2026-03-01"),
+        end: Some(date("2026-03-31")),
+        label: s("Periode"),
+    };
+    assert_eq!(
+        accepted(period("2026-03-01", "2026-03-31", " Periode ")),
+        Some(full)
+    );
+    let same = Period {
+        start: date("2026-03-01"),
+        end: Some(date("2026-03-01")),
+        label: Some("L".repeat(60)),
+    };
+    let longest = "L".repeat(60);
+    assert_eq!(
+        accepted(period("2026-03-01", "2026-03-01", &longest)),
+        Some(same)
+    );
+    let single = Period {
+        start: date("2026-03-01"),
+        end: None,
+        label: None,
+    };
+    assert_eq!(accepted(period(" 2026-03-01 ", " ", "  ")), Some(single));
+    assert_eq!(accepted(period("", "", "")), None);
+    assert_eq!(accepted(None), None);
+    let cases: [PeriodCase; 6] = [
+        (
+            period("2026-03-01", "2026-02-28", ""),
+            &[("line.period.end", PERIOD_END_BEFORE_START)],
+        ),
+        (
+            period("", "", "Periode"),
+            &[("line.period.label", PERIOD_LABEL_NEEDS_DATE)],
+        ),
+        (
+            period("", "2026-03-31", "Periode"),
+            &[
+                ("line.period.start", REQUIRED),
+                ("line.period.label", PERIOD_LABEL_NEEDS_DATE),
+            ],
+        ),
+        (
+            period("2026-02-31", "2026-13-01", &"L".repeat(61)),
+            &[
+                ("line.period.start", INVALID_DATE),
+                ("line.period.end", INVALID_DATE),
+                ("line.period.label", INVALID_LENGTH),
+            ],
+        ),
+        (
+            period("2026-03-01", "x", ""),
+            &[("line.period.end", INVALID_DATE)],
+        ),
+        (
+            period("2026-3-1", "", ""),
+            &[("line.period.start", INVALID_DATE)],
+        ),
+    ];
+    for (input, expected) in cases {
+        let found = line_errors(|line| line.period = input.clone());
+        assert_eq!(found, pairs(expected), "{input:?}");
+    }
+}
+
+#[test]
+fn details_are_trimmed_blank_is_none_and_at_most_four_thousand() {
+    let details = |text: &str| {
+        let line = LineInput {
+            details: s(text),
+            ..line()
+        };
+        validate_line(&line).map(|valid| valid.details)
+    };
+    let longest = "é".repeat(MAX_DETAILS_CHARS);
+    assert_eq!(details(&format!(" {longest}\n")), Ok(Some(longest)));
+    assert_eq!(details("Line one\nLine two"), Ok(s("Line one\nLine two")));
+    assert_eq!(details(" \n "), Ok(None));
+    let too_long = found(details(&"é".repeat(4001)).unwrap_err());
+    assert_eq!(too_long, pairs(&[("line.details", INVALID_LENGTH)]));
+    assert_eq!((MAX_DETAILS_CHARS, MAX_PERIOD_LABEL_CHARS), (4000, 60));
+}
+
+#[test]
+fn the_audit_holds_the_details_the_period_and_the_mode() {
+    let input = LineInput {
+        details: s("Both sides"),
+        period: period("2026-03-01", "2026-03-31", "Periode"),
+        ..line()
+    };
+    let valid = validate_line(&input).unwrap();
+    let audit = valid.audit();
+    assert_eq!(audit["details"], "Both sides");
+    let expected = json!({ "start": "2026-03-01", "end": "2026-03-31", "label": "Periode" });
+    assert_eq!(audit["period"], expected);
+    assert_eq!(audit["tier_mode"], "unit");
+    let columns = (s("2026-03-01"), s("2026-03-31"), s("Periode"));
+    assert_eq!(valid.period_columns(), columns);
+    let single = LineInput {
+        period: period("2026-03-01", "", ""),
+        ..line()
+    };
+    let valid = validate_line(&single).unwrap();
+    assert_eq!(valid.period_columns(), (s("2026-03-01"), None, None));
+    assert_eq!(valid.audit()["period"]["end"], json!(null));
+    assert_eq!(
+        validate_line(&line()).unwrap().period_columns(),
+        (None, None, None)
+    );
 }

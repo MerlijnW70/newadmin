@@ -1,15 +1,19 @@
 use kernel::Code;
 use kernel::codes::{
-    CLIENT_ARCHIVED, INVALID_DISCOUNT, INVALID_KIND, INVALID_LENGTH, INVALID_PRICE,
-    INVALID_QUANTITY, INVALID_RATE,
+    CLIENT_ARCHIVED, INVALID_DATE, INVALID_DISCOUNT, INVALID_KIND, INVALID_LENGTH, INVALID_PRICE,
+    INVALID_QUANTITY, INVALID_RATE, REQUIRED,
 };
+use kernel::date::Date;
 use kernel::money::{Currency, Quantity, UnitPrice, VatCategory, VatRate};
 use kernel::{AppError, AppResult, FieldError, Locale};
 
-use crate::codes::UNKNOWN_CLIENT;
-use crate::extras::{Descriptions, extras};
+use crate::codes::{
+    PERIOD_END_BEFORE_START, PERIOD_LABEL_NEEDS_DATE, PERIOD_NOT_ALLOWED, UNKNOWN_CLIENT,
+};
+use crate::extras::{Descriptions, LineKind, extras};
 use crate::model::{
-    ClientInfo, HeaderInput, LineInput, LineVat, ResolvedHeader, ValidHeader, ValidLine,
+    ClientInfo, HeaderInput, LineInput, LineVat, Period, PeriodInput, ResolvedHeader, ValidHeader,
+    ValidLine,
 };
 use crate::unit::Unit;
 
@@ -17,6 +21,8 @@ pub const KINDS: [&str; 2] = ["quote", "invoice"];
 pub const MAX_DESCRIPTION_CHARS: usize = 2000;
 pub const MAX_NOTES_CHARS: usize = 4000;
 pub const MAX_DISCOUNT_BASIS_POINTS: u32 = 10_000;
+pub const MAX_DETAILS_CHARS: usize = 4000;
+pub const MAX_PERIOD_LABEL_CHARS: usize = 60;
 
 pub(crate) type Spec = (&'static str, Code, &'static str);
 
@@ -37,6 +43,38 @@ const DISCOUNT: Spec = (
     "Discount must be 0 to 10000 basis points",
 );
 const NOTES: Spec = ("notes", INVALID_LENGTH, "Notes are too long");
+const DETAILS: Spec = (
+    "line.details",
+    INVALID_LENGTH,
+    "Details must be at most 4000 characters",
+);
+const START: Spec = ("line.period.start", INVALID_DATE, "Start date is invalid");
+const END: Spec = ("line.period.end", INVALID_DATE, "End date is invalid");
+const LABEL: Spec = (
+    "line.period.label",
+    INVALID_LENGTH,
+    "A date label must be at most 60 characters",
+);
+const END_BEFORE_START: Spec = (
+    "line.period.end",
+    PERIOD_END_BEFORE_START,
+    "The end date is before the start date",
+);
+const LABEL_NEEDS_DATE: Spec = (
+    "line.period.label",
+    PERIOD_LABEL_NEEDS_DATE,
+    "A date label needs a date",
+);
+const END_NEEDS_START: Spec = (
+    "line.period.start",
+    REQUIRED,
+    "An end date needs a start date",
+);
+const DISCOUNT_PERIOD: Spec = (
+    "line.period",
+    PERIOD_NOT_ALLOWED,
+    "A discount line has no date",
+);
 
 pub(crate) struct Errors(pub(crate) Vec<FieldError>);
 
@@ -90,6 +128,53 @@ fn description(value: &str, descriptions: Descriptions) -> Option<String> {
         .then(|| value.to_string())
 }
 
+fn text(value: Option<&str>, max: usize) -> Option<Option<String>> {
+    match value.map(str::trim).filter(|value| !value.is_empty()) {
+        None => Some(None),
+        Some(value) => (value.chars().count() <= max).then(|| Some(value.to_string())),
+    }
+}
+
+fn date(value: Option<&str>) -> Option<Option<Date>> {
+    match value.map(str::trim).filter(|value| !value.is_empty()) {
+        None => Some(None),
+        Some(value) => Date::parse(value).map(Some),
+    }
+}
+
+fn dated(
+    start: Date,
+    end: Option<Date>,
+    label: Option<String>,
+    errors: &mut Errors,
+) -> Option<Period> {
+    let ordered = end.is_none_or(|end| end >= start);
+    errors.check(END_BEFORE_START, ordered.then_some(()))?;
+    Some(Period { start, end, label })
+}
+
+pub(crate) fn period(
+    input: Option<&PeriodInput>,
+    kind: Option<LineKind>,
+    errors: &mut Errors,
+) -> Option<Option<Period>> {
+    let Some(input) = input else {
+        return Some(None);
+    };
+    let start = errors.check(START, date(input.start.as_deref()));
+    let end = errors.check(END, date(input.end.as_deref()));
+    let label = errors.check(LABEL, text(input.label.as_deref(), MAX_PERIOD_LABEL_CHARS));
+    let (start, end, label) = (start?, end?, label?);
+    let Some(start) = start else {
+        let no_end = errors.check(END_NEEDS_START, end.is_none().then_some(()));
+        let no_label = errors.check(LABEL_NEEDS_DATE, label.is_none().then_some(()));
+        return no_end.and(no_label).map(|()| None);
+    };
+    let allowed = kind != Some(LineKind::Discount);
+    errors.check(DISCOUNT_PERIOD, allowed.then_some(()))?;
+    dated(start, end, label, errors).map(Some)
+}
+
 fn vat(input: &LineVat) -> Option<VatRate> {
     let category = vat_category(&input.category)?;
     VatRate::new(category, input.basis_points).ok()
@@ -107,20 +192,38 @@ pub(crate) fn line_rules(
     let price = UnitPrice::parse(&input.unit_price, Currency::Eur).ok();
     let unit_price = errors.check(PRICE, price);
     let vat = errors.check(VAT, vat(&input.vat));
-    let extras = extras(input, unit_price, document_kind, &mut errors);
-    let valid = match (description, quantity, unit, unit_price, vat, extras) {
-        (Some(description), Some(quantity), Some(unit), Some(unit_price), Some(vat), Some(e)) => {
-            Some(ValidLine {
-                description,
-                quantity,
-                unit,
-                unit_price,
-                vat,
-                kind: e.kind,
-                optional: e.optional,
-                tiers: e.tiers,
-            })
-        }
+    let extras = extras(input, unit_price, quantity, document_kind, &mut errors);
+    let details = errors.check(DETAILS, text(input.details.as_deref(), MAX_DETAILS_CHARS));
+    let valid = match (
+        description,
+        quantity,
+        unit,
+        unit_price,
+        vat,
+        extras,
+        details,
+    ) {
+        (
+            Some(description),
+            Some(quantity),
+            Some(unit),
+            Some(unit_price),
+            Some(vat),
+            Some(e),
+            Some(details),
+        ) => Some(ValidLine {
+            description,
+            quantity,
+            unit,
+            unit_price: e.package.map_or(unit_price, |tier| tier.unit_price),
+            vat,
+            kind: e.kind,
+            optional: e.optional,
+            tiers: e.tiers,
+            details,
+            period: e.period,
+            tier_mode: e.tier_mode,
+        }),
         _ => None,
     };
     errors.finish(valid)
@@ -137,10 +240,7 @@ fn discount(value: Option<u32>) -> Option<Option<u32>> {
 }
 
 fn notes(value: Option<&str>) -> Option<Option<String>> {
-    match value.map(str::trim).filter(|value| !value.is_empty()) {
-        None => Some(None),
-        Some(value) => (value.chars().count() <= MAX_NOTES_CHARS).then(|| Some(value.to_string())),
-    }
+    text(value, MAX_NOTES_CHARS)
 }
 
 fn header_fields(input: &HeaderInput, errors: &mut Errors) -> Option<ValidHeader> {

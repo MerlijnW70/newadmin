@@ -126,16 +126,13 @@ pub fn client_input(client: &ImportClient) -> ClientInput {
 }
 
 pub fn line_input(line: &ImportLine) -> LineInput {
-    LineInput {
-        description: line.description.clone(),
-        quantity: line.quantity.clone(),
-        unit: line.unit.clone().unwrap_or_else(|| DEFAULT_UNIT.into()),
-        unit_price: line.unit_price.clone(),
-        vat: line.vat.clone(),
-        kind: None,
-        optional: None,
-        tiers: None,
-    }
+    LineInput::item(
+        line.description.clone(),
+        line.quantity.clone(),
+        line.unit.clone().unwrap_or_else(|| DEFAULT_UNIT.into()),
+        line.unit_price.clone(),
+        line.vat.clone(),
+    )
 }
 
 pub fn external_id_fits(value: &str) -> bool {

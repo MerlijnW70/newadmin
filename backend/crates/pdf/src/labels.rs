@@ -250,7 +250,7 @@ pub fn fill(template: &str, values: &[(&str, &str)]) -> String {
     out
 }
 
-pub const UNITS: [(Unit, &str, &str); 13] = [
+pub const UNITS: [(Unit, &str, &str); 15] = [
     (Unit::Piece, "stuk", "piece"),
     (Unit::Hour, "uur", "hour"),
     (Unit::Day, "dag", "day"),
@@ -264,6 +264,8 @@ pub const UNITS: [(Unit, &str, &str); 13] = [
     (Unit::Kilogram, "kg", "kg"),
     (Unit::Litre, "liter", "litre"),
     (Unit::LumpSum, "post", "lump sum"),
+    (Unit::Sheet, "vel", "sheet"),
+    (Unit::Set, "set", "set"),
 ];
 
 pub fn unit_label(unit: Unit, locale: Locale) -> &'static str {

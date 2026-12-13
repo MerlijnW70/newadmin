@@ -55,17 +55,17 @@ pub fn complete() -> ProfileInput {
 
 pub fn line(price: &str, kind: Option<&str>) -> LineInput {
     LineInput {
-        description: "Work".into(),
-        quantity: "1".into(),
-        unit: "piece".into(),
-        unit_price: price.into(),
-        vat: LineVat {
-            category: "S".into(),
-            basis_points: 2100,
-        },
         kind: kind.map(String::from),
-        optional: None,
-        tiers: None,
+        ..LineInput::item(
+            "Work",
+            "1",
+            "piece",
+            price,
+            LineVat {
+                category: "S".into(),
+                basis_points: 2100,
+            },
+        )
     }
 }
 

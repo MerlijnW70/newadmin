@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use db::DbError;
 use kernel::money::{
     Currency, Discount, DocumentInput, LineAmount, Money, MoneyError, Quantity, Totals, UnitPrice,
-    VatRate, compute_totals, line_net, within_limit,
+    VatRate, compute_totals, within_limit,
 };
 use kernel::{AppError, AppResult};
 use rust_decimal::Decimal;
@@ -13,11 +13,11 @@ use sqlx::types::Uuid;
 
 use crate::frozen::{DRAFT, FrozenTotals, stored};
 use crate::model::{
-    Document, DocumentLine, DocumentRow, DocumentTotals, LINE_COLUMNS, LineRow, LineVat, TierRow,
-    VatBreakdown,
+    Document, DocumentLine, DocumentRow, DocumentTotals, LINE_COLUMNS, LinePeriod, LineRow,
+    LineVat, TierRow, VatBreakdown,
 };
 use crate::source::source_totals;
-use crate::tiers::{Tier, effective_unit_price, next_tier};
+use crate::tiers::{Tier, next_tier, pricing};
 use crate::validate::vat_category;
 
 pub fn plain(value: Decimal) -> String {
@@ -60,10 +60,11 @@ fn priced(row: &LineRow) -> Result<Priced, MoneyError> {
     let quantity = Quantity::from_decimal(row.quantity)?;
     let price = UnitPrice::from_decimal(row.unit_price, Currency::Eur)?;
     let tiers = row.tiers.iter().map(tier).collect::<Result<Vec<_>, _>>()?;
-    let effective = effective_unit_price(quantity, price, &tiers);
+    let priced = pricing(row.tier_mode, quantity, price, &tiers)?;
+    let effective = priced.effective;
     Ok(Priced {
         amount: LineAmount {
-            net: line_net(quantity, effective)?,
+            net: priced.net,
             vat: vat_rate(&row.vat_category, row.vat_basis_points)?,
         },
         optional: row.optional,
@@ -151,9 +152,19 @@ fn totals_view(totals: &Totals) -> DocumentTotals {
     }
 }
 
+fn period_view(row: &LineRow) -> Option<LinePeriod> {
+    row.period_start.as_ref().map(|start| LinePeriod {
+        start: start.clone(),
+        end: row.period_end.clone(),
+        label: row.period_label.clone(),
+    })
+}
+
 fn line_view(row: LineRow, priced: &Priced) -> DocumentLine {
     let amount = priced.amount;
     DocumentLine {
+        period: period_view(&row),
+        tier_mode: row.tier_mode,
         id: row.id,
         position: row.position,
         quantity: plain(row.quantity),
@@ -165,6 +176,7 @@ fn line_view(row: LineRow, priced: &Priced) -> DocumentLine {
         },
         net: amount.net.to_plain_string(),
         description: row.description,
+        details: row.details,
         kind: row.kind,
         optional: row.optional,
         tiers: priced.tiers.iter().map(Tier::view).collect(),

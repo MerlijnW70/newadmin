@@ -1,4 +1,5 @@
 use db::DbError;
+use documents::Tier;
 use documents::header::STALE_NOUN;
 use documents::invalid_transition;
 use kernel::{AppError, AppResult};
@@ -6,16 +7,22 @@ use sqlx::PgConnection;
 use sqlx::types::Uuid;
 
 const COPY_LINES: &str = "WITH source AS MATERIALIZED ( \
-     SELECT gen_random_uuid() AS copy_id, id, organization_id, description, quantity, unit, \
-     unit_price, vat_category, vat_basis_points, kind, \
-     CASE WHEN $4::uuid[] IS NULL THEN position \
-     ELSE (row_number() OVER (ORDER BY position))::integer END AS position \
-     FROM document_lines WHERE document_id = $1 \
-     AND ($4::uuid[] IS NULL OR NOT optional OR id = ANY($4::uuid[]))), \
+     SELECT gen_random_uuid() AS copy_id, l.id, l.organization_id, l.description, \
+     COALESCE(choice.quantity, l.quantity) AS quantity, l.unit, \
+     COALESCE(choice.unit_price, l.unit_price) AS unit_price, l.vat_category, \
+     l.vat_basis_points, l.kind, l.details, l.period_start, l.period_end, l.period_label, \
+     l.tier_mode, CASE WHEN $4::uuid[] IS NULL THEN l.position \
+     ELSE (row_number() OVER (ORDER BY l.position))::integer END AS position \
+     FROM document_lines l LEFT JOIN UNNEST($5::uuid[], $6::numeric[], $7::numeric[]) \
+     AS choice(line_id, quantity, unit_price) ON choice.line_id = l.id \
+     WHERE l.document_id = $1 \
+     AND ($4::uuid[] IS NULL OR NOT l.optional OR l.id = ANY($4::uuid[]))), \
      copied AS (INSERT INTO document_lines (id, organization_id, document_id, position, \
-     description, quantity, unit, unit_price, vat_category, vat_basis_points, kind, optional) \
+     description, quantity, unit, unit_price, vat_category, vat_basis_points, kind, optional, \
+     details, period_start, period_end, period_label, tier_mode) \
      SELECT copy_id, organization_id, $2, position, description, quantity * $3::integer, unit, \
-     unit_price, vat_category, vat_basis_points, kind, false FROM source) \
+     unit_price, vat_category, vat_basis_points, kind, false, details, period_start, \
+     period_end, period_label, tier_mode FROM source) \
      INSERT INTO document_line_tiers (line_id, organization_id, from_quantity, unit_price) \
      SELECT source.copy_id, tier.organization_id, tier.from_quantity, tier.unit_price \
      FROM document_line_tiers tier JOIN source ON source.id = tier.line_id";
@@ -23,9 +30,15 @@ const COPY_LINES: &str = "WITH source AS MATERIALIZED ( \
 pub type Stored = Option<(i32, String, String)>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Package {
+    pub line_id: Uuid,
+    pub tier: Tier,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Lines<'a> {
     Negated,
-    Chosen(&'a [Uuid]),
+    Chosen(&'a [Uuid], &'a [Package]),
 }
 
 pub fn source_refusal(stored: Stored, expected: i32, kind: &str, status: &str) -> AppResult<()> {
@@ -71,10 +84,10 @@ pub(crate) async fn copy_header(
     .await
 }
 
-pub fn copy_plan(lines: Lines<'_>) -> (i32, Option<Vec<Uuid>>) {
+pub fn copy_plan(lines: Lines<'_>) -> (i32, Option<Vec<Uuid>>, &[Package]) {
     match lines {
-        Lines::Negated => (-1, None),
-        Lines::Chosen(ids) => (1, Some(ids.to_vec())),
+        Lines::Negated => (-1, None, &[]),
+        Lines::Chosen(ids, packages) => (1, Some(ids.to_vec()), packages),
     }
 }
 
@@ -84,12 +97,22 @@ pub(crate) async fn copy_lines(
     to: Uuid,
     lines: Lines<'_>,
 ) -> AppResult<()> {
-    let (factor, chosen) = copy_plan(lines);
+    let (factor, chosen, packages) = copy_plan(lines);
+    let ids: Vec<Uuid> = packages.iter().map(|package| package.line_id).collect();
+    let tiers = packages.iter().map(|package| package.tier);
+    let quantities: Vec<_> = tiers
+        .clone()
+        .map(|tier| tier.from_quantity.value())
+        .collect();
+    let prices: Vec<_> = tiers.map(|tier| tier.unit_price.amount()).collect();
     sqlx::query(COPY_LINES)
         .bind(from)
         .bind(to)
         .bind(factor)
         .bind(chosen)
+        .bind(ids)
+        .bind(quantities)
+        .bind(prices)
         .execute(conn)
         .await
         .map_err(DbError::from)?;
@@ -99,6 +122,7 @@ pub(crate) async fn copy_lines(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use kernel::money::{Currency, Quantity, UnitPrice};
 
     fn stored(version: i32, kind: &str, status: &str) -> Stored {
         Some((version, kind.into(), status.into()))
@@ -129,9 +153,19 @@ mod tests {
 
     #[test]
     fn credits_negate_every_line_and_conversions_keep_the_chosen_ones() {
-        assert_eq!(copy_plan(Lines::Negated), (-1, None));
+        assert_eq!(copy_plan(Lines::Negated), (-1, None, &[][..]));
         let ids = [Uuid::from_u128(1), Uuid::from_u128(2)];
-        assert_eq!(copy_plan(Lines::Chosen(&ids)), (1, Some(ids.to_vec())));
-        assert_eq!(copy_plan(Lines::Chosen(&[])), (1, Some(Vec::new())));
+        let tier = Tier {
+            from_quantity: Quantity::parse("2500").unwrap(),
+            unit_price: UnitPrice::parse("195.00", Currency::Eur).unwrap(),
+        };
+        let packages = [Package {
+            line_id: ids[0],
+            tier,
+        }];
+        let plan = copy_plan(Lines::Chosen(&ids, &packages));
+        assert_eq!(plan, (1, Some(ids.to_vec()), &packages[..]));
+        let none = copy_plan(Lines::Chosen(&[], &[]));
+        assert_eq!(none, (1, Some(Vec::new()), &[][..]));
     }
 }

@@ -197,7 +197,7 @@ fn locale_enum_is_exactly_the_two_codes() {
 }
 
 #[test]
-fn unit_enum_is_exactly_the_thirteen_codes() {
+fn unit_enum_is_exactly_the_fifteen_codes() {
     let schemas = &document()["components"]["schemas"];
     assert_eq!(
         schemas["Unit"],
@@ -205,7 +205,7 @@ fn unit_enum_is_exactly_the_thirteen_codes() {
             "type": "string",
             "enum": [
                 "piece", "hour", "day", "week", "month", "year", "kilometre", "metre",
-                "square_metre", "cubic_metre", "kilogram", "litre", "lump_sum",
+                "square_metre", "cubic_metre", "kilogram", "litre", "lump_sum", "sheet", "set",
             ],
         })
     );
@@ -388,13 +388,24 @@ async fn production_does_not_serve_the_document() {
 fn line_input_has_the_kind_optional_and_tiers_properties() {
     let schemas = &document()["components"]["schemas"];
     let properties = &schemas["LineInput"]["properties"];
-    for field in ["kind", "optional", "tiers"] {
-        assert!(properties.get(field).is_some(), "LineInput.{field}");
-    }
     let required = schemas["LineInput"]["required"].as_array().unwrap();
-    for field in ["kind", "optional", "tiers"] {
+    for field in [
+        "kind",
+        "optional",
+        "tiers",
+        "details",
+        "period",
+        "tier_mode",
+    ] {
+        assert!(properties.get(field).is_some(), "LineInput.{field}");
         assert!(!required.contains(&json!(field)), "LineInput.{field}");
     }
+    for field in ["details", "period", "tier_mode"] {
+        let line = &schemas["DocumentLine"]["properties"][field];
+        assert!(line.is_object(), "DocumentLine.{field}");
+    }
+    assert_eq!(schemas["TierMode"]["enum"], json!(["unit", "package"]));
+    assert!(schemas["ConvertBody"]["properties"]["packages"].is_object());
 }
 
 #[test]

@@ -1,6 +1,6 @@
 use documents::{
     BuyerSnapshot, Document, DocumentLine, DocumentTotals, LineTier, LineVat, RelatedDocument,
-    SellerSnapshot, SnapshotAddress, Unit, VatBreakdown,
+    SellerSnapshot, SnapshotAddress, TierMode, Unit, VatBreakdown,
 };
 use einvoice::{UblFile, to_ubl};
 use kernel::iban::normalize_iban;
@@ -94,6 +94,9 @@ pub fn line(position: i32, spec: &str) -> DocumentLine {
         tiers: Vec::new(),
         effective_unit_price: effective,
         next_tier: None,
+        details: None,
+        period: None,
+        tier_mode: TierMode::Unit,
     }
 }
 

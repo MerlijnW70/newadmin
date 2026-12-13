@@ -1,5 +1,6 @@
 use super::*;
 use crate::model::BuyerSnapshot;
+use crate::tiers::TierMode;
 use crate::unit::Unit;
 use kernel::Locale;
 use serde_json::json;
@@ -22,6 +23,11 @@ fn line(position: i32, quantity: &str, price: &str, vat: (&str, i32)) -> LineRow
         vat_basis_points: vat.1,
         kind: "item".into(),
         optional: false,
+        details: None,
+        period_start: None,
+        period_end: None,
+        period_label: None,
+        tier_mode: TierMode::Unit,
         tiers: Vec::new(),
     }
 }
@@ -112,6 +118,9 @@ fn the_worked_example_builds_the_full_view() {
             "tiers": [],
             "effective_unit_price": "25",
             "next_tier": null,
+            "details": null,
+            "period": null,
+            "tier_mode": "unit",
         })
     );
     let mut head = value.clone();
@@ -356,5 +365,51 @@ fn limits_cover_every_line_net_and_the_totals() {
     assert_eq!(
         within_limits(Some(-1), &fine),
         Err(MoneyError::InvalidDiscount)
+    );
+}
+
+fn tier_row(line: u128, from: &str, price: &str) -> TierRow {
+    TierRow {
+        line_id: Uuid::from_u128(line),
+        from_quantity: dec(from),
+        unit_price: dec(price),
+    }
+}
+
+#[test]
+fn package_lines_details_and_periods_reach_the_view() {
+    let mut package = line(1, "1000.0000", "135.0000", ("S", 2100));
+    package.tier_mode = TierMode::Package;
+    package.details = Some("Both sides".into());
+    package.period_start = Some("2026-03-01".into());
+    package.period_end = Some("2026-03-31".into());
+    package.period_label = Some("Periode".into());
+    let mut dated = line(2, "1.0000", "10.0000", ("S", 2100));
+    dated.period_start = Some("2026-03-05".into());
+    let mut lines = vec![package, dated];
+    let tiers = vec![
+        tier_row(1, "500.0000", "95.0000"),
+        tier_row(1, "1000.0000", "135.0000"),
+        tier_row(1, "2500.0000", "195.0000"),
+    ];
+    attach_tiers(&mut lines, tiers);
+    let document = build(row(None), None, lines.clone()).unwrap();
+    let value = serde_json::to_value(&document.lines).unwrap();
+    assert_eq!(value[0]["net"], "135.00");
+    assert_eq!(value[0]["effective_unit_price"], "0.135");
+    assert_eq!(value[0]["next_tier"]["from_quantity"], "2500");
+    assert_eq!(value[0]["tier_mode"], "package");
+    assert_eq!(value[0]["details"], "Both sides");
+    let period = json!({ "start": "2026-03-01", "end": "2026-03-31", "label": "Periode" });
+    assert_eq!(value[0]["period"], period);
+    let single = json!({ "start": "2026-03-05", "end": null, "label": null });
+    assert_eq!(value[1]["period"], single);
+    assert_eq!(value[1]["tier_mode"], "unit");
+    assert_eq!(document.totals.lines_net, "145.00");
+    assert_eq!(document.totals.vat_total, "30.45");
+    lines[0].quantity = dec("1200");
+    assert_eq!(
+        build(row(None), None, lines).unwrap_err().code(),
+        "invalid_quantity"
     );
 }

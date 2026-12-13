@@ -94,19 +94,16 @@ fn header(client_id: Uuid) -> HeaderInput {
 }
 
 fn line(description: &str, quantity: &str, price: &str, vat: (&str, u32)) -> LineInput {
-    LineInput {
-        description: description.into(),
-        quantity: quantity.into(),
-        unit: "piece".into(),
-        unit_price: price.into(),
-        vat: LineVat {
+    LineInput::item(
+        description,
+        quantity,
+        "piece",
+        price,
+        LineVat {
             category: vat.0.into(),
             basis_points: vat.1,
         },
-        kind: None,
-        optional: None,
-        tiers: None,
-    }
+    )
 }
 
 fn add(document: &Document, line: LineInput) -> AddLine {

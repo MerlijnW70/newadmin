@@ -81,6 +81,8 @@ pub fn unit_code(unit: Unit) -> &'static str {
         Unit::Kilogram => "KGM",
         Unit::Litre => "LTR",
         Unit::LumpSum => "LS",
+        Unit::Sheet => "ST",
+        Unit::Set => "SET",
     }
 }
 
@@ -141,7 +143,7 @@ mod tests {
         let codes: Vec<&str> = Unit::ALL.into_iter().map(unit_code).collect();
         let expected = [
             "H87", "HUR", "DAY", "WEE", "MON", "ANN", "KMT", "MTR", "MTK", "MTQ", "KGM", "LTR",
-            "LS",
+            "LS", "ST", "SET",
         ];
         assert_eq!(codes, expected);
     }

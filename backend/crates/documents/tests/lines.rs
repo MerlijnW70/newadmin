@@ -84,19 +84,16 @@ impl World {
 }
 
 fn line(text: &str) -> LineInput {
-    LineInput {
-        description: text.into(),
-        quantity: "1".into(),
-        unit: "hour".into(),
-        unit_price: "10.00".into(),
-        vat: LineVat {
+    LineInput::item(
+        text,
+        "1",
+        "hour",
+        "10.00",
+        LineVat {
             category: "S".into(),
             basis_points: 2100,
         },
-        kind: None,
-        optional: None,
-        tiers: None,
-    }
+    )
 }
 
 fn order(document: &Document) -> Vec<(i32, String)> {

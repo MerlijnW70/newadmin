@@ -1,4 +1,4 @@
-use ::documents::Unit;
+use ::documents::{TierMode, Unit};
 use ::inbox::InboxStatus;
 use axum::http::header::CONTENT_TYPE;
 use axum::response::{IntoResponse, Response};
@@ -195,6 +195,7 @@ impl Modify for SecuritySchemes {
         MembershipRole,
         Locale,
         Unit,
+        TierMode,
         InboxStatus,
         ImportBatch,
         TenantId,

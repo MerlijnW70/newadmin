@@ -65,6 +65,9 @@ mod tests {
             description: None,
             category,
             price: "1".into(),
+            note: None,
+            period: None,
+            base_quantity: None,
         }
     }
 

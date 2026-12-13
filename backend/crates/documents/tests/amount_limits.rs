@@ -88,19 +88,16 @@ impl World {
 }
 
 fn line(quantity: &str, price: &str, category: &str, basis_points: u32) -> LineInput {
-    LineInput {
-        description: "Fictional work".into(),
-        quantity: quantity.into(),
-        unit: "piece".into(),
-        unit_price: price.into(),
-        vat: LineVat {
+    LineInput::item(
+        "Fictional work",
+        quantity,
+        "piece",
+        price,
+        LineVat {
             category: category.into(),
             basis_points,
         },
-        kind: None,
-        optional: None,
-        tiers: None,
-    }
+    )
 }
 
 fn nets(document: &Document) -> Vec<String> {

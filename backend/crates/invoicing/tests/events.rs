@@ -47,19 +47,16 @@ fn profile() -> ProfileInput {
 }
 
 fn line() -> LineInput {
-    LineInput {
-        description: "Design".into(),
-        quantity: "1".into(),
-        unit: "piece".into(),
-        unit_price: "100.00".into(),
-        vat: LineVat {
+    LineInput::item(
+        "Design",
+        "1",
+        "piece",
+        "100.00",
+        LineVat {
             category: "S".into(),
             basis_points: 2100,
         },
-        kind: None,
-        optional: None,
-        tiers: None,
-    }
+    )
 }
 
 type EventRow = (String, Option<String>, Option<Uuid>, Value, bool);
@@ -242,6 +239,7 @@ async fn r3_quote_commands_emit_their_events() {
         id: accepted.id,
         expected_version: accepted.version,
         include_optional: None,
+        packages: None,
     };
     let invoice = w.run(convert).await.unwrap();
     let rows = w.events().await;

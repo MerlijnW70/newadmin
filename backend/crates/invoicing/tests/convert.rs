@@ -3,7 +3,11 @@
 use commands::batch::PERMISSION_DENIED;
 use commands::{Command, execute};
 use db::{Db, TestDb};
-use documents::{AddLine, CreateDocument, Document, HeaderInput, LineInput, LineVat, TierInput};
+use documents::{
+    AddLine, CreateDocument, Document, HeaderInput, LineInput, LineVat, PeriodInput, TierInput,
+    TierMode,
+};
+use invoicing::convert::PackageChoice;
 use invoicing::{AcceptQuote, ConvertQuote, IssueInvoice, SendQuote};
 use kernel::UserId;
 use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole as R, Permission, TenantId};
@@ -45,17 +49,17 @@ fn iban(bban: &str) -> String {
 
 fn line(description: &str, price: &str, optional: bool) -> LineInput {
     LineInput {
-        description: description.into(),
-        quantity: "1".into(),
-        unit: "piece".into(),
-        unit_price: price.into(),
-        vat: LineVat {
-            category: "S".into(),
-            basis_points: 2100,
-        },
-        kind: None,
         optional: Some(optional),
-        tiers: None,
+        ..LineInput::item(
+            description,
+            "1",
+            "piece",
+            price,
+            LineVat {
+                category: "S".into(),
+                basis_points: 2100,
+            },
+        )
     }
 }
 
@@ -73,6 +77,7 @@ fn convert(quote: &Document, include: Option<Vec<Uuid>>) -> ConvertQuote {
         id: quote.id,
         expected_version: quote.version,
         include_optional: include,
+        packages: None,
     }
 }
 
@@ -357,5 +362,94 @@ async fn e7_concurrent_conversions_convert_once() {
     assert_eq!(outcomes[0], Ok("invoice".into()));
     assert_eq!(outcomes[1].clone().unwrap_err().code(), "already_converted");
     assert_eq!(w.converted(quote.id).await, 1);
+    w.drop().await;
+}
+
+fn flyers() -> LineInput {
+    let tier = |from: &str, price: &str| TierInput {
+        from_quantity: from.into(),
+        unit_price: price.into(),
+    };
+    LineInput {
+        tiers: Some(vec![
+            tier("500", "95.00"),
+            tier("1000", "135.00"),
+            tier("2500", "195.00"),
+        ]),
+        tier_mode: Some(TierMode::Package),
+        details: Some("Full colour, both sides".into()),
+        period: Some(PeriodInput {
+            start: Some("2026-03-01".into()),
+            end: Some("2026-03-31".into()),
+            label: Some("Periode".into()),
+        }),
+        ..LineInput {
+            unit: "sheet".into(),
+            quantity: "1000".into(),
+            ..line("Flyers", "135.00", false)
+        }
+    }
+}
+
+fn choose(quote: &Document, line_id: Uuid, quantity: &str) -> ConvertQuote {
+    let choice = PackageChoice {
+        line_id,
+        quantity: quantity.into(),
+    };
+    ConvertQuote {
+        packages: Some(vec![choice]),
+        ..convert(quote, None)
+    }
+}
+
+#[tokio::test]
+async fn e6_a_converted_quote_takes_the_chosen_package() {
+    let w = World::new().await;
+    let quote = w.accepted(&[flyers(), line("Setup", "40.00", false)]).await;
+    let (package, plain) = (quote.lines[0].id, quote.lines[1].id);
+    let not_a_tier = [("packages".to_string(), "package_quantity_not_a_tier")];
+    for quantity in ["1200", "x", "-2500"] {
+        let refused = w.run(choose(&quote, package, quantity)).await;
+        assert_eq!(fields(refused), not_a_tier, "{quantity}");
+    }
+    let unknown = [("packages".to_string(), "unknown_line")];
+    for line_id in [plain, Uuid::new_v4()] {
+        assert_eq!(fields(w.run(choose(&quote, line_id, "500")).await), unknown);
+    }
+    assert_eq!(w.converted(quote.id).await, 0);
+    let mut twice = choose(&quote, package, "500");
+    if let Some(choices) = twice.packages.as_mut() {
+        choices.push(PackageChoice {
+            line_id: package,
+            quantity: "2500".into(),
+        });
+    }
+    let invoice = w.run(twice).await.unwrap();
+    let line = &invoice.lines[0];
+    assert_eq!(
+        (line.quantity.as_str(), line.net.as_str()),
+        ("2500", "195.00")
+    );
+    assert_eq!(line.unit_price, "195");
+    assert_eq!(line.tier_mode, TierMode::Package);
+    assert_eq!(line.details.as_deref(), Some("Full colour, both sides"));
+    assert_eq!(line.tiers.len(), 3);
+    let period = line.period.as_ref().unwrap();
+    assert_eq!(period.end.as_deref(), Some("2026-03-31"));
+    assert_eq!(period.label.as_deref(), Some("Periode"));
+    assert_eq!(invoice.lines.len(), 2);
+    assert_eq!(invoice.lines[1].net, "40.00");
+    assert_eq!(invoice.totals.lines_net, "235.00");
+    w.drop().await;
+    let w = World::new().await;
+    let quote = w.accepted(&[flyers()]).await;
+    let invoice = w.run(convert(&quote, None)).await.unwrap();
+    let line = &invoice.lines[0];
+    assert_eq!(
+        (line.quantity.as_str(), line.net.as_str()),
+        ("1000", "135.00")
+    );
+    assert_eq!(line.unit_price, "135");
+    assert_eq!(line.effective_unit_price, "0.135");
     w.drop().await;
 }

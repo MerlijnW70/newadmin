@@ -113,19 +113,16 @@ impl World {
             header,
         };
         let document = self.run(create).await.unwrap();
-        let line = LineInput {
-            description: "Fictional design".into(),
-            quantity: "1".into(),
-            unit: "hour".into(),
-            unit_price: "80.00".into(),
-            vat: LineVat {
+        let line = LineInput::item(
+            "Fictional design",
+            "1",
+            "hour",
+            "80.00",
+            LineVat {
                 category: "S".into(),
                 basis_points: 2100,
             },
-            kind: None,
-            optional: None,
-            tiers: None,
-        };
+        );
         let add = AddLine {
             id: document.id,
             expected_version: document.version,

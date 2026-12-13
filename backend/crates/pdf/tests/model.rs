@@ -2,7 +2,7 @@
 
 use documents::{
     BuyerSnapshot, CreditNoteEntry, Document, DocumentLine, DocumentSourceTotals, DocumentTotals,
-    LineVat, RelatedDocument, SellerSnapshot, SnapshotAddress, Unit, VatBreakdown,
+    LineVat, RelatedDocument, SellerSnapshot, SnapshotAddress, TierMode, Unit, VatBreakdown,
 };
 use kernel::Locale;
 use pdf::model::{LineRow, MetaRow, TotalRow};
@@ -74,6 +74,9 @@ fn line(position: i32, description: &str, quantity: &str, price: &str, rate: u32
         tiers: Vec::new(),
         effective_unit_price: price.into(),
         next_tier: None,
+        details: None,
+        period: None,
+        tier_mode: TierMode::Unit,
     }
 }
 

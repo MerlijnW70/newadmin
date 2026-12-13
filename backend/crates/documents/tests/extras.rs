@@ -113,19 +113,16 @@ impl World {
 }
 
 fn line(quantity: &str, price: &str) -> LineInput {
-    LineInput {
-        description: "Bolts".into(),
-        quantity: quantity.into(),
-        unit: "piece".into(),
-        unit_price: price.into(),
-        vat: LineVat {
+    LineInput::item(
+        "Bolts",
+        quantity,
+        "piece",
+        price,
+        LineVat {
             category: "S".into(),
             basis_points: 2100,
         },
-        kind: None,
-        optional: None,
-        tiers: None,
-    }
+    )
 }
 
 fn tiers(pairs: &[(&str, &str)]) -> Option<Vec<TierInput>> {

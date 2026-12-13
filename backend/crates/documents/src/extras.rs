@@ -1,12 +1,12 @@
 use kernel::AppResult;
 use kernel::codes::INVALID_KIND;
-use kernel::money::UnitPrice;
+use kernel::money::{Quantity, UnitPrice};
 use rust_decimal::Decimal;
 
 use crate::codes::{DISCOUNT_MUST_BE_NEGATIVE, OPTIONAL_NOT_ALLOWED};
-use crate::model::{LineInput, ValidLine};
-use crate::tiers::{Tier, validate_tiers};
-use crate::validate::{Errors, Spec, line_rules};
+use crate::model::{LineInput, Period, ValidLine};
+use crate::tiers::{Tier, TierMode, validate_package, validate_tiers};
+use crate::validate::{Errors, Spec, line_rules, period};
 
 pub const QUOTE: &str = "quote";
 
@@ -69,6 +69,9 @@ pub(crate) struct Extras {
     pub(crate) kind: LineKind,
     pub(crate) optional: bool,
     pub(crate) tiers: Vec<Tier>,
+    pub(crate) tier_mode: TierMode,
+    pub(crate) package: Option<Tier>,
+    pub(crate) period: Option<Period>,
 }
 
 fn priced_right(kind: Option<LineKind>, unit_price: Option<UnitPrice>) -> bool {
@@ -83,6 +86,7 @@ fn optional_allowed(kind: Option<LineKind>, document_kind: Option<&str>) -> bool
 pub(crate) fn extras(
     input: &LineInput,
     unit_price: Option<UnitPrice>,
+    quantity: Option<Quantity>,
     document_kind: Option<&str>,
     errors: &mut Errors,
 ) -> Option<Extras> {
@@ -93,11 +97,17 @@ pub(crate) fn extras(
     let allowed = !optional || optional_allowed(kind, document_kind);
     let optional = errors.check(OPTIONAL, allowed.then_some(optional));
     let tiers = validate_tiers(input.tiers.as_deref().unwrap_or_default(), kind, errors);
+    let tier_mode = input.tier_mode.unwrap_or_default();
+    let package = validate_package(tier_mode, quantity, tiers.as_deref(), errors);
+    let period = period(input.period.as_ref(), kind, errors);
     priced?;
     Some(Extras {
         kind: kind?,
         optional: optional?,
         tiers: tiers?,
+        tier_mode,
+        package: package?,
+        period: period?,
     })
 }
 
@@ -116,8 +126,11 @@ pub fn validate_line_with(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::codes::{TIERS_NOT_ALLOWED, TIERS_NOT_ASCENDING, TOO_MANY_TIERS};
-    use crate::model::{LineVat, TierInput};
+    use crate::codes::{
+        PACKAGE_NEEDS_TIERS, PACKAGE_QUANTITY_NOT_A_TIER, PERIOD_NOT_ALLOWED, TIERS_NOT_ALLOWED,
+        TIERS_NOT_ASCENDING, TOO_MANY_TIERS,
+    };
+    use crate::model::{LineVat, PeriodInput, TierInput};
     use crate::validate::validate_line;
     use kernel::AppError;
     use kernel::Code;
@@ -127,19 +140,16 @@ mod tests {
     type Found = Vec<(String, Code)>;
 
     fn line(edit: impl Fn(&mut LineInput)) -> LineInput {
-        let mut input = LineInput {
-            description: "Work".into(),
-            quantity: "250".into(),
-            unit: "piece".into(),
-            unit_price: "1.00".into(),
-            vat: LineVat {
+        let mut input = LineInput::item(
+            "Work",
+            "250",
+            "piece",
+            "1.00",
+            LineVat {
                 category: "S".into(),
                 basis_points: 2100,
             },
-            kind: None,
-            optional: None,
-            tiers: None,
-        };
+        );
         edit(&mut input);
         input
     }
@@ -340,5 +350,76 @@ mod tests {
             ("line.tiers", TIERS_NOT_ALLOWED),
         ]);
         assert_eq!(errors(Some("invoice"), input), expected);
+    }
+
+    fn package(quantity: &str) -> LineInput {
+        line(|i| {
+            i.quantity = quantity.into();
+            i.tier_mode = Some(TierMode::Package);
+            i.tiers = tiers(&[("500", "95.00"), ("1000", "135.00")]);
+        })
+    }
+
+    #[test]
+    fn a_package_line_takes_the_price_of_its_package() {
+        let valid = validate_line_for(Some("quote"), &package("1000")).unwrap();
+        assert_eq!(valid.tier_mode, TierMode::Package);
+        assert_eq!(
+            valid.unit_price,
+            UnitPrice::parse("135", Currency::Eur).unwrap()
+        );
+        assert_eq!(valid.tiers.len(), 2);
+        let unit = line(|i| i.tiers = tiers(&[("500", "95.00")]));
+        let valid = validate_line_for(Some("quote"), &unit).unwrap();
+        assert_eq!(valid.tier_mode, TierMode::Unit);
+        assert_eq!(
+            valid.unit_price,
+            UnitPrice::parse("1", Currency::Eur).unwrap()
+        );
+        let not_a_tier = pairs(&[("line.quantity", PACKAGE_QUANTITY_NOT_A_TIER)]);
+        assert_eq!(errors(None, package("1200")), not_a_tier);
+        let mut bare = package("1000");
+        bare.tiers = Some(Vec::new());
+        let needs = pairs(&[("line.tiers", PACKAGE_NEEDS_TIERS)]);
+        assert_eq!(errors(None, bare), needs);
+        let mut broken = package("1000");
+        broken.quantity = "x".into();
+        assert_eq!(
+            errors(None, broken),
+            pairs(&[("line.quantity", INVALID_QUANTITY)])
+        );
+        let mut unordered = package("1000");
+        unordered.tiers = tiers(&[("1000", "135.00"), ("500", "95.00")]);
+        let expected = pairs(&[("line.tiers", TIERS_NOT_ASCENDING)]);
+        assert_eq!(errors(None, unordered), expected);
+    }
+
+    #[test]
+    fn a_discount_line_has_no_period_and_no_package() {
+        let dated = LineInput {
+            period: Some(PeriodInput {
+                start: Some("2026-03-01".into()),
+                end: None,
+                label: None,
+            }),
+            ..discount("-5")
+        };
+        let expected = pairs(&[("line.period", PERIOD_NOT_ALLOWED)]);
+        assert_eq!(errors(None, dated.clone()), expected);
+        let item = LineInput {
+            kind: None,
+            unit_price: "5".into(),
+            ..dated
+        };
+        assert!(validate_line_for(None, &item).unwrap().period.is_some());
+        let packaged = LineInput {
+            tier_mode: Some(TierMode::Package),
+            tiers: tiers(&[("1", "-5")]),
+            ..discount("-5")
+        };
+        assert_eq!(
+            errors(None, packaged),
+            pairs(&[("line.tiers", TIERS_NOT_ALLOWED)])
+        );
     }
 }

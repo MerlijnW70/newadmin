@@ -23,8 +23,8 @@ pub use header::{
 pub use lines::{AddLine, MoveLine, RemoveLine, UpdateLine};
 pub use model::{
     BuyerSnapshot, Document, DocumentLine, DocumentPage, DocumentSummary, DocumentTotals,
-    HeaderInput, LineInput, LineTier, LineVat, SellerSnapshot, SnapshotAddress, TierInput,
-    VatBreakdown,
+    HeaderInput, LineInput, LinePeriod, LineTier, LineVat, Period, PeriodInput, SellerSnapshot,
+    SnapshotAddress, TierInput, VatBreakdown,
 };
 pub use price_history::{
     PriceEntry, PriceFilter, PriceQuery, find_prices, latest_at_price, price_filter, price_history,
@@ -35,7 +35,10 @@ pub use relation::{
     RelatedDocument, open_amount, payable_of,
 };
 pub use source::DocumentSourceTotals;
-pub use tiers::{Tier, effective_unit_price, next_tier};
+pub use tiers::{
+    Pricing, Tier, TierMode, effective_unit_price, next_tier, package_tier, package_unit_price,
+    pricing,
+};
 pub use unit::Unit;
 pub use validate::{validate_header, validate_line};
 pub use view::load_document;

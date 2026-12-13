@@ -21,10 +21,12 @@ pub enum Unit {
     Kilogram,
     Litre,
     LumpSum,
+    Sheet,
+    Set,
 }
 
 impl Unit {
-    pub const ALL: [Unit; 13] = [
+    pub const ALL: [Unit; 15] = [
         Unit::Piece,
         Unit::Hour,
         Unit::Day,
@@ -38,6 +40,8 @@ impl Unit {
         Unit::Kilogram,
         Unit::Litre,
         Unit::LumpSum,
+        Unit::Sheet,
+        Unit::Set,
     ];
 
     pub fn as_str(&self) -> &'static str {
@@ -55,6 +59,8 @@ impl Unit {
             Unit::Kilogram => "kilogram",
             Unit::Litre => "litre",
             Unit::LumpSum => "lump_sum",
+            Unit::Sheet => "sheet",
+            Unit::Set => "set",
         }
     }
 
@@ -73,6 +79,8 @@ impl Unit {
             Unit::Kilogram => "KGM",
             Unit::Litre => "LTR",
             Unit::LumpSum => "LS",
+            Unit::Sheet => "ST",
+            Unit::Set => "SET",
         }
     }
 
@@ -99,7 +107,7 @@ mod tests {
     use super::*;
     use kernel::FieldError;
 
-    const TABLE: [(Unit, &str, &str); 13] = [
+    const TABLE: [(Unit, &str, &str); 15] = [
         (Unit::Piece, "piece", "C62"),
         (Unit::Hour, "hour", "HUR"),
         (Unit::Day, "day", "DAY"),
@@ -113,6 +121,8 @@ mod tests {
         (Unit::Kilogram, "kilogram", "KGM"),
         (Unit::Litre, "litre", "LTR"),
         (Unit::LumpSum, "lump_sum", "LS"),
+        (Unit::Sheet, "sheet", "ST"),
+        (Unit::Set, "set", "SET"),
     ];
 
     fn invalid(field: &str) -> Result<Unit, AppError> {
