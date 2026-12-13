@@ -29,6 +29,7 @@ backend/crates/api/src/routes/ai_quote.rs
 backend/crates/api/src/routes/einvoice.rs
 backend/crates/api/src/routes/oauth.rs
 backend/crates/api/src/routes/pdf.rs
+backend/crates/api/src/routes/health.rs
 backend/crates/api/src/session/bearer.rs
 backend/crates/api/src/extract.rs
 backend/crates/documents/src/frozen.rs
