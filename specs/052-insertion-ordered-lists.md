@@ -32,6 +32,7 @@ backend/crates/payments/src/query.rs
 backend/crates/proposals/src/query.rs
 backend/crates/documents/tests/list_order.rs
 backend/crates/db/src/testing.rs
+backend/crates/ai/tests/support/agent.rs
 backend/crates/db/tests/template.rs
 backend/crates/api/tests/outbox_http.rs
 backend/crates/api/tests/security_http.rs
@@ -80,6 +81,7 @@ R2b: Tests find the workspace at run time.
 R2c: Test helpers read insertion order the same way.
 - Test helpers that read rows `ORDER BY created_at` to mean the order they were written (for example `kinds` in `auth/tests/signup_mail.rs`, which failed once on the order of `verify_email` and `signup_existing`) order by `seq` instead. The tables they read (such as `account_mails` and `auth_events`) get `seq` as in R1.
 - Only the ORDER BY of those helpers changes; their assertions stay.
+- (v2) `ai_usage` gets `seq`; `ai/tests/support/agent.rs` `usage_rows` also drops `seq` from its compared JSON. A table whose `id` is already a monotonic identity (such as `auth_events` with its bigserial id) gets no `seq`: its readers order by `id`.
 
 R2d: No upper time bound in tests.
 - The merge of job 118 failed in `db/tests/template.rs` `copy_returns_other_errors_at_once` on `started.elapsed() < 2 s`: under load the shared admin connection can be busy longer than that, although the copy did not retry.
