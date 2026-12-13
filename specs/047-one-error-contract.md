@@ -42,6 +42,7 @@ packages/design-web/src/auth/PasswordChangeForm.tsx
 packages/design-web/src/auth/LoginForm.tsx
 packages/design-web/test/account-mail.test.tsx
 packages/design-web/test/password-change.test.tsx
+packages/design-web/test/register.test.tsx
 packages/i18n/test/i18n.test.ts
 backend/crates/kernel/src/codes.rs
 backend/crates/api/src/error_response.rs
