@@ -13,7 +13,7 @@ Ground rules, as before:
 - No product name: never write the name of any other product in code, tests, commits or notes.
 
 ```lightjob-scope
-backend/migrations/0054_insertion_sequence.sql
+backend/migrations/0050_insertion_sequence.sql
 backend/crates/agents/src/grants.rs
 backend/crates/auth/src/account.rs
 backend/crates/auth/src/login.rs
@@ -62,7 +62,7 @@ node tools/check-file-size.mjs
 
 ## Requirements
 
-R1: An insertion sequence (migration 0054).
+R1: An insertion sequence (migration 0050).
 - Every table that one of the listed queries orders by `created_at` to mean "order of creation" gets `seq bigint GENERATED ALWAYS AS IDENTITY` with a unique index, the same way 024c did for the send logs. Existing rows are numbered in their current `(created_at, id)` order, so lists do not reorder on upgrade.
 - At least: `documents`, `agent_grants`, `memberships`, `passkeys`, `payments`, `bank_statements`, `audit_log`, `import_runs`, `ai_proposals`, the imported-clients source table used by `importer/src/clients.rs`, the outbox event table, and `invitations` if `members/src/list.rs` orders them by `created_at`. Add others only when a listed query needs them.
 - Indexes that serve those lists are adjusted to the new order key, for example `(organization_id, seq DESC)` where the old index was on `created_at`.

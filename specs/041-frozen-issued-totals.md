@@ -20,7 +20,7 @@ Ground rules, as before:
 - Every new user-facing code is a `kernel::Code`, declared once, with `error.<code>` texts in both en and nl.
 
 ```lightjob-scope
-backend/migrations/0050_frozen_totals.sql
+backend/migrations/0051_frozen_totals.sql
 backend/crates/kernel/src/money/decimal.rs
 backend/crates/kernel/src/money/mod.rs
 backend/crates/kernel/src/money/limits.rs
@@ -65,7 +65,7 @@ node tools/check-file-size.mjs
 
 ## Requirements
 
-R1: Storage (migration 0050).
+R1: Storage (migration 0051).
 - `documents` gets `frozen_totals jsonb NULL`. It holds exactly the serialized `DocumentTotals` (lines_net, allowance_total, tax_exclusive, vat_total, payable, breakdown) plus `optional_net` if the view has it.
 - A trigger rejects a transition from `draft` to any other status when `frozen_totals` is NULL in the new row.
 - The finalized guard (`documents_finalized_guard`) keeps rejecting any change to `frozen_totals` of a non-draft row, with **one** exception: NULL to a value, which the legacy freeze of R4 needs. A value, once set, never changes.

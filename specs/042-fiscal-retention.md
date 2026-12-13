@@ -22,7 +22,7 @@ Ground rules, as before:
 - Fictional test data only.
 
 ```lightjob-scope
-backend/migrations/0051_fiscal_retention.sql
+backend/migrations/0052_fiscal_retention.sql
 backend/crates/db/tests/retention.rs
 backend/crates/db/tests/support/mod.rs
 backend/crates/bank/tests/import.rs

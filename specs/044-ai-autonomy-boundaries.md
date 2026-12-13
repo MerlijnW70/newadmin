@@ -21,7 +21,7 @@ Ground rules, as before:
 - Every new user-facing code is a `kernel::Code`, declared once, with `error.<code>` texts in both en and nl.
 
 ```lightjob-scope
-backend/migrations/0052_autonomy_boundaries.sql
+backend/migrations/0053_autonomy_boundaries.sql
 backend/crates/tools/src/registry.rs
 backend/crates/tools/src/lib.rs
 backend/crates/tools/tests/registry.rs
@@ -74,14 +74,14 @@ R1: Read tools declare third-party text (`tools/src/registry.rs`).
 - `ToolSpec` gets `third_party_text: bool`. It is true for every read tool whose output can contain text that came from outside the organization: bank transactions (remittance, counterparty), inbox documents and their extracted fields, received Peppol documents, and any other read tool that returns such data. It is false for the rest.
 - `tools/tests/registry.rs` pins the exact set of tool names with `third_party_text = true`.
 
-R2: Proposals remember untrusted origin (migration 0052, `proposals`).
+R2: Proposals remember untrusted origin (migration 0053, `proposals`).
 - `ai_proposals` gets `untrusted boolean NOT NULL DEFAULT false`. Existing rows keep false.
 - `CreateProposal` gets `untrusted: bool`, set by the server only. It is never taken from a request body: HTTP proposal creation and any deserialized input set it to false or ignore it.
 - In the agent (`ai/src/agent.rs`), a turn becomes **tainted** as soon as it dispatches a read tool with `third_party_text`. A proposal created from a tainted turn has `untrusted = true`.
 - Proposals created through **MCP** always have `untrusted = true`: the server cannot see what the external agent read before.
 - `settle` and the policy evaluation give `Decision::Review` for every untrusted proposal, whatever the policy. The proposal view exposes `untrusted` so the reviewer sees why it waits.
 
-R3: Cumulative caps (`policy.rs`, migration 0052, autonomy settings).
+R3: Cumulative caps (`policy.rs`, migration 0053, autonomy settings).
 - Per proposal: for a tool with `max_amount`, the **sum** of the absolute amounts of all its steps in that proposal must be within `max_amount`, otherwise every step of that tool is `Level::Propose`.
 - Per day: `ai_tool_autonomy` gets `max_amount_per_day numeric(14,2) NULL CHECK (> 0)`. The absolute amounts of that tool's steps in proposals that were **auto-approved** in the last 24 hours, plus this proposal's, must be within it, otherwise the proposal goes to review. When `max_amount` is set and `max_amount_per_day` is NULL, the per-day limit equals `max_amount`.
 - The autonomy settings API reads and writes `max_amount_per_day` with the same validation as `max_amount`; the contract and client types are regenerated.
