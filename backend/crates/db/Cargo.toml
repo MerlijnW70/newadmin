@@ -9,6 +9,7 @@ testing = ["dep:uuid"]
 
 [dependencies]
 kernel.workspace = true
+sha2.workspace = true
 sqlx.workspace = true
 tokio.workspace = true
 thiserror.workspace = true
@@ -16,6 +17,7 @@ uuid = { workspace = true, optional = true }
 
 [dev-dependencies]
 db = { workspace = true, features = ["testing"] }
+uuid.workspace = true
 
 [lints]
 workspace = true

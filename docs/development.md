@@ -1,0 +1,14 @@
+# Development
+
+## Test databases
+
+Every database test gets its own database, `test_<uuid>`, created as a copy of a template database named `test_template_<id>`. The `<id>` is the first 16 hex characters of a SHA-256 over the versions and checksums of all embedded migrations, so the template is built once and then reused by every test run with the same migrations.
+
+- A new or changed migration gives a new `<id>`, and the next test run builds a new template. The first test process to need it builds it while holding an advisory lock; other processes wait and then reuse it.
+- A template that was not fully built is not marked as a template, and the next run drops and rebuilds it.
+- Old templates are left in place, because another checkout that shares the same Postgres may still use them. Remove one by hand:
+
+```sql
+ALTER DATABASE "test_template_<id>" IS_TEMPLATE false;
+DROP DATABASE "test_template_<id>";
+```
