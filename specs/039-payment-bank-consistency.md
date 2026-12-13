@@ -78,6 +78,12 @@ R4: Imported documents are finalized like issued ones (`importer/src/commit.rs`,
 - Migration 0049 replaces `document_lines_locked` so that every non-draft document locks its lines and tiers, without the `imported` / `version` / `xmin` exception.
 - Imported results, numbers, totals and counters stay exactly as before.
 
+R4b (v2): Rules that an import now passes through, in migration 0049.
+- `documents_chronology_guard` ignores a move to `imported` (`AND NEW.status <> 'imported'`): imported history may be older than issued documents, as today.
+- `documents_credit_note_relation_check` becomes a deferrable, initially deferred constraint trigger with the same rule, error, SQLSTATE and constraint name, checked at commit.
+- `document_lines_description_guard` becomes a deferrable, initially deferred constraint trigger with the same rule, error, SQLSTATE and constraint name, checked at commit and skipped when the line no longer exists.
+- Existing tests of these three rules keep passing unchanged, apart from the moment of the error (commit instead of statement) where a test observes it.
+
 R5: Texts (en / nl).
 - `payment_linked`: `This payment comes from a bank transaction. Unlink the transaction instead.` / `Deze betaling hoort bij een banktransactie. Ontkoppel de transactie in plaats daarvan.`
 - `outstanding_changed`: `The open amount changed in the meantime; match this transaction by hand.` / `Het openstaande bedrag is intussen veranderd; koppel deze transactie handmatig.`
