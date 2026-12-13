@@ -41,6 +41,7 @@ backend/crates/importer/src/counters.rs
 backend/crates/importer/src/documents.rs
 backend/crates/kernel/src/codes.rs
 backend/crates/importer/tests/chronology_lock.rs
+backend/crates/importer/tests/import_documents.rs
 backend/crates/documents/src/header.rs
 backend/crates/documents/src/codes.rs
 backend/crates/documents/tests/credit_client.rs
@@ -86,6 +87,8 @@ R4: A credit note keeps its invoice's client (`documents/src/header.rs`, migrati
 - `UpdateHeader` on a document with `relation = 'credits'` refuses a `client_id` different from the current one: field `client_id`, code `credit_note_client`.
 - Migration 0048 adds a trigger on `documents` (insert and update) that rejects a row with `relation = 'credits'` whose `client_id` differs from the `client_id` of `related_document_id`.
 
+R3b (v2): Order of the credit-note date check. In `issue`, after `lock_series` and before `ensure_chronological`, a credit note dated before its invoice returns `credit_before_invoice`; the remaining credit checks keep their place.
+
 R5: Database backstop for chronology (migration).
 - A trigger on `documents` rejects an update that moves a row from `draft` to another status when a non-draft row of the same organization and number space (invoice and credit_note together, quote on its own) has a later `issue_date`.
 - The application check of R1 runs first, so users still see `date_before_last_issued`; the trigger only guards against code paths that skip it.
@@ -104,6 +107,7 @@ R7: Tests.
 - `numbering/tests/numbering_series.rs`: E3's template rule.
 - `documents/tests/credit_client.rs` (new): E6.
 - `importer/tests/chronology_lock.rs` (new): the importer takes the same lock (a concurrent issue waits for an import transaction, observed with two connections).
+- `importer/tests/import_documents.rs` (v2): only the expectations R1 and R2 change. A credit note numbered like an existing invoice is a `number_taken` error, and an invoice dated before an imported document is refused with `date_before_last_issued`; rename the e6 test to say imported documents count for chronology.
 - `api/tests/credit_http.rs`: one HTTP case for `credit_exceeds_vat_group` and one for `credit_before_invoice`.
 - Existing tests that issue a credit note dated before its invoice, or with a VAT group the invoice lacks, are corrected to valid data; change nothing else in them.
 
