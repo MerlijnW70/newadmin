@@ -21,6 +21,11 @@ Ground rules, as before:
 - Every new user-facing code is a `kernel::Code`, declared once, with `error.<code>` texts in both en and nl.
 
 ```lightjob-scope
+backend/crates/bank/src/model.rs
+backend/crates/api/src/routes/rompslomp_xlsx.rs
+backend/crates/api/src/routes/inbox_upload.rs
+backend/crates/api/src/routes/bank.rs
+backend/crates/bank/tests/import.rs
 backend/Cargo.toml
 backend/Cargo.lock
 backend/crates/kernel/src/lib.rs
@@ -93,6 +98,12 @@ R6: Tests.
 - `inbox/tests/hostile_xml.rs` (new) and `bank/tests/hostile_camt.rs` (new): E2 and E3.
 - `rompslomp/tests/hostile_xlsx.rs` (new): E4 and E5, with archives built in the test with the `zip` crate.
 - Existing UBL, CAMT, Peppol and XLSX tests keep passing unchanged.
+
+R7: Where the parsing moves (v2).
+- `CamtError::XmlTooDeep` (in `bank/src/model.rs`) carries `xml_too_deep`.
+- The spreadsheet read runs in `spawn_blocking` in `api/src/routes/rompslomp_xlsx.rs`.
+- Commands parse when they are built, never inside `run`: `UploadInboxDocument::read` and `ImportStatement::read` are async constructors that parse in `spawn_blocking`; the sync constructors parse at construction; `ImportStatement::from_base64` replaces the struct literal in `bank/tests/import.rs` with identical assertions. The inbox and bank routes call the async constructors.
+- The row cap admits a header plus the batch maximum plus one data row, so a batch one over the maximum still answers `batch_too_large`; beyond that, or from column 64 on, the reader stops with `spreadsheet_too_large`.
 
 ## Edge cases
 
