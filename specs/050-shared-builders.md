@@ -18,6 +18,31 @@ Ground rules, as before:
 - No product name: never write the name of any other product in code, tests, commits or notes.
 
 ```lightjob-scope
+backend/crates/kernel/Cargo.toml
+backend/crates/api/src/routes/account_mail.rs
+backend/crates/api/src/routes/mfa.rs
+backend/crates/api/src/routes/passkeys.rs
+backend/crates/api/src/routes/security.rs
+backend/crates/api/src/routes/ai.rs
+backend/crates/api/src/routes/ai_chat.rs
+backend/crates/api/src/routes/ai_quote.rs
+backend/crates/api/src/routes/einvoice.rs
+backend/crates/api/src/routes/oauth.rs
+backend/crates/api/src/routes/pdf.rs
+backend/crates/api/src/session/bearer.rs
+backend/crates/api/src/extract.rs
+backend/crates/documents/src/frozen.rs
+backend/crates/invoicing/src/credit_check.rs
+backend/crates/kernel/src/date.rs
+backend/crates/numbering/tests/numbering_series.rs
+backend/crates/org/tests/profile_store.rs
+backend/crates/documents/src/lib.rs
+backend/crates/invoicing/src/copy.rs
+backend/crates/proposals/src/lib.rs
+backend/crates/outbox/tests/admin.rs
+backend/crates/proposals/tests/proposals_create.rs
+backend/crates/documents/tests/documents_list.rs
+backend/crates/inbox/tests/store.rs
 backend/Cargo.lock
 backend/crates/kernel/src/lib.rs
 backend/crates/kernel/src/error.rs
@@ -153,6 +178,14 @@ R4: Tests.
 - `kernel/tests/builders.rs` (new): E1.
 - `kernel/tests/page.rs` (new): E2, E3.
 - Every existing test keeps passing unchanged; that is the proof that behaviour did not change.
+
+R9 (v2): Decisions.
+- kernel depends on base64 for the cursor codec; cursors stay byte-identical.
+- Every route reaches the database through `state.db()`; `auth::db_of` and every inline `state.db.as_ref().ok_or(AppError::Unavailable)` are removed.
+- Every non-test `FieldError` literal uses the kernel constructors, including `api/src/extract.rs`, `documents/src/frozen.rs`, `invoicing/src/credit_check.rs` and `kernel/src/date.rs`.
+- No per-crate forwarding functions remain. Each crate keeps only its own data: its noun for stale versions and its default and maximum page size as one kernel limits value. Callers and tests use the kernel builders with that data directly; re-exports of the old helpers are removed.
+- inbox does not depend on documents; if a test still needs documents, it is only a dev-dependency.
+- kernel tests prove the builders equal the old literals; the API HTTP tests prove the JSON.
 
 ## Edge cases
 
