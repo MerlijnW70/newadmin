@@ -3,8 +3,7 @@ use axum::http::StatusCode;
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use commands::{Command, PERMISSION_DENIED, execute};
-use db::Db;
-use kernel::{Actor, ActorKind, AppError, Permission, role_allows};
+use kernel::{Actor, AppError, Permission, role_allows};
 use proposals::model::Origin;
 use proposals::{
     AcknowledgeProposal, CreateProposal, Proposal, ProposalList, ProposalStepInput, RejectProposal,
@@ -60,10 +59,6 @@ pub fn router() -> Router<AppState> {
         .route(ACKNOWLEDGE_PATH, post(acknowledge))
 }
 
-fn db_of(state: &AppState) -> Result<&Db, AppError> {
-    state.db.as_ref().ok_or(AppError::Unavailable)
-}
-
 pub(crate) fn readable(current: &CurrentTenant) -> Result<(), AppError> {
     let allowed = [Permission::ClientsRead, Permission::DocumentsRead]
         .into_iter()
@@ -82,11 +77,8 @@ async fn run<C: Command>(
     current: CurrentTenant,
     command: C,
 ) -> Result<C::Output, ApiError> {
-    let actor = Actor {
-        user_id: current.user_id,
-        kind: ActorKind::Human,
-    };
-    let db = db_of(state)?;
+    let actor = Actor::human(current.user_id);
+    let db = state.db()?;
     Ok(execute(db, actor, current.tenant, current.role, command).await?)
 }
 
@@ -111,7 +103,7 @@ async fn list_proposals(
     ApiQuery(query): ApiQuery<ProposalQuery>,
 ) -> Result<Json<ProposalList>, ApiError> {
     readable(&current)?;
-    let db = db_of(&state)?;
+    let db = state.db()?;
     let (status, attention, limit) = (query.status, query.attention, query.limit);
     let proposals = proposals::list_proposals(db, current.tenant, status, attention, limit);
     Ok(Json(ProposalList {
@@ -146,7 +138,7 @@ async fn create_proposal(
     };
     let (user, tenant, role) = (current.user_id, current.tenant, current.role);
     let created = run(&state, current, command).await?;
-    let proposal = settle(db_of(&state)?, user, tenant, role, created.id).await?;
+    let proposal = settle(state.db()?, user, tenant, role, created.id).await?;
     Ok((StatusCode::CREATED, Json(proposal)))
 }
 
@@ -168,7 +160,7 @@ async fn get_proposal(
 ) -> Result<Json<Proposal>, ApiError> {
     let id = path_id(&id)?;
     readable(&current)?;
-    let proposal = proposals::get_proposal(db_of(&state)?, current.tenant, id).await?;
+    let proposal = proposals::get_proposal(state.db()?, current.tenant, id).await?;
     Ok(Json(proposal))
 }
 
@@ -218,7 +210,7 @@ async fn apply(
     ApiJson(body): ApiJson<ProposalVersionBody>,
 ) -> Result<Json<Proposal>, ApiError> {
     let id = path_id(&id)?;
-    let db = db_of(&state)?;
+    let db = state.db()?;
     let (user, tenant, role) = (current.user_id, current.tenant, current.role);
     let proposal = apply_proposal(db, user, tenant, role, id, body.expected_version).await?;
     Ok(Json(proposal))

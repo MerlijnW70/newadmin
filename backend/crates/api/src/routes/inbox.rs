@@ -9,7 +9,7 @@ use axum::{Json, Router};
 use commands::execute;
 use db::Db;
 use inbox::{DocumentFields, InboxDocument, InboxFile, InboxPage, InboxQuery, RecordInboxFields};
-use kernel::{Actor, ActorKind, AppError, Permission};
+use kernel::{Actor, AppError, Permission};
 use proposals::Proposal;
 
 use crate::error_response::ErrorResponse;
@@ -41,7 +41,7 @@ pub fn extract_router() -> Router<AppState> {
 
 fn readable(state: &AppState, current: &CurrentTenant) -> Result<Db, AppError> {
     allowed(current.role, Permission::DocumentsRead)?;
-    state.db.clone().ok_or(AppError::Unavailable)
+    state.db().cloned()
 }
 
 pub fn raw_headers(id: &str) -> Result<HeaderMap, AppError> {
@@ -214,11 +214,8 @@ async fn record_inbox_fields(
     ApiJson(fields): ApiJson<DocumentFields>,
 ) -> Result<Json<InboxDocument>, ApiError> {
     let inbox_id = path_id(&id)?;
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
-    let actor = Actor {
-        user_id: current.user_id,
-        kind: ActorKind::Human,
-    };
+    let db = state.db()?;
+    let actor = Actor::human(current.user_id);
     let command = RecordInboxFields { inbox_id, fields };
     let recorded = execute(db, actor, current.tenant, current.role, command).await?;
     Ok(Json(recorded))
@@ -248,11 +245,8 @@ async fn extract_inbox_fields(
 ) -> Result<(StatusCode, Json<Proposal>), ApiError> {
     let inbox_id = path_id(&id)?;
     allowed(current.role, Permission::DocumentsWrite)?;
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
-    let actor = Actor {
-        user_id: current.user_id,
-        kind: ActorKind::Human,
-    };
+    let db = state.db()?;
+    let actor = Actor::human(current.user_id);
     let caller = (actor, current.role);
     let provider = state.ai.as_ref();
     let settings = &state.ai_settings;

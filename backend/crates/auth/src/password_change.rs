@@ -1,6 +1,5 @@
 use db::{Db, DbError};
-use kernel::Code;
-use kernel::{AppError, FieldError, UserId};
+use kernel::{AppError, UserId};
 use sqlx::PgConnection;
 
 use crate::codes::{CURRENT_PASSWORD_INVALID, PASSWORD_UNCHANGED};
@@ -17,17 +16,6 @@ pub struct ChangePassword<'a> {
     pub current: String,
     pub new: String,
     pub ctx: EventContext,
-}
-
-fn invalid(field: &str, code: Code, message: &str) -> AppError {
-    AppError::Validation {
-        fields: vec![FieldError {
-            field: field.into(),
-            code,
-            detail: None,
-            message: message.into(),
-        }],
-    }
 }
 
 async fn stored_hash(db: &Db, user: UserId) -> Result<String, AppError> {
@@ -147,7 +135,7 @@ pub async fn change_password(
     };
     if !verify_password(input.current.clone(), stored).await? {
         record_wrong_current(db, &input).await?;
-        return Err(invalid(
+        return Err(AppError::invalid(
             "current_password",
             CURRENT_PASSWORD_INVALID,
             "Current password is incorrect",
@@ -161,7 +149,7 @@ pub async fn change_password(
         });
     }
     if input.new == input.current {
-        return Err(invalid(
+        return Err(AppError::invalid(
             "password",
             PASSWORD_UNCHANGED,
             "New password must differ from the current password",

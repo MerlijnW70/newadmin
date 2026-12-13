@@ -9,7 +9,7 @@ use importer::{
     CommitImport, ImportBatch, ImportError, ImportReport, ImportResult, ImportSource, dry_run,
     import_has_errors,
 };
-use kernel::{Actor, ActorKind, AppError};
+use kernel::{Actor, AppError};
 use rompslomp::{merge_xlsx_errors, read_batch};
 use utoipa::ToSchema;
 
@@ -76,7 +76,7 @@ async fn dry_run_xlsx(
     body: Bytes,
 ) -> Result<Json<ImportReport>, ApiError> {
     managing(&current)?;
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     let (batch, errors) = workbook(&headers, body).await?;
     let source = ImportSource::RompslompXlsx;
     let mut report = dry_run(db, current.tenant, source, &batch).await?;
@@ -106,15 +106,12 @@ async fn commit_xlsx(
     body: Bytes,
 ) -> Result<(StatusCode, Json<ImportResult>), ApiError> {
     managing(&current)?;
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     let (batch, errors) = workbook(&headers, body).await?;
     if !errors.is_empty() {
         return Err(import_has_errors().into());
     }
-    let actor = Actor {
-        user_id: current.user_id,
-        kind: ActorKind::Human,
-    };
+    let actor = Actor::human(current.user_id);
     let command = CommitImport {
         source: ImportSource::RompslompXlsx,
         batch,

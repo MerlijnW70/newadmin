@@ -2,7 +2,7 @@ use axum::extract::State;
 use axum::routing::get;
 use axum::{Json, Router};
 use commands::execute;
-use kernel::{Actor, ActorKind, AppError};
+use kernel::Actor;
 use proposals::{AutonomyView, UpdateAutonomy, autonomy_view};
 
 use crate::error_response::ErrorResponse;
@@ -30,7 +30,7 @@ async fn autonomy(
     State(state): State<AppState>,
     current: CurrentTenant,
 ) -> Result<Json<AutonomyView>, ApiError> {
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     Ok(Json(autonomy_view(db, current.tenant).await?))
 }
 
@@ -51,11 +51,8 @@ async fn update_autonomy(
     RecentTenant(current): RecentTenant,
     ApiJson(command): ApiJson<UpdateAutonomy>,
 ) -> Result<Json<AutonomyView>, ApiError> {
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
-    let actor = Actor {
-        user_id: current.user_id,
-        kind: ActorKind::Human,
-    };
+    let db = state.db()?;
+    let actor = Actor::human(current.user_id);
     let view = execute(db, actor, current.tenant, current.role, command).await?;
     Ok(Json(view))
 }

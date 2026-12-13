@@ -3,10 +3,7 @@
 use commands::{SubjectType, execute};
 use db::{Db, TestDb};
 use kernel::{Actor, ActorKind, AppError, MembershipRole, TenantId, UserId};
-use outbox::admin::{
-    DEFAULT_LIMIT, INVALID_STATUS, MAX_LIMIT, STATUSES, check_status, clamp_limit,
-    delivery_not_dead,
-};
+use outbox::admin::{INVALID_STATUS, PAGE_SIZE, STATUSES, check_status, delivery_not_dead};
 use outbox::{DELIVERY_NOT_DEAD, DeliveryEntry, RetryDelivery, list_deliveries};
 use serde_json::{Value, json};
 use sqlx::types::Uuid;
@@ -170,7 +167,7 @@ fn r6_statuses_and_limits() {
         check_status(Some("Dead")).unwrap_err().code(),
         "invalid_status"
     );
-    assert_eq!((DEFAULT_LIMIT, MAX_LIMIT), (50, 200));
+    assert_eq!((PAGE_SIZE.default, PAGE_SIZE.max), (50, 200));
     let cases = [
         (None, 50),
         (Some(0), 1),
@@ -179,7 +176,7 @@ fn r6_statuses_and_limits() {
         (Some(201), 200),
     ];
     for (limit, clamped) in cases {
-        assert_eq!(clamp_limit(limit), clamped, "{limit:?}");
+        assert_eq!(PAGE_SIZE.limit(limit).get(), clamped, "{limit:?}");
     }
     let conflict = delivery_not_dead();
     assert_eq!(

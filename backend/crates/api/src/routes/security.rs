@@ -12,7 +12,7 @@ use utoipa::ToSchema;
 use crate::client::user_agent;
 use crate::error_response::ErrorResponse;
 use crate::extract::{ApiJson, ApiPath, ApiQuery};
-use crate::routes::auth::{caller, db_of};
+use crate::routes::auth::caller;
 use crate::routes::members::path_id;
 use crate::session::CurrentUser;
 use crate::session::cookies::device_token;
@@ -85,7 +85,7 @@ async fn context(
 ) -> Result<EventContext, ApiError> {
     let ip = caller(state, connect, headers);
     let device = device_token(headers, &state.settings);
-    let db = db_of(state)?;
+    let db = state.db()?;
     let user = current.user_id;
     Ok(request_context(db, user, ip, user_agent(headers), device.as_ref()).await?)
 }
@@ -116,7 +116,7 @@ async fn change_password(
         new: body.new_password,
         ctx,
     };
-    auth::change_password(db_of(&state)?, &state.password_policy, input).await?;
+    auth::change_password(state.db()?, &state.password_policy, input).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -134,7 +134,7 @@ async fn list_sessions(
     State(state): State<AppState>,
     current: CurrentUser,
 ) -> Result<Json<SessionsBody>, ApiError> {
-    let db = db_of(&state)?;
+    let db = state.db()?;
     let items = auth::list_sessions(db, current.user_id, &current.session.token).await?;
     Ok(Json(SessionsBody { items }))
 }
@@ -160,7 +160,7 @@ async fn revoke_session(
     let id = path_id(&id)?;
     let ctx = context(&state, &current, connect, &headers).await?;
     let token = &current.session.token;
-    auth::revoke_session_by_id(db_of(&state)?, current.user_id, token, id, &ctx).await?;
+    auth::revoke_session_by_id(state.db()?, current.user_id, token, id, &ctx).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -182,7 +182,7 @@ async fn revoke_others(
 ) -> Result<Json<RevokedBody>, ApiError> {
     let ctx = context(&state, &current, connect, &headers).await?;
     let token = &current.session.token;
-    let revoked = auth::revoke_other_sessions(db_of(&state)?, current.user_id, token, &ctx).await?;
+    let revoked = auth::revoke_other_sessions(state.db()?, current.user_id, token, &ctx).await?;
     Ok(Json(RevokedBody { revoked }))
 }
 
@@ -202,7 +202,7 @@ async fn list_devices(
     current: CurrentUser,
 ) -> Result<Json<DevicesBody>, ApiError> {
     let device = device_token(&headers, &state.settings).map(|token| token.hash());
-    let items = auth::list_devices(db_of(&state)?, current.user_id, device).await?;
+    let items = auth::list_devices(state.db()?, current.user_id, device).await?;
     Ok(Json(DevicesBody { items }))
 }
 
@@ -226,7 +226,7 @@ async fn revoke_device(
 ) -> Result<StatusCode, ApiError> {
     let id = path_id(&id)?;
     let ctx = context(&state, &current, connect, &headers).await?;
-    auth::revoke_device(db_of(&state)?, current.user_id, id, &ctx).await?;
+    auth::revoke_device(state.db()?, current.user_id, id, &ctx).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -249,7 +249,7 @@ async fn list_events(
     current: CurrentUser,
     ApiQuery(query): ApiQuery<EventsQuery>,
 ) -> Result<Json<EventPage>, ApiError> {
-    let db = db_of(&state)?;
+    let db = state.db()?;
     let page = auth::list_events(db, current.user_id, query.before_id, query.limit).await?;
     Ok(Json(page))
 }
@@ -273,7 +273,7 @@ async fn reauthenticate(
     ApiJson(body): ApiJson<ReauthBody>,
 ) -> Result<StatusCode, ApiError> {
     let ctx = context(&state, &current, connect, &headers).await?;
-    let db = db_of(&state)?;
+    let db = state.db()?;
     let key = state.settings.data_key.as_ref();
     let token = &current.session.token;
     let password = &body.password;

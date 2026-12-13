@@ -27,13 +27,7 @@ const NOT_ASCENDING: Spec = (
 
 impl Errors {
     fn push(&mut self, field: String, code: Code, message: &str) {
-        let message = message.into();
-        self.0.push(FieldError {
-            field,
-            code,
-            detail: None,
-            message,
-        });
+        self.0.push(FieldError::new(field, code, message));
     }
 }
 

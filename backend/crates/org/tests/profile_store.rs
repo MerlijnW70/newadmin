@@ -5,7 +5,7 @@ use commands::{Command, execute};
 use db::{Db, TestDb};
 use kernel::UserId;
 use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole as R, Permission, TenantId};
-use org::profile::{INVOICING_FIELDS, stale_version};
+use org::profile::{INVOICING_FIELDS, STALE_NOUN};
 use org::{
     OrganizationProfile, ProfileAddressInput, ProfileInput, UpdateProfile, ValidProfile,
     get_profile, missing_for_invoicing,
@@ -110,8 +110,8 @@ async fn e4_a_complete_profile_is_stored_once_per_version() {
     assert!(saved.missing_for_invoicing.is_empty());
     assert_eq!(get_profile(w.db(), w.org).await, Ok(saved.clone()));
     let stale = w.update(w.org, R::Owner, 1, complete()).await;
-    assert_eq!(stale, Err(stale_version()));
-    assert_eq!(stale_version().code(), "stale_version");
+    assert_eq!(stale, Err(AppError::stale_version(STALE_NOUN)));
+    assert_eq!(AppError::stale_version(STALE_NOUN).code(), "stale_version");
     let cleared = w.update(w.org, R::Admin, 2, ProfileInput::default()).await;
     assert_eq!(cleared, Ok(OrganizationProfile::new(empty(), 3)));
     let rows = w.audit().await;

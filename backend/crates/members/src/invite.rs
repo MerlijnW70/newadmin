@@ -52,12 +52,11 @@ fn validate(input: &InviteMember) -> AppResult<(String, MembershipRole)> {
     let role = parse_role(&input.role);
     let mut fields = Vec::new();
     if email.is_none() {
-        fields.push(FieldError {
-            field: "email".into(),
-            code: INVALID_EMAIL,
-            detail: None,
-            message: "Email address is invalid".into(),
-        });
+        fields.push(FieldError::new(
+            "email",
+            INVALID_EMAIL,
+            "Email address is invalid",
+        ));
     }
     if let Err(field) = &role {
         fields.push(field.clone());

@@ -4,7 +4,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use commands::{PERMISSION_DENIED, execute};
 use importer::{CommitImport, ImportReport, ImportResult, ImportRuns, dry_run, list_runs};
-use kernel::{Actor, ActorKind, AppError, Permission, role_allows};
+use kernel::{Actor, AppError, Permission, role_allows};
 
 use crate::error_response::ErrorResponse;
 use crate::extract::ApiJson;
@@ -49,7 +49,7 @@ async fn dry_run_import(
     ApiJson(body): ApiJson<CommitImport>,
 ) -> Result<Json<ImportReport>, ApiError> {
     managing(&current)?;
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     let report = dry_run(db, current.tenant, body.source, &body.batch).await?;
     Ok(Json(report))
 }
@@ -70,11 +70,8 @@ async fn commit_import(
     current: CurrentTenant,
     ApiJson(body): ApiJson<CommitImport>,
 ) -> Result<(StatusCode, Json<ImportResult>), ApiError> {
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
-    let actor = Actor {
-        user_id: current.user_id,
-        kind: ActorKind::Human,
-    };
+    let db = state.db()?;
+    let actor = Actor::human(current.user_id);
     let result = execute(db, actor, current.tenant, current.role, body).await?;
     Ok((StatusCode::CREATED, Json(result)))
 }
@@ -94,6 +91,6 @@ async fn list_imports(
     current: CurrentTenant,
 ) -> Result<Json<ImportRuns>, ApiError> {
     managing(&current)?;
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     Ok(Json(list_runs(db, current.tenant).await?))
 }

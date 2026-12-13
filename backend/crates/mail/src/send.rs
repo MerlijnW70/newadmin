@@ -63,15 +63,6 @@ fn refused(code: Code, message: &str) -> AppError {
     }
 }
 
-fn field(name: String, code: Code, message: &str) -> FieldError {
-    FieldError {
-        field: name,
-        code,
-        detail: None,
-        message: message.into(),
-    }
-}
-
 pub fn sendable(document: &Document) -> AppResult<()> {
     let status = document.status.as_str();
     let ok = match document.kind.as_str() {
@@ -105,15 +96,15 @@ fn addresses(
 ) -> Vec<String> {
     let (min, max) = range;
     if values.len() < min {
-        errors.push(field(
-            name.into(),
+        errors.push(FieldError::new(
+            name,
             REQUIRED,
             "At least one address is required",
         ));
     }
     if values.len() > max {
         let message = format!("At most {max} addresses are allowed");
-        errors.push(field(name.into(), INVALID_LENGTH, &message));
+        errors.push(FieldError::new(name, INVALID_LENGTH, &message));
     }
     let mut valid = Vec::new();
     for (index, value) in values.iter().enumerate() {
@@ -121,7 +112,11 @@ fn addresses(
             Some(found) => valid.push(found),
             None => {
                 let at = format!("{name}[{index}]");
-                errors.push(field(at, INVALID_EMAIL, "Enter a valid email address"));
+                errors.push(FieldError::new(
+                    at,
+                    INVALID_EMAIL,
+                    "Enter a valid email address",
+                ));
             }
         }
     }
@@ -130,10 +125,10 @@ fn addresses(
 
 fn text(name: &str, (given, stored): (&str, &str), max: usize, errors: &mut Vec<FieldError>) {
     if given.trim().is_empty() {
-        errors.push(field(name.into(), REQUIRED, "This field is required"));
+        errors.push(FieldError::new(name, REQUIRED, "This field is required"));
     } else if stored.chars().count() > max {
         let message = format!("At most {max} characters are allowed");
-        errors.push(field(name.into(), INVALID_LENGTH, &message));
+        errors.push(FieldError::new(name, INVALID_LENGTH, &message));
     }
 }
 
@@ -160,12 +155,12 @@ impl SendDocumentMail {
         );
         if subject.contains(['\r', '\n']) {
             let message = "The subject cannot contain line breaks";
-            errors.push(field("subject".into(), HEADER_INVALID, message));
+            errors.push(FieldError::new("subject", HEADER_INVALID, message));
         }
         text("body", (&self.body, body), MAX_BODY_CHARS, &mut errors);
         if !self.attach_pdf && !self.attach_ubl {
             let message = "Attach the PDF, the UBL file or both";
-            errors.push(field("attach_pdf".into(), ATTACHMENT_REQUIRED, message));
+            errors.push(FieldError::new("attach_pdf", ATTACHMENT_REQUIRED, message));
         }
         if errors.is_empty() {
             Ok(Recipients { to, cc })

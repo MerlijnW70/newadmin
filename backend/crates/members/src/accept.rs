@@ -1,7 +1,7 @@
 use auth::Token;
 use commands::{AuditRecord, Outcome, record};
 use db::{Db, DbError};
-use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole, TenantId, UserId};
+use kernel::{Actor, AppError, AppResult, MembershipRole, TenantId, UserId};
 use serde::Serialize;
 use serde_json::json;
 use sqlx::types::Uuid;
@@ -36,10 +36,7 @@ async fn audit(db: &Db, user: UserId, tenant: TenantId, invitation: Uuid) {
     let input = json!({ "invitation_id": invitation });
     let entry = AuditRecord {
         tenant,
-        actor: Actor {
-            user_id: user,
-            kind: ActorKind::Human,
-        },
+        actor: Actor::human(user),
         command: ACCEPT_COMMAND,
         outcome: Outcome::Ok,
         error_code: None,

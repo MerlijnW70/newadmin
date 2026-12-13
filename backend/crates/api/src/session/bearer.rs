@@ -47,7 +47,7 @@ pub fn bearer_token(headers: &HeaderMap) -> Option<AgentToken> {
 
 async fn principal(headers: &HeaderMap, state: &AppState) -> Result<AgentPrincipal, AppError> {
     let token = bearer_token(headers).ok_or(INVALID)?;
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     resolve(db, &token).await
 }
 

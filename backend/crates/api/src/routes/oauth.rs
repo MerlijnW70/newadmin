@@ -54,7 +54,7 @@ pub fn issuer_of(state: &AppState) -> Result<OauthIssuer, AppError> {
 
 fn configured(state: &AppState) -> Result<(OauthIssuer, &Db), AppError> {
     let issuer = issuer_of(state)?;
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     Ok((issuer, db))
 }
 

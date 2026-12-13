@@ -8,6 +8,8 @@ use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
+pub const STALE_NOUN: &str = "reminder policy";
+
 pub const UPDATE_POLICY: &str = "reminders.update_policy";
 pub const AUTO_SEND_HUMAN_ONLY: Code = Code::new("reminders_auto_send_human_only");
 pub use kernel::codes::INVALID_RANGE;
@@ -89,43 +91,47 @@ pub async fn get_policy(db: &Db, tenant: TenantId) -> AppResult<ReminderPolicy> 
     Ok(policy)
 }
 
-fn range(field: &str, message: &str) -> FieldError {
-    FieldError {
-        field: field.into(),
-        code: INVALID_RANGE,
-        detail: None,
-        message: message.into(),
-    }
-}
-
 pub fn validate_policy(input: &PolicyInput) -> AppResult<()> {
     let mut errors = Vec::new();
     if input.level1_days < 1 {
-        errors.push(range("level1_days", "Level 1 must be at least 1 day"));
+        errors.push(FieldError::new(
+            "level1_days",
+            INVALID_RANGE,
+            "Level 1 must be at least 1 day",
+        ));
     }
     if input.level2_days <= input.level1_days {
-        errors.push(range("level2_days", "Level 2 must come after level 1"));
+        errors.push(FieldError::new(
+            "level2_days",
+            INVALID_RANGE,
+            "Level 2 must come after level 1",
+        ));
     }
     if input.level3_days <= input.level2_days {
-        errors.push(range("level3_days", "Level 3 must come after level 2"));
+        errors.push(FieldError::new(
+            "level3_days",
+            INVALID_RANGE,
+            "Level 3 must come after level 2",
+        ));
     }
     if input.level3_days > MAX_LEVEL_DAYS {
-        errors.push(range("level3_days", "Level 3 must be at most 365 days"));
+        errors.push(FieldError::new(
+            "level3_days",
+            INVALID_RANGE,
+            "Level 3 must be at most 365 days",
+        ));
     }
     if !(MIN_GAP_DAYS..=MAX_GAP_DAYS).contains(&input.min_gap_days) {
-        errors.push(range("min_gap_days", "The gap must be 1 to 60 days"));
+        errors.push(FieldError::new(
+            "min_gap_days",
+            INVALID_RANGE,
+            "The gap must be 1 to 60 days",
+        ));
     }
     if errors.is_empty() {
         Ok(())
     } else {
         Err(AppError::Validation { fields: errors })
-    }
-}
-
-fn stale_version() -> AppError {
-    AppError::Conflict {
-        code: STALE_VERSION,
-        message: "The reminder policy was changed by someone else".into(),
     }
 }
 
@@ -169,7 +175,7 @@ impl Command for UpdatePolicy {
         let actor = ctx.actor();
         let current = load_policy(ctx.conn(), tenant).await?;
         if current.version != self.input.expected_version {
-            return Err(stale_version());
+            return Err(AppError::stale_version(STALE_NOUN));
         }
         let by = auto_send_by(&current, &self, (actor.kind, actor.user_id))?;
         let input = &self.input;
@@ -192,6 +198,6 @@ impl Command for UpdatePolicy {
             .fetch_optional(ctx.conn())
             .await
             .map_err(DbError::from)?;
-        updated.ok_or_else(stale_version)
+        updated.ok_or_else(|| AppError::stale_version(STALE_NOUN))
     }
 }

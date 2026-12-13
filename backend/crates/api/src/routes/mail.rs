@@ -3,7 +3,7 @@ use axum::http::StatusCode;
 use axum::routing::get;
 use axum::{Json, Router};
 use commands::execute;
-use kernel::{Actor, ActorKind, AppError, Permission};
+use kernel::{Actor, Permission};
 use mail::{MailDraft, MailView, SendDocumentMail, list_mail, mail_draft};
 use serde::Deserialize;
 use utoipa::ToSchema;
@@ -53,7 +53,7 @@ async fn document_mail_draft(
 ) -> Result<Json<MailDraft>, ApiError> {
     let id = path_id(&id)?;
     allowed(current.role, Permission::DocumentsRead)?;
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     Ok(Json(mail_draft(db, current.tenant, id).await?))
 }
 
@@ -87,11 +87,8 @@ async fn send_document_mail(
         attach_pdf: body.attach_pdf,
         attach_ubl: body.attach_ubl,
     };
-    let actor = Actor {
-        user_id: current.user_id,
-        kind: ActorKind::Human,
-    };
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let actor = Actor::human(current.user_id);
+    let db = state.db()?;
     let queued = execute(db, actor, current.tenant, current.role, command).await?;
     Ok((StatusCode::CREATED, Json(queued)))
 }
@@ -114,6 +111,6 @@ async fn list_document_mail(
 ) -> Result<Json<Vec<MailView>>, ApiError> {
     let id = path_id(&id)?;
     allowed(current.role, Permission::DocumentsRead)?;
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     Ok(Json(list_mail(db, current.tenant, id).await?))
 }

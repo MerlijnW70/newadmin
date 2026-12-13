@@ -3,8 +3,7 @@ use axum::http::StatusCode;
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use commands::{Command, PERMISSION_DENIED, execute};
-use db::Db;
-use kernel::{Actor, ActorKind, AppError, Permission, role_allows};
+use kernel::{Actor, AppError, Permission, role_allows};
 use payments::{
     DocumentPayments, Payment, ReceivablesPage, ReceivablesQuery, RecordPayment, VoidPayment,
 };
@@ -43,10 +42,6 @@ pub fn router() -> Router<AppState> {
         .route(RECEIVABLES_PATH, get(list_receivables))
 }
 
-fn db_of(state: &AppState) -> Result<&Db, AppError> {
-    state.db.as_ref().ok_or(AppError::Unavailable)
-}
-
 fn readable(current: &CurrentTenant) -> Result<(), AppError> {
     if role_allows(current.role, Permission::DocumentsRead) {
         Ok(())
@@ -62,11 +57,8 @@ async fn run<C: Command>(
     current: CurrentTenant,
     command: C,
 ) -> Result<C::Output, ApiError> {
-    let actor = Actor {
-        user_id: current.user_id,
-        kind: ActorKind::Human,
-    };
-    let db = db_of(state)?;
+    let actor = Actor::human(current.user_id);
+    let db = state.db()?;
     Ok(execute(db, actor, current.tenant, current.role, command).await?)
 }
 
@@ -118,7 +110,7 @@ async fn list_payments(
 ) -> Result<Json<DocumentPayments>, ApiError> {
     let id = path_id(&id)?;
     readable(&current)?;
-    let found = payments::document_payments(db_of(&state)?, current.tenant, id).await?;
+    let found = payments::document_payments(state.db()?, current.tenant, id).await?;
     Ok(Json(found))
 }
 
@@ -169,6 +161,6 @@ async fn list_receivables(
     ApiQuery(query): ApiQuery<ReceivablesQuery>,
 ) -> Result<Json<ReceivablesPage>, ApiError> {
     readable(&current)?;
-    let page = payments::receivables(db_of(&state)?, current.tenant, query).await?;
+    let page = payments::receivables(state.db()?, current.tenant, query).await?;
     Ok(Json(page))
 }

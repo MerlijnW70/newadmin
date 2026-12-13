@@ -1,7 +1,7 @@
 use commands::{Command, CommandCtx, SubjectType, after_state};
 use db::DbError;
-use kernel::codes::{INVALID_LENGTH, STALE_VERSION};
-use kernel::{AppError, AppResult, FieldError, Locale, Permission};
+use kernel::codes::INVALID_LENGTH;
+use kernel::{AppError, AppResult, Locale, Permission};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -14,6 +14,8 @@ use crate::model::{Document, HeaderInput};
 use crate::relation::CREDITS;
 use crate::validate::{normalize_header, validate_header};
 use crate::view::load_document;
+
+pub const STALE_NOUN: &str = "document";
 
 pub const DRAFT: &str = "draft";
 pub const MAX_BUYER_REFERENCE_CHARS: usize = 200;
@@ -31,13 +33,6 @@ pub struct UpdateHeader {
     pub header: HeaderInput,
 }
 
-pub fn stale_version() -> AppError {
-    AppError::Conflict {
-        code: STALE_VERSION,
-        message: "The document was changed by someone else".into(),
-    }
-}
-
 pub fn not_editable() -> AppError {
     AppError::Conflict {
         code: NOT_EDITABLE,
@@ -47,16 +42,11 @@ pub fn not_editable() -> AppError {
 
 pub fn buyer_reference(value: Option<&str>) -> AppResult<Option<String>> {
     match value.map(str::trim).filter(|value| !value.is_empty()) {
-        Some(value) if value.chars().count() > MAX_BUYER_REFERENCE_CHARS => {
-            Err(AppError::Validation {
-                fields: vec![FieldError {
-                    field: "buyer_reference".into(),
-                    code: INVALID_LENGTH,
-                    detail: None,
-                    message: "Buyer reference is too long".into(),
-                }],
-            })
-        }
+        Some(value) if value.chars().count() > MAX_BUYER_REFERENCE_CHARS => Err(AppError::invalid(
+            "buyer_reference",
+            INVALID_LENGTH,
+            "Buyer reference is too long",
+        )),
         value => Ok(value.map(str::to_string)),
     }
 }
@@ -76,14 +66,11 @@ pub(crate) fn normalized_header(input: &HeaderInput) -> Value {
 }
 
 pub fn credit_note_client() -> AppError {
-    AppError::Validation {
-        fields: vec![FieldError {
-            field: "client_id".into(),
-            code: CREDIT_NOTE_CLIENT,
-            detail: None,
-            message: "A credit note always belongs to the client of its invoice".into(),
-        }],
-    }
+    AppError::invalid(
+        "client_id",
+        CREDIT_NOTE_CLIENT,
+        "A credit note always belongs to the client of its invoice",
+    )
 }
 
 async fn ensure_credit_client(conn: &mut PgConnection, id: Uuid, client: Uuid) -> AppResult<()> {
@@ -119,9 +106,9 @@ fn refusal(
 ) -> AppError {
     match stored {
         None => AppError::NotFound,
-        Some((version, _)) if version != expected => stale_version(),
+        Some((version, _)) if version != expected => AppError::stale_version(STALE_NOUN),
         Some((_, status)) if status != required => wrong_status(),
-        Some(_) => stale_version(),
+        Some(_) => AppError::stale_version(STALE_NOUN),
     }
 }
 
@@ -295,6 +282,7 @@ impl Command for UpdateHeader {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use kernel::FieldError;
     use kernel::codes::INVALID_LENGTH;
 
     fn input(locale: &str) -> HeaderInput {

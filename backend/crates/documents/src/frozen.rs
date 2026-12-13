@@ -3,7 +3,7 @@ use std::str::FromStr;
 use db::DbError;
 use kernel::codes::AMOUNT_TOO_LARGE;
 use kernel::money::{Money, MoneyError};
-use kernel::{AppError, AppResult, FieldError};
+use kernel::{AppError, AppResult};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -28,14 +28,11 @@ pub fn missing_totals() -> AppError {
 }
 
 pub fn amount_too_large() -> AppError {
-    AppError::Validation {
-        fields: vec![FieldError {
-            field: "lines".into(),
-            code: AMOUNT_TOO_LARGE,
-            detail: None,
-            message: "This amount is too large. The maximum is 999,999,999.99.".into(),
-        }],
-    }
+    AppError::invalid(
+        "lines",
+        AMOUNT_TOO_LARGE,
+        "This amount is too large. The maximum is 999,999,999.99.",
+    )
 }
 
 pub(crate) fn stored(frozen: Option<String>) -> AppResult<FrozenTotals> {
@@ -88,6 +85,7 @@ pub async fn ensure_within_limits(conn: &mut PgConnection, id: Uuid) -> AppResul
 #[cfg(test)]
 mod tests {
     use super::*;
+    use kernel::FieldError;
     use kernel::money::Currency;
     use serde_json::json;
 

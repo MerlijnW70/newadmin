@@ -6,6 +6,7 @@ publish.workspace = true
 
 [dependencies]
 thiserror.workspace = true
+base64.workspace = true
 serde.workspace = true
 utoipa.workspace = true
 uuid = { workspace = true, features = ["v4", "serde"] }

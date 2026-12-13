@@ -1,5 +1,5 @@
 use db::{Db, DbError};
-use documents::query::{clamp_limit, decode_cursor, encode_cursor, invalid_cursor};
+use kernel::page::{Page, PageSize, decode_id_cursor, encode_cursor, invalid_cursor};
 use kernel::{AppError, AppResult, TenantId};
 use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
@@ -8,6 +8,8 @@ use utoipa::ToSchema;
 
 use crate::store::{INVALID, PENDING_EXTRACTION, RECEIVED, UPLOAD};
 use crate::ubl_read::ReadLine;
+
+pub const PAGE_SIZE: PageSize = PageSize::new(50, 100);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -136,21 +138,9 @@ pub(crate) async fn known(conn: &mut PgConnection, id: Uuid) -> AppResult<bool> 
     Ok(found)
 }
 
-pub fn page(mut documents: Vec<InboxSummary>, limit: usize) -> InboxPage {
-    let mut next_cursor = None;
-    if documents.len() > limit {
-        documents.truncate(limit);
-        next_cursor = documents.last().map(|row| encode_cursor(row.id));
-    }
-    InboxPage {
-        documents,
-        next_cursor,
-    }
-}
-
 pub async fn list_inbox(db: &Db, tenant: TenantId, query: InboxQuery) -> AppResult<InboxPage> {
-    let after = query.cursor.as_deref().map(decode_cursor).transpose()?;
-    let limit = clamp_limit(query.limit);
+    let after = query.cursor.as_deref().map(decode_id_cursor).transpose()?;
+    let limit = PAGE_SIZE.limit(query.limit);
     let mut tx = db.tenant_tx(tenant).await?;
     if let Some(after) = after
         && !known(tx.conn(), after).await?
@@ -160,12 +150,16 @@ pub async fn list_inbox(db: &Db, tenant: TenantId, query: InboxQuery) -> AppResu
     let rows: Vec<InboxSummary> = sqlx::query_as(&summary_sql())
         .bind(query.status.map(InboxStatus::as_str))
         .bind(after)
-        .bind(limit + 1)
+        .bind(limit.overfetch())
         .fetch_all(tx.conn())
         .await
         .map_err(DbError::from)?;
     tx.commit().await?;
-    Ok(page(rows, limit as usize))
+    let page = Page::from_overfetch(rows, limit, |row| encode_cursor(row.id, ""));
+    Ok(InboxPage {
+        documents: page.items,
+        next_cursor: page.next_cursor,
+    })
 }
 
 pub async fn fetch_document(conn: &mut PgConnection, id: Uuid) -> AppResult<InboxDocument> {

@@ -153,7 +153,7 @@ async fn list_in_order(stamps: Option<&str>) -> (Vec<Uuid>, Vec<Uuid>) {
     }
     let both = filter(Some("quote"), Some(bakker), None);
     assert!(w.list(w.org, both).await.unwrap().is_empty());
-    let unknown = Some(documents::query::encode_cursor(Uuid::new_v4()));
+    let unknown = Some(kernel::page::encode_cursor(Uuid::new_v4(), ""));
     for (kind, cursor, code) in [
         (Some("credit"), None, "invalid_kind"),
         (None, Some("x".into()), "invalid_cursor"),

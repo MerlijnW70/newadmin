@@ -4,7 +4,7 @@ use axum::routing::post;
 use axum::{Json, Router};
 use commands::execute;
 use importer::{CommitImport, ImportReport, ImportSource, dry_run, import_has_errors};
-use kernel::{Actor, ActorKind, AppError, FieldError};
+use kernel::{Actor, AppError};
 use rompslomp::{AdapterSummary, RompslompClient, fetch_batch, merge_errors};
 use serde::{Deserialize, Serialize};
 use sqlx::types::Uuid;
@@ -54,15 +54,9 @@ fn company_id_ok(company_id: &str) -> bool {
 
 fn client(state: &AppState, body: &RompslompImportRequest) -> Result<RompslompClient, ApiError> {
     if !company_id_ok(&body.company_id) {
-        return Err(AppError::Validation {
-            fields: vec![FieldError {
-                field: "company_id".into(),
-                code: INVALID_ID,
-                detail: None,
-                message: "The company id is a number".into(),
-            }],
-        }
-        .into());
+        return Err(
+            AppError::invalid("company_id", INVALID_ID, "The company id is a number").into(),
+        );
     }
     let base_url = &state.settings.rompslomp_base_url;
     Ok(RompslompClient::new(
@@ -89,7 +83,7 @@ async fn dry_run_rompslomp(
     ApiJson(body): ApiJson<RompslompImportRequest>,
 ) -> Result<Json<RompslompDryRun>, ApiError> {
     managing(&current)?;
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     let source = client(&state, &body)?;
     let (batch, adapter, errors) = fetch_batch(&source).await?;
     let mut report = dry_run(db, current.tenant, ImportSource::Rompslomp, &batch).await?;
@@ -114,16 +108,13 @@ async fn commit_rompslomp(
     ApiJson(body): ApiJson<RompslompImportRequest>,
 ) -> Result<(StatusCode, Json<RompslompImportResult>), ApiError> {
     managing(&current)?;
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     let source = client(&state, &body)?;
     let (batch, adapter, errors) = fetch_batch(&source).await?;
     if !errors.is_empty() {
         return Err(import_has_errors().into());
     }
-    let actor = Actor {
-        user_id: current.user_id,
-        kind: ActorKind::Human,
-    };
+    let actor = Actor::human(current.user_id);
     let command = CommitImport {
         source: ImportSource::Rompslomp,
         batch,

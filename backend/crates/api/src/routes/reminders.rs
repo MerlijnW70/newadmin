@@ -2,7 +2,7 @@ use axum::extract::State;
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use commands::{AuditTrail, execute};
-use kernel::{Actor, ActorKind, AppError, Permission};
+use kernel::{Actor, Permission};
 use reminders::{
     DismissReminder, PolicyInput, ReminderPolicy, ReminderQuery, ReminderView, SendReminder,
     SentReminder, UpdatePolicy, document_reminders, get_policy, list_reminders, send_reminder,
@@ -34,13 +34,6 @@ pub fn router() -> Router<AppState> {
         .route(DOCUMENT_REMINDERS_PATH, get(list_document_reminders))
 }
 
-fn human(current: &CurrentTenant) -> Actor {
-    Actor {
-        user_id: current.user_id,
-        kind: ActorKind::Human,
-    }
-}
-
 #[utoipa::path(
     get,
     path = POLICY_PATH,
@@ -56,7 +49,7 @@ async fn reminder_policy(
     current: CurrentTenant,
 ) -> Result<Json<ReminderPolicy>, ApiError> {
     allowed(current.role, Permission::DocumentsRead)?;
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     Ok(Json(get_policy(db, current.tenant).await?))
 }
 
@@ -80,8 +73,8 @@ async fn update_reminder_policy(
 ) -> Result<Json<ReminderPolicy>, ApiError> {
     let recent_auth = require_fresh(&session.info).is_ok();
     let command = UpdatePolicy { input, recent_auth };
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
-    let actor = human(&current);
+    let db = state.db()?;
+    let actor = Actor::human(current.user_id);
     let policy = execute(db, actor, current.tenant, current.role, command).await?;
     Ok(Json(policy))
 }
@@ -105,7 +98,7 @@ async fn list_payment_reminders(
     ApiQuery(query): ApiQuery<ReminderQuery>,
 ) -> Result<Json<Vec<ReminderView>>, ApiError> {
     allowed(current.role, Permission::DocumentsRead)?;
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     Ok(Json(list_reminders(db, current.tenant, query).await?))
 }
 
@@ -132,8 +125,8 @@ async fn send_payment_reminder(
     let input = SendReminder {
         reminder_id: path_id(&id)?,
     };
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
-    let who = (human(&current), current.tenant, current.role);
+    let db = state.db()?;
+    let who = (Actor::human(current.user_id), current.tenant, current.role);
     let sent = send_reminder(db, who, AuditTrail::default(), input, false).await?;
     Ok(Json(sent))
 }
@@ -158,8 +151,8 @@ async fn dismiss_payment_reminder(
     let command = DismissReminder {
         reminder_id: path_id(&id)?,
     };
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
-    let actor = human(&current);
+    let db = state.db()?;
+    let actor = Actor::human(current.user_id);
     let view = execute(db, actor, current.tenant, current.role, command).await?;
     Ok(Json(view))
 }
@@ -182,6 +175,6 @@ async fn list_document_reminders(
 ) -> Result<Json<Vec<ReminderView>>, ApiError> {
     let id = path_id(&id)?;
     allowed(current.role, Permission::DocumentsRead)?;
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     Ok(Json(document_reminders(db, current.tenant, id).await?))
 }

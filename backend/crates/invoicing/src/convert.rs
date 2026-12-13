@@ -2,7 +2,7 @@ use commands::{Command, CommandCtx, DomainEvent, SubjectType, after_state, topic
 use db::DbError;
 use documents::extras::QUOTE;
 use documents::{CONVERTED_FROM, Document, INVOICE, load_document};
-use kernel::{AppError, AppResult, FieldError, Permission};
+use kernel::{AppError, AppResult, Permission};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -31,14 +31,11 @@ pub fn already_converted() -> AppError {
 }
 
 pub fn unknown_line() -> AppError {
-    AppError::Validation {
-        fields: vec![FieldError {
-            field: "include_optional".into(),
-            code: UNKNOWN_LINE,
-            detail: None,
-            message: "Only optional lines of this quote can be included".into(),
-        }],
-    }
+    AppError::invalid(
+        "include_optional",
+        UNKNOWN_LINE,
+        "Only optional lines of this quote can be included",
+    )
 }
 
 pub fn ensure_optional(chosen: &[Uuid], optional: &[Uuid]) -> AppResult<()> {

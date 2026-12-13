@@ -17,7 +17,7 @@ pub use autonomy::{
 };
 pub use commands::{
     AcknowledgeProposal, CreateProposal, NOTHING_TO_ACKNOWLEDGE, RejectProposal, UpdateProposal,
-    proposal_not_open, stale_version,
+    proposal_not_open,
 };
 pub use edit_rights::PROPOSAL_NOT_YOURS;
 pub use metrics::{AiMetrics, MetricCounts, MetricGroup, RANGE_INVALID, ai_metrics};

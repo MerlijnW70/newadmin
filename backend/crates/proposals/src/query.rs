@@ -1,4 +1,5 @@
 use db::{Db, DbError};
+use kernel::page::PageSize;
 use kernel::{AppError, AppResult, TenantId};
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -9,15 +10,10 @@ use crate::model::{
     effect_of,
 };
 
-pub const DEFAULT_LIMIT: i64 = 50;
-pub const MAX_LIMIT: i64 = 100;
+pub const PAGE_SIZE: PageSize = PageSize::new(50, 100);
 pub use kernel::codes::INVALID_STATUS;
 pub const ATTENTION: &str = "(status IN ('pending', 'failed') \
      OR (status = 'applied' AND approval = 'auto_approved' AND acknowledged_at IS NULL))";
-
-pub fn clamp_limit(limit: Option<i64>) -> i64 {
-    limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT)
-}
 
 pub fn check_status(status: Option<String>) -> AppResult<Option<String>> {
     match status {
@@ -105,7 +101,7 @@ pub async fn list_proposals(
     let rows = sqlx::query_as(&sql)
         .bind(status)
         .bind(attention)
-        .bind(clamp_limit(limit))
+        .bind(PAGE_SIZE.limit(limit).get())
         .fetch_all(tx.conn())
         .await
         .map_err(DbError::from)?;

@@ -20,7 +20,6 @@ use crate::{ApiError, AppState};
 pub const AUDIT_PATH: &str = "/api/v1/audit";
 pub const SUBJECT_PATH: &str = "/api/v1/audit/subjects/{subject_type}/{id}";
 pub const EXPORT_PATH: &str = "/api/v1/audit/export";
-pub const DEFAULT_LIMIT: i64 = 50;
 pub const INVALID_SUBJECT_TYPE: Code = Code::new("invalid_subject_type");
 
 #[derive(Debug, Deserialize)]
@@ -57,7 +56,7 @@ fn auditor<'a>(state: &'a AppState, current: &CurrentTenant) -> Result<&'a Db, A
             code: PERMISSION_DENIED,
         });
     }
-    state.db.as_ref().ok_or(AppError::Unavailable)
+    state.db()
 }
 
 pub fn subject_type(text: &str) -> Result<SubjectType, AppError> {
@@ -84,7 +83,7 @@ async fn list(
     ApiQuery(query): ApiQuery<AuditQuery>,
 ) -> Result<Json<AuditBody>, ApiError> {
     let db = auditor(&state, &current)?;
-    let limit = query.limit.unwrap_or(DEFAULT_LIMIT);
+    let limit = query.limit.unwrap_or(commands::audit::PAGE_SIZE.default);
     let entries = list_recent(db, current.tenant, limit).await?;
     Ok(Json(AuditBody { entries }))
 }

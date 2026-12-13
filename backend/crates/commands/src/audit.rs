@@ -1,4 +1,5 @@
 use db::{Db, DbError};
+use kernel::page::PageSize;
 use kernel::{Actor, AppError, AppResult, TenantId, UserId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -6,8 +7,7 @@ use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
-pub const MIN_LIMIT: i64 = 1;
-pub const MAX_LIMIT: i64 = 200;
+pub const PAGE_SIZE: PageSize = PageSize::new(50, 200);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
@@ -141,10 +141,6 @@ pub async fn record_with(
     Ok(id)
 }
 
-pub fn clamp_limit(limit: i64) -> i64 {
-    limit.clamp(MIN_LIMIT, MAX_LIMIT)
-}
-
 pub(crate) fn entry(row: AuditRow) -> AppResult<AuditEntry> {
     let (id, actor, actor_kind, command, outcome, error_code, input, created_at) = row;
     let input = serde_json::from_str(&input).map_err(|e| AppError::Internal(e.to_string()))?;
@@ -167,7 +163,7 @@ pub async fn list_recent(db: &Db, tenant: TenantId, limit: i64) -> AppResult<Vec
          to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') \
          FROM audit_log ORDER BY id DESC LIMIT $1",
     )
-    .bind(clamp_limit(limit))
+    .bind(PAGE_SIZE.limit(Some(limit)).get())
     .fetch_all(tx.conn())
     .await
     .map_err(DbError::from)?;
@@ -226,7 +222,7 @@ mod tests {
             (i64::MAX, 200),
         ];
         for (limit, clamped) in cases {
-            assert_eq!(clamp_limit(limit), clamped, "{limit}");
+            assert_eq!(PAGE_SIZE.limit(Some(limit)).get(), clamped, "{limit}");
         }
     }
 

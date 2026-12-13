@@ -80,7 +80,7 @@ async fn export_ubl(
 ) -> Result<Response, ApiError> {
     let id = path_id(&id)?;
     allowed(current.role, Permission::DocumentsRead)?;
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     let document = documents::get_document(db, current.tenant, id).await?;
     let file = to_ubl(&document)?;
     let headers = headers(&file)?;

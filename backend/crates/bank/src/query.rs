@@ -3,8 +3,9 @@ use std::collections::HashMap;
 use db::{Db, DbError};
 use documents::{CREDIT_NOTE, CREDITS, INVOICE, ISSUED, amounts_due};
 use kernel::money::round_to_cents;
+use kernel::page::{Offset, PageSize};
 use kernel::{AppError, AppResult, TenantId, UserId};
-use payments::query::{IMPORTED, clamp_limit, clamp_offset};
+use payments::query::IMPORTED;
 use rust_decimal::Decimal;
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
@@ -14,6 +15,8 @@ use crate::model::{
     BankStatement, BankTransaction, INVALID_STATUS, OpenItem, STATUSES, StatementCounts,
     TransactionsPage, TransactionsQuery, TxFacts, UNMATCHED, plain,
 };
+
+pub const PAGE_SIZE: PageSize = PageSize::new(50, 200);
 
 pub(crate) const TIMESTAMP: &str = "'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'";
 
@@ -316,8 +319,8 @@ pub async fn list_transactions(
     let count = rows.len();
     let page: Vec<TransactionRow> = rows
         .into_iter()
-        .skip(clamp_offset(query.offset))
-        .take(clamp_limit(query.limit))
+        .skip(Offset::new(query.offset).rows())
+        .take(PAGE_SIZE.limit(query.limit).rows())
         .collect();
     let ids: Vec<Uuid> = page.iter().map(|row| row.id).collect();
     let mut payments = payment_ids(&mut *conn, &ids).await?;

@@ -1,7 +1,9 @@
 use std::fmt;
 
+use crate::AppError;
+#[cfg(test)]
+use crate::FieldError;
 use crate::codes::INVALID_DATE;
-use crate::{AppError, FieldError};
 
 pub const BUSINESS_TZ: &str = "Europe/Amsterdam";
 pub const MIN_YEAR: i32 = 2000;
@@ -113,14 +115,7 @@ impl fmt::Display for Date {
 }
 
 pub fn invalid_date(field: &str) -> AppError {
-    AppError::Validation {
-        fields: vec![FieldError {
-            field: field.into(),
-            code: INVALID_DATE,
-            detail: None,
-            message: "Date must be a valid YYYY-MM-DD date".into(),
-        }],
-    }
+    AppError::invalid(field, INVALID_DATE, "Date must be a valid YYYY-MM-DD date")
 }
 
 #[cfg(test)]

@@ -42,11 +42,12 @@ pub fn check_last_owner(
 }
 
 pub fn parse_role(text: &str) -> Result<MembershipRole, FieldError> {
-    text.parse().map_err(|_| FieldError {
-        field: "role".into(),
-        code: INVALID_ROLE,
-        detail: None,
-        message: "Role must be owner, admin, member, bookkeeper or readonly".into(),
+    text.parse().map_err(|_| {
+        FieldError::new(
+            "role",
+            INVALID_ROLE,
+            "Role must be owner, admin, member, bookkeeper or readonly",
+        )
     })
 }
 

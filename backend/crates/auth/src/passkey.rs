@@ -2,7 +2,7 @@ use config::WebauthnSettings;
 use db::{Db, DbError};
 use kernel::Code;
 use kernel::codes::INVALID_LENGTH;
-use kernel::{AppError, FieldError, UserId};
+use kernel::{AppError, UserId};
 use serde::Serialize;
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -50,19 +50,8 @@ pub fn ceremony_invalid() -> AppError {
     }
 }
 
-fn invalid(field: &str, code: Code, message: &str) -> AppError {
-    AppError::Validation {
-        fields: vec![FieldError {
-            field: field.into(),
-            code,
-            detail: None,
-            message: message.into(),
-        }],
-    }
-}
-
 pub fn passkey_invalid() -> AppError {
-    invalid(
+    AppError::invalid(
         "credential",
         PASSKEY_INVALID,
         "The passkey could not be verified",
@@ -81,7 +70,7 @@ pub fn valid_name(name: &str) -> Result<String, AppError> {
     if (1..=MAX_PASSKEY_NAME_CHARS).contains(&trimmed.chars().count()) {
         return Ok(trimmed.to_string());
     }
-    Err(invalid(
+    Err(AppError::invalid(
         "name",
         INVALID_LENGTH,
         "Passkey name must be 1 to 60 characters",

@@ -12,7 +12,7 @@ use utoipa::ToSchema;
 use crate::client::user_agent;
 use crate::error_response::ErrorResponse;
 use crate::extract::ApiJson;
-use crate::routes::auth::{caller, db_of};
+use crate::routes::auth::caller;
 use crate::session::CurrentUser;
 use crate::{ApiError, AppState};
 
@@ -78,7 +78,7 @@ async fn verify_email(
     headers: HeaderMap,
     ApiJson(body): ApiJson<VerifyEmailBody>,
 ) -> Result<StatusCode, ApiError> {
-    let db = db_of(&state)?;
+    let db = state.db()?;
     let context = context(&state, connect, &headers);
     auth::verify_email(db, &body.token, &context).await?;
     Ok(StatusCode::NO_CONTENT)
@@ -98,7 +98,7 @@ async fn resend(
     State(state): State<AppState>,
     current: CurrentUser,
 ) -> Result<StatusCode, ApiError> {
-    let db = db_of(&state)?;
+    let db = state.db()?;
     auth::resend_verification(db, mail_setup(&state), current.user_id).await?;
     Ok(StatusCode::ACCEPTED)
 }
@@ -119,7 +119,7 @@ async fn request_reset(
     headers: HeaderMap,
     ApiJson(body): ApiJson<ResetBody>,
 ) -> Result<StatusCode, ApiError> {
-    let db = db_of(&state)?;
+    let db = state.db()?;
     let context = context(&state, connect, &headers);
     auth::request_reset(db, mail_setup(&state), &body.email, &context).await?;
     Ok(StatusCode::ACCEPTED)
@@ -141,7 +141,7 @@ async fn confirm_reset(
     headers: HeaderMap,
     ApiJson(body): ApiJson<ResetConfirmBody>,
 ) -> Result<StatusCode, ApiError> {
-    let db = db_of(&state)?;
+    let db = state.db()?;
     let context = context(&state, connect, &headers);
     let setup = mail_setup(&state);
     let policy = &state.password_policy;

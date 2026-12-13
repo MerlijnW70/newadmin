@@ -1,5 +1,5 @@
+use kernel::AppError;
 use kernel::Code;
-use kernel::{AppError, FieldError};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
@@ -81,14 +81,8 @@ impl Unit {
     }
 
     pub fn parse_field(value: &str, field: &str) -> Result<Unit, AppError> {
-        Unit::parse(value).ok_or_else(|| AppError::Validation {
-            fields: vec![FieldError {
-                field: field.into(),
-                code: INVALID_UNIT,
-                detail: None,
-                message: "Unit is not known".into(),
-            }],
-        })
+        Unit::parse(value)
+            .ok_or_else(|| AppError::invalid(field, INVALID_UNIT, "Unit is not known"))
     }
 }
 
@@ -103,6 +97,7 @@ impl TryFrom<String> for Unit {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use kernel::FieldError;
 
     const TABLE: [(Unit, &str, &str); 13] = [
         (Unit::Piece, "piece", "C62"),

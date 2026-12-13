@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use commands::{Command, CommandCtx, SubjectType, after_state};
 use db::DbError;
 use kernel::Code;
-use kernel::{AppError, AppResult, FieldError, Permission};
+use kernel::{AppError, AppResult, Permission};
 use payments::commands::payment_voided;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
@@ -26,16 +26,12 @@ pub struct LinkBankTransaction {
 }
 
 pub fn payment_mismatch() -> AppError {
-    AppError::Validation {
-        fields: vec![FieldError {
-            field: PAYMENT_IDS.into(),
-            code: ALLOCATION_MISMATCH,
-            detail: None,
-            message: "Give 1 to 20 distinct payments with the sign of the transaction that add \
-                      up to its amount"
-                .into(),
-        }],
-    }
+    AppError::invalid(
+        PAYMENT_IDS,
+        ALLOCATION_MISMATCH,
+        "Give 1 to 20 distinct payments with the sign of the transaction that add \
+                      up to its amount",
+    )
 }
 
 pub fn payment_already_linked() -> AppError {

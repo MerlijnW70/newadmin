@@ -3,12 +3,11 @@ use axum::http::StatusCode;
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use commands::{Command, PERMISSION_DENIED, execute};
-use db::Db;
 use documents::{
     AddLine, CreateDocument, Document, DocumentPage, DocumentQuery, HeaderInput, LineInput,
     MoveLine, RemoveLine, UpdateHeader, UpdateLine,
 };
-use kernel::{Actor, ActorKind, AppError, Permission, role_allows};
+use kernel::{Actor, AppError, Permission, role_allows};
 use serde::Deserialize;
 use utoipa::{IntoParams, ToSchema};
 
@@ -70,10 +69,6 @@ pub fn router() -> Router<AppState> {
         .route(MOVE_PATH, post(move_line))
 }
 
-fn db_of(state: &AppState) -> Result<&Db, AppError> {
-    state.db.as_ref().ok_or(AppError::Unavailable)
-}
-
 fn readable(current: &CurrentTenant) -> Result<(), AppError> {
     if role_allows(current.role, Permission::DocumentsRead) {
         Ok(())
@@ -89,11 +84,8 @@ async fn run<C: Command>(
     current: CurrentTenant,
     command: C,
 ) -> Result<C::Output, ApiError> {
-    let actor = Actor {
-        user_id: current.user_id,
-        kind: ActorKind::Human,
-    };
-    let db = db_of(state)?;
+    let actor = Actor::human(current.user_id);
+    let db = state.db()?;
     Ok(execute(db, actor, current.tenant, current.role, command).await?)
 }
 
@@ -119,7 +111,7 @@ async fn list_documents(
     ApiQuery(query): ApiQuery<DocumentQuery>,
 ) -> Result<Json<DocumentPage>, ApiError> {
     readable(&current)?;
-    let page = documents::list_documents(db_of(&state)?, current.tenant, query).await?;
+    let page = documents::list_documents(state.db()?, current.tenant, query).await?;
     Ok(Json(page))
 }
 
@@ -165,7 +157,7 @@ async fn get_document(
 ) -> Result<Json<Document>, ApiError> {
     let id = path_id(&id)?;
     readable(&current)?;
-    let document = documents::get_document(db_of(&state)?, current.tenant, id).await?;
+    let document = documents::get_document(state.db()?, current.tenant, id).await?;
     Ok(Json(document))
 }
 

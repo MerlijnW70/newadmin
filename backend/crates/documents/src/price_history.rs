@@ -88,20 +88,11 @@ pub fn words(text: &str) -> Vec<String> {
         .collect()
 }
 
-fn field(field: &str, code: Code, message: &str) -> FieldError {
-    FieldError {
-        field: field.into(),
-        code,
-        detail: None,
-        message: message.into(),
-    }
-}
-
 pub fn price_filter(query: &PriceQuery) -> AppResult<PriceFilter> {
     let mut errors = Vec::new();
     let text = query.text.trim();
     if !(1..=MAX_TEXT_CHARS).contains(&text.chars().count()) {
-        errors.push(field(
+        errors.push(FieldError::new(
             "text",
             INVALID_LENGTH,
             "Text must be 1 to 200 characters",
@@ -109,11 +100,15 @@ pub fn price_filter(query: &PriceQuery) -> AppResult<PriceFilter> {
     }
     let unit = query.unit.as_deref().map(Unit::parse);
     if unit == Some(None) {
-        errors.push(field("unit", INVALID_UNIT, "Unit is not known"));
+        errors.push(FieldError::new("unit", INVALID_UNIT, "Unit is not known"));
     }
     let limit = query.limit.unwrap_or(DEFAULT_PRICE_LIMIT);
     if !(1..=MAX_PRICE_LIMIT).contains(&limit) {
-        errors.push(field("limit", INVALID_LIMIT, "Limit must be 1 to 20"));
+        errors.push(FieldError::new(
+            "limit",
+            INVALID_LIMIT,
+            "Limit must be 1 to 20",
+        ));
     }
     if !errors.is_empty() {
         return Err(AppError::Validation { fields: errors });

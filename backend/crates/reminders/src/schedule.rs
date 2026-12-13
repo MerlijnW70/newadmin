@@ -3,7 +3,7 @@ use commands::topics::REMINDER_PREPARED;
 use db::clock::business_date;
 use db::{Db, DbError};
 use documents::{INVOICE, ISSUED};
-use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole, TenantId, UserId};
+use kernel::{Actor, AppError, AppResult, MembershipRole, TenantId, UserId};
 use payments::status::UNSETTLED;
 use payments::validate::parse_cents;
 use payments::{Receivable, ReceivablesQuery, receivables};
@@ -179,10 +179,7 @@ async fn auto_send(db: &Db, tenant: TenantId, user: Uuid, prepared: &[Uuid]) -> 
             return Vec::new();
         }
     };
-    let actor = Actor {
-        user_id: UserId::from_uuid(user),
-        kind: ActorKind::Human,
-    };
+    let actor = Actor::human(UserId::from_uuid(user));
     let mut sent = Vec::new();
     for id in prepared {
         let input = SendReminder { reminder_id: *id };

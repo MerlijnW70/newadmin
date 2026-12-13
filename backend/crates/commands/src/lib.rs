@@ -7,8 +7,8 @@ pub mod idempotency;
 pub mod trail;
 
 pub use audit::{
-    AuditEntry, AuditRecord, AuditTrail, Outcome, SUBJECT_TYPES, SubjectType, clamp_limit,
-    list_recent, record, record_with,
+    AuditEntry, AuditRecord, AuditTrail, Outcome, SUBJECT_TYPES, SubjectType, list_recent, record,
+    record_with,
 };
 pub use batch::{Batch, PERMISSION_DENIED};
 pub use command::{Command, CommandCtx, after_state};

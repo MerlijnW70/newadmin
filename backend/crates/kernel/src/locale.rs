@@ -3,7 +3,7 @@ use std::str::FromStr;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-use crate::{AppError, FieldError};
+use crate::AppError;
 
 pub use crate::codes::INVALID_LOCALE;
 
@@ -29,14 +29,11 @@ impl Locale {
         match value {
             "nl" => Ok(Locale::Nl),
             "en" => Ok(Locale::En),
-            _ => Err(AppError::Validation {
-                fields: vec![FieldError {
-                    field: field.into(),
-                    code: INVALID_LOCALE,
-                    detail: None,
-                    message: "Language must be nl or en".into(),
-                }],
-            }),
+            _ => Err(AppError::invalid(
+                field,
+                INVALID_LOCALE,
+                "Language must be nl or en",
+            )),
         }
     }
 }
@@ -60,6 +57,7 @@ impl TryFrom<String> for Locale {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::FieldError;
 
     fn invalid(field: &str) -> Result<Locale, AppError> {
         Err(AppError::Validation {

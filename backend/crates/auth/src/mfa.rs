@@ -2,8 +2,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use config::DataKey;
 use db::{Db, DbError, SystemTx};
-use kernel::Code;
-use kernel::{AppError, FieldError, UserId};
+use kernel::{AppError, UserId};
 use rand::RngCore;
 use rand::rngs::OsRng;
 use serde::Serialize;
@@ -54,19 +53,8 @@ pub fn unavailable() -> AppError {
     }
 }
 
-fn invalid(field: &str, code: Code, message: &str) -> AppError {
-    AppError::Validation {
-        fields: vec![FieldError {
-            field: field.into(),
-            code,
-            detail: None,
-            message: message.into(),
-        }],
-    }
-}
-
 fn invalid_code() -> AppError {
-    invalid("code", MFA_CODE_INVALID, "The code is not valid")
+    AppError::invalid("code", MFA_CODE_INVALID, "The code is not valid")
 }
 
 pub fn current_step() -> i64 {
@@ -326,7 +314,7 @@ pub async fn disable_totp(
         let mut tx = db.system_tx().await?;
         record_code_failure(tx.conn(), user, ctx).await?;
         tx.commit().await?;
-        return Err(invalid(
+        return Err(AppError::invalid(
             "current_password",
             CURRENT_PASSWORD_INVALID,
             "Current password is incorrect",

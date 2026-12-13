@@ -5,7 +5,7 @@ use axum::{Json, Router};
 use commands::{Command, execute};
 use documents::Document;
 use invoicing::{AcceptQuote, ConvertQuote, CreditInvoice, DeclineQuote, IssueInvoice, SendQuote};
-use kernel::{Actor, ActorKind, AppError};
+use kernel::Actor;
 use serde::Deserialize;
 use utoipa::ToSchema;
 use uuid::Uuid;
@@ -62,11 +62,8 @@ async fn run<C: Command>(
     current: CurrentTenant,
     command: C,
 ) -> Result<C::Output, ApiError> {
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
-    let actor = Actor {
-        user_id: current.user_id,
-        kind: ActorKind::Human,
-    };
+    let db = state.db()?;
+    let actor = Actor::human(current.user_id);
     Ok(execute(db, actor, current.tenant, current.role, command).await?)
 }
 

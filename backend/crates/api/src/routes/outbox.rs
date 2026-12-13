@@ -2,7 +2,7 @@ use axum::extract::State;
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use commands::{PERMISSION_DENIED, execute};
-use kernel::{Actor, ActorKind, AppError, Permission, role_allows};
+use kernel::{Actor, AppError, Permission, role_allows};
 use outbox::{DeliveryEntry, RetryDelivery};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -58,7 +58,7 @@ async fn list_deliveries(
         }
         .into());
     }
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     let status = query.status.as_deref();
     let deliveries = outbox::list_deliveries(db, current.tenant, status, query.limit).await?;
     Ok(Json(DeliveriesBody { deliveries }))
@@ -86,11 +86,8 @@ async fn retry_delivery(
     RecentTenant(current): RecentTenant,
     ApiPath((event_id, handler)): ApiPath<(String, String)>,
 ) -> Result<Json<DeliveryEntry>, ApiError> {
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
-    let actor = Actor {
-        user_id: current.user_id,
-        kind: ActorKind::Human,
-    };
+    let db = state.db()?;
+    let actor = Actor::human(current.user_id);
     let command = RetryDelivery {
         event_id: path_id(&event_id)?,
         handler,

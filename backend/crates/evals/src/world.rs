@@ -7,7 +7,7 @@ use bank::{ImportStatement, TransactionsQuery, list_transactions};
 use commands::execute;
 use db::{Db, TestDb};
 use inbox::UploadInboxDocument;
-use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole, TenantId, UserId};
+use kernel::{Actor, AppError, AppResult, MembershipRole, TenantId, UserId};
 use org::{ProfileInput, SetDefaultLocale, SetUserLocale, UpdateProfile, get_profile};
 use proposals::{Proposal, list_proposals};
 use serde_json::Value;
@@ -131,10 +131,7 @@ impl World {
     }
 
     pub fn actor(&self) -> Actor {
-        Actor {
-            user_id: self.user,
-            kind: ActorKind::Human,
-        }
+        Actor::human(self.user)
     }
 
     pub async fn upload(&mut self, name: &str, bytes: Vec<u8>) -> AppResult<Uuid> {

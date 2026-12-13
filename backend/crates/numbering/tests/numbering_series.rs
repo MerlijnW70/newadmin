@@ -3,7 +3,7 @@
 use commands::Command;
 use kernel::{AppError, MembershipRole as R, Permission};
 use numbering::series::{INVALID_NEXT, TEMPLATE_SHARED};
-use numbering::series::{invalid_next, stale_version, would_reuse_number};
+use numbering::series::{STALE_NOUN, invalid_next, would_reuse_number};
 use numbering::template::INVALID_TEMPLATE;
 use numbering::template::RESET_NEEDS_PERIOD_TOKEN;
 use numbering::{Kind, Numbering, Reset, SeriesView, SetNext, UpdateSeries, get_numbering};
@@ -32,7 +32,7 @@ fn command_metadata_and_kinds_are_fixed() {
         assert_eq!(error.code(), "invalid_kind");
         assert_eq!(error.status_code(), 400);
     }
-    assert_eq!(stale_version().code(), "stale_version");
+    assert_eq!(AppError::stale_version(STALE_NOUN).code(), "stale_version");
     assert_eq!(would_reuse_number().code(), "would_reuse_number");
     assert_eq!(would_reuse_number().status_code(), 409);
     assert_eq!(
@@ -102,7 +102,7 @@ async fn e7_update_series_is_versioned_and_validated() {
             update(Kind::Invoice, 0, template, "monthly"),
         )
         .await;
-    assert_eq!(again, Err(stale_version()));
+    assert_eq!(again, Err(AppError::stale_version(STALE_NOUN)));
     let later = w
         .run(
             w.org,
@@ -123,7 +123,10 @@ async fn e7_update_series_is_versioned_and_validated() {
     assert_eq!(later, Ok(yearly.clone()));
     for version in [1, 3, -1] {
         let stale = update(Kind::Invoice, version, template, "monthly");
-        assert_eq!(w.run(w.org, R::Owner, stale).await, Err(stale_version()));
+        assert_eq!(
+            w.run(w.org, R::Owner, stale).await,
+            Err(AppError::stale_version(STALE_NOUN))
+        );
     }
     let bad = w
         .run(

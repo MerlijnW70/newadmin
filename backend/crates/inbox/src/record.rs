@@ -49,12 +49,7 @@ struct Errors(Vec<FieldError>);
 impl Errors {
     fn require(&mut self, valid: bool, field: String, code: Code, message: &str) {
         if !valid {
-            self.0.push(FieldError {
-                field,
-                code,
-                detail: None,
-                message: message.into(),
-            });
+            self.0.push(FieldError::new(field, code, message));
         }
     }
 

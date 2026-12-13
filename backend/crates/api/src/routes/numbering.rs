@@ -2,7 +2,7 @@ use axum::extract::State;
 use axum::routing::{get, put};
 use axum::{Json, Router};
 use commands::{Command, PERMISSION_DENIED, execute};
-use kernel::{Actor, ActorKind, AppError, Permission, role_allows};
+use kernel::{Actor, AppError, Permission, role_allows};
 use numbering::{Kind, Numbering, SeriesView, SetNext, UpdateSeries, get_numbering};
 use serde::Deserialize;
 use utoipa::ToSchema;
@@ -41,11 +41,8 @@ async fn run<C: Command>(
     current: CurrentTenant,
     command: C,
 ) -> Result<C::Output, ApiError> {
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
-    let actor = Actor {
-        user_id: current.user_id,
-        kind: ActorKind::Human,
-    };
+    let db = state.db()?;
+    let actor = Actor::human(current.user_id);
     Ok(execute(db, actor, current.tenant, current.role, command).await?)
 }
 
@@ -69,7 +66,7 @@ async fn numbering(
         }
         .into());
     }
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     Ok(Json(get_numbering(db, current.tenant).await?))
 }
 

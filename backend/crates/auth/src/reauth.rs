@@ -2,8 +2,7 @@ use std::time::Duration;
 
 use config::DataKey;
 use db::{Db, DbError};
-use kernel::Code;
-use kernel::{AppError, FieldError, UserId};
+use kernel::{AppError, UserId};
 use sqlx::PgConnection;
 
 use crate::codes::{CURRENT_PASSWORD_INVALID, MFA_CODE_INVALID, MFA_CODE_REQUIRED};
@@ -16,19 +15,8 @@ use crate::token::Token;
 
 pub const STEP_UP_WINDOW: Duration = Duration::from_secs(10 * 60);
 
-fn invalid(field: &str, code: Code, message: &str) -> AppError {
-    AppError::Validation {
-        fields: vec![FieldError {
-            field: field.into(),
-            code,
-            detail: None,
-            message: message.into(),
-        }],
-    }
-}
-
 fn wrong_password() -> AppError {
-    invalid(
+    AppError::invalid(
         "current_password",
         CURRENT_PASSWORD_INVALID,
         "Current password is incorrect",
@@ -36,11 +24,11 @@ fn wrong_password() -> AppError {
 }
 
 fn code_required() -> AppError {
-    invalid("code", MFA_CODE_REQUIRED, "A two-factor code is required")
+    AppError::invalid("code", MFA_CODE_REQUIRED, "A two-factor code is required")
 }
 
 fn wrong_code() -> AppError {
-    invalid("code", MFA_CODE_INVALID, "The code is not valid")
+    AppError::invalid("code", MFA_CODE_INVALID, "The code is not valid")
 }
 
 async fn reserve_attempt(

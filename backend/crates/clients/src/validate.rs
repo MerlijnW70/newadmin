@@ -61,12 +61,7 @@ impl Errors {
         match value {
             Some(value) => value,
             None => {
-                self.0.push(FieldError {
-                    field: field.into(),
-                    code,
-                    detail: None,
-                    message: message.into(),
-                });
+                self.0.push(FieldError::new(field, code, message));
                 T::default()
             }
         }

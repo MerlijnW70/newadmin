@@ -1,8 +1,7 @@
 use commands::{Command, CommandCtx};
 use db::{Db, DbError};
 use kernel::Code;
-use kernel::codes::STALE_VERSION;
-use kernel::{AppError, AppResult, FieldError, Permission, TenantId};
+use kernel::{AppError, AppResult, Permission, TenantId};
 use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
 use utoipa::ToSchema;
@@ -12,6 +11,8 @@ use db::clock::today;
 use kernel::date::{Date, invalid_date};
 
 pub use kernel::codes::INVALID_KIND;
+
+pub const STALE_NOUN: &str = "numbering series";
 pub const INVALID_NEXT: Code = Code::new("invalid_next");
 pub const WOULD_REUSE_NUMBER: Code = Code::new("would_reuse_number");
 pub const TEMPLATE_SHARED: Code = Code::new("template_shared");
@@ -101,13 +102,6 @@ pub struct Series {
     pub version: i32,
 }
 
-pub fn stale_version() -> AppError {
-    AppError::Conflict {
-        code: STALE_VERSION,
-        message: "The numbering series was changed by someone else".into(),
-    }
-}
-
 pub fn would_reuse_number() -> AppError {
     AppError::Conflict {
         code: WOULD_REUSE_NUMBER,
@@ -116,25 +110,19 @@ pub fn would_reuse_number() -> AppError {
 }
 
 pub fn invalid_next() -> AppError {
-    AppError::Validation {
-        fields: vec![FieldError {
-            field: "next".into(),
-            code: INVALID_NEXT,
-            detail: None,
-            message: "Next number must be at most 2147483647".into(),
-        }],
-    }
+    AppError::invalid(
+        "next",
+        INVALID_NEXT,
+        "Next number must be at most 2147483647",
+    )
 }
 
 pub fn template_shared() -> AppError {
-    AppError::Validation {
-        fields: vec![FieldError {
-            field: "template".into(),
-            code: TEMPLATE_SHARED,
-            detail: None,
-            message: "Invoices and credit notes need different number formats".into(),
-        }],
-    }
+    AppError::invalid(
+        "template",
+        TEMPLATE_SHARED,
+        "Invoices and credit notes need different number formats",
+    )
 }
 
 fn series(text: String, reset: &str, version: i32) -> AppResult<Series> {
@@ -255,7 +243,7 @@ impl Command for UpdateSeries {
             .await
         }
         .map_err(DbError::from)?;
-        saved.ok_or_else(stale_version)?;
+        saved.ok_or_else(|| AppError::stale_version(STALE_NOUN))?;
         view(conn, tenant, self.kind).await
     }
 }

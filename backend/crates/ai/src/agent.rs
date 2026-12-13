@@ -4,7 +4,7 @@ use db::clock::today;
 use db::{Db, DbError};
 use documents::get_document;
 use kernel::codes::INVALID_LENGTH;
-use kernel::{Actor, ActorKind, AppError, AppResult, FieldError, Locale, MembershipRole};
+use kernel::{Actor, ActorKind, AppError, AppResult, Locale, MembershipRole};
 use kernel::{TenantId, UserId};
 use proposals::apply::logged_message;
 use proposals::commands::MAX_RATIONALE_CHARS;
@@ -60,14 +60,11 @@ fn validate_message(message: &str) -> AppResult<String> {
     if (1..=MAX_MESSAGE_CHARS).contains(&message.chars().count()) {
         return Ok(message.to_string());
     }
-    Err(AppError::Validation {
-        fields: vec![FieldError {
-            field: "message".into(),
-            code: INVALID_LENGTH,
-            detail: None,
-            message: "Message must be 1 to 4000 characters".into(),
-        }],
-    })
+    Err(AppError::invalid(
+        "message",
+        INVALID_LENGTH,
+        "Message must be 1 to 4000 characters",
+    ))
 }
 
 async fn load_context(

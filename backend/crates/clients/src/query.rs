@@ -1,7 +1,5 @@
-use base64::Engine;
-use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use db::{Db, DbError};
-use kernel::codes::INVALID_CURSOR;
+use kernel::page::{Limit, Page, PageSize, decode_cursor, encode_cursor};
 use kernel::{AppError, AppResult, TenantId};
 use serde::Deserialize;
 use sqlx::types::Uuid;
@@ -9,10 +7,7 @@ use utoipa::ToSchema;
 
 use crate::model::{CLIENT_COLUMNS, Client, ClientPage, ClientRow};
 
-pub const DEFAULT_LIMIT: i64 = 50;
-pub const MIN_LIMIT: i64 = 1;
-pub const MAX_LIMIT: i64 = 100;
-const ID_BYTES: usize = 16;
+pub const PAGE_SIZE: PageSize = PageSize::new(50, 100);
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, ToSchema)]
 pub struct ListQuery {
@@ -21,17 +16,6 @@ pub struct ListQuery {
     pub archived: bool,
     pub limit: Option<i64>,
     pub cursor: Option<String>,
-}
-
-pub fn invalid_cursor() -> AppError {
-    AppError::BadRequest {
-        code: INVALID_CURSOR,
-        message: "The cursor is not valid".into(),
-    }
-}
-
-pub fn clamp_limit(limit: Option<i64>) -> i64 {
-    limit.unwrap_or(DEFAULT_LIMIT).clamp(MIN_LIMIT, MAX_LIMIT)
 }
 
 pub fn escape_like(text: &str) -> String {
@@ -50,31 +34,11 @@ fn pattern(q: Option<&str>) -> Option<String> {
     Some(format!("%{}%", escape_like(q)))
 }
 
-pub fn encode_cursor(sort_key: &str, id: Uuid) -> String {
-    let mut bytes = id.as_bytes().to_vec();
-    bytes.extend_from_slice(sort_key.as_bytes());
-    URL_SAFE_NO_PAD.encode(bytes)
-}
-
-pub fn decode_cursor(text: &str) -> AppResult<(String, Uuid)> {
-    let bytes = URL_SAFE_NO_PAD.decode(text).map_err(|_| invalid_cursor())?;
-    let (id, key) = bytes
-        .split_at_checked(ID_BYTES)
-        .ok_or_else(invalid_cursor)?;
-    let id = Uuid::from_slice(id).map_err(|_| invalid_cursor())?;
-    let key = String::from_utf8(key.to_vec()).map_err(|_| invalid_cursor())?;
-    Ok((key, id))
-}
-
-fn page(mut rows: Vec<ClientRow>, limit: usize) -> ClientPage {
-    let mut next_cursor = None;
-    if rows.len() > limit {
-        rows.truncate(limit);
-        next_cursor = rows.last().map(|row| encode_cursor(&row.sort_key, row.id));
-    }
+fn page(rows: Vec<ClientRow>, limit: Limit) -> ClientPage {
+    let page = Page::from_overfetch(rows, limit, |row| encode_cursor(row.id, &row.sort_key));
     ClientPage {
-        clients: rows.into_iter().map(Client::from).collect(),
-        next_cursor,
+        clients: page.items.into_iter().map(Client::from).collect(),
+        next_cursor: page.next_cursor,
     }
 }
 
@@ -91,13 +55,13 @@ pub async fn get_client(db: &Db, tenant: TenantId, id: Uuid) -> AppResult<Client
 }
 
 pub async fn list_clients(db: &Db, tenant: TenantId, query: ListQuery) -> AppResult<ClientPage> {
-    let (key, id) = query
+    let (id, key) = query
         .cursor
         .as_deref()
         .map(decode_cursor)
         .transpose()?
         .unzip();
-    let limit = clamp_limit(query.limit);
+    let limit = PAGE_SIZE.limit(query.limit);
     let sql = format!(
         "SELECT {CLIENT_COLUMNS} FROM clients WHERE (archived_at IS NOT NULL) = $1 \
          AND ($2::text IS NULL OR name ILIKE $2 OR email::text ILIKE $2 \
@@ -111,18 +75,21 @@ pub async fn list_clients(db: &Db, tenant: TenantId, query: ListQuery) -> AppRes
         .bind(pattern(query.q.as_deref()))
         .bind(key)
         .bind(id)
-        .bind(limit + 1)
+        .bind(limit.overfetch())
         .fetch_all(tx.conn())
         .await
         .map_err(DbError::from)?;
     tx.commit().await?;
-    Ok(page(rows, limit as usize))
+    Ok(page(rows, limit))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use base64::Engine;
+    use base64::engine::general_purpose::URL_SAFE_NO_PAD;
     use kernel::Locale;
+    use kernel::page::invalid_cursor;
 
     fn row(name: &str, id: u128) -> ClientRow {
         ClientRow {
@@ -162,7 +129,7 @@ mod tests {
             (Some(i64::MAX), 100),
         ];
         for (limit, clamped) in cases {
-            assert_eq!(clamp_limit(limit), clamped, "{limit:?}");
+            assert_eq!(PAGE_SIZE.limit(limit).get(), clamped, "{limit:?}");
         }
     }
 
@@ -180,9 +147,9 @@ mod tests {
     fn cursors_round_trip_and_reject_garbage() {
         let id = Uuid::from_u128(42);
         for key in ["", "acme bv", "ébène"] {
-            let cursor = encode_cursor(key, id);
+            let cursor = encode_cursor(id, key);
             assert!(!cursor.contains(['+', '/', '=']), "{cursor}");
-            assert_eq!(decode_cursor(&cursor), Ok((key.to_string(), id)));
+            assert_eq!(decode_cursor(&cursor), Ok((id, key.to_string())));
         }
         let mut bad_utf8 = id.as_bytes().to_vec();
         bad_utf8.push(0xff);
@@ -202,16 +169,16 @@ mod tests {
     #[test]
     fn pages_carry_a_cursor_only_when_more_rows_follow() {
         let rows = vec![row("Ann", 1), row("Bob", 2), row("Cas", 3)];
-        let full = page(rows.clone(), 2);
+        let full = page(rows.clone(), PAGE_SIZE.limit(Some(2)));
         let names: Vec<_> = full.clients.iter().map(|c| c.name.as_str()).collect();
         assert_eq!(names, ["Ann", "Bob"]);
         let next = full.next_cursor.unwrap();
-        assert_eq!(decode_cursor(&next), Ok(("bob".into(), Uuid::from_u128(2))));
-        let last = page(rows.clone(), 3);
+        assert_eq!(decode_cursor(&next), Ok((Uuid::from_u128(2), "bob".into())));
+        let last = page(rows.clone(), PAGE_SIZE.limit(Some(3)));
         assert_eq!(last.clients.len(), 3);
         assert_eq!(last.next_cursor, None);
         assert_eq!(
-            page(Vec::new(), 1),
+            page(Vec::new(), PAGE_SIZE.limit(Some(1))),
             ClientPage {
                 clients: Vec::new(),
                 next_cursor: None

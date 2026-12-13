@@ -5,6 +5,7 @@ use db::{Db, DbError};
 use documents::{INVOICE, ISSUED, amounts_due};
 use kernel::date::Date;
 use kernel::money::{Currency, Money, round_to_cents};
+use kernel::page::{Offset, PageSize};
 use kernel::{AppError, AppResult, TenantId};
 use rust_decimal::Decimal;
 use sqlx::PgConnection;
@@ -16,8 +17,7 @@ use crate::model::{
 use crate::status::{check_filter, matches, summarize};
 
 pub const IMPORTED: &str = "imported";
-pub const DEFAULT_LIMIT: i64 = 50;
-pub const MAX_LIMIT: i64 = 200;
+pub const PAGE_SIZE: PageSize = PageSize::new(50, 200);
 
 #[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
 struct Target {
@@ -38,15 +38,6 @@ pub(crate) struct ReceivableRow {
 
 pub fn is_payable(kind: &str, status: &str) -> bool {
     kind == INVOICE && (status == ISSUED || status == IMPORTED)
-}
-
-pub fn clamp_limit(limit: Option<i64>) -> usize {
-    let limit = limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT);
-    usize::try_from(limit).unwrap_or_default()
-}
-
-pub fn clamp_offset(offset: Option<i64>) -> usize {
-    usize::try_from(offset.unwrap_or_default().max(0)).unwrap_or_default()
 }
 
 fn stored_date(text: Option<&str>) -> AppResult<Option<Date>> {
@@ -170,8 +161,8 @@ pub(crate) fn page(
     let items = found
         .into_iter()
         .map(|(receivable, _)| receivable)
-        .skip(clamp_offset(query.offset))
-        .take(clamp_limit(query.limit))
+        .skip(Offset::new(query.offset).rows())
+        .take(PAGE_SIZE.limit(query.limit).rows())
         .collect();
     Ok(ReceivablesPage {
         items,

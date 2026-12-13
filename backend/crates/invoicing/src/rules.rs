@@ -1,7 +1,6 @@
 use db::DbError;
 use db::clock::today;
 use documents::Document;
-use kernel::Code;
 use kernel::codes::{CLIENT_ARCHIVED, INVALID_RANGE, REQUIRED};
 use kernel::date::{Date, invalid_date};
 use kernel::money::Money;
@@ -26,23 +25,8 @@ pub fn date_before_last_issued() -> AppError {
     }
 }
 
-fn field(field: &str, code: Code, message: &str) -> FieldError {
-    FieldError {
-        field: field.into(),
-        code,
-        detail: None,
-        message: message.into(),
-    }
-}
-
 pub fn invalid_valid_days() -> AppError {
-    AppError::Validation {
-        fields: vec![field(
-            "valid_days",
-            INVALID_RANGE,
-            "Valid days must be 1 to 365",
-        )],
-    }
+    AppError::invalid("valid_days", INVALID_RANGE, "Valid days must be 1 to 365")
 }
 
 pub fn valid_days(input: Option<u16>) -> AppResult<i32> {
@@ -109,10 +93,14 @@ pub fn problems(
 ) -> Vec<FieldError> {
     let mut found = Vec::new();
     if document.lines.is_empty() {
-        found.push(field("lines", EMPTY_DOCUMENT, "The document has no lines"));
+        found.push(FieldError::new(
+            "lines",
+            EMPTY_DOCUMENT,
+            "The document has no lines",
+        ));
     }
     if client_archived {
-        found.push(field(
+        found.push(FieldError::new(
             "client_id",
             CLIENT_ARCHIVED,
             "The client is archived",
@@ -120,7 +108,7 @@ pub fn problems(
     }
     for name in missing {
         let name = format!("profile.{name}");
-        found.push(field(
+        found.push(FieldError::new(
             &name,
             REQUIRED,
             "Required in the organization profile",
@@ -133,12 +121,12 @@ pub fn problems(
 pub fn total_problem(kind: Kind, payable: &str) -> Option<FieldError> {
     let negative = payable.starts_with('-');
     match kind {
-        Kind::Invoice if negative => Some(field(
+        Kind::Invoice if negative => Some(FieldError::new(
             PAYABLE,
             NEGATIVE_TOTAL,
             "The total is negative; use a credit note",
         )),
-        Kind::CreditNote if !negative && payable != ZERO => Some(field(
+        Kind::CreditNote if !negative && payable != ZERO => Some(FieldError::new(
             PAYABLE,
             POSITIVE_TOTAL,
             "The total of a credit note must not be positive",

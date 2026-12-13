@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use kernel::Code;
 use kernel::{AppError, FieldError};
 
 use crate::breach::BreachList;
@@ -20,15 +19,6 @@ pub struct PasswordContext {
 pub struct PasswordPolicy {
     pub app_name: String,
     pub breached: Option<Arc<BreachList>>,
-}
-
-fn password_field(code: Code, message: &str) -> FieldError {
-    FieldError {
-        field: "password".into(),
-        code,
-        detail: None,
-        message: message.into(),
-    }
 }
 
 fn pieces(text: &str) -> impl Iterator<Item = &str> {
@@ -102,19 +92,22 @@ impl PasswordPolicy {
             return Ok(Some(error));
         }
         if is_simple_pattern(password) {
-            return Ok(Some(password_field(
+            return Ok(Some(FieldError::new(
+                "password",
                 PASSWORD_PATTERN,
                 "Password must not be one repeated character or a simple sequence",
             )));
         }
         if contains_context(password, &context_words(&self.app_name, context)) {
-            return Ok(Some(password_field(
+            return Ok(Some(FieldError::new(
+                "password",
                 PASSWORD_CONTEXT,
                 "Password must not contain your name, email, organization or the app name",
             )));
         }
         if self.is_breached(password).await? {
-            return Ok(Some(password_field(
+            return Ok(Some(FieldError::new(
+                "password",
                 PASSWORD_BREACHED,
                 "Password appears in a known data breach",
             )));

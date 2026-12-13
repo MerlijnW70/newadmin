@@ -277,7 +277,7 @@ async fn r7_lists_page_newest_first_and_filter_by_status() {
     assert_eq!(summary.number.as_deref(), Some("SUP-2026-0101"));
     assert_eq!(summary.payable_cents, Some(30311));
     assert_eq!(summary.check_failures, ["inbox_check_iban"]);
-    let unknown = Some(documents::query::encode_cursor(Uuid::new_v4()));
+    let unknown = Some(kernel::page::encode_cursor(Uuid::new_v4(), ""));
     let refused = list_inbox(db, alpha, query(None, None, unknown)).await;
     assert_eq!(refused.unwrap_err().code(), "invalid_cursor");
     let garbage = list_inbox(db, alpha, query(None, None, Some("%%".into()))).await;

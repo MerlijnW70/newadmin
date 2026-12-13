@@ -79,7 +79,7 @@ async fn export_pdf(
 ) -> Result<Response, ApiError> {
     let id = path_id(&id)?;
     allowed(current.role, Permission::DocumentsRead)?;
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     let (document, parties) = load(db, current.tenant, id).await?;
     let theme = PdfTheme::default();
     let file = document_pdf(&document, &parties, document.locale, &theme)?;

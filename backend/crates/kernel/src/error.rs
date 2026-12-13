@@ -10,6 +10,27 @@ pub struct FieldError {
 }
 
 impl FieldError {
+    pub fn new(field: impl Into<String>, code: Code, message: impl Into<String>) -> FieldError {
+        FieldError {
+            field: field.into(),
+            code,
+            detail: None,
+            message: message.into(),
+        }
+    }
+
+    pub fn with_detail(
+        field: impl Into<String>,
+        code: Code,
+        detail: &'static str,
+        message: impl Into<String>,
+    ) -> FieldError {
+        FieldError {
+            detail: Some(detail),
+            ..FieldError::new(field, code, message)
+        }
+    }
+
     pub fn wire_code(&self) -> String {
         match self.detail {
             Some(detail) => format!("{}:{detail}", self.code),
@@ -61,6 +82,19 @@ pub enum AppError {
 }
 
 impl AppError {
+    pub fn invalid(field: impl Into<String>, code: Code, message: impl Into<String>) -> AppError {
+        AppError::Validation {
+            fields: vec![FieldError::new(field, code, message)],
+        }
+    }
+
+    pub fn stale_version(noun: &str) -> AppError {
+        AppError::Conflict {
+            code: codes::STALE_VERSION,
+            message: format!("The {noun} was changed by someone else"),
+        }
+    }
+
     pub fn status_code(&self) -> u16 {
         match self {
             AppError::BadRequest { .. } => 400,

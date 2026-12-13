@@ -3,8 +3,7 @@ use axum::http::StatusCode;
 use axum::routing::{delete, get, patch, post};
 use axum::{Json, Router};
 use commands::{Command, PERMISSION_DENIED, execute};
-use db::Db;
-use kernel::{Actor, ActorKind, AppError, Permission, UserId, role_allows};
+use kernel::{Actor, AppError, Permission, UserId, role_allows};
 use members::{
     Accepted, ChangeMemberRole, Invitation, InviteMember, Invited, Member, RemoveMember,
     RevokeInvitation, accept_invitation, list_invitations, list_members,
@@ -54,10 +53,6 @@ pub fn router() -> Router<AppState> {
         .route(ACCEPT_PATH, post(accept))
 }
 
-fn db_of(state: &AppState) -> Result<&Db, AppError> {
-    state.db.as_ref().ok_or(AppError::Unavailable)
-}
-
 pub fn path_id(text: &str) -> Result<Uuid, AppError> {
     Uuid::parse_str(text).map_err(|_| AppError::BadRequest {
         code: INVALID_ID,
@@ -70,11 +65,8 @@ async fn run<C: Command>(
     current: CurrentTenant,
     command: C,
 ) -> Result<C::Output, ApiError> {
-    let actor = Actor {
-        user_id: current.user_id,
-        kind: ActorKind::Human,
-    };
-    let db = db_of(state)?;
+    let actor = Actor::human(current.user_id);
+    let db = state.db()?;
     Ok(execute(db, actor, current.tenant, current.role, command).await?)
 }
 
@@ -92,7 +84,7 @@ async fn members(
     State(state): State<AppState>,
     current: CurrentTenant,
 ) -> Result<Json<MembersBody>, ApiError> {
-    let members = list_members(db_of(&state)?, current.tenant).await?;
+    let members = list_members(state.db()?, current.tenant).await?;
     Ok(Json(MembersBody { members }))
 }
 
@@ -116,7 +108,7 @@ async fn invitations(
         }
         .into());
     }
-    let invitations = list_invitations(db_of(&state)?, current.tenant).await?;
+    let invitations = list_invitations(state.db()?, current.tenant).await?;
     Ok(Json(InvitationsBody { invitations }))
 }
 
@@ -230,6 +222,6 @@ async fn accept(
     user: CurrentUser,
     ApiJson(body): ApiJson<AcceptBody>,
 ) -> Result<Json<Accepted>, ApiError> {
-    let accepted = accept_invitation(db_of(&state)?, user.user_id, &body.token).await?;
+    let accepted = accept_invitation(state.db()?, user.user_id, &body.token).await?;
     Ok(Json(accepted))
 }

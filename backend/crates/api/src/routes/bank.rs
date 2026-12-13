@@ -10,8 +10,7 @@ use bank::{
     UnmatchTransaction,
 };
 use commands::{PERMISSION_DENIED, execute};
-use db::Db;
-use kernel::{Actor, ActorKind, AppError, Permission, role_allows};
+use kernel::{Actor, AppError, Permission, role_allows};
 use serde::Deserialize;
 use utoipa::ToSchema;
 
@@ -54,10 +53,6 @@ pub fn router() -> Router<AppState> {
         .route(UNMATCH_PATH, post(unmatch_transaction))
 }
 
-fn db_of(state: &AppState) -> Result<&Db, AppError> {
-    state.db.as_ref().ok_or(AppError::Unavailable)
-}
-
 fn issuing(current: &CurrentTenant) -> Result<(), AppError> {
     if role_allows(current.role, Permission::InvoicesIssue) {
         Ok(())
@@ -65,13 +60,6 @@ fn issuing(current: &CurrentTenant) -> Result<(), AppError> {
         Err(AppError::Denied {
             code: PERMISSION_DENIED,
         })
-    }
-}
-
-fn human(current: &CurrentTenant) -> Actor {
-    Actor {
-        user_id: current.user_id,
-        kind: ActorKind::Human,
     }
 }
 
@@ -107,9 +95,9 @@ async fn import_statement(
     if !is_xml(&headers) {
         return Err(AppError::UnsupportedMediaType.into());
     }
-    let db = db_of(&state)?;
+    let db = state.db()?;
     let command = ImportStatement::read(&body).await?;
-    let actor = human(&current);
+    let actor = Actor::human(current.user_id);
     let imported = execute(db, actor, current.tenant, current.role, command).await?;
     Ok((StatusCode::CREATED, Json(imported)))
 }
@@ -129,7 +117,7 @@ async fn list_statements(
     current: CurrentTenant,
 ) -> Result<Json<Vec<BankStatement>>, ApiError> {
     issuing(&current)?;
-    let found = bank::list_statements(db_of(&state)?, current.tenant).await?;
+    let found = bank::list_statements(state.db()?, current.tenant).await?;
     Ok(Json(found))
 }
 
@@ -155,7 +143,7 @@ async fn list_transactions(
     ApiQuery(query): ApiQuery<TransactionsQuery>,
 ) -> Result<Json<TransactionsPage>, ApiError> {
     issuing(&current)?;
-    let page = bank::list_transactions(db_of(&state)?, current.tenant, query).await?;
+    let page = bank::list_transactions(state.db()?, current.tenant, query).await?;
     Ok(Json(page))
 }
 
@@ -181,8 +169,8 @@ async fn match_transaction(
         transaction_id: path_id(&id)?,
         allocations: body.allocations,
     };
-    let db = db_of(&state)?;
-    let actor = human(&current);
+    let db = state.db()?;
+    let actor = Actor::human(current.user_id);
     let matched = bank::match_transaction(db, actor, current.tenant, current.role, input).await?;
     Ok(Json(matched))
 }
@@ -209,8 +197,8 @@ async fn ignore_transaction(
         transaction_id: path_id(&id)?,
         reason: body.reason,
     };
-    let db = db_of(&state)?;
-    let actor = human(&current);
+    let db = state.db()?;
+    let actor = Actor::human(current.user_id);
     let ignored = execute(db, actor, current.tenant, current.role, command).await?;
     Ok(Json(ignored))
 }
@@ -237,8 +225,8 @@ async fn unmatch_transaction(
         transaction_id: path_id(&id)?,
         reason: body.reason,
     };
-    let db = db_of(&state)?;
-    let actor = human(&current);
+    let db = state.db()?;
+    let actor = Actor::human(current.user_id);
     let reopened =
         bank::unmatch_transaction(db, actor, current.tenant, current.role, input).await?;
     Ok(Json(reopened))
@@ -261,8 +249,8 @@ async fn auto_match(
     ApiPath(id): ApiPath<String>,
 ) -> Result<Json<AutoMatchResult>, ApiError> {
     let statement_id = path_id(&id)?;
-    let db = db_of(&state)?;
-    let actor = human(&current);
+    let db = state.db()?;
+    let actor = Actor::human(current.user_id);
     let result = bank::auto_match(db, actor, current.tenant, current.role, statement_id).await?;
     Ok(Json(result))
 }

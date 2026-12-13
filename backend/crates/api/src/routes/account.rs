@@ -2,7 +2,7 @@ use axum::extract::State;
 use axum::routing::put;
 use axum::{Json, Router};
 use commands::execute;
-use kernel::{Actor, ActorKind, AppError};
+use kernel::Actor;
 use org::{SetUserLocale, UserLocale};
 use serde::Deserialize;
 use utoipa::ToSchema;
@@ -39,11 +39,8 @@ async fn set_locale(
     current: CurrentTenant,
     ApiJson(body): ApiJson<LocaleBody>,
 ) -> Result<Json<UserLocale>, ApiError> {
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
-    let actor = Actor {
-        user_id: current.user_id,
-        kind: ActorKind::Human,
-    };
+    let db = state.db()?;
+    let actor = Actor::human(current.user_id);
     let command = SetUserLocale {
         locale: body.locale,
     };

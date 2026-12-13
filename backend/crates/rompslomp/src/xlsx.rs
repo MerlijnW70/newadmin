@@ -75,21 +75,10 @@ pub struct ExportRow {
     pub paid_total: Option<String>,
 }
 
-fn file_error(code: Code, detail: Option<&'static str>, message: &str) -> AppError {
-    AppError::Validation {
-        fields: vec![FieldError {
-            field: "file".into(),
-            code,
-            detail,
-            message: message.into(),
-        }],
-    }
-}
-
 fn invalid_file() -> AppError {
-    file_error(
+    AppError::invalid(
+        "file",
         INVALID_FILE,
-        None,
         "The file is not a readable xlsx workbook",
     )
 }
@@ -97,9 +86,9 @@ fn invalid_file() -> AppError {
 fn refused(refusal: Refusal) -> AppError {
     match refusal {
         Refusal::Unreadable => invalid_file(),
-        Refusal::TooLarge => file_error(
+        Refusal::TooLarge => AppError::invalid(
+            "file",
             SPREADSHEET_TOO_LARGE,
-            None,
             "The spreadsheet is larger than 20000 rows, 64 columns or the archive limits",
         ),
     }
@@ -189,11 +178,14 @@ impl Columns {
             }
         }
         match REQUIRED.iter().find(|name| !columns.contains_key(**name)) {
-            Some(name) => Err(file_error(
-                MISSING_COLUMN,
-                Some(name),
-                &format!("The column {name} is missing"),
-            )),
+            Some(name) => Err(AppError::Validation {
+                fields: vec![FieldError::with_detail(
+                    "file",
+                    MISSING_COLUMN,
+                    name,
+                    format!("The column {name} is missing"),
+                )],
+            }),
             None => Ok(Columns(columns)),
         }
     }

@@ -7,8 +7,7 @@ use clients::{
     UpdateClient,
 };
 use commands::{Command, PERMISSION_DENIED, execute};
-use db::Db;
-use kernel::{Actor, ActorKind, AppError, Permission, role_allows};
+use kernel::{Actor, AppError, Permission, role_allows};
 use serde::Deserialize;
 use utoipa::ToSchema;
 
@@ -42,10 +41,6 @@ pub fn router() -> Router<AppState> {
         .route(RESTORE_PATH, post(restore_client))
 }
 
-fn db_of(state: &AppState) -> Result<&Db, AppError> {
-    state.db.as_ref().ok_or(AppError::Unavailable)
-}
-
 fn readable(current: &CurrentTenant) -> Result<(), AppError> {
     if role_allows(current.role, Permission::ClientsRead) {
         Ok(())
@@ -61,11 +56,8 @@ async fn run<C: Command>(
     current: CurrentTenant,
     command: C,
 ) -> Result<C::Output, ApiError> {
-    let actor = Actor {
-        user_id: current.user_id,
-        kind: ActorKind::Human,
-    };
-    let db = db_of(state)?;
+    let actor = Actor::human(current.user_id);
+    let db = state.db()?;
     Ok(execute(db, actor, current.tenant, current.role, command).await?)
 }
 
@@ -91,7 +83,7 @@ async fn list_clients(
     ApiQuery(query): ApiQuery<ListQuery>,
 ) -> Result<Json<ClientPage>, ApiError> {
     readable(&current)?;
-    let page = clients::list_clients(db_of(&state)?, current.tenant, query).await?;
+    let page = clients::list_clients(state.db()?, current.tenant, query).await?;
     Ok(Json(page))
 }
 
@@ -133,7 +125,7 @@ async fn get_client(
 ) -> Result<Json<Client>, ApiError> {
     let id = path_id(&id)?;
     readable(&current)?;
-    let client = clients::get_client(db_of(&state)?, current.tenant, id).await?;
+    let client = clients::get_client(state.db()?, current.tenant, id).await?;
     Ok(Json(client))
 }
 

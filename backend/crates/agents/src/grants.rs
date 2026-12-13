@@ -2,7 +2,6 @@ use std::collections::BTreeSet;
 
 use commands::{Command, CommandCtx, after_state};
 use db::{Db, DbError};
-use kernel::Code;
 use kernel::codes::SCOPES_INVALID;
 use kernel::{AppError, AppResult, FieldError, Permission, TenantId, UserId, role_allows};
 use serde::{Deserialize, Serialize};
@@ -75,15 +74,6 @@ pub struct ValidGrant {
     pub expires_in_days: i32,
 }
 
-fn field(field: &str, code: Code, message: &str) -> FieldError {
-    FieldError {
-        field: field.into(),
-        code,
-        detail: None,
-        message: message.into(),
-    }
-}
-
 fn valid_name(name: &str) -> Option<String> {
     let name = name.trim();
     let count = name.chars().count();
@@ -121,7 +111,7 @@ pub fn validate(input: &CreateGrant) -> AppResult<ValidGrant> {
         .filter(|days| (MIN_EXPIRY_DAYS..=MAX_EXPIRY_DAYS).contains(days));
     let mut fields = Vec::new();
     if name.is_none() {
-        fields.push(field(
+        fields.push(FieldError::new(
             "name",
             NAME_INVALID,
             "Name must be 1 to 60 characters",
@@ -129,15 +119,15 @@ pub fn validate(input: &CreateGrant) -> AppResult<ValidGrant> {
     }
     if scopes.is_none() {
         let message = "Scopes must be a non-empty list of tools:read and tools:propose";
-        fields.push(field("scopes", SCOPES_INVALID, message));
+        fields.push(FieldError::new("scopes", SCOPES_INVALID, message));
     }
     if allowlist.is_none() {
         let message = "Every tool in the allowlist must be a known tool";
-        fields.push(field("tool_allowlist", TOOL_UNKNOWN, message));
+        fields.push(FieldError::new("tool_allowlist", TOOL_UNKNOWN, message));
     }
     if days.is_none() {
         let message = "The grant must expire in 1 to 90 days";
-        fields.push(field("expires_in_days", EXPIRY_INVALID, message));
+        fields.push(FieldError::new("expires_in_days", EXPIRY_INVALID, message));
     }
     match (name, scopes, allowlist, days) {
         (Some(name), Some(scopes), Some(tool_allowlist), Some(expires_in_days)) => Ok(ValidGrant {
@@ -278,11 +268,11 @@ pub fn validate_oauth(input: &CreateOauthGrant) -> AppResult<ValidGrant> {
     let allowlist = valid_allowlist(&input.tool_allowlist);
     if input.scopes.is_empty() {
         let message = "Scopes must be a non-empty list of tools:read and tools:propose";
-        fields.push(field("scopes", SCOPES_INVALID, message));
+        fields.push(FieldError::new("scopes", SCOPES_INVALID, message));
     }
     if allowlist.is_none() {
         let message = "Every tool in the allowlist must be a known tool";
-        fields.push(field("tool_allowlist", TOOL_UNKNOWN, message));
+        fields.push(FieldError::new("tool_allowlist", TOOL_UNKNOWN, message));
     }
     match allowlist {
         Some(tool_allowlist) if fields.is_empty() => Ok(ValidGrant {

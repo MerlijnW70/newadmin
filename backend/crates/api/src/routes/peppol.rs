@@ -6,7 +6,7 @@ use axum::routing::get;
 use axum::{Json, Router};
 use commands::execute;
 use einvoice::parties::participant_for;
-use kernel::{Actor, ActorKind, AppError, Permission};
+use kernel::{Actor, AppError, Permission};
 use peppol::{
     ApError, ParticipantId, Reachability, SendViaPeppol, Transmission, list_transmissions,
 };
@@ -79,11 +79,8 @@ async fn send_via_peppol(
     let command = SendViaPeppol {
         document_id: path_id(&id)?,
     };
-    let actor = Actor {
-        user_id: current.user_id,
-        kind: ActorKind::Human,
-    };
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let actor = Actor::human(current.user_id);
+    let db = state.db()?;
     let queued = execute(db, actor, current.tenant, current.role, command).await?;
     Ok((StatusCode::CREATED, Json(queued)))
 }
@@ -106,7 +103,7 @@ async fn list_peppol(
 ) -> Result<Json<Vec<Transmission>>, ApiError> {
     let id = path_id(&id)?;
     allowed(current.role, Permission::DocumentsRead)?;
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     Ok(Json(list_transmissions(db, current.tenant, id).await?))
 }
 
@@ -128,7 +125,7 @@ async fn lookup_peppol(
 ) -> Result<Json<PeppolLookup>, ApiError> {
     let id = path_id(&id)?;
     allowed(current.role, Permission::ClientsRead)?;
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     let client = clients::get_client(db, current.tenant, id).await?;
     let coc = client.coc_number.as_deref();
     let Some((scheme, value)) = participant_for(coc, client.vat_number.as_deref()) else {

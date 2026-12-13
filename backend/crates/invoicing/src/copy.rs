@@ -1,5 +1,6 @@
 use db::DbError;
-use documents::{invalid_transition, stale_version};
+use documents::header::STALE_NOUN;
+use documents::invalid_transition;
 use kernel::{AppError, AppResult};
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
@@ -30,7 +31,7 @@ pub enum Lines<'a> {
 pub fn source_refusal(stored: Stored, expected: i32, kind: &str, status: &str) -> AppResult<()> {
     match stored {
         None => Err(AppError::NotFound),
-        Some((version, _, _)) if version != expected => Err(stale_version()),
+        Some((version, _, _)) if version != expected => Err(AppError::stale_version(STALE_NOUN)),
         Some((_, found, state)) if found != kind || state != status => Err(invalid_transition()),
         Some(_) => Ok(()),
     }
@@ -108,8 +109,14 @@ mod tests {
         let check = |stored| source_refusal(stored, 3, "invoice", "issued");
         assert_eq!(check(None), Err(AppError::NotFound));
         assert_eq!(check(stored(3, "invoice", "issued")), Ok(()));
-        assert_eq!(check(stored(2, "invoice", "issued")), Err(stale_version()));
-        assert_eq!(check(stored(4, "quote", "draft")), Err(stale_version()));
+        assert_eq!(
+            check(stored(2, "invoice", "issued")),
+            Err(AppError::stale_version(STALE_NOUN))
+        );
+        assert_eq!(
+            check(stored(4, "quote", "draft")),
+            Err(AppError::stale_version(STALE_NOUN))
+        );
         assert_eq!(
             check(stored(3, "invoice", "draft")),
             Err(invalid_transition())

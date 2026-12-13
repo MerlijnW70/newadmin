@@ -1,9 +1,8 @@
 use std::collections::HashMap;
 
-use base64::Engine;
-use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use db::{Db, DbError};
-use kernel::codes::{INVALID_CURSOR, INVALID_KIND};
+use kernel::codes::INVALID_KIND;
+use kernel::page::{Limit, Page, PageSize, decode_id_cursor, encode_cursor, invalid_cursor};
 use kernel::{AppError, AppResult, TenantId};
 use serde::Deserialize;
 use sqlx::types::Uuid;
@@ -15,9 +14,7 @@ use crate::relation::CREDIT_NOTE;
 use crate::validate::is_kind;
 use crate::view::{load_document, load_lines, payable};
 
-pub const DEFAULT_LIMIT: i64 = 50;
-pub const MIN_LIMIT: i64 = 1;
-pub const MAX_LIMIT: i64 = 100;
+pub const PAGE_SIZE: PageSize = PageSize::new(50, 100);
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, ToSchema)]
 pub struct DocumentQuery {
@@ -27,31 +24,11 @@ pub struct DocumentQuery {
     pub cursor: Option<String>,
 }
 
-pub fn invalid_cursor() -> AppError {
-    AppError::BadRequest {
-        code: INVALID_CURSOR,
-        message: "The cursor is not valid".into(),
-    }
-}
-
 pub fn invalid_kind() -> AppError {
     AppError::BadRequest {
         code: INVALID_KIND,
         message: "Kind must be quote, invoice or credit_note".into(),
     }
-}
-
-pub fn clamp_limit(limit: Option<i64>) -> i64 {
-    limit.unwrap_or(DEFAULT_LIMIT).clamp(MIN_LIMIT, MAX_LIMIT)
-}
-
-pub fn encode_cursor(id: Uuid) -> String {
-    URL_SAFE_NO_PAD.encode(id.as_bytes())
-}
-
-pub fn decode_cursor(text: &str) -> AppResult<Uuid> {
-    let bytes = URL_SAFE_NO_PAD.decode(text).map_err(|_| invalid_cursor())?;
-    Uuid::from_slice(&bytes).map_err(|_| invalid_cursor())
 }
 
 fn kind_filter(kind: Option<String>) -> AppResult<Option<String>> {
@@ -83,17 +60,14 @@ fn summary(row: SummaryRow, lines: &[LineRow]) -> AppResult<DocumentSummary> {
     })
 }
 
-fn page(mut rows: Vec<SummaryRow>, lines: Vec<LineRow>, limit: usize) -> AppResult<DocumentPage> {
-    let mut next_cursor = None;
-    if rows.len() > limit {
-        rows.truncate(limit);
-        next_cursor = rows.last().map(|row| encode_cursor(row.id));
-    }
+fn page(rows: Vec<SummaryRow>, lines: Vec<LineRow>, limit: Limit) -> AppResult<DocumentPage> {
+    let Page { items, next_cursor } =
+        Page::from_overfetch(rows, limit, |row| encode_cursor(row.id, ""));
     let mut grouped: HashMap<Uuid, Vec<LineRow>> = HashMap::new();
     for line in lines {
         grouped.entry(line.document_id).or_default().push(line);
     }
-    let documents = rows
+    let documents = items
         .into_iter()
         .map(|row| {
             let lines = grouped.remove(&row.id).unwrap_or_default();
@@ -130,9 +104,9 @@ pub async fn list_documents(
     tenant: TenantId,
     query: DocumentQuery,
 ) -> AppResult<DocumentPage> {
-    let after = query.cursor.as_deref().map(decode_cursor).transpose()?;
+    let after = query.cursor.as_deref().map(decode_id_cursor).transpose()?;
     let kind = kind_filter(query.kind)?;
-    let limit = clamp_limit(query.limit);
+    let limit = PAGE_SIZE.limit(query.limit);
     let mut tx = db.tenant_tx(tenant).await?;
     if let Some(after) = after {
         let known: bool =
@@ -149,7 +123,7 @@ pub async fn list_documents(
         .bind(kind)
         .bind(query.client_id)
         .bind(after)
-        .bind(limit + 1)
+        .bind(limit.overfetch())
         .fetch_all(tx.conn())
         .await
         .map_err(DbError::from)?;
@@ -160,13 +134,15 @@ pub async fn list_documents(
         .collect();
     let lines = load_lines(tx.conn(), &drafts).await?;
     tx.commit().await?;
-    page(rows, lines, limit as usize)
+    page(rows, lines, limit)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::unit::Unit;
+    use base64::Engine;
+    use base64::engine::general_purpose::URL_SAFE_NO_PAD;
     use kernel::Locale;
     use rust_decimal::Decimal;
 
@@ -219,20 +195,24 @@ mod tests {
             (Some(i64::MAX), 100),
         ];
         for (limit, clamped) in cases {
-            assert_eq!(clamp_limit(limit), clamped, "{limit:?}");
+            assert_eq!(PAGE_SIZE.limit(limit).get(), clamped, "{limit:?}");
         }
     }
 
     #[test]
     fn cursors_round_trip_and_reject_garbage() {
         let id = Uuid::from_u128(42);
-        let cursor = encode_cursor(id);
+        let cursor = encode_cursor(id, "");
         assert!(!cursor.contains(['+', '/', '=']), "{cursor}");
-        assert_eq!(decode_cursor(&cursor), Ok(id));
+        assert_eq!(decode_id_cursor(&cursor), Ok(id));
         let short = URL_SAFE_NO_PAD.encode([1u8; 15]);
         let long = URL_SAFE_NO_PAD.encode([1u8; 17]);
         for garbage in ["not a cursor", "!!", "", &short, &long] {
-            assert_eq!(decode_cursor(garbage), Err(invalid_cursor()), "{garbage}");
+            assert_eq!(
+                decode_id_cursor(garbage),
+                Err(invalid_cursor()),
+                "{garbage}"
+            );
         }
         assert_eq!(invalid_cursor().code(), "invalid_cursor");
         assert_eq!(invalid_cursor().status_code(), 400);
@@ -260,10 +240,13 @@ mod tests {
             line(1, 5_000),
             line(3, 100),
         ];
-        let full = page(rows.clone(), lines.clone(), 2).unwrap();
+        let full = page(rows.clone(), lines.clone(), PAGE_SIZE.limit(Some(2))).unwrap();
         let payable: Vec<_> = full.documents.iter().map(|d| d.payable.as_str()).collect();
         assert_eq!(payable, ["181.50", "108.90"]);
-        assert_eq!(full.next_cursor, Some(encode_cursor(Uuid::from_u128(2))));
+        assert_eq!(
+            full.next_cursor,
+            Some(encode_cursor(Uuid::from_u128(2), ""))
+        );
         let first = &full.documents[0];
         let expected = DocumentSummary {
             id: Uuid::from_u128(1),
@@ -280,7 +263,7 @@ mod tests {
             updated_at: "u1".into(),
         };
         assert_eq!(first, &expected);
-        let last = page(rows.clone(), Vec::new(), 3).unwrap();
+        let last = page(rows.clone(), Vec::new(), PAGE_SIZE.limit(Some(3))).unwrap();
         assert_eq!(last.documents.len(), 3);
         assert_eq!(last.documents[2].payable, "0.00");
         assert_eq!(last.next_cursor, None);
@@ -288,7 +271,7 @@ mod tests {
             vat_basis_points: 0,
             ..line(3, 1)
         };
-        let bad = page(rows, vec![zero], 3);
+        let bad = page(rows, vec![zero], PAGE_SIZE.limit(Some(3)));
         assert_eq!(bad.unwrap_err().code(), "invalid_rate");
     }
 
@@ -298,7 +281,11 @@ mod tests {
             optional: true,
             ..line(1, 5_000)
         };
-        let found = page(vec![row(1, None)], vec![line(1, 10_000), optional], 1);
+        let found = page(
+            vec![row(1, None)],
+            vec![line(1, 10_000), optional],
+            PAGE_SIZE.limit(Some(1)),
+        );
         assert_eq!(found.unwrap().documents[0].payable, "121.00");
     }
 
@@ -314,14 +301,14 @@ mod tests {
             ..row(2, None)
         };
         let lines = vec![line(1, 10_000), line(2, 10_000)];
-        let found = page(vec![issued.clone(), draft], lines, 2).unwrap();
+        let found = page(vec![issued.clone(), draft], lines, PAGE_SIZE.limit(Some(2))).unwrap();
         let payable: Vec<_> = found.documents.iter().map(|d| d.payable.as_str()).collect();
         assert_eq!(payable, ["777.77", "121.00"]);
         let missing = SummaryRow {
             frozen_payable: None,
             ..issued
         };
-        let refused = page(vec![missing], Vec::new(), 1).unwrap_err();
+        let refused = page(vec![missing], Vec::new(), PAGE_SIZE.limit(Some(1))).unwrap_err();
         assert_eq!(refused, crate::frozen::missing_totals());
     }
 }

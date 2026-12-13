@@ -9,6 +9,7 @@ pub mod iban;
 pub mod ids;
 pub mod locale;
 pub mod money;
+pub mod page;
 pub mod permissions;
 pub mod xml_path;
 

@@ -5,7 +5,7 @@ use axum::routing::post;
 use axum::{Json, Router};
 use commands::execute;
 use inbox::{InboxDocument, UploadInboxDocument};
-use kernel::{Actor, ActorKind, AppError};
+use kernel::Actor;
 use utoipa::ToSchema;
 
 use crate::error_response::ErrorResponse;
@@ -53,12 +53,9 @@ async fn upload_inbox_document(
     headers: HeaderMap,
     body: Bytes,
 ) -> Result<(StatusCode, Json<InboxDocument>), ApiError> {
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     let command = UploadInboxDocument::read(header_file_name(&headers), body.to_vec()).await?;
-    let actor = Actor {
-        user_id: current.user_id,
-        kind: ActorKind::Human,
-    };
+    let actor = Actor::human(current.user_id);
     let stored = execute(db, actor, current.tenant, current.role, command).await?;
     Ok((StatusCode::CREATED, Json(stored)))
 }

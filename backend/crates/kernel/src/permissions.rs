@@ -102,6 +102,15 @@ pub struct Actor {
     pub kind: ActorKind,
 }
 
+impl Actor {
+    pub fn human(user_id: UserId) -> Actor {
+        Actor {
+            user_id,
+            kind: ActorKind::Human,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

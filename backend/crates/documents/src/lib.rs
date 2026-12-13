@@ -19,7 +19,6 @@ pub use extras::{Descriptions, LineKind, validate_line_for, validate_line_with};
 pub use frozen::{FrozenTotals, amount_too_large, freeze};
 pub use header::{
     CreateDocument, UpdateHeader, claim, claim_status, invalid_transition, not_editable,
-    stale_version,
 };
 pub use lines::{AddLine, MoveLine, RemoveLine, UpdateLine};
 pub use model::{

@@ -84,12 +84,11 @@ impl ImportError {
     pub fn from_fields(record_kind: RecordKind, external_id: &str, error: AppError) -> Vec<Self> {
         let fields = match error {
             AppError::Validation { fields } => fields,
-            other => vec![FieldError {
-                field: String::new(),
-                code: other.code(),
-                detail: None,
-                message: other.to_string(),
-            }],
+            other => vec![FieldError::new(
+                String::new(),
+                other.code(),
+                other.to_string(),
+            )],
         };
         fields
             .into_iter()

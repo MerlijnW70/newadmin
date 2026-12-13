@@ -117,28 +117,19 @@ impl Template {
     }
 }
 
-fn field_error(field: &str, code: Code, message: &str) -> FieldError {
-    FieldError {
-        field: field.into(),
-        code,
-        detail: None,
-        message: message.into(),
-    }
-}
-
 pub fn validate(template: &str, reset: &str) -> AppResult<(Template, Reset)> {
     let parsed = Template::parse(template);
     let period = Reset::parse(reset);
     let mut fields = Vec::new();
     if parsed.is_none() {
-        fields.push(field_error(
+        fields.push(FieldError::new(
             "template",
             INVALID_TEMPLATE,
             "Template must use letters, digits, - _ / . and the tokens {YYYY}, {YY}, {MM} and one {SEQ:1} to {SEQ:8}",
         ));
     }
     if period.is_none() {
-        fields.push(field_error(
+        fields.push(FieldError::new(
             "reset",
             INVALID_RESET,
             "Reset must be yearly, monthly or never",
@@ -146,13 +137,11 @@ pub fn validate(template: &str, reset: &str) -> AppResult<(Template, Reset)> {
     }
     match (parsed, period) {
         (Some(parsed), Some(period)) if parsed.covers(period) => Ok((parsed, period)),
-        (Some(_), Some(_)) => Err(AppError::Validation {
-            fields: vec![field_error(
-                "reset",
-                RESET_NEEDS_PERIOD_TOKEN,
-                "The template needs the tokens of its reset period",
-            )],
-        }),
+        (Some(_), Some(_)) => Err(AppError::invalid(
+            "reset",
+            RESET_NEEDS_PERIOD_TOKEN,
+            "The template needs the tokens of its reset period",
+        )),
         _ => Err(AppError::Validation { fields }),
     }
 }

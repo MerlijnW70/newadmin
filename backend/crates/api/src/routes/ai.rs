@@ -2,7 +2,6 @@ use ai::Mode;
 use axum::extract::State;
 use axum::routing::get;
 use axum::{Json, Router};
-use kernel::AppError;
 use kernel::date::BUSINESS_TZ;
 use proposals::{AiMetrics, ai_metrics};
 use serde::{Deserialize, Serialize};
@@ -119,7 +118,7 @@ async fn metrics(
     ApiQuery(query): ApiQuery<MetricsQuery>,
 ) -> Result<Json<AiMetrics>, ApiError> {
     readable(&current)?;
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     let (from, to) = (query.from.as_deref(), query.to.as_deref());
     Ok(Json(ai_metrics(db, current.tenant, from, to).await?))
 }

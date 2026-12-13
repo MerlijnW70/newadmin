@@ -2,7 +2,6 @@ use ai::{ChatInput, ChatOutcome, reconcile_statement, run_turn};
 use axum::extract::State;
 use axum::routing::post;
 use axum::{Json, Router};
-use kernel::AppError;
 use serde::Deserialize;
 use utoipa::ToSchema;
 use uuid::Uuid;
@@ -43,7 +42,7 @@ async fn chat(
     current: CurrentTenant,
     ApiJson(input): ApiJson<ChatInput>,
 ) -> Result<Json<ChatOutcome>, ApiError> {
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     let outcome = run_turn(
         db,
         state.ai.as_ref(),
@@ -74,7 +73,7 @@ async fn reconcile(
     current: CurrentTenant,
     ApiJson(input): ApiJson<ReconcileInput>,
 ) -> Result<Json<ChatOutcome>, ApiError> {
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     let outcome = reconcile_statement(
         db,
         state.ai.as_ref(),

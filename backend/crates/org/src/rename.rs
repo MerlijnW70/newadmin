@@ -1,7 +1,7 @@
 use commands::{Command, CommandCtx};
 use db::DbError;
 use kernel::codes::INVALID_LENGTH;
-use kernel::{AppError, AppResult, FieldError, Permission, TenantId};
+use kernel::{AppError, AppResult, Permission, TenantId};
 use serde::{Deserialize, Serialize};
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
@@ -25,14 +25,11 @@ pub fn valid_name(name: &str) -> AppResult<String> {
     if (1..=MAX_NAME_CHARS).contains(&trimmed.chars().count()) {
         return Ok(trimmed.to_string());
     }
-    Err(AppError::Validation {
-        fields: vec![FieldError {
-            field: "name".into(),
-            code: INVALID_LENGTH,
-            detail: None,
-            message: "Organization name must be 1 to 120 characters".into(),
-        }],
-    })
+    Err(AppError::invalid(
+        "name",
+        INVALID_LENGTH,
+        "Organization name must be 1 to 120 characters",
+    ))
 }
 
 impl Command for RenameOrganization {
@@ -63,6 +60,7 @@ impl Command for RenameOrganization {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use kernel::FieldError;
     use kernel::codes::INVALID_LENGTH;
 
     fn invalid() -> AppResult<String> {

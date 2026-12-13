@@ -12,7 +12,7 @@ use sqlx::PgConnection;
 use tools::{Effect, UNKNOWN_TOOL, WRITE_TOOL_REQUIRED, registry};
 use utoipa::ToSchema;
 
-use crate::commands::stale_version;
+use crate::commands::STALE_NOUN;
 use crate::policy::{AutonomyPolicy, Level, ToolPolicy, spec_of};
 
 pub const UPDATE_AUTONOMY: &str = "ai.update_autonomy";
@@ -123,24 +123,15 @@ pub async fn autonomy_view(db: &Db, tenant: TenantId) -> AppResult<AutonomyView>
     Ok(view_of(&policy))
 }
 
-fn field(field: String, code: Code, message: &str) -> FieldError {
-    FieldError {
-        field,
-        code,
-        detail: None,
-        message: message.into(),
-    }
-}
-
 fn tool_errors(index: usize, input: &ToolAutonomyInput) -> Vec<FieldError> {
     let mut errors = Vec::new();
     let tool = format!("tools[{index}].tool");
     let level = format!("tools[{index}].level");
     let spec = spec_of(&input.tool);
     match spec {
-        None => errors.push(field(tool, UNKNOWN_TOOL, "Unknown tool")),
+        None => errors.push(FieldError::new(tool, UNKNOWN_TOOL, "Unknown tool")),
         Some(spec) if spec.effect != Effect::Write => {
-            errors.push(field(
+            errors.push(FieldError::new(
                 tool,
                 WRITE_TOOL_REQUIRED,
                 "Tool must be a write tool",
@@ -151,12 +142,12 @@ fn tool_errors(index: usize, input: &ToolAutonomyInput) -> Vec<FieldError> {
     match Level::parse(&input.level) {
         None => {
             let message = "Level must be propose, notify or autonomous";
-            errors.push(field(level, INVALID_LEVEL, message));
+            errors.push(FieldError::new(level, INVALID_LEVEL, message));
         }
         Some(Level::Propose) => {}
         Some(_) if spec.is_some_and(|spec| spec.effect == Effect::Write && !spec.auto_allowed) => {
             let message = "This tool always needs a human approval";
-            errors.push(field(level, APPROVAL_REQUIRED, message));
+            errors.push(FieldError::new(level, APPROVAL_REQUIRED, message));
         }
         Some(_) => {}
     }
@@ -168,7 +159,7 @@ fn tool_errors(index: usize, input: &ToolAutonomyInput) -> Vec<FieldError> {
         let amount = amount.as_deref();
         if amount.is_some_and(|text| parse_cents(text).is_none_or(|cents| cents <= 0)) {
             let message = "Maximum amount must be a positive number with at most 2 decimals";
-            errors.push(field(
+            errors.push(FieldError::new(
                 format!("tools[{index}].{name}"),
                 INVALID_AMOUNT,
                 message,
@@ -182,7 +173,7 @@ pub fn validate_autonomy(input: &UpdateAutonomy) -> AppResult<()> {
     let mut errors = Vec::new();
     if !(MIN_DEADLINE_DAYS..=MAX_DEADLINE_DAYS).contains(&input.deadline_days) {
         let message = "Deadline must be 1 to 10 days";
-        errors.push(field("deadline_days".into(), INVALID_RANGE, message));
+        errors.push(FieldError::new("deadline_days", INVALID_RANGE, message));
     }
     for (index, tool) in input.tools.iter().enumerate() {
         errors.extend(tool_errors(index, tool));
@@ -190,7 +181,7 @@ pub fn validate_autonomy(input: &UpdateAutonomy) -> AppResult<()> {
     let names: BTreeSet<&str> = input.tools.iter().map(|tool| tool.tool.as_str()).collect();
     if names.len() != input.tools.len() {
         let message = "A tool is listed more than once";
-        errors.push(field("tools".into(), DUPLICATE_TOOL, message));
+        errors.push(FieldError::new("tools", DUPLICATE_TOOL, message));
     }
     if errors.is_empty() {
         Ok(())
@@ -238,7 +229,9 @@ impl Command for UpdateAutonomy {
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<AutonomyView> {
         validate_autonomy(&self)?;
-        self.bump(ctx).await?.ok_or_else(stale_version)?;
+        self.bump(ctx)
+            .await?
+            .ok_or_else(|| AppError::stale_version(STALE_NOUN))?;
         let tenant = ctx.tenant().as_uuid();
         for tool in &self.tools {
             sqlx::query(

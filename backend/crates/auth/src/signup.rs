@@ -1,7 +1,6 @@
 use std::ops::RangeInclusive;
 
 use db::{Db, DbError};
-use kernel::Code;
 use kernel::codes::{INVALID_EMAIL, INVALID_LENGTH};
 use kernel::{AppError, FieldError, MembershipRole, TenantId, UserId};
 use rand::Rng;
@@ -72,37 +71,28 @@ fn name(value: &str, chars: RangeInclusive<usize>) -> Option<String> {
     chars.contains(&length).then(|| value.to_string())
 }
 
-fn field(field: &str, code: Code, message: String) -> FieldError {
-    FieldError {
-        field: field.into(),
-        code,
-        detail: None,
-        message,
-    }
-}
-
 fn validate(input: &SignupInput, password: Option<FieldError>) -> Result<Valid, AppError> {
     let email = normalize_email(&input.email);
     let display_name = name(&input.display_name, DISPLAY_NAME_CHARS);
     let organization_name = name(&input.organization_name, ORGANIZATION_NAME_CHARS);
     let mut fields = Vec::new();
     if email.is_none() {
-        fields.push(field(
+        fields.push(FieldError::new(
             "email",
             INVALID_EMAIL,
-            "Email address is invalid".into(),
+            "Email address is invalid",
         ));
     }
     fields.extend(password);
     if display_name.is_none() {
-        fields.push(field(
+        fields.push(FieldError::new(
             "display_name",
             INVALID_LENGTH,
             format!("Display name must be {MIN_NAME_CHARS} to {MAX_DISPLAY_NAME_CHARS} characters"),
         ));
     }
     if organization_name.is_none() {
-        fields.push(field(
+        fields.push(FieldError::new(
             "organization_name",
             INVALID_LENGTH,
             format!(

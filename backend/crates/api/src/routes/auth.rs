@@ -96,10 +96,6 @@ pub fn router() -> Router<AppState> {
         .route(SWITCH_PATH, post(switch_organization))
 }
 
-pub(crate) fn db_of(state: &AppState) -> Result<&Db, AppError> {
-    state.db.as_ref().ok_or(AppError::Unavailable)
-}
-
 pub(crate) fn caller(
     state: &AppState,
     connect: Option<Extension<ConnectInfo<SocketAddr>>>,
@@ -175,7 +171,7 @@ async fn register(
         }
         .into());
     }
-    let db = db_of(&state)?;
+    let db = state.db()?;
     revoke_existing(db, &headers, &state).await?;
     let input = SignupInput {
         email: body.email,
@@ -238,7 +234,7 @@ async fn login(
     headers: HeaderMap,
     ApiJson(body): ApiJson<LoginBody>,
 ) -> Result<Response, ApiError> {
-    let db = db_of(&state)?;
+    let db = state.db()?;
     revoke_existing(db, &headers, &state).await?;
     let ip = caller(&state, connect, &headers);
     let password = body.password.clone();
@@ -293,7 +289,7 @@ async fn login_mfa(
     headers: HeaderMap,
     ApiJson(body): ApiJson<MfaBody>,
 ) -> Result<Response, ApiError> {
-    let db = db_of(&state)?;
+    let db = state.db()?;
     let challenge = Token::decode(&body.challenge).ok_or(AppError::Unauthorized)?;
     let ip = caller(&state, connect, &headers);
     let context = EventContext::new(ip, user_agent(&headers), false);
@@ -336,7 +332,7 @@ async fn logout(
         user_agent: user_agent(&headers),
         device: device.as_ref(),
     };
-    auth::logout(db_of(&state)?, input).await?;
+    auth::logout(state.db()?, input).await?;
     let cookies = AppendHeaders([
         (SET_COOKIE, clear_session_cookie(&state.settings)),
         (SET_COOKIE, clear_csrf_cookie(&state.settings)),
@@ -358,7 +354,7 @@ async fn session(
     State(state): State<AppState>,
     current: CurrentSession,
 ) -> Result<Json<SessionBody>, ApiError> {
-    let db = db_of(&state)?;
+    let db = state.db()?;
     let user = current.info.user_id;
     let account = load_account(db, user).await?;
     Ok(Json(SessionBody {
@@ -385,7 +381,7 @@ async fn switch_organization(
     current: CurrentSession,
     ApiJson(body): ApiJson<SwitchBody>,
 ) -> Result<Response, ApiError> {
-    let db = db_of(&state)?;
+    let db = state.db()?;
     let org = body.organization_id;
     auth::set_active_organization(db, &current.token, org).await?;
     let rotated = auth::rotate(db, &current.token).await?;
@@ -413,6 +409,6 @@ mod tests {
             slug: "test-app".into(),
         };
         let state = AppState::new(identity, settings, None);
-        assert_eq!(db_of(&state).err(), Some(AppError::Unavailable));
+        assert_eq!(state.db().err(), Some(AppError::Unavailable));
     }
 }

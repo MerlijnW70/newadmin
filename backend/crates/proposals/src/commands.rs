@@ -1,8 +1,7 @@
 use commands::{Command, CommandCtx, DomainEvent, SubjectType, after_state, topics};
 use db::DbError;
 use kernel::Code;
-use kernel::codes::STALE_VERSION;
-use kernel::{ActorKind, AppError, AppResult, FieldError, Permission, TenantId};
+use kernel::{ActorKind, AppError, AppResult, Permission, TenantId};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -16,6 +15,8 @@ use crate::model::{Origin, Proposal, ProposalStep, ProposalStepInput};
 use crate::query::load;
 use crate::validate::INVALID_LENGTH;
 use crate::validate::{authorize, validate};
+
+pub const STALE_NOUN: &str = "proposal";
 
 pub const OPEN: &str = "status IN ('pending', 'failed')";
 pub const NOTHING_TO_ACKNOWLEDGE: Code = Code::new("nothing_to_acknowledge");
@@ -56,14 +57,11 @@ pub struct AcknowledgeProposal {
 pub const MAX_RATIONALE_CHARS: usize = 4000;
 
 pub fn invalid_rationale() -> AppError {
-    AppError::Validation {
-        fields: vec![FieldError {
-            field: "rationale".into(),
-            code: INVALID_LENGTH,
-            detail: None,
-            message: format!("Rationale must be at most {MAX_RATIONALE_CHARS} characters"),
-        }],
-    }
+    AppError::invalid(
+        "rationale",
+        INVALID_LENGTH,
+        format!("Rationale must be at most {MAX_RATIONALE_CHARS} characters"),
+    )
 }
 
 pub fn normalize_rationale(rationale: Option<&str>) -> AppResult<Option<String>> {
@@ -72,13 +70,6 @@ pub fn normalize_rationale(rationale: Option<&str>) -> AppResult<Option<String>>
         0 => Ok(None),
         count if count <= MAX_RATIONALE_CHARS => Ok(Some(trimmed.to_string())),
         _ => Err(invalid_rationale()),
-    }
-}
-
-pub fn stale_version() -> AppError {
-    AppError::Conflict {
-        code: STALE_VERSION,
-        message: "The proposal was changed by someone else".into(),
     }
 }
 
@@ -99,7 +90,7 @@ pub fn nothing_to_acknowledge() -> AppError {
 pub fn refusal(stored: Option<i32>, expected: i32) -> AppError {
     match stored {
         None => AppError::NotFound,
-        Some(version) if version != expected => stale_version(),
+        Some(version) if version != expected => AppError::stale_version(STALE_NOUN),
         Some(_) => proposal_not_open(),
     }
 }

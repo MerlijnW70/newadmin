@@ -11,7 +11,7 @@ use utoipa::ToSchema;
 use crate::client::user_agent;
 use crate::error_response::ErrorResponse;
 use crate::extract::ApiJson;
-use crate::routes::auth::{caller, db_of};
+use crate::routes::auth::caller;
 use crate::session::cookies::device_token;
 use crate::session::{CurrentUser, RecentUser};
 use crate::{ApiError, AppState};
@@ -53,7 +53,7 @@ async fn context(
 ) -> Result<EventContext, ApiError> {
     let ip = caller(state, connect, headers);
     let device = device_token(headers, &state.settings);
-    let db = db_of(state)?;
+    let db = state.db()?;
     let user = current.user_id;
     Ok(request_context(db, user, ip, user_agent(headers), device.as_ref()).await?)
 }
@@ -72,7 +72,7 @@ async fn mfa_status(
     State(state): State<AppState>,
     current: CurrentUser,
 ) -> Result<Json<MfaStatus>, ApiError> {
-    let status = auth::mfa_status(db_of(&state)?, current.user_id).await?;
+    let status = auth::mfa_status(state.db()?, current.user_id).await?;
     Ok(Json(status))
 }
 
@@ -90,7 +90,7 @@ async fn start_totp(
     State(state): State<AppState>,
     current: CurrentUser,
 ) -> Result<Json<TotpSetup>, ApiError> {
-    let db = db_of(&state)?;
+    let db = state.db()?;
     let key = state.settings.data_key.as_ref();
     let issuer = &state.identity.name;
     let setup = auth::start_totp(db, key, current.user_id, issuer).await?;
@@ -116,7 +116,7 @@ async fn confirm_totp(
     ApiJson(body): ApiJson<CodeBody>,
 ) -> Result<Json<RecoveryCodes>, ApiError> {
     let ctx = context(&state, &current, connect, &headers).await?;
-    let db = db_of(&state)?;
+    let db = state.db()?;
     let key = state.settings.data_key.as_ref();
     let codes = auth::confirm_totp(db, key, current.user_id, &body.code, &ctx).await?;
     Ok(Json(codes))
@@ -142,7 +142,7 @@ async fn disable_totp(
     ApiJson(body): ApiJson<DisableBody>,
 ) -> Result<StatusCode, ApiError> {
     let ctx = context(&state, &current, connect, &headers).await?;
-    let db = db_of(&state)?;
+    let db = state.db()?;
     let key = state.settings.data_key.as_ref();
     let password = &body.current_password;
     auth::disable_totp(db, key, current.user_id, password, &body.code, &ctx).await?;
@@ -169,7 +169,7 @@ async fn regenerate_recovery_codes(
     ApiJson(body): ApiJson<CodeBody>,
 ) -> Result<Json<RecoveryCodes>, ApiError> {
     let ctx = context(&state, &current, connect, &headers).await?;
-    let db = db_of(&state)?;
+    let db = state.db()?;
     let key = state.settings.data_key.as_ref();
     let codes = auth::regenerate_recovery_codes(db, key, current.user_id, &body.code, &ctx).await?;
     Ok(Json(codes))

@@ -4,8 +4,7 @@ use axum::http::StatusCode;
 use axum::routing::{delete, get};
 use axum::{Json, Router};
 use commands::execute;
-use db::Db;
-use kernel::{Actor, ActorKind, AppError, MembershipRole, TenantId};
+use kernel::{Actor, MembershipRole, TenantId};
 use serde::Serialize;
 use serde_json::Value;
 use tools::{Effect, ToolSpec};
@@ -76,17 +75,6 @@ pub fn router() -> Router<AppState> {
         .route(AGENT_TOOLS_PATH, get(agent_tools))
 }
 
-fn db_of(state: &AppState) -> Result<&Db, AppError> {
-    state.db.as_ref().ok_or(AppError::Unavailable)
-}
-
-fn human(current: &CurrentTenant) -> Actor {
-    Actor {
-        user_id: current.user_id,
-        kind: ActorKind::Human,
-    }
-}
-
 #[utoipa::path(
     get,
     path = GRANTS_PATH,
@@ -105,7 +93,7 @@ async fn list_agent_grants(
         user: current.user_id,
         role: current.role,
     };
-    let grants = list_grants(db_of(&state)?, current.tenant, viewer).await?;
+    let grants = list_grants(state.db()?, current.tenant, viewer).await?;
     Ok(Json(GrantsBody { grants }))
 }
 
@@ -126,8 +114,15 @@ async fn create_agent_grant(
     RecentTenant(current): RecentTenant,
     ApiJson(body): ApiJson<CreateGrant>,
 ) -> Result<(StatusCode, Json<CreatedGrantBody>), ApiError> {
-    let db = db_of(&state)?;
-    let created = execute(db, human(&current), current.tenant, current.role, body).await?;
+    let db = state.db()?;
+    let created = execute(
+        db,
+        Actor::human(current.user_id),
+        current.tenant,
+        current.role,
+        body,
+    )
+    .await?;
     let body = CreatedGrantBody {
         token: created.token.encode(),
         grant: created.grant,
@@ -154,8 +149,15 @@ async fn revoke_agent_grant(
     let command = RevokeGrant {
         grant_id: path_id(&id)?,
     };
-    let db = db_of(&state)?;
-    execute(db, human(&current), current.tenant, current.role, command).await?;
+    let db = state.db()?;
+    execute(
+        db,
+        Actor::human(current.user_id),
+        current.tenant,
+        current.role,
+        command,
+    )
+    .await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

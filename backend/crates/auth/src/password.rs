@@ -16,14 +16,11 @@ pub fn password_error(password: &str) -> Option<FieldError> {
     if PASSWORD_CHARS.contains(&length) {
         return None;
     }
-    Some(FieldError {
-        field: "password".into(),
-        code: PASSWORD_LENGTH,
-        detail: None,
-        message: format!(
-            "Password must be {MIN_PASSWORD_CHARS} to {MAX_PASSWORD_CHARS} characters"
-        ),
-    })
+    Some(FieldError::new(
+        "password",
+        PASSWORD_LENGTH,
+        format!("Password must be {MIN_PASSWORD_CHARS} to {MAX_PASSWORD_CHARS} characters"),
+    ))
 }
 
 pub fn validate_password(password: &str) -> Result<(), AppError> {

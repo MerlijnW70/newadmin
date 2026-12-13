@@ -8,7 +8,6 @@ publish.workspace = true
 kernel.workspace = true
 db.workspace = true
 commands.workspace = true
-documents.workspace = true
 einvoice.workspace = true
 sqlx.workspace = true
 serde.workspace = true

@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use db::DbError;
 use documents::{CREDITS, Document, ISSUED, load_document, open_amount, payable_of};
-use kernel::{AppError, AppResult, FieldError};
+use kernel::{AppError, AppResult};
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
 
@@ -19,14 +19,11 @@ pub fn credited_invoice(document: &Document) -> AppResult<Uuid> {
 }
 
 pub fn credit_vat_group_unknown() -> AppError {
-    AppError::Validation {
-        fields: vec![FieldError {
-            field: "lines".into(),
-            code: CREDIT_VAT_GROUP_UNKNOWN,
-            detail: None,
-            message: "This VAT rate does not appear on the invoice".into(),
-        }],
-    }
+    AppError::invalid(
+        "lines",
+        CREDIT_VAT_GROUP_UNKNOWN,
+        "This VAT rate does not appear on the invoice",
+    )
 }
 
 pub fn credit_exceeds_vat_group() -> AppError {
@@ -37,14 +34,11 @@ pub fn credit_exceeds_vat_group() -> AppError {
 }
 
 pub fn credit_before_invoice() -> AppError {
-    AppError::Validation {
-        fields: vec![FieldError {
-            field: ISSUE_DATE.into(),
-            code: CREDIT_BEFORE_INVOICE,
-            detail: None,
-            message: "A credit note cannot be dated before its invoice".into(),
-        }],
-    }
+    AppError::invalid(
+        ISSUE_DATE,
+        CREDIT_BEFORE_INVOICE,
+        "A credit note cannot be dated before its invoice",
+    )
 }
 
 pub fn cents(text: &str) -> AppResult<i128> {

@@ -3,7 +3,7 @@ use auth::load_account;
 use axum::extract::State;
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use kernel::{AppError, FieldError, MembershipRole, TenantId, role_allows};
+use kernel::{AppError, MembershipRole, TenantId, role_allows};
 use oauth::redirect::redirect_host;
 use oauth::{Approval, find_client, load_request, request_expired};
 use serde::{Deserialize, Serialize};
@@ -67,14 +67,11 @@ pub fn exposed_tools(role: MembershipRole, scopes: &[AgentScope]) -> Vec<&'stati
 }
 
 fn missing_organization() -> AppError {
-    AppError::Validation {
-        fields: vec![FieldError {
-            field: "organization_id".into(),
-            code: ORGANIZATION_REQUIRED,
-            detail: None,
-            message: "Choose the organization to connect".into(),
-        }],
-    }
+    AppError::invalid(
+        "organization_id",
+        ORGANIZATION_REQUIRED,
+        "Choose the organization to connect",
+    )
 }
 
 #[utoipa::path(
@@ -96,7 +93,7 @@ async fn consent_request(
     ApiPath(id): ApiPath<String>,
 ) -> Result<Json<ConsentRequestBody>, ApiError> {
     issuer_of(&state)?;
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     let request = load_request(db, path_id(&id)?).await?;
     let request = request.ok_or_else(request_expired)?;
     let client = find_client(db, &request.client_id).await?;
@@ -142,7 +139,7 @@ async fn consent_decision(
     ApiJson(body): ApiJson<DecisionBody>,
 ) -> Result<Json<DecisionResultBody>, ApiError> {
     let issuer = issuer_of(&state)?;
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     let id = path_id(&id)?;
     let redirect_to = if body.approve {
         let approval = Approval {

@@ -192,7 +192,7 @@ async fn proposals_are_isolated_per_tenant() {
 #[test]
 fn limits_are_clamped_and_effects_come_from_the_registry() {
     use proposals::model::effect_of;
-    use proposals::query::clamp_limit;
+    use proposals::query::PAGE_SIZE;
     let cases = [
         (None, 50),
         (Some(i64::MIN), 1),
@@ -205,7 +205,7 @@ fn limits_are_clamped_and_effects_come_from_the_registry() {
         (Some(i64::MAX), 100),
     ];
     for (limit, clamped) in cases {
-        assert_eq!(clamp_limit(limit), clamped, "{limit:?}");
+        assert_eq!(PAGE_SIZE.limit(limit).get(), clamped, "{limit:?}");
     }
     assert_eq!(effect_of("clients.create"), Some(tools::Effect::Write));
     assert_eq!(effect_of("clients.get"), Some(tools::Effect::Read));

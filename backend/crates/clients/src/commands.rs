@@ -1,6 +1,5 @@
 use commands::{Command, CommandCtx, SubjectType, after_state};
 use db::DbError;
-use kernel::codes::STALE_VERSION;
 use kernel::{AppError, AppResult, Permission};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -14,6 +13,8 @@ use utoipa::ToSchema;
 use crate::codes::{ALREADY_ARCHIVED, NOT_ARCHIVED};
 use crate::model::{CLIENT_COLUMNS, Client, ClientInput, ClientRow, ValidClient};
 use crate::validate::validate;
+
+pub const STALE_NOUN: &str = "client";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct CreateClient {
@@ -48,13 +49,6 @@ enum Wanted {
 
 type ClientQuery<'q> = QueryAs<'q, Postgres, ClientRow, PgArguments>;
 
-pub fn stale_version() -> AppError {
-    AppError::Conflict {
-        code: STALE_VERSION,
-        message: "The client was changed by someone else".into(),
-    }
-}
-
 pub fn already_archived() -> AppError {
     AppError::Conflict {
         code: ALREADY_ARCHIVED,
@@ -79,10 +73,10 @@ fn normalized(input: &ClientInput) -> Value {
 fn refusal(stored: Option<(i32, bool)>, expected: i32, wanted: Wanted) -> AppError {
     match (stored, wanted) {
         (None, _) => AppError::NotFound,
-        (Some((version, _)), _) if version != expected => stale_version(),
+        (Some((version, _)), _) if version != expected => AppError::stale_version(STALE_NOUN),
         (Some((_, true)), Wanted::Active) => already_archived(),
         (Some((_, false)), Wanted::Archived) => not_archived(),
-        _ => stale_version(),
+        _ => AppError::stale_version(STALE_NOUN),
     }
 }
 
@@ -358,7 +352,11 @@ mod tests {
             assert_eq!(error.code(), code, "{stored:?} {wanted:?}");
         }
         assert_eq!(refusal(None, 1, Wanted::Any), AppError::NotFound);
-        for error in [stale_version(), already_archived(), not_archived()] {
+        for error in [
+            AppError::stale_version(STALE_NOUN),
+            already_archived(),
+            not_archived(),
+        ] {
             assert_eq!(error.status_code(), 409);
         }
     }

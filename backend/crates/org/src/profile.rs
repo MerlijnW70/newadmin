@@ -3,7 +3,7 @@ use db::{Db, DbError};
 use kernel::Code;
 use kernel::codes::{
     INVALID_COC_NUMBER, INVALID_COUNTRY, INVALID_EMAIL, INVALID_LENGTH, INVALID_PHONE,
-    INVALID_POSTAL_CODE, INVALID_VAT_NUMBER, STALE_VERSION,
+    INVALID_POSTAL_CODE, INVALID_VAT_NUMBER,
 };
 use kernel::contact::{
     DEFAULT_COUNTRY, VAT_SEPARATORS, normalize_coc_number, normalize_country, normalize_phone,
@@ -18,6 +18,8 @@ use sqlx::PgConnection;
 use utoipa::ToSchema;
 
 use crate::codes::{INVALID_BIC, INVALID_IBAN, INVALID_URL};
+
+pub const STALE_NOUN: &str = "profile";
 
 pub const MAX_LEGAL_NAME_CHARS: usize = 200;
 pub const MAX_STREET_CHARS: usize = 200;
@@ -226,12 +228,7 @@ struct Errors(Vec<FieldError>);
 impl Errors {
     fn take<T: Default>(&mut self, (field, code, message): Spec, value: Option<T>) -> T {
         value.unwrap_or_else(|| {
-            self.0.push(FieldError {
-                field: field.into(),
-                code,
-                detail: None,
-                message: message.into(),
-            });
+            self.0.push(FieldError::new(field, code, message));
             T::default()
         })
     }
@@ -334,17 +331,10 @@ pub fn validate(input: &ProfileInput) -> AppResult<ValidProfile> {
     }
 }
 
-pub fn stale_version() -> AppError {
-    AppError::Conflict {
-        code: STALE_VERSION,
-        message: "The profile was changed by someone else".into(),
-    }
-}
-
 fn refusal(stored: Option<i32>) -> AppError {
     match stored {
         None => AppError::NotFound,
-        Some(_) => stale_version(),
+        Some(_) => AppError::stale_version(STALE_NOUN),
     }
 }
 

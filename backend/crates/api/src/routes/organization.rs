@@ -3,7 +3,7 @@ use axum::extract::State;
 use axum::routing::{get, patch, put};
 use axum::{Json, Router};
 use commands::{PERMISSION_DENIED, execute};
-use kernel::{Actor, ActorKind, AppError, Permission, role_allows};
+use kernel::{Actor, AppError, Permission, role_allows};
 use org::{
     OrganizationLocale, OrganizationProfile, ProfileInput, RenameOrganization, RenamedOrganization,
     SetDefaultLocale, UpdateProfile, get_profile,
@@ -56,11 +56,8 @@ async fn rename(
     current: CurrentTenant,
     ApiJson(body): ApiJson<RenameBody>,
 ) -> Result<Json<RenamedOrganization>, ApiError> {
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
-    let actor = Actor {
-        user_id: current.user_id,
-        kind: ActorKind::Human,
-    };
+    let db = state.db()?;
+    let actor = Actor::human(current.user_id);
     let command = RenameOrganization { name: body.name };
     let output = execute(db, actor, current.tenant, current.role, command).await?;
     Ok(Json(output))
@@ -82,11 +79,8 @@ async fn set_default_locale(
     current: CurrentTenant,
     ApiJson(body): ApiJson<LocaleBody>,
 ) -> Result<Json<OrganizationLocale>, ApiError> {
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
-    let actor = Actor {
-        user_id: current.user_id,
-        kind: ActorKind::Human,
-    };
+    let db = state.db()?;
+    let actor = Actor::human(current.user_id);
     let command = SetDefaultLocale {
         locale: body.locale,
     };
@@ -114,7 +108,7 @@ async fn profile(
         }
         .into());
     }
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
+    let db = state.db()?;
     Ok(Json(get_profile(db, current.tenant).await?))
 }
 
@@ -135,11 +129,8 @@ async fn update_profile(
     RecentTenant(current): RecentTenant,
     ApiJson(body): ApiJson<ProfileBody>,
 ) -> Result<Json<OrganizationProfile>, ApiError> {
-    let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
-    let actor = Actor {
-        user_id: current.user_id,
-        kind: ActorKind::Human,
-    };
+    let db = state.db()?;
+    let actor = Actor::human(current.user_id);
     let command = UpdateProfile {
         expected_version: body.version,
         profile: body.profile,

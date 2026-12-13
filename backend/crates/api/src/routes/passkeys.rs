@@ -20,7 +20,7 @@ use crate::client::user_agent;
 use crate::error_response::ErrorResponse;
 use crate::extract::{ApiJson, ApiPath};
 use crate::routes::account_mail::mail_setup;
-use crate::routes::auth::{IssuedBody, caller, db_of, issued, revoke_existing};
+use crate::routes::auth::{IssuedBody, caller, issued, revoke_existing};
 use crate::routes::members::path_id;
 use crate::session::cookies::device_token;
 use crate::session::{CurrentUser, RecentUser};
@@ -86,7 +86,7 @@ pub fn router() -> Router<AppState> {
 
 fn configured(state: &AppState) -> Result<(&Db, &WebauthnSettings), AppError> {
     let settings = state.settings.webauthn.as_ref().ok_or_else(unavailable)?;
-    Ok((db_of(state)?, settings))
+    Ok((state.db()?, settings))
 }
 
 fn ceremony(text: &str) -> Result<Token, AppError> {
@@ -110,7 +110,7 @@ async fn context(
 ) -> Result<EventContext, ApiError> {
     let ip = caller(state, connect, headers);
     let device = device_token(headers, &state.settings);
-    let db = db_of(state)?;
+    let db = state.db()?;
     let user = current.user_id;
     Ok(request_context(db, user, ip, user_agent(headers), device.as_ref()).await?)
 }

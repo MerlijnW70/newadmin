@@ -43,12 +43,7 @@ pub(crate) struct Errors(pub(crate) Vec<FieldError>);
 impl Errors {
     pub(crate) fn check<T>(&mut self, (field, code, message): Spec, value: Option<T>) -> Option<T> {
         if value.is_none() {
-            self.0.push(FieldError {
-                field: field.into(),
-                code,
-                detail: None,
-                message: message.into(),
-            });
+            self.0.push(FieldError::new(field, code, message));
         }
         value
     }

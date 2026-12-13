@@ -1,6 +1,7 @@
 use commands::{Command, CommandCtx, SubjectType, after_state};
 use db::{Db, DbError};
 use kernel::Code;
+use kernel::page::PageSize;
 use kernel::{AppError, AppResult, Permission, TenantId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -11,9 +12,7 @@ use utoipa::ToSchema;
 pub const STATUSES: [&str; 3] = ["pending", "delivered", "dead"];
 pub use kernel::codes::INVALID_STATUS;
 pub const DELIVERY_NOT_DEAD: Code = Code::new("delivery_not_dead");
-pub const DEFAULT_LIMIT: i64 = 50;
-pub const MIN_LIMIT: i64 = 1;
-pub const MAX_LIMIT: i64 = 200;
+pub const PAGE_SIZE: PageSize = PageSize::new(50, 200);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
 pub struct DeliveryEntry {
@@ -82,10 +81,6 @@ pub fn check_status(status: Option<&str>) -> AppResult<Option<&str>> {
     }
 }
 
-pub fn clamp_limit(limit: Option<i64>) -> i64 {
-    limit.unwrap_or(DEFAULT_LIMIT).clamp(MIN_LIMIT, MAX_LIMIT)
-}
-
 fn entry(row: EntryRow) -> DeliveryEntry {
     let subject = row
         .subject_type
@@ -122,7 +117,7 @@ pub async fn list_deliveries(
     let rows: Vec<EntryRow> = sqlx::query_as(&sql)
         .bind(tenant.as_uuid())
         .bind(status)
-        .bind(clamp_limit(limit))
+        .bind(PAGE_SIZE.limit(limit).get())
         .fetch_all(tx.conn())
         .await
         .map_err(DbError::from)?;

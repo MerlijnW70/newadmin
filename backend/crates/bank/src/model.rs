@@ -1,6 +1,6 @@
 use kernel::Code;
 use kernel::money::{Currency, Money};
-use kernel::{AppError, FieldError, UserId};
+use kernel::{AppError, UserId};
 use serde::{Deserialize, Serialize};
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
@@ -102,16 +102,12 @@ pub fn outstanding_changed() -> AppError {
 }
 
 pub fn allocation_mismatch() -> AppError {
-    AppError::Validation {
-        fields: vec![FieldError {
-            field: "allocations".into(),
-            code: ALLOCATION_MISMATCH,
-            detail: None,
-            message: "Give 1 to 20 allocations with the sign of the transaction that add up to \
-                      its amount"
-                .into(),
-        }],
-    }
+    AppError::invalid(
+        "allocations",
+        ALLOCATION_MISMATCH,
+        "Give 1 to 20 allocations with the sign of the transaction that add up to \
+                      its amount",
+    )
 }
 
 pub fn plain(cents: i64) -> String {

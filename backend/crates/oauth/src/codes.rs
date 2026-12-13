@@ -4,7 +4,7 @@ use commands::{Batch, Command};
 use config::{OauthIssuer, OauthSettings};
 use db::{Db, DbError, SystemTx};
 use kernel::codes::SCOPES_INVALID;
-use kernel::{Actor, ActorKind, AppError, AppResult, FieldError, MembershipRole, TenantId, UserId};
+use kernel::{Actor, AppError, AppResult, MembershipRole, TenantId, UserId};
 use serde_json::Value;
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
@@ -67,14 +67,11 @@ pub fn chosen_scopes(
         .collect();
     match picked {
         Some(scopes) if !scopes.is_empty() => Ok(scopes),
-        _ => Err(AppError::Validation {
-            fields: vec![FieldError {
-                field: "scopes".into(),
-                code: SCOPES_INVALID,
-                detail: None,
-                message: "Scopes must be a non-empty subset of the requested scopes".into(),
-            }],
-        }),
+        _ => Err(AppError::invalid(
+            "scopes",
+            SCOPES_INVALID,
+            "Scopes must be a non-empty subset of the requested scopes",
+        )),
     }
 }
 
@@ -145,10 +142,7 @@ pub async fn approve(
         expires_in_days: i32::try_from(settings.grant_ttl_days)
             .map_err(|e| AppError::Internal(e.to_string()))?,
     };
-    let actor = Actor {
-        user_id: approval.user,
-        kind: ActorKind::Human,
-    };
+    let actor = Actor::human(approval.user);
     let code = grant_and_code(db, (actor, approval.organization, role), command, &request).await;
     let code = match code {
         Ok(code) => code,

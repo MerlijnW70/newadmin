@@ -3,8 +3,8 @@ use axum::extract::rejection::{PathRejection, QueryRejection};
 use axum::extract::{FromRequest, FromRequestParts, Path, Query, Request};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, StatusCode, header};
+use kernel::AppError;
 use kernel::codes::{INVALID_BODY, INVALID_PARAMETER, INVALID_VALUE};
-use kernel::{AppError, FieldError};
 use serde::de::DeserializeOwned;
 use serde_path_to_error::Segment;
 
@@ -36,14 +36,7 @@ pub fn invalid_parameter() -> AppError {
 }
 
 fn invalid_value(field: String) -> AppError {
-    AppError::Validation {
-        fields: vec![FieldError {
-            field,
-            code: INVALID_VALUE,
-            detail: None,
-            message: "This value is not valid".into(),
-        }],
-    }
+    AppError::invalid(field, INVALID_VALUE, "This value is not valid")
 }
 
 pub fn is_json(headers: &HeaderMap) -> bool {
