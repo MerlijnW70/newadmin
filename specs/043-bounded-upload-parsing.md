@@ -22,6 +22,8 @@ Ground rules, as before:
 
 ```lightjob-scope
 backend/crates/bank/src/model.rs
+backend/crates/inbox/src/lib.rs
+backend/crates/rompslomp/src/lib.rs
 backend/crates/inbox/Cargo.toml
 backend/crates/bank/Cargo.toml
 backend/crates/api/src/routes/rompslomp_xlsx.rs
@@ -108,6 +110,7 @@ R7: Where the parsing moves (v2).
 - The row cap admits a header plus the batch maximum plus one data row, so a batch one over the maximum still answers `batch_too_large`; beyond that, or from column 64 on, the reader stops with `spreadsheet_too_large`.
 
 - (v3) `inbox` and `bank` depend on `tokio` (moved from their dev-dependencies) for `spawn_blocking`; a join error maps to `AppError::Internal`, as in `auth/src/password.rs`.
+- (v4) New modules (`ubl_text.rs`, `xlsx_bounds.rs`) are declared in their crate's `lib.rs` like every other module; no `#[path]` attributes.
 
 ## Edge cases
 
