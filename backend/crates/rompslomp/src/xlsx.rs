@@ -12,10 +12,7 @@ use rust_decimal::{Decimal, RoundingStrategy};
 
 use crate::xlsx_lines::dutch_amount;
 
-#[path = "xlsx_bounds.rs"]
-pub mod xlsx_bounds;
-
-use xlsx_bounds::{Refusal, check_archive, first_sheet_rows};
+use crate::xlsx_bounds::{Refusal, check_archive, first_sheet_rows};
 
 pub const NUMBER: &str = "Factuurnummer";
 pub const STATUS: &str = "Status";

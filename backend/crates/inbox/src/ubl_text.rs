@@ -57,7 +57,7 @@ pub fn is_date(text: &str) -> bool {
     year >= 1 && (1..=last).contains(&day)
 }
 
-pub fn reference(general: &BytesRef<'_>) -> Option<String> {
+pub(crate) fn reference(general: &BytesRef<'_>) -> Option<String> {
     if general.is_char_ref() {
         let resolved = general.resolve_char_ref().ok().flatten();
         return resolved.map(String::from);
@@ -65,14 +65,14 @@ pub fn reference(general: &BytesRef<'_>) -> Option<String> {
     quick_xml::escape::resolve_predefined_entity(general).map(String::from)
 }
 
-pub fn attribute(start: &BytesStart<'_>, name: &str) -> Option<String> {
+pub(crate) fn attribute(start: &BytesStart<'_>, name: &str) -> Option<String> {
     let found = start.try_get_attribute(name).ok().flatten()?;
     let value = found.normalized_value(XmlVersion::Implicit1_0).ok()?;
     let value = value.trim();
     (!value.is_empty()).then(|| value.to_string())
 }
 
-pub fn first(slot: &mut Option<String>, value: Option<String>) {
+pub(crate) fn first(slot: &mut Option<String>, value: Option<String>) {
     if slot.is_none() {
         *slot = value;
     }

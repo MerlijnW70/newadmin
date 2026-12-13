@@ -7,11 +7,8 @@ use quick_xml::name::ResolveResult;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-#[path = "ubl_text.rs"]
-mod ubl_text;
-
-use ubl_text::{attribute, first, reference};
-pub use ubl_text::{cents, has_doctype, is_date, is_decimal};
+use crate::ubl_text::{attribute, first, reference};
+pub use crate::ubl_text::{cents, has_doctype, is_date, is_decimal};
 
 pub const MAX_BYTES: usize = 10 * 1024 * 1024;
 pub const XML_DOCTYPE: Code = Code::new("inbox_xml_doctype");

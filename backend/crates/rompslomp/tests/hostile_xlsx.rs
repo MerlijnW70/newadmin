@@ -5,11 +5,11 @@ use std::time::{Duration, Instant};
 
 use kernel::codes::SPREADSHEET_TOO_LARGE;
 use kernel::{AppError, FieldError};
-use rompslomp::xlsx::xlsx_bounds::{
+use rompslomp::xlsx::{ExportRow, REQUIRED, read_invoice_export};
+use rompslomp::xlsx_bounds::{
     LAST_ROW, MAX_COLUMNS, MAX_ENTRIES, MAX_ENTRY_BYTES, MAX_RATIO, MAX_TOTAL_BYTES, Refusal,
     check_archive, entries_fit,
 };
-use rompslomp::xlsx::{ExportRow, REQUIRED, read_invoice_export};
 use rust_xlsxwriter::Workbook;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};

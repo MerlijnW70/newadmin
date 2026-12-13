@@ -5,6 +5,7 @@ pub mod record;
 pub mod sniff;
 pub mod store;
 pub mod ubl_read;
+pub mod ubl_text;
 pub mod upload;
 
 pub use checks::check;

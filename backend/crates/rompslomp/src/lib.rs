@@ -6,6 +6,7 @@ pub mod map;
 pub mod model;
 pub mod vat;
 pub mod xlsx;
+pub mod xlsx_bounds;
 pub mod xlsx_lines;
 pub mod xlsx_map;
 
