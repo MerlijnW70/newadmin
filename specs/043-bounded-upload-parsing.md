@@ -22,6 +22,8 @@ Ground rules, as before:
 
 ```lightjob-scope
 backend/crates/bank/src/model.rs
+backend/crates/inbox/Cargo.toml
+backend/crates/bank/Cargo.toml
 backend/crates/api/src/routes/rompslomp_xlsx.rs
 backend/crates/api/src/routes/inbox_upload.rs
 backend/crates/api/src/routes/bank.rs
@@ -104,6 +106,8 @@ R7: Where the parsing moves (v2).
 - The spreadsheet read runs in `spawn_blocking` in `api/src/routes/rompslomp_xlsx.rs`.
 - Commands parse when they are built, never inside `run`: `UploadInboxDocument::read` and `ImportStatement::read` are async constructors that parse in `spawn_blocking`; the sync constructors parse at construction; `ImportStatement::from_base64` replaces the struct literal in `bank/tests/import.rs` with identical assertions. The inbox and bank routes call the async constructors.
 - The row cap admits a header plus the batch maximum plus one data row, so a batch one over the maximum still answers `batch_too_large`; beyond that, or from column 64 on, the reader stops with `spreadsheet_too_large`.
+
+- (v3) `inbox` and `bank` depend on `tokio` (moved from their dev-dependencies) for `spawn_blocking`; a join error maps to `AppError::Internal`, as in `auth/src/password.rs`.
 
 ## Edge cases
 
