@@ -20,6 +20,27 @@ Ground rules, as before:
 - Every new user-facing code is a `kernel::Code`, declared once, with `error.<code>` texts in both en and nl.
 
 ```lightjob-scope
+backend/crates/ai/tests/price_check.rs
+backend/crates/api/tests/ai_quote_http.rs
+backend/crates/api/tests/bank_http.rs
+backend/crates/api/tests/payments_http.rs
+backend/crates/api/tests/support/idempotency.rs
+backend/crates/bank/tests/support/mod.rs
+backend/crates/documents/tests/due.rs
+backend/crates/documents/tests/immutability.rs
+backend/crates/invoicing/tests/chronology.rs
+backend/crates/payments/tests/events.rs
+backend/crates/payments/tests/receivables.rs
+backend/crates/payments/tests/support/payment_world.rs
+backend/crates/reminders/tests/support/mod.rs
+backend/crates/server/src/reminders.rs
+backend/crates/tools/tests/dispatch.rs
+backend/crates/tools/tests/price_tools.rs
+backend/crates/server/Cargo.toml
+backend/crates/payments/src/validate.rs
+backend/crates/bank/src/camt_fields.rs
+backend/crates/documents/src/query.rs
+backend/Cargo.lock
 backend/migrations/0051_frozen_totals.sql
 backend/crates/kernel/src/money/decimal.rs
 backend/crates/kernel/src/money/mod.rs
@@ -101,6 +122,12 @@ R7: Tests.
 - `importer/tests/import_documents.rs`: imported documents are frozen.
 - `api/tests/documents_http.rs`: one 422 `amount_too_large`.
 - A test in `server` (inline or in `server/src/freeze.rs` tests) covers R4 on a database where `frozen_totals` was set back to NULL by direct SQL after disabling the guard trigger in that test.
+
+R7 (v2): Everything else that reads or writes finalized totals.
+- Test fixtures that move a document out of draft by direct SQL call `documents::freeze` on the same connection and set `frozen_totals` in the same UPDATE; nothing else in them changes. The draft-exit check lives in `documents_finalized_guard`, with no new trigger.
+- `server` depends on `documents` for the legacy freeze step.
+- `payments/src/validate.rs` and `bank/src/camt_fields.rs` drop their own amount limits and use `kernel::money::MAX_AMOUNT_CENTS`. E6 for payments is covered by the existing `payments/tests/payments_record.rs`.
+- The document list (`documents/src/query.rs`) reads the stored payable for non-draft documents and loads lines only for drafts, with a test that a non-draft summary uses the stored payable.
 
 ## Edge cases
 
