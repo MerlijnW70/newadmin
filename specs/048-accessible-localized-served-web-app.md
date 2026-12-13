@@ -30,6 +30,18 @@ Ground rules, as before:
 - Every user-facing text in en and nl. Components use only design tokens.
 
 ```lightjob-scope
+packages/design-web/src/primitives/FormError.tsx
+packages/design-web/src/auth/MfaForm.tsx
+packages/design-web/src/auth/PasswordChangeForm.tsx
+packages/design-web/test/account-mail.test.tsx
+packages/design-web/test/mfa.test.tsx
+packages/design-web/test/password-change.test.tsx
+packages/design-web/test/shell.test.tsx
+apps/web/test/account-links.test.tsx
+apps/web/test/consent.test.tsx
+apps/web/test/locale.test.tsx
+backend/crates/api/src/security.rs
+.env.example
 packages/tokens/tokens.json
 packages/tokens/src/generated/tokens.css
 packages/tokens/src/generated/tokens.ts
@@ -141,6 +153,15 @@ R8: Tests.
 - Token, primitive, focus, locale, format and enum-key tests as above.
 - `api/tests/web_app_http.rs` (new): E3 to E5 against a temporary directory with a small fake build.
 - `config/tests/web.rs` (new): the setting parses, and an unset value means no serving.
+
+R9: Decisions.
+- `FormError` always renders a polite live region (`aria-live="polite"`, `aria-atomic="true"`) and no `role="alert"`. Tests find the message by its text and check the live region.
+- Every form in design-web with field errors uses the focus helper, including `MfaForm` and `PasswordChangeForm`, each with a focus test.
+- Enum families are tested against the contract enums that exist: `inbox.status` against `InboxStatus`, and `proposal.price_check.*` against `PriceStatus`, where `tiers_unchecked` is named explicitly as a key of that family that is not a value. Families whose values are plain strings in the contract are not tested here; a later spec gives them contract enums.
+- `resolveLocale` takes the user locale as optional; the organization default is tested on the pure function.
+- `AuthLayout` sets `document.title` to "<screen title> · <app name>"; the splash and the signed-in shell set it to the app name.
+- Serving the web app: the API security headers (`security::apply_headers`) apply only to the API router. When `web.dist_dir` is set, the router's fallback serves the built files and `index.html` with the web headers; the reserved prefixes (`/api/`, `/mcp`, the OAuth endpoints, `/.well-known/`, `/health`, `/ready`) never fall back to the web app and keep their API answers, including 404. Every response, web or API, carries `x-request-id`. The web app is never served by first asking the API router and falling back on its 404. `APP_WEB_DIST_DIR` is documented in `.env.example` and `docs/operations.md`.
+- App-level locale and title tests go in `apps/web/test/locale.test.tsx`.
 
 ## Edge cases
 
