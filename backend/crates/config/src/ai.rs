@@ -9,6 +9,8 @@ pub const BASE_URL_VAR: &str = "APP_ANTHROPIC_BASE_URL";
 pub const MODEL_VAR: &str = "APP_AI_MODEL";
 pub const EXTRACT_SMALL_VAR: &str = "APP_AI_EXTRACT_MODEL_SMALL";
 pub const EXTRACT_LARGE_VAR: &str = "APP_AI_EXTRACT_MODEL_LARGE";
+pub const DAILY_TOKEN_BUDGET_VAR: &str = "APP_AI_DAILY_TOKEN_BUDGET";
+pub const DEFAULT_DAILY_TOKEN_BUDGET: u64 = 2_000_000;
 pub const DEFAULT_BASE_URL: &str = "https://api.anthropic.com";
 pub const DEFAULT_MODEL: &str = "claude-opus-5-5";
 pub const DEFAULT_EXTRACT_SMALL: &str = "claude-haiku-5-5";
@@ -51,6 +53,7 @@ pub struct AiSettings {
     pub extract_model_large: String,
     pub max_tokens: u32,
     pub timeout: Duration,
+    pub daily_token_budget: Option<u64>,
 }
 
 impl Default for AiSettings {
@@ -63,6 +66,7 @@ impl Default for AiSettings {
             extract_model_large: DEFAULT_EXTRACT_LARGE.to_string(),
             max_tokens: DEFAULT_MAX_TOKENS,
             timeout: DEFAULT_TIMEOUT,
+            daily_token_budget: Some(DEFAULT_DAILY_TOKEN_BUDGET),
         }
     }
 }
@@ -104,6 +108,8 @@ impl AiSettings {
         let extract_model_large = model_var(lookup, EXTRACT_LARGE_VAR, DEFAULT_EXTRACT_LARGE)?;
         let max_tokens = ranged(lookup, "APP_AI_MAX_TOKENS", 16000, 1024, 64000)?;
         let timeout = ranged(lookup, "APP_AI_TIMEOUT_SECS", 120, 10, 600)?;
+        let default_budget = DEFAULT_DAILY_TOKEN_BUDGET;
+        let budget = ranged(lookup, DAILY_TOKEN_BUDGET_VAR, default_budget, 1, u64::MAX)?;
         Ok(AiSettings {
             api_key,
             base_url,
@@ -112,6 +118,7 @@ impl AiSettings {
             extract_model_large,
             max_tokens: max_tokens as u32,
             timeout: Duration::from_secs(timeout),
+            daily_token_budget: Some(budget),
         })
     }
 }

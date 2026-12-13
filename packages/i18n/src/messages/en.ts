@@ -192,6 +192,7 @@ export const en = {
   "proposal.price_check.skipped": "Not checked: discount line",
   "proposal.price_check.tiers_unchecked": "Tier prices are not part of this check.",
   "error.ai_auth_failed": "The AI provider did not accept the API key. Ask the administrator to check the key.",
+  "error.ai_budget_exhausted": "The AI budget for today is used up. It resets at midnight.",
   "error.allocation_mismatch": "The payments do not add up to the amount of the bank transaction. Choose 1 to 20 payments in the same direction that add up to exactly that amount.",
   "error.already_archived": "This client is already archived.",
   "error.already_converted": "This quote has already been converted to an invoice.",

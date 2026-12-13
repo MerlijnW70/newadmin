@@ -26,6 +26,7 @@ pub fn router() -> Router<AppState> {
     request_body = DraftQuoteInput,
     responses(
         (status = 200, description = "The assistant's reply and the draft quote it proposed", body = ChatOutcome),
+        (status = 429, description = "ai_budget_exhausted: the organization used its AI budget for today", body = ErrorResponse),
         (status = "default", description = "Error", body = ErrorResponse),
     ),
     security(("session_cookie" = [], "csrf_header" = [])),

@@ -370,3 +370,55 @@ async fn e5_wrong_codes_over_fresh_challenges_hit_the_user_scope() {
     complete(db, &token, &right).await.unwrap();
     test.drop_db().await.unwrap();
 }
+
+async fn wide(db: &Db, size: u32) -> Db {
+    let sql = "SELECT current_database()::text";
+    let name: String = sqlx::query_scalar(sql).fetch_one(db.pool()).await.unwrap();
+    let url = db::testing::with_database(&db::testing::admin_url(), &name);
+    Db::connect(&url, size).await.unwrap()
+}
+
+#[tokio::test]
+async fn e3_ten_concurrent_wrong_codes_on_one_challenge_evaluate_at_most_five() {
+    let test = TestDb::create().await.unwrap();
+    let db = test.db();
+    let ann = person(db, ANN).await;
+    let (secret, _) = enable(db, ann).await;
+    let wrong = format_code((totp(&secret, current_step()) + 500_000) % 1_000_000);
+    let token = challenge(db, None).await;
+    let pool = wide(db, 14).await;
+    let mut holder = pool.system_tx().await.unwrap();
+    sqlx::query("SELECT 1 FROM mfa_challenges WHERE token_hash = $1 FOR UPDATE")
+        .bind(token.hash().as_slice())
+        .execute(holder.conn())
+        .await
+        .unwrap();
+    let attempts: Vec<_> = (0..10)
+        .map(|_| {
+            let (pool, token, wrong) = (pool.clone(), token.clone(), wrong.clone());
+            tokio::spawn(async move { complete(&pool, &token, &wrong).await.map(drop) })
+        })
+        .collect();
+    let waiting = "SELECT count(*) FROM pg_stat_activity \
+                   WHERE datname = current_database() AND wait_event_type = 'Lock'";
+    while count(db, waiting).await < 10 {
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    holder.commit().await.unwrap();
+    let mut outcomes = Vec::new();
+    for attempt in attempts {
+        outcomes.push(attempt.await.unwrap().unwrap_err());
+    }
+    let evaluated = outcomes.iter().filter(|error| **error == invalid()).count();
+    let limited = outcomes
+        .iter()
+        .filter(|error| **error == AppError::Unauthorized)
+        .count();
+    assert_eq!((evaluated, limited), (5, 5));
+    let failed = "SELECT count(*) FROM auth_events WHERE kind = 'mfa_failed'";
+    assert_eq!(count(db, failed).await, 5);
+    assert_eq!(mfa_failures(db, ann).await, 5);
+    assert_eq!(count(db, "SELECT count(*) FROM mfa_challenges").await, 0);
+    pool.pool().close().await;
+    test.drop_db().await.unwrap();
+}

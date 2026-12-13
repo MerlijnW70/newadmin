@@ -116,6 +116,8 @@ struct Run<'a> {
 
 impl Run<'_> {
     async fn call(&mut self, model: &str) -> AppResult<Attempt> {
+        let budget = self.settings.daily_token_budget;
+        ai::budget::check(self.db, self.tenant, budget, 0).await?;
         self.models.push(model.to_string());
         let request = request(model, self.settings.max_tokens, self.file.clone());
         let response = self.provider.complete(&request).await;

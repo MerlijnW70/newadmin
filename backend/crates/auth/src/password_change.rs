@@ -7,7 +7,7 @@ use crate::codes::{CURRENT_PASSWORD_INVALID, PASSWORD_UNCHANGED};
 use crate::events::{EventContext, EventKind, record_event};
 use crate::password::{hash_password, verify_password};
 use crate::screening::{PasswordContext, PasswordPolicy};
-use crate::throttle::{LoginPath, clear_success, is_blocked, record_failure_in};
+use crate::throttle::{LoginPath, Reservation, clear_success, release, reserve_in};
 use crate::token::Token;
 
 #[derive(Debug)]
@@ -66,22 +66,21 @@ async fn password_context(db: &Db, user: UserId) -> Result<PasswordContext, AppE
     })
 }
 
-async fn reject_if_blocked(db: &Db, input: &ChangePassword<'_>) -> Result<(), AppError> {
+async fn reserve_attempt(db: &Db, input: &ChangePassword<'_>) -> Result<Reservation, AppError> {
     let path = LoginPath::PasswordChange(input.user);
     let mut tx = db.system_tx().await?;
-    if is_blocked(tx.conn(), path).await? {
+    let Some(reservation) = reserve_in(tx.conn(), path).await? else {
         let kind = EventKind::LoginThrottled;
         record_event(tx.conn(), kind, Some(input.user), &input.ctx).await?;
         tx.commit().await?;
         return Err(AppError::RateLimited);
-    }
+    };
     tx.commit().await?;
-    Ok(())
+    Ok(reservation)
 }
 
 async fn record_wrong_current(db: &Db, input: &ChangePassword<'_>) -> Result<(), AppError> {
     let mut tx = db.system_tx().await?;
-    record_failure_in(tx.conn(), LoginPath::PasswordChange(input.user)).await?;
     let kind = EventKind::PasswordChangeFailed;
     record_event(tx.conn(), kind, Some(input.user), &input.ctx).await?;
     tx.commit().await?;
@@ -138,8 +137,14 @@ pub async fn change_password(
     policy: &PasswordPolicy,
     input: ChangePassword<'_>,
 ) -> Result<(), AppError> {
-    reject_if_blocked(db, &input).await?;
-    let stored = stored_hash(db, input.user).await?;
+    let reservation = reserve_attempt(db, &input).await?;
+    let stored = match stored_hash(db, input.user).await {
+        Ok(stored) => stored,
+        Err(error) => {
+            release(db, &reservation).await?;
+            return Err(error);
+        }
+    };
     if !verify_password(input.current.clone(), stored).await? {
         record_wrong_current(db, &input).await?;
         return Err(invalid(
@@ -148,6 +153,7 @@ pub async fn change_password(
             "Current password is incorrect",
         ));
     }
+    release(db, &reservation).await?;
     let context = password_context(db, input.user).await?;
     if let Some(error) = policy.screen(&input.new, &context).await? {
         return Err(AppError::Validation {

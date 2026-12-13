@@ -18,7 +18,7 @@ use crate::codes::{
 use crate::events::{EventContext, EventKind, record_event};
 use crate::password::verify_password;
 use crate::sealed::{open, seal};
-use crate::throttle::{LoginPath, clear_success, is_blocked, record_failure_in};
+use crate::throttle::{LoginPath, clear_success, release, reserve, reserve_in};
 use crate::totp::{self, SECRET_BYTES};
 
 pub const RECOVERY_CODE_COUNT: usize = 10;
@@ -166,7 +166,6 @@ pub async fn record_code_failure(
     user: UserId,
     ctx: &EventContext,
 ) -> Result<(), AppError> {
-    record_failure_in(&mut *conn, LoginPath::Mfa(user)).await?;
     record_event(conn, EventKind::MfaFailed, Some(user), ctx).await
 }
 
@@ -182,7 +181,7 @@ async fn reject_code(
 
 async fn guarded<'a>(db: &'a Db, user: UserId) -> Result<SystemTx<'a>, AppError> {
     let mut tx = db.system_tx().await?;
-    if is_blocked(tx.conn(), LoginPath::Mfa(user)).await? {
+    if reserve_in(tx.conn(), LoginPath::Mfa(user)).await?.is_none() {
         return Err(AppError::RateLimited);
     }
     Ok(tx)
@@ -315,8 +314,14 @@ pub async fn disable_totp(
     ctx: &EventContext,
 ) -> Result<(), AppError> {
     let key = key.ok_or_else(unavailable)?;
-    guarded(db, user).await?;
-    let stored = stored_hash(db, user).await?;
+    let reservation = reserve(db, LoginPath::Mfa(user)).await?;
+    let stored = match stored_hash(db, user).await {
+        Ok(stored) => stored,
+        Err(error) => {
+            release(db, &reservation).await?;
+            return Err(error);
+        }
+    };
     if !verify_password(password.to_string(), stored).await? {
         let mut tx = db.system_tx().await?;
         record_code_failure(tx.conn(), user, ctx).await?;

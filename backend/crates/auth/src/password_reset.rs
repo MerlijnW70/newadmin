@@ -12,7 +12,7 @@ use crate::events::{EventContext, EventKind, record_cli_event, record_event};
 use crate::password::hash_password;
 use crate::screening::{PasswordContext, PasswordPolicy};
 use crate::signup::normalize_email;
-use crate::throttle::{LoginPath, is_blocked, record_failure_in};
+use crate::throttle::{LoginPath, reserve_in};
 use crate::token::Token;
 use crate::verify_email::{Purpose, consume, drop_unused, store_token, token_invalid, verified_in};
 
@@ -71,11 +71,10 @@ pub async fn request_reset(
         ip: context.ip,
     };
     let mut tx = db.system_tx().await?;
-    if is_blocked(tx.conn(), path).await? {
+    if reserve_in(tx.conn(), path).await?.is_none() {
         tx.rollback().await?;
         return Ok(());
     }
-    record_failure_in(tx.conn(), path).await?;
     let user = match &normalized {
         Some(email) => active_user(tx.conn(), email).await?,
         None => None,

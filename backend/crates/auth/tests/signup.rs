@@ -169,3 +169,65 @@ async fn e6_validation_lists_every_failing_field() {
     assert_eq!(count(db, "SELECT count(*) FROM users").await, 0);
     test.drop_db().await.unwrap();
 }
+
+#[tokio::test]
+async fn e4_the_eleventh_signup_from_one_address_within_an_hour_is_refused() {
+    let test = TestDb::create().await.unwrap();
+    let db = test.db();
+    for n in 0..10 {
+        signed_up(db, &format!("person{n}@example.com")).await;
+    }
+    let refused = signup(
+        db,
+        &PasswordPolicy::default(),
+        None,
+        input("eleven@example.com", "Acme"),
+        &CX,
+    )
+    .await;
+    assert_eq!(refused.err(), Some(AppError::RateLimited));
+    assert_eq!(count(db, "SELECT count(*) FROM users").await, 10);
+    assert_eq!(count(db, "SELECT count(*) FROM organizations").await, 10);
+    let rows = "SELECT count(*) FROM login_attempts WHERE scope = 'signup'";
+    assert_eq!(count(db, rows).await, 10);
+    let elsewhere = EventContext::new(IpAddr::V4(Ipv4Addr::new(198, 51, 100, 7)), None, false);
+    signup(
+        db,
+        &PasswordPolicy::default(),
+        None,
+        input("eleven@example.com", "Acme"),
+        &elsewhere,
+    )
+    .await
+    .unwrap()
+    .signed_in()
+    .unwrap();
+    assert_eq!(count(db, "SELECT count(*) FROM users").await, 11);
+    sqlx::query(
+        "UPDATE login_attempts SET attempted_at = now() - interval '61 minutes' \
+         WHERE id = (SELECT min(id) FROM login_attempts WHERE scope = 'signup')",
+    )
+    .execute(db.pool())
+    .await
+    .unwrap();
+    signed_up(db, "later@example.com").await;
+    assert_eq!(count(db, "SELECT count(*) FROM users").await, 12);
+    test.drop_db().await.unwrap();
+}
+
+#[tokio::test]
+async fn e4_an_invalid_signup_takes_no_slot() {
+    let test = TestDb::create().await.unwrap();
+    let db = test.db();
+    let invalid = signup(
+        db,
+        &PasswordPolicy::default(),
+        None,
+        input("not-an-email", "Acme"),
+        &CX,
+    )
+    .await;
+    assert!(matches!(invalid, Err(AppError::Validation { .. })));
+    assert_eq!(count(db, "SELECT count(*) FROM login_attempts").await, 0);
+    test.drop_db().await.unwrap();
+}

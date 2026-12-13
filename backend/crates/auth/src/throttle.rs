@@ -27,6 +27,8 @@ pub const MAX_RESET_EMAIL: i64 = 5;
 pub const MAX_RESET_IP: i64 = 20;
 pub const SIGNUP_EXISTING_WINDOW: Duration = Duration::from_secs(24 * 60 * 60);
 pub const MAX_SIGNUP_EXISTING: i64 = 3;
+pub const SIGNUP_WINDOW: Duration = Duration::from_secs(60 * 60);
+pub const MAX_SIGNUP: i64 = 10;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Scope {
@@ -44,9 +46,10 @@ pub enum Scope {
     ResetEmail,
     ResetIp,
     SignupExisting,
+    Signup,
 }
 
-pub const SCOPES: [Scope; 14] = [
+pub const SCOPES: [Scope; 15] = [
     Scope::EmailIp,
     Scope::Ip,
     Scope::Email,
@@ -61,6 +64,7 @@ pub const SCOPES: [Scope; 14] = [
     Scope::ResetEmail,
     Scope::ResetIp,
     Scope::SignupExisting,
+    Scope::Signup,
 ];
 
 impl Scope {
@@ -80,6 +84,7 @@ impl Scope {
             Scope::ResetEmail => "reset_email",
             Scope::ResetIp => "reset_ip",
             Scope::SignupExisting => "signup_existing",
+            Scope::Signup => "signup",
         }
     }
 
@@ -99,6 +104,7 @@ impl Scope {
             Scope::ResetEmail => MAX_RESET_EMAIL,
             Scope::ResetIp => MAX_RESET_IP,
             Scope::SignupExisting => MAX_SIGNUP_EXISTING,
+            Scope::Signup => MAX_SIGNUP,
         }
     }
 
@@ -108,6 +114,7 @@ impl Scope {
             Scope::OauthToken => OAUTH_TOKEN_WINDOW,
             Scope::VerifyResend | Scope::ResetEmail | Scope::ResetIp => ACCOUNT_MAIL_WINDOW,
             Scope::SignupExisting => SIGNUP_EXISTING_WINDOW,
+            Scope::Signup => SIGNUP_WINDOW,
             _ => LOGIN_WINDOW,
         }
     }
@@ -126,6 +133,7 @@ pub enum LoginPath<'a> {
     VerifyResend(UserId),
     Reset { email: &'a str, ip: IpAddr },
     SignupExisting(&'a str),
+    Signup(IpAddr),
 }
 
 fn normalized(email: &str) -> String {
@@ -191,6 +199,10 @@ pub fn signup_existing_key(email: &str) -> [u8; 32] {
     Sha256::digest(format!("signup_existing:{}", normalized(email))).into()
 }
 
+pub fn signup_key(ip: IpAddr) -> [u8; 32] {
+    Sha256::digest(format!("signup:{ip}")).into()
+}
+
 pub fn keys(path: LoginPath<'_>) -> Vec<(Scope, [u8; 32])> {
     match path {
         LoginPath::Device(token) => vec![(Scope::Device, device_key(token))],
@@ -212,7 +224,8 @@ pub fn keys(path: LoginPath<'_>) -> Vec<(Scope, [u8; 32])> {
         LoginPath::OauthRegister(_)
         | LoginPath::OauthToken(_)
         | LoginPath::VerifyResend(_)
-        | LoginPath::SignupExisting(_) => vec![success_key(path)],
+        | LoginPath::SignupExisting(_)
+        | LoginPath::Signup(_) => vec![success_key(path)],
     }
 }
 
@@ -229,6 +242,7 @@ pub fn success_key(path: LoginPath<'_>) -> (Scope, [u8; 32]) {
         LoginPath::VerifyResend(user) => (Scope::VerifyResend, verify_resend_key(user)),
         LoginPath::Reset { email, .. } => (Scope::ResetEmail, reset_email_key(email)),
         LoginPath::SignupExisting(email) => (Scope::SignupExisting, signup_existing_key(email)),
+        LoginPath::Signup(ip) => (Scope::Signup, signup_key(ip)),
     }
 }
 
@@ -251,7 +265,7 @@ pub async fn attempts(
     Ok(count)
 }
 
-pub async fn is_blocked(conn: &mut PgConnection, path: LoginPath<'_>) -> Result<bool, AppError> {
+async fn is_blocked(conn: &mut PgConnection, path: LoginPath<'_>) -> Result<bool, AppError> {
     for (scope, key) in keys(path) {
         if attempts(conn, scope, &key).await? >= scope.limit() {
             return Ok(true);
@@ -294,20 +308,24 @@ pub async fn prune(db: &Db) -> Result<(), AppError> {
     Ok(())
 }
 
-pub async fn record_failure_in(
+async fn record_failure_in(
     conn: &mut PgConnection,
     path: LoginPath<'_>,
-) -> Result<(), AppError> {
+) -> Result<Vec<i64>, AppError> {
     prune_in(conn).await?;
+    let mut ids = Vec::new();
     for (scope, key) in keys(path) {
-        sqlx::query("INSERT INTO login_attempts (scope, key_hash) VALUES ($1, $2)")
-            .bind(scope.as_str())
-            .bind(key.as_slice())
-            .execute(&mut *conn)
-            .await
-            .map_err(DbError::from)?;
+        let id = sqlx::query_scalar(
+            "INSERT INTO login_attempts (scope, key_hash) VALUES ($1, $2) RETURNING id",
+        )
+        .bind(scope.as_str())
+        .bind(key.as_slice())
+        .fetch_one(&mut *conn)
+        .await
+        .map_err(DbError::from)?;
+        ids.push(id);
     }
-    Ok(())
+    Ok(ids)
 }
 
 pub async fn record_failure(db: &Db, path: LoginPath<'_>) -> Result<(), AppError> {
@@ -317,13 +335,92 @@ pub async fn record_failure(db: &Db, path: LoginPath<'_>) -> Result<(), AppError
     Ok(())
 }
 
-pub async fn take_slot(db: &Db, path: LoginPath<'_>) -> Result<(), AppError> {
+pub fn lock_id(scope: Scope, key: &[u8; 32]) -> i64 {
+    let digest = Sha256::new()
+        .chain_update(scope.as_str())
+        .chain_update(b"|")
+        .chain_update(key)
+        .finalize();
+    i64::from_be_bytes(std::array::from_fn(|index| digest[index]))
+}
+
+pub fn lock_ids(path: LoginPath<'_>) -> Vec<i64> {
+    let mut ids: Vec<i64> = keys(path)
+        .iter()
+        .map(|(scope, key)| lock_id(*scope, key))
+        .collect();
+    ids.sort_unstable();
+    ids
+}
+
+async fn lock_in(conn: &mut PgConnection, path: LoginPath<'_>) -> Result<(), AppError> {
+    for id in lock_ids(path) {
+        sqlx::query("SELECT pg_advisory_xact_lock($1)")
+            .bind(id)
+            .execute(&mut *conn)
+            .await
+            .map_err(DbError::from)?;
+    }
+    Ok(())
+}
+
+pub(crate) async fn blocked_in(
+    conn: &mut PgConnection,
+    path: LoginPath<'_>,
+) -> Result<bool, AppError> {
+    lock_in(conn, path).await?;
+    is_blocked(conn, path).await
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Reservation(Vec<i64>);
+
+impl Reservation {
+    pub fn ids(&self) -> &[i64] {
+        &self.0
+    }
+}
+
+pub async fn reserve_in(
+    conn: &mut PgConnection,
+    path: LoginPath<'_>,
+) -> Result<Option<Reservation>, AppError> {
+    if blocked_in(conn, path).await? {
+        return Ok(None);
+    }
+    let ids = record_failure_in(conn, path).await?;
+    Ok(Some(Reservation(ids)))
+}
+
+pub async fn reserve(db: &Db, path: LoginPath<'_>) -> Result<Reservation, AppError> {
     let mut tx = db.system_tx().await?;
-    if is_blocked(tx.conn(), path).await? {
+    let Some(reservation) = reserve_in(tx.conn(), path).await? else {
         tx.rollback().await?;
         return Err(AppError::RateLimited);
-    }
-    record_failure_in(tx.conn(), path).await?;
+    };
+    tx.commit().await?;
+    Ok(reservation)
+}
+
+pub async fn take_slot(db: &Db, path: LoginPath<'_>) -> Result<(), AppError> {
+    reserve(db, path).await.map(drop)
+}
+
+pub async fn release_in(
+    conn: &mut PgConnection,
+    reservation: &Reservation,
+) -> Result<(), AppError> {
+    sqlx::query("DELETE FROM login_attempts WHERE id = ANY($1)")
+        .bind(reservation.ids())
+        .execute(conn)
+        .await
+        .map_err(DbError::from)?;
+    Ok(())
+}
+
+pub async fn release(db: &Db, reservation: &Reservation) -> Result<(), AppError> {
+    let mut tx = db.system_tx().await?;
+    release_in(tx.conn(), reservation).await?;
     tx.commit().await?;
     Ok(())
 }
@@ -340,132 +437,5 @@ pub async fn clear_success(conn: &mut PgConnection, path: LoginPath<'_>) -> Resu
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const IP: IpAddr = IpAddr::V4(std::net::Ipv4Addr::new(192, 0, 2, 1));
-
-    #[test]
-    fn limits_match_the_policy() {
-        assert_eq!(LOGIN_WINDOW.as_secs(), 900);
-        let limits = [
-            (Scope::EmailIp, "email_ip", 5),
-            (Scope::Ip, "ip", 50),
-            (Scope::Email, "email", 100),
-            (Scope::Device, "device", 10),
-            (Scope::PasswordChange, "password_change", 5),
-            (Scope::Mfa, "mfa", 5),
-            (Scope::Reauth, "reauth", 5),
-            (Scope::Passkey, "passkey", 20),
-            (Scope::OauthRegister, "oauth_register", 20),
-            (Scope::OauthToken, "oauth_token", 60),
-            (Scope::VerifyResend, "verify_resend", 3),
-            (Scope::ResetEmail, "reset_email", 5),
-            (Scope::ResetIp, "reset_ip", 20),
-            (Scope::SignupExisting, "signup_existing", 3),
-        ];
-        for (scope, name, limit) in limits {
-            assert_eq!((scope.as_str(), scope.limit()), (name, limit));
-            let window = match name {
-                "oauth_register" | "verify_resend" | "reset_email" | "reset_ip" => 3600,
-                "oauth_token" => 60,
-                "signup_existing" => 86_400,
-                _ => 900,
-            };
-            assert_eq!(scope.window().as_secs(), window, "{name}");
-        }
-        let names: Vec<&str> = SCOPES.iter().map(|scope| scope.as_str()).collect();
-        let listed: Vec<&str> = limits.iter().map(|(_, name, _)| *name).collect();
-        assert_eq!(names, listed);
-    }
-
-    #[test]
-    fn keys_are_hashed_with_their_scope_prefix() {
-        let expected: [u8; 32] = Sha256::digest(b"email:ann@example.com").into();
-        assert_eq!(email_key("  Ann@Example.COM "), expected);
-        let ip: [u8; 32] = Sha256::digest(b"ip:192.0.2.1").into();
-        assert_eq!(ip_key(IP), ip);
-        let pair: [u8; 32] = Sha256::digest(b"email_ip:ann@example.com|192.0.2.1").into();
-        assert_eq!(email_ip_key(" ANN@example.com", IP), pair);
-        let token = Token::generate();
-        let mut device = b"device:".to_vec();
-        device.extend_from_slice(&token.hash());
-        let device: [u8; 32] = Sha256::digest(&device).into();
-        assert_eq!(device_key(&token), device);
-    }
-
-    #[test]
-    fn each_path_has_its_own_scopes() {
-        let token = Token::generate();
-        let device = LoginPath::Device(&token);
-        assert_eq!(keys(device), vec![(Scope::Device, device_key(&token))]);
-        assert_eq!(success_key(device), (Scope::Device, device_key(&token)));
-        let open = LoginPath::Open {
-            email: "ann@example.com",
-            ip: IP,
-        };
-        let expected = vec![
-            (Scope::EmailIp, email_ip_key("ann@example.com", IP)),
-            (Scope::Ip, ip_key(IP)),
-            (Scope::Email, email_key("ann@example.com")),
-        ];
-        assert_eq!(keys(open), expected);
-        assert_eq!(success_key(open), expected[0]);
-        let user = UserId::new();
-        let text = format!("password_change:{}", user.as_uuid());
-        let key: [u8; 32] = Sha256::digest(text.as_bytes()).into();
-        assert_eq!(password_change_key(user), key);
-        let change = LoginPath::PasswordChange(user);
-        assert_eq!(keys(change), vec![(Scope::PasswordChange, key)]);
-        assert_eq!(success_key(change), (Scope::PasswordChange, key));
-        let text = format!("mfa:{}", user.as_uuid());
-        let key: [u8; 32] = Sha256::digest(text.as_bytes()).into();
-        assert_eq!(mfa_key(user), key);
-        let mfa = LoginPath::Mfa(user);
-        assert_eq!(keys(mfa), vec![(Scope::Mfa, key)]);
-        assert_eq!(success_key(mfa), (Scope::Mfa, key));
-        let text = format!("reauth:{}", user.as_uuid());
-        let key: [u8; 32] = Sha256::digest(text.as_bytes()).into();
-        assert_eq!(reauth_key(user), key);
-        let reauth = LoginPath::Reauth(user);
-        assert_eq!(keys(reauth), vec![(Scope::Reauth, key)]);
-        assert_eq!(success_key(reauth), (Scope::Reauth, key));
-        let key: [u8; 32] = Sha256::digest(b"passkey:192.0.2.1").into();
-        assert_eq!(passkey_key(IP), key);
-        let passkey = LoginPath::Passkey(IP);
-        assert_eq!(keys(passkey), vec![(Scope::Passkey, key)]);
-        assert_eq!(success_key(passkey), (Scope::Passkey, key));
-        let key: [u8; 32] = Sha256::digest(b"oauth_register:192.0.2.1").into();
-        assert_eq!(oauth_register_key(IP), key);
-        let register = LoginPath::OauthRegister(IP);
-        assert_eq!(keys(register), vec![(Scope::OauthRegister, key)]);
-        assert_eq!(success_key(register), (Scope::OauthRegister, key));
-        let key: [u8; 32] = Sha256::digest(b"oauth_token:192.0.2.1").into();
-        assert_eq!(oauth_token_key(IP), key);
-        let token = LoginPath::OauthToken(IP);
-        assert_eq!(keys(token), vec![(Scope::OauthToken, key)]);
-        assert_eq!(success_key(token), (Scope::OauthToken, key));
-        let text = format!("verify_resend:{}", user.as_uuid());
-        let key: [u8; 32] = Sha256::digest(text.as_bytes()).into();
-        assert_eq!(verify_resend_key(user), key);
-        let resend = LoginPath::VerifyResend(user);
-        assert_eq!(keys(resend), vec![(Scope::VerifyResend, key)]);
-        assert_eq!(success_key(resend), (Scope::VerifyResend, key));
-        let email: [u8; 32] = Sha256::digest(b"reset_email:ann@example.com").into();
-        assert_eq!(reset_email_key(" Ann@Example.com"), email);
-        let ip: [u8; 32] = Sha256::digest(b"reset_ip:192.0.2.1").into();
-        assert_eq!(reset_ip_key(IP), ip);
-        let reset = LoginPath::Reset {
-            email: "ann@example.com",
-            ip: IP,
-        };
-        let expected = vec![(Scope::ResetEmail, email), (Scope::ResetIp, ip)];
-        assert_eq!(keys(reset), expected);
-        assert_eq!(success_key(reset), expected[0]);
-        let key: [u8; 32] = Sha256::digest(b"signup_existing:ann@example.com").into();
-        assert_eq!(signup_existing_key(" Ann@Example.com"), key);
-        let existing = LoginPath::SignupExisting("ann@example.com");
-        assert_eq!(keys(existing), vec![(Scope::SignupExisting, key)]);
-        assert_eq!(success_key(existing), (Scope::SignupExisting, key));
-    }
-}
+#[path = "throttle_tests.rs"]
+mod tests;

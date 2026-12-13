@@ -245,7 +245,7 @@ async fn e2_five_wrong_passwords_throttle_the_sixth_attempt() {
         .unwrap();
     sqlx::query(
         "UPDATE login_attempts SET attempted_at = now() - interval '16 minutes' \
-         WHERE id = (SELECT min(id) FROM login_attempts)",
+         WHERE id = (SELECT min(id) FROM login_attempts WHERE scope = 'password_change')",
     )
     .execute(db.pool())
     .await

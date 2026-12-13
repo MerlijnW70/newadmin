@@ -87,7 +87,7 @@ pub fn public_message(error: &AppError) -> String {
         AppError::UnsupportedMediaType | AppError::Unsupported { .. } => {
             "Unsupported media type".into()
         }
-        AppError::RateLimited => "Too many requests".into(),
+        AppError::RateLimited | AppError::LimitReached { .. } => "Too many requests".into(),
         AppError::Timeout => "Request timed out".into(),
         AppError::Unavailable | AppError::ServiceUnavailable { .. } => "Service unavailable".into(),
         AppError::Internal(_) => "Internal server error".into(),

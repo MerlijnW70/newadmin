@@ -105,7 +105,7 @@ async fn r2_e2_a_new_address_is_pending_unverified_and_gets_a_verification_mail(
     assert_eq!(signup_events(db).await, 1);
     assert_eq!(count(db, "SELECT count(*) FROM auth_events").await, 1);
     let sql = "SELECT count(*) FROM login_attempts";
-    assert_eq!(count(db, sql).await, 0);
+    assert_eq!(count(db, sql).await, 1);
     test.drop_db().await.unwrap();
 }
 
@@ -285,5 +285,24 @@ async fn e3_concurrent_signups_for_one_new_address_make_one_account() {
     let sql = "SELECT count(*) FROM account_mails WHERE kind = 'verify_email'";
     assert_eq!(count(db, sql).await, 1);
     assert_eq!(signup_events(db).await, 2);
+    test.drop_db().await.unwrap();
+}
+
+#[tokio::test]
+async fn e4_the_eleventh_mailed_signup_from_one_address_is_refused_without_mail() {
+    let test = TestDb::create().await.unwrap();
+    let db = test.db();
+    let key = key();
+    for n in 0..10 {
+        pending(db, &key, &format!("person{n}@example.com")).await;
+    }
+    let rows = count(db, ROWS).await;
+    let mails = kinds(db).await;
+    assert_eq!(mails.len(), 10);
+    let password = Token::generate().encode();
+    let refused = mailed(db, &key, input("eleven@example.com", &password, "Acme")).await;
+    assert_eq!(refused.err(), Some(AppError::RateLimited));
+    assert_eq!(count(db, ROWS).await, rows);
+    assert_eq!(kinds(db).await, mails);
     test.drop_db().await.unwrap();
 }

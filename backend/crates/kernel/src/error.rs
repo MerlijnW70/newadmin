@@ -48,6 +48,8 @@ pub enum AppError {
     Unsupported { code: Code },
     #[error("rate limited")]
     RateLimited,
+    #[error("limit reached: {code}")]
+    LimitReached { code: Code },
     #[error("timeout")]
     Timeout,
     #[error("service unavailable")]
@@ -71,7 +73,7 @@ impl AppError {
             AppError::Unprocessable { .. } => 422,
             AppError::PayloadTooLarge => 413,
             AppError::UnsupportedMediaType | AppError::Unsupported { .. } => 415,
-            AppError::RateLimited => 429,
+            AppError::RateLimited | AppError::LimitReached { .. } => 429,
             AppError::Timeout => 408,
             AppError::Unavailable | AppError::ServiceUnavailable { .. } => 503,
             AppError::Internal(_) => 500,
@@ -87,7 +89,8 @@ impl AppError {
             | AppError::Unauthenticated { code }
             | AppError::Gone { code }
             | AppError::Unsupported { code }
-            | AppError::ServiceUnavailable { code } => *code,
+            | AppError::ServiceUnavailable { code }
+            | AppError::LimitReached { code } => *code,
             AppError::Validation { .. } => codes::VALIDATION_FAILED,
             AppError::Unauthorized => codes::UNAUTHORIZED,
             AppError::Forbidden => codes::FORBIDDEN,
@@ -115,6 +118,7 @@ mod tests {
     const EXTRACTION_FAILED: Code = Code::new("inbox_extraction_failed");
     const FILE_TYPE_UNSUPPORTED: Code = Code::new("inbox_file_type_unsupported");
     const MFA_UNAVAILABLE: Code = Code::new("mfa_unavailable");
+    const BUDGET: Code = Code::new("ai_budget_exhausted");
 
     fn all() -> Vec<(AppError, u16, &'static str)> {
         vec![
@@ -186,6 +190,11 @@ mod tests {
                 "inbox_file_type_unsupported",
             ),
             (AppError::RateLimited, 429, "rate_limited"),
+            (
+                AppError::LimitReached { code: BUDGET },
+                429,
+                "ai_budget_exhausted",
+            ),
             (AppError::Timeout, 408, "timeout"),
             (AppError::Unavailable, 503, "unavailable"),
             (

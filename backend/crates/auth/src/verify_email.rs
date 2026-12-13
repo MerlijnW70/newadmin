@@ -9,7 +9,7 @@ use crate::account_mail::{MailKind, MailSetup, enqueue, user_locale};
 use crate::account_mail_text::{verify_email as verify_text, verify_link};
 use crate::codes::{EMAIL_ALREADY_VERIFIED, EMAIL_NOT_VERIFIED, TOKEN_INVALID};
 use crate::events::{EventContext, EventKind, record_event};
-use crate::throttle::{LoginPath, is_blocked, record_failure_in};
+use crate::throttle::{LoginPath, reserve_in};
 use crate::token::Token;
 
 pub const VERIFY_TTL: Duration = Duration::from_secs(24 * 60 * 60);
@@ -158,8 +158,7 @@ pub async fn require_verified(
         return Ok(());
     }
     let path = LoginPath::VerifyResend(user);
-    if !is_blocked(&mut *conn, path).await? {
-        record_failure_in(&mut *conn, path).await?;
+    if reserve_in(&mut *conn, path).await?.is_some() {
         queue_verification(&mut *conn, setup, user).await?;
     }
     record_event(conn, EventKind::SigninUnverified, Some(user), context).await?;
@@ -180,10 +179,9 @@ pub async fn resend_verification(
         });
     }
     let path = LoginPath::VerifyResend(user);
-    if is_blocked(tx.conn(), path).await? {
+    if reserve_in(tx.conn(), path).await?.is_none() {
         return Err(AppError::RateLimited);
     }
-    record_failure_in(tx.conn(), path).await?;
     queue_verification(tx.conn(), setup, user).await?;
     tx.commit().await?;
     Ok(())

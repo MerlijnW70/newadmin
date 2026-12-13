@@ -4077,6 +4077,14 @@ export interface operations {
                     "application/json": components["schemas"]["ChatOutcome"];
                 };
             };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -4106,6 +4114,14 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChatOutcome"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             default: {
@@ -4390,6 +4406,14 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChatOutcome"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             default: {
@@ -4798,6 +4822,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             default: {
                 headers: {
@@ -6431,6 +6463,14 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

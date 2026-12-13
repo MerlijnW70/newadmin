@@ -235,6 +235,7 @@ async fn record_inbox_fields(
         (status = 201, description = "AI read the document; its fields wait for review as a proposal with one inbox.record_fields step", body = Proposal),
         (status = 409, description = "inbox_fields_not_pending, inbox_extraction_open or ai_extraction_unavailable", body = ErrorResponse),
         (status = 422, description = "inbox_extraction_failed: neither model gave usable fields", body = ErrorResponse),
+        (status = 429, description = "ai_budget_exhausted: the organization used its AI budget for today", body = ErrorResponse),
         (status = "default", description = "Error", body = ErrorResponse),
     ),
     security(("session_cookie" = [], "csrf_header" = [])),

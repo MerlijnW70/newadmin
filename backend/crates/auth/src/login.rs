@@ -12,7 +12,7 @@ use crate::events::{EventContext, EventKind, prune_if_due, record_event};
 use crate::mfa_login::{issue_challenge, totp_enabled};
 use crate::password::{DUMMY_HASH, hash_password, needs_rehash, verify_password};
 use crate::session::{NewSession, insert_session, revoke_session};
-use crate::throttle::{LoginPath, clear_success, is_blocked, record_failure_in};
+use crate::throttle::{LoginPath, clear_success, release_in, reserve_in};
 use crate::token::Token;
 use crate::verify_email::require_verified;
 
@@ -118,11 +118,11 @@ pub async fn login(
     };
     let context = EventContext::new(input.ip, input.user_agent.as_deref(), trusted.is_some());
     let mut tx = db.system_tx().await?;
-    if is_blocked(tx.conn(), path).await? {
+    let Some(reservation) = reserve_in(tx.conn(), path).await? else {
         record_event(tx.conn(), EventKind::LoginThrottled, trusted, &context).await?;
         tx.commit().await?;
         return Err(AppError::RateLimited);
-    }
+    };
     tx.commit().await?;
     let account = find_account(db, &input.email).await?;
     let stored = account
@@ -134,13 +134,13 @@ pub async fn login(
         account => {
             let known = account.map(|(user, _)| UserId::from_uuid(user));
             let mut tx = db.system_tx().await?;
-            record_failure_in(tx.conn(), path).await?;
             record_event(tx.conn(), EventKind::LoginFailed, known, &context).await?;
             tx.commit().await?;
             return Err(AppError::Unauthorized);
         }
     };
     let mut tx = db.system_tx().await?;
+    release_in(tx.conn(), &reservation).await?;
     let gate = require_verified(tx.conn(), user, mail, &context).await;
     tx.commit().await?;
     gate?;

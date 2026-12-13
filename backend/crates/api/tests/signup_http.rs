@@ -1,10 +1,13 @@
 #![cfg(test)]
 
+use std::net::SocketAddr;
+
 use api::{AppState, build_router};
 use auth::testing::TEST_ORIGIN;
 use auth::{Token, deliver_due};
 use axum::Router;
 use axum::body::Body;
+use axum::extract::ConnectInfo;
 use axum::http::{Request, header};
 use config::{AppIdentity, DataKey, Settings, WebauthnSettings};
 use db::{Db, TestDb};
@@ -183,5 +186,51 @@ async fn r4_a_pending_signup_still_revokes_the_callers_session() {
         raw(&app, "GET", SESSION, &cookie, Value::Null).await.status,
         401
     );
+    test_db.drop_db().await.unwrap();
+}
+
+async fn register_from(app: &Router, peer: &str, email: &str) -> (u16, Value) {
+    let body = signup(email, "correct horse battery", "Fictional Works");
+    let mut request = Request::builder()
+        .method("POST")
+        .uri(REGISTER)
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(body.to_string()))
+        .unwrap();
+    let peer: SocketAddr = peer.parse().unwrap();
+    request.extensions_mut().insert(ConnectInfo(peer));
+    let response = app.clone().oneshot(request).await.unwrap();
+    let status = response.status().as_u16();
+    let bytes = response.into_body().collect().await.unwrap().to_bytes();
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
+}
+
+#[tokio::test]
+async fn e4_the_eleventh_signup_from_one_address_gets_429_and_no_mail() {
+    let test_db = TestDb::create().await.unwrap();
+    let db = test_db.db();
+    let app = router(db);
+    for n in 0..10 {
+        let email = format!("person{n}@example.com");
+        let (status, _) = register_from(&app, "203.0.113.80:4000", &email).await;
+        assert_eq!(status, 202);
+    }
+    let users = count(db, "SELECT count(*) FROM users").await;
+    let mails = count(db, "SELECT count(*) FROM account_mails").await;
+    assert_eq!((users, mails), (10, 10));
+    let (status, body) = register_from(&app, "203.0.113.80:4001", "eleven@example.com").await;
+    assert_eq!(status, 429);
+    assert_eq!(body["error"]["code"], "rate_limited");
+    assert_eq!(body["error"]["message"], "Too many requests");
+    let organizations = count(db, "SELECT count(*) FROM organizations").await;
+    assert_eq!(count(db, "SELECT count(*) FROM users").await, 10);
+    assert_eq!(organizations, 10);
+    assert_eq!(count(db, "SELECT count(*) FROM account_mails").await, 10);
+    let (status, _) = register_from(&app, "198.51.100.80:4000", "eleven@example.com").await;
+    assert_eq!(status, 202);
+    assert_eq!(count(db, "SELECT count(*) FROM users").await, 11);
     test_db.drop_db().await.unwrap();
 }

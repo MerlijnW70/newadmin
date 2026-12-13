@@ -11,7 +11,7 @@ use crate::events::{EventContext, EventKind, record_event};
 use crate::mfa::{check_factor, unavailable};
 use crate::mfa_login::totp_enabled;
 use crate::password::verify_password;
-use crate::throttle::{LoginPath, clear_success, is_blocked, record_failure_in};
+use crate::throttle::{LoginPath, Reservation, clear_success, release, reserve_in};
 use crate::token::Token;
 
 pub const STEP_UP_WINDOW: Duration = Duration::from_secs(10 * 60);
@@ -43,15 +43,19 @@ fn wrong_code() -> AppError {
     invalid("code", MFA_CODE_INVALID, "The code is not valid")
 }
 
-async fn reject_if_blocked(db: &Db, user: UserId, ctx: &EventContext) -> Result<(), AppError> {
+async fn reserve_attempt(
+    db: &Db,
+    user: UserId,
+    ctx: &EventContext,
+) -> Result<Reservation, AppError> {
     let mut tx = db.system_tx().await?;
-    if is_blocked(tx.conn(), LoginPath::Reauth(user)).await? {
+    let Some(reservation) = reserve_in(tx.conn(), LoginPath::Reauth(user)).await? else {
         record_event(tx.conn(), EventKind::LoginThrottled, Some(user), ctx).await?;
         tx.commit().await?;
         return Err(AppError::RateLimited);
-    }
+    };
     tx.commit().await?;
-    Ok(())
+    Ok(reservation)
 }
 
 async fn stored_hash(db: &Db, user: UserId) -> Result<String, AppError> {
@@ -68,7 +72,6 @@ async fn stored_hash(db: &Db, user: UserId) -> Result<String, AppError> {
 
 async fn record_failure(db: &Db, user: UserId, ctx: &EventContext) -> Result<(), AppError> {
     let mut tx = db.system_tx().await?;
-    record_failure_in(tx.conn(), LoginPath::Reauth(user)).await?;
     record_event(tx.conn(), EventKind::ReauthFailed, Some(user), ctx).await?;
     tx.commit().await?;
     Ok(())
@@ -126,8 +129,14 @@ pub async fn reauthenticate(
     code: Option<String>,
     ctx: &EventContext,
 ) -> Result<(), AppError> {
-    reject_if_blocked(db, user, ctx).await?;
-    let stored = stored_hash(db, user).await?;
+    let reservation = reserve_attempt(db, user, ctx).await?;
+    let stored = match stored_hash(db, user).await {
+        Ok(stored) => stored,
+        Err(error) => {
+            release(db, &reservation).await?;
+            return Err(error);
+        }
+    };
     if !verify_password(password.to_string(), stored).await? {
         record_failure(db, user, ctx).await?;
         return Err(wrong_password());

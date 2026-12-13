@@ -13,7 +13,7 @@ use crate::events::{EventContext, EventKind, record_event};
 use crate::login::{LoginResult, oldest_organization};
 use crate::mfa::{Factor, check_factor, record_code_failure, unavailable};
 use crate::session::insert_session;
-use crate::throttle::{LoginPath, clear_success, is_blocked};
+use crate::throttle::{LoginPath, clear_success, reserve_in};
 use crate::token::Token;
 
 pub const CHALLENGE_TTL: Duration = Duration::from_secs(5 * 60);
@@ -84,7 +84,7 @@ async fn valid_device(
     Ok(found.and_then(|hash| hash.try_into().ok()))
 }
 
-type ChallengeRow = (Uuid, Option<Vec<u8>>, i32);
+type ChallengeRow = (Uuid, Option<Vec<u8>>);
 
 pub async fn complete_mfa(
     db: &Db,
@@ -95,24 +95,33 @@ pub async fn complete_mfa(
 ) -> Result<LoginResult, AppError> {
     let mut tx = db.system_tx().await?;
     let row: Option<ChallengeRow> = sqlx::query_as(
-        "SELECT user_id, device_hash, attempts FROM mfa_challenges \
-         WHERE token_hash = $1 AND expires_at > now() FOR UPDATE",
+        "SELECT user_id, device_hash FROM mfa_challenges \
+         WHERE token_hash = $1 AND expires_at > now()",
     )
     .bind(challenge.hash().as_slice())
     .fetch_optional(tx.conn())
     .await
     .map_err(DbError::from)?;
-    let Some((user, device_hash, attempts)) = row else {
+    let Some((user, device_hash)) = row else {
         return Err(AppError::Unauthorized);
     };
     let user = UserId::from_uuid(user);
-    if attempts >= MAX_CHALLENGE_ATTEMPTS {
+    let counted: Option<i32> = sqlx::query_scalar(
+        "UPDATE mfa_challenges SET attempts = attempts + 1 \
+         WHERE token_hash = $1 AND attempts < $2 RETURNING attempts",
+    )
+    .bind(challenge.hash().as_slice())
+    .bind(MAX_CHALLENGE_ATTEMPTS)
+    .fetch_optional(tx.conn())
+    .await
+    .map_err(DbError::from)?;
+    if counted.is_none() {
         delete_challenge(tx.conn(), challenge).await?;
         tx.commit().await?;
         return Err(AppError::Unauthorized);
     }
     let key = key.ok_or_else(unavailable)?;
-    if is_blocked(tx.conn(), LoginPath::Mfa(user)).await? {
+    if reserve_in(tx.conn(), LoginPath::Mfa(user)).await?.is_none() {
         return Err(AppError::RateLimited);
     }
     let trusted = valid_device(tx.conn(), user, device_hash.as_deref()).await?;
@@ -121,11 +130,6 @@ pub async fn complete_mfa(
         ..ctx.clone()
     };
     let Some(factor) = check_factor(tx.conn(), key, user, code).await? else {
-        sqlx::query("UPDATE mfa_challenges SET attempts = attempts + 1 WHERE token_hash = $1")
-            .bind(challenge.hash().as_slice())
-            .execute(tx.conn())
-            .await
-            .map_err(DbError::from)?;
         record_code_failure(tx.conn(), user, &context).await?;
         tx.commit().await?;
         return Err(AppError::Unauthenticated {

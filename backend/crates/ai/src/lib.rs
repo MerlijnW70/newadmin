@@ -1,4 +1,5 @@
 pub mod agent;
+pub mod budget;
 pub mod claude;
 pub mod demo;
 pub mod names;
@@ -10,6 +11,7 @@ pub mod reconcile;
 pub mod usage;
 
 pub use agent::{ChatInput, ChatOutcome, MAX_ROUNDS, run_checked, run_turn};
+pub use budget::ensure_within;
 pub use claude::ClaudeProvider;
 pub use demo::DemoProvider;
 pub use names::{from_api, to_api};

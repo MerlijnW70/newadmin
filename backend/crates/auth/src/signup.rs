@@ -13,7 +13,7 @@ use crate::events::{EventContext, EventKind, record_event};
 use crate::password::hash_password;
 use crate::screening::{PasswordContext, PasswordPolicy};
 use crate::session::{NewSession, insert_session};
-use crate::throttle::{LoginPath, is_blocked, record_failure_in};
+use crate::throttle::{LoginPath, reserve_in, take_slot};
 use crate::verify_email::queue_verification;
 
 pub use kernel::email::normalize_email;
@@ -210,10 +210,9 @@ async fn notify_existing(
     email: &str,
 ) -> Result<(), AppError> {
     let path = LoginPath::SignupExisting(email);
-    if is_blocked(&mut *conn, path).await? {
+    if reserve_in(&mut *conn, path).await?.is_none() {
         return Ok(());
     }
-    record_failure_in(&mut *conn, path).await?;
     queue_signup_existing(conn, setup, user).await?;
     Ok(())
 }
@@ -282,6 +281,7 @@ pub async fn signup(
     };
     let password = policy.screen(&input.password, &password_context).await?;
     let valid = validate(&input, password)?;
+    take_slot(db, LoginPath::Signup(context.ip)).await?;
     let password_hash = hash_password(input.password).await?;
     match mail {
         Some(setup) => {

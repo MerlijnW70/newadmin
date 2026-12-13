@@ -1,7 +1,8 @@
 #![cfg(test)]
 
 use config::ai::{
-    DEFAULT_EXTRACT_LARGE, DEFAULT_EXTRACT_SMALL, EXTRACT_LARGE_VAR, EXTRACT_SMALL_VAR,
+    DAILY_TOKEN_BUDGET_VAR, DEFAULT_DAILY_TOKEN_BUDGET, DEFAULT_EXTRACT_LARGE,
+    DEFAULT_EXTRACT_SMALL, EXTRACT_LARGE_VAR, EXTRACT_SMALL_VAR,
 };
 use config::{AiSettings, ConfigError, Environment};
 
@@ -78,5 +79,25 @@ fn r1_the_extract_models_are_one_to_a_hundred_allowed_characters() {
             assert_eq!((name, got.as_str()), (var, value));
             assert_eq!(reason, "must be 1 to 100 characters from a-z, 0-9, . and -");
         }
+    }
+}
+
+#[test]
+fn r5_the_daily_token_budget_defaults_to_two_million_and_is_positive() {
+    assert_eq!(DAILY_TOKEN_BUDGET_VAR, "APP_AI_DAILY_TOKEN_BUDGET");
+    assert_eq!(DEFAULT_DAILY_TOKEN_BUDGET, 2_000_000);
+    assert_eq!(parse(&[]).unwrap().daily_token_budget, Some(2_000_000));
+    assert_eq!(AiSettings::default().daily_token_budget, Some(2_000_000));
+    for (value, expected) in [("1", 1), ("1000", 1000), ("18446744073709551615", u64::MAX)] {
+        let settings = parse(&[(DAILY_TOKEN_BUDGET_VAR, value)]).unwrap();
+        assert_eq!(settings.daily_token_budget, Some(expected));
+    }
+    for value in ["0", "-1", "x", "", "18446744073709551616"] {
+        let (name, got, reason) = rejected(&[(DAILY_TOKEN_BUDGET_VAR, value)]);
+        assert_eq!((name, got.as_str()), (DAILY_TOKEN_BUDGET_VAR, value));
+        assert_eq!(
+            reason,
+            format!("must be a whole number from 1 to {}", u64::MAX)
+        );
     }
 }

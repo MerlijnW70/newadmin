@@ -23,3 +23,12 @@ Dutch tax law requires keeping the administration for 7 years. The database enfo
 - Fiscal records are append-only for 7 years: the audit log, documents, payments, bank statements, transactions and matches, received inbox documents, Peppol transmissions, mail records, import runs and reminders. Their foreign keys to organizations and users restrict deletes instead of cascading, and guards refuse the updates and deletes that would change the record.
 - Offboarding an organization means archiving it, never deleting it. The tenant role has no right to delete organizations or users.
 - Removing data after the retention period is a deliberate operator task that needs a reviewed migration, never an app feature.
+
+## AI budget
+
+Every organization has a daily budget of AI tokens: the input plus output tokens of all model calls recorded in `ai_usage` since midnight Europe/Amsterdam.
+
+- Set it with `APP_AI_DAILY_TOKEN_BUDGET`, a whole number of at least 1. The default is `2000000`.
+- The budget is checked before every model call: each round of a chat, reconcile or quote-drafting turn, and each inbox extraction call.
+- At or over the budget the request is refused with HTTP 429 and code `ai_budget_exhausted`, and no model is called. A turn that reaches the budget after a round records that round's usage, stops, and creates no proposal.
+- The budget resets at midnight Europe/Amsterdam. The eval CLI (`server eval`) is not subject to the budget.

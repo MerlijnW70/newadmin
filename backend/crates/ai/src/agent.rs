@@ -15,6 +15,7 @@ use tools::{Effect, dispatch, registry, tools_for};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
+use crate::budget::check;
 use crate::names::{from_api, to_api};
 use crate::prompt::{PromptContext, system_prompt};
 use crate::provider::{Message, MessagesRequest, Mode, Provider, ToolDef, Usage};
@@ -248,6 +249,14 @@ pub async fn run_checked(
     let mut failure = None;
     let mut last = Vec::new();
     while rounds < MAX_ROUNDS {
+        let used = usage.input_tokens.saturating_add(usage.output_tokens);
+        if let Err(error) = check(db, tenant, settings.daily_token_budget, used).await {
+            if rounds == 0 {
+                return Err(error);
+            }
+            failure = Some(error);
+            break;
+        }
         let response = match provider.complete(&request).await {
             Ok(response) => response,
             Err(error) => {

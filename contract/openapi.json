@@ -1281,6 +1281,16 @@
               }
             }
           },
+          "429": {
+            "description": "ai_budget_exhausted: the organization used its AI budget for today",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "default": {
             "description": "Error",
             "content": {
@@ -1323,6 +1333,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ChatOutcome"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "ai_budget_exhausted: the organization used its AI budget for today",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1810,6 +1830,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ChatOutcome"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "ai_budget_exhausted: the organization used its AI budget for today",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -2367,6 +2397,16 @@
           },
           "202": {
             "description": "With account mail: request accepted with an empty body and no session; a new address gets a verification mail, an existing address gets a notice mail, and both cases answer the same"
+          },
+          "429": {
+            "description": "rate_limited: more than 10 sign-ups from this address in an hour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error",
@@ -5170,6 +5210,16 @@
           },
           "422": {
             "description": "inbox_extraction_failed: neither model gave usable fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "ai_budget_exhausted: the organization used its AI budget for today",
             "content": {
               "application/json": {
                 "schema": {

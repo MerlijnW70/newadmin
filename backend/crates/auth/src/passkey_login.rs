@@ -18,7 +18,7 @@ use crate::events::{EventContext, EventKind, record_event};
 use crate::login::{LoginResult, oldest_organization};
 use crate::passkey::{ceremony_invalid, internal, relying_party, stored_passkeys};
 use crate::session::{insert_session, mark_authenticated};
-use crate::throttle::{LoginPath, is_blocked, record_failure_in};
+use crate::throttle::{LoginPath, blocked_in, release_in, reserve_in};
 use crate::token::Token;
 use crate::verify_email::require_verified;
 
@@ -81,7 +81,7 @@ pub async fn start_login(
 ) -> Result<(Token, RequestChallengeResponse), AppError> {
     let webauthn = relying_party(settings)?;
     let mut tx = db.system_tx().await?;
-    if is_blocked(tx.conn(), LoginPath::Passkey(ip)).await? {
+    if blocked_in(tx.conn(), LoginPath::Passkey(ip)).await? {
         return Err(AppError::RateLimited);
     }
     let (challenge, state) = webauthn
@@ -171,8 +171,13 @@ pub async fn finish_login(
     let Some((_, state)) = take(tx.conn(), ceremony, CeremonyKind::Authenticate).await? else {
         return Err(ceremony_invalid());
     };
+    let path = LoginPath::Passkey(input.ip);
+    let Some(reservation) = reserve_in(tx.conn(), path).await? else {
+        return Err(AppError::RateLimited);
+    };
     match verify_login(tx.conn(), &webauthn, state, credential).await? {
         Ok(user) => {
+            release_in(tx.conn(), &reservation).await?;
             let context = EventContext::new(input.ip, input.user_agent, false);
             if let Err(error) = require_verified(tx.conn(), user, mail, &context).await {
                 tx.commit().await?;
@@ -184,7 +189,6 @@ pub async fn finish_login(
         }
         Err(user) => {
             let context = EventContext::new(input.ip, input.user_agent, false);
-            record_failure_in(tx.conn(), LoginPath::Passkey(input.ip)).await?;
             record_event(tx.conn(), EventKind::PasskeyLoginFailed, user, &context).await?;
             tx.commit().await?;
             Err(AppError::Unauthorized)
@@ -199,7 +203,7 @@ pub async fn start_reauth(
 ) -> Result<(Token, RequestChallengeResponse), AppError> {
     let webauthn = relying_party(settings)?;
     let mut tx = db.system_tx().await?;
-    if is_blocked(tx.conn(), LoginPath::Reauth(user)).await? {
+    if blocked_in(tx.conn(), LoginPath::Reauth(user)).await? {
         return Err(AppError::RateLimited);
     }
     let passkeys = stored_passkeys(tx.conn(), user).await?;
@@ -254,16 +258,19 @@ pub async fn finish_reauth(
     let Some((_, state)) = taken.filter(|(owner, _)| *owner == Some(user)) else {
         return Err(ceremony_invalid());
     };
+    let Some(reservation) = reserve_in(tx.conn(), LoginPath::Reauth(user)).await? else {
+        return Err(AppError::RateLimited);
+    };
     let verified = verify_reauth(tx.conn(), &webauthn, user, state, input.credential).await;
     if let Err(error) = verified {
         if error != AppError::Unauthorized {
             return Err(error);
         }
-        record_failure_in(tx.conn(), LoginPath::Reauth(user)).await?;
         record_event(tx.conn(), EventKind::ReauthFailed, Some(user), ctx).await?;
         tx.commit().await?;
         return Err(error);
     }
+    release_in(tx.conn(), &reservation).await?;
     mark_authenticated(tx.conn(), user, input.session).await?;
     record_event(tx.conn(), EventKind::Reauthenticated, Some(user), ctx).await?;
     tx.commit().await?;

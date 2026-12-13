@@ -41,3 +41,4 @@ pub const STALE_VERSION: Code = Code::new("stale_version");
 pub const UNSUPPORTED_CURRENCY: Code = Code::new("unsupported_currency");
 pub const XML_TOO_DEEP: Code = Code::new("xml_too_deep");
 pub const SPREADSHEET_TOO_LARGE: Code = Code::new("spreadsheet_too_large");
+pub const AI_BUDGET_EXHAUSTED: Code = Code::new("ai_budget_exhausted");

@@ -194,6 +194,7 @@ export const nl: Messages = {
   "proposal.price_check.skipped": "Niet gecontroleerd: kortingsregel",
   "proposal.price_check.tiers_unchecked": "Staffelprijzen vallen buiten deze controle.",
   "error.ai_auth_failed": "De AI-aanbieder accepteert de API-sleutel niet. Vraag de beheerder de sleutel te controleren.",
+  "error.ai_budget_exhausted": "Het AI-budget voor vandaag is op. Het wordt om middernacht weer aangevuld.",
   "error.allocation_mismatch": "De betalingen tellen niet op tot het bedrag van de banktransactie. Kies 1 tot 20 betalingen in dezelfde richting die samen precies dat bedrag vormen.",
   "error.already_archived": "Deze klant is al gearchiveerd.",
   "error.already_converted": "Deze offerte is al omgezet in een factuur.",

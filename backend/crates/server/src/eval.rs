@@ -47,6 +47,13 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
     Ok(parsed)
 }
 
+pub fn unbudgeted(settings: AiSettings) -> AiSettings {
+    AiSettings {
+        daily_token_budget: None,
+        ..settings
+    }
+}
+
 pub fn live_settings(
     lookup: &dyn Fn(&str) -> Option<String>,
     model: Option<&str>,
@@ -61,7 +68,7 @@ pub fn live_settings(
         settings.extract_model_small = model.to_string();
         settings.extract_model_large = model.to_string();
     }
-    Ok(settings)
+    Ok(unbudgeted(settings))
 }
 
 pub fn exit_code(report: &Report) -> u8 {
@@ -77,7 +84,7 @@ async fn report(
     if !args.live {
         let plan = Plan {
             cases_dir: dir.to_path_buf(),
-            settings: AiSettings::default(),
+            settings: unbudgeted(AiSettings::default()),
             source: Source::Replay,
             record: None,
         };
@@ -230,6 +237,10 @@ mod tests {
             configured.extract_model_large.as_str(),
         );
         assert_eq!(models, ("claude-opus-5-5", "small-x", "large-x"));
+        assert_eq!(configured.daily_token_budget, None);
+        let replay = unbudgeted(AiSettings::default());
+        assert_eq!(replay.daily_token_budget, None);
+        assert_eq!(replay.model, AiSettings::default().model);
         let chosen = live_settings(keyed, Some("m-2")).unwrap();
         let models = (
             chosen.model.as_str(),

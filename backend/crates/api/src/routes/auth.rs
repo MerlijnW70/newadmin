@@ -155,6 +155,7 @@ pub(crate) async fn issued(
     responses(
         (status = 201, description = "Without account mail: account created and signed in", body = IssuedBody),
         (status = 202, description = "With account mail: request accepted with an empty body and no session; a new address gets a verification mail, an existing address gets a notice mail, and both cases answer the same"),
+        (status = 429, description = "rate_limited: more than 10 sign-ups from this address in an hour", body = ErrorResponse),
         (status = "default", description = "Error", body = ErrorResponse),
     ),
 )]

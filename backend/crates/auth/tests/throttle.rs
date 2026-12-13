@@ -2,7 +2,10 @@
 
 use std::net::IpAddr;
 
-use auth::throttle::{device_key, email_ip_key, email_key, ip_key};
+use auth::throttle::{
+    device_key, email_ip_key, email_key, ip_key, release, release_in, reserve, reserve_in,
+    take_slot,
+};
 use auth::{
     LoginInput, LoginPath, LoginResult, PasswordPolicy, SignupInput, Token, check_login_allowed,
     prune, record_failure, signup,
@@ -273,7 +276,7 @@ async fn legacy_and_expired_rows_are_ignored_and_pruned() {
     let key = email_key(OWNER).to_vec();
     let sql = "INSERT INTO login_attempts (key_hash) SELECT $1 FROM generate_series(1, 200)";
     sqlx::query(sql).bind(key).execute(db.pool()).await.unwrap();
-    assert_eq!(count(db, "SELECT count(*) FROM login_attempts").await, 215);
+    assert_eq!(count(db, "SELECT count(*) FROM login_attempts").await, 216);
     check_login_allowed(db, open(OWNER, "192.0.2.2"))
         .await
         .unwrap();
@@ -292,7 +295,7 @@ async fn legacy_and_expired_rows_are_ignored_and_pruned() {
         Err(AppError::RateLimited)
     );
     prune(db).await.unwrap();
-    assert_eq!(count(db, "SELECT count(*) FROM login_attempts").await, 15);
+    assert_eq!(count(db, "SELECT count(*) FROM login_attempts").await, 16);
     execute(
         db,
         "UPDATE login_attempts SET attempted_at = now() - interval '15 minutes'",
@@ -300,14 +303,14 @@ async fn legacy_and_expired_rows_are_ignored_and_pruned() {
     .await;
     check_login_allowed(db, path).await.unwrap();
     prune(db).await.unwrap();
-    assert_eq!(count(db, "SELECT count(*) FROM login_attempts").await, 0);
+    assert_eq!(count(db, "SELECT count(*) FROM login_attempts").await, 1);
     sqlx::query(sql)
         .bind(email_key(OWNER).to_vec())
         .execute(db.pool())
         .await
         .unwrap();
     record_failure(db, path).await.unwrap();
-    assert_eq!(count(db, "SELECT count(*) FROM login_attempts").await, 3);
+    assert_eq!(count(db, "SELECT count(*) FROM login_attempts").await, 4);
     test.drop_db().await.unwrap();
 }
 
@@ -342,5 +345,34 @@ async fn r2_each_scope_is_pruned_after_its_own_window() {
     let left = "SELECT string_agg(scope, ',' ORDER BY scope) FROM login_attempts";
     let scopes: String = sqlx::query_scalar(left).fetch_one(db.pool()).await.unwrap();
     assert_eq!(scopes, "email,ip");
+    test.drop_db().await.unwrap();
+}
+
+#[tokio::test]
+async fn r1_a_reservation_counts_until_it_is_released() {
+    let test = TestDb::create().await.unwrap();
+    let db = test.db();
+    let path = LoginPath::Reset {
+        email: OWNER,
+        ip: ip("192.0.2.60"),
+    };
+    let first = reserve(db, path).await.unwrap();
+    assert_eq!(first.ids().len(), 2);
+    let all = "SELECT count(*) FROM login_attempts";
+    assert_eq!(count(db, all).await, 2);
+    for _ in 0..4 {
+        take_slot(db, path).await.unwrap();
+    }
+    assert_eq!(reserve(db, path).await, Err(AppError::RateLimited));
+    assert_eq!(take_slot(db, path).await, Err(AppError::RateLimited));
+    assert_eq!(count(db, all).await, 10);
+    release(db, &first).await.unwrap();
+    assert_eq!(count(db, all).await, 8);
+    let mut tx = db.system_tx().await.unwrap();
+    let again = reserve_in(tx.conn(), path).await.unwrap().unwrap();
+    assert_eq!(reserve_in(tx.conn(), path).await.unwrap(), None);
+    release_in(tx.conn(), &again).await.unwrap();
+    tx.commit().await.unwrap();
+    assert_eq!(count(db, all).await, 8);
     test.drop_db().await.unwrap();
 }
