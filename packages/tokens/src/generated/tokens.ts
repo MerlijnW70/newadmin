@@ -19,7 +19,14 @@ export const tokens = {
       "success-contrast": "#ffffff",
       "warning": "#b45309",
       "warning-contrast": "#ffffff",
-      "focus": "#2563eb"
+      "focus": "#2563eb",
+      "discount": "#be123c",
+      "discount-surface": "#fff1f2",
+      "optional": "#92400e",
+      "optional-surface": "#fffbeb",
+      "selected": "#4f46e5",
+      "selected-surface": "#eef2ff",
+      "selected-contrast": "#ffffff"
     },
     "dark": {
       "surface": "#0f172a",
@@ -39,7 +46,14 @@ export const tokens = {
       "success-contrast": "#0f172a",
       "warning": "#fbbf24",
       "warning-contrast": "#0f172a",
-      "focus": "#60a5fa"
+      "focus": "#60a5fa",
+      "discount": "#fb7185",
+      "discount-surface": "#4c0519",
+      "optional": "#fcd34d",
+      "optional-surface": "#451a03",
+      "selected": "#a5b4fc",
+      "selected-surface": "#1e1b4b",
+      "selected-contrast": "#0f172a"
     }
   },
   "space": {
@@ -60,11 +74,12 @@ export const tokens = {
     "sm": "0.25rem",
     "md": "0.375rem",
     "lg": "0.5rem",
+    "xl": "0.75rem",
     "full": "9999px"
   },
   "font": {
     "family": {
-      "sans": "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+      "sans": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
       "mono": "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace"
     },
     "size": {
@@ -92,10 +107,21 @@ export const tokens = {
   },
   "size": {
     "content-narrow": "26rem",
-    "content": "72rem"
+    "content": "72rem",
+    "line-qty": "10.25rem",
+    "line-price": "8.125rem",
+    "line-vat": "5rem",
+    "line-net": "7.75rem",
+    "line-action": "2.25rem",
+    "line-description-min": "11.25rem",
+    "totals": "18.5rem"
+  },
+  "breakpoint": {
+    "narrow": "48rem",
+    "wide": "70rem"
   }
 } as const;
 
 export type ThemeName = "light" | "dark";
 
-export type ColorToken = "surface" | "surface-raised" | "surface-sunken" | "text" | "text-muted" | "text-inverse" | "border" | "border-strong" | "accent" | "accent-hover" | "accent-contrast" | "danger" | "danger-contrast" | "success" | "success-contrast" | "warning" | "warning-contrast" | "focus";
+export type ColorToken = "surface" | "surface-raised" | "surface-sunken" | "text" | "text-muted" | "text-inverse" | "border" | "border-strong" | "accent" | "accent-hover" | "accent-contrast" | "danger" | "danger-contrast" | "success" | "success-contrast" | "warning" | "warning-contrast" | "focus" | "discount" | "discount-surface" | "optional" | "optional-surface" | "selected" | "selected-surface" | "selected-contrast";

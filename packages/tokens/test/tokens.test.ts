@@ -22,6 +22,13 @@ const COLOR_KEYS = [
   "warning",
   "warning-contrast",
   "focus",
+  "discount",
+  "discount-surface",
+  "optional",
+  "optional-surface",
+  "selected",
+  "selected-surface",
+  "selected-contrast",
 ];
 const THEMES = ["light", "dark"] as const;
 
@@ -52,6 +59,7 @@ function sharedDeclarations(): string[] {
     ["font-leading", tokens.font.leading],
     ["shadow", tokens.shadow],
     ["size", tokens.size],
+    ["breakpoint", tokens.breakpoint],
   ] as const;
   return groups.flatMap(([prefix, group]) =>
     Object.entries(group).map(([key, value]) => `--${prefix}-${key}: ${value};`),
@@ -108,9 +116,26 @@ describe("tokens.css", async () => {
         `--font-family-sans: ${tokens.font.family.sans};`,
         "--size-content-narrow: 26rem;",
         "--size-content: 72rem;",
+        "--radius-xl: 0.75rem;",
+        "--size-line-qty: 10.25rem;",
+        "--size-line-description-min: 11.25rem;",
+        "--size-totals: 18.5rem;",
+        "--breakpoint-wide: 70rem;",
       ]),
     );
-    expect(tokens.size).toEqual({ "content-narrow": "26rem", content: "72rem" });
+    expect(tokens.size).toEqual({
+      "content-narrow": "26rem",
+      content: "72rem",
+      "line-qty": "10.25rem",
+      "line-price": "8.125rem",
+      "line-vat": "5rem",
+      "line-net": "7.75rem",
+      "line-action": "2.25rem",
+      "line-description-min": "11.25rem",
+      totals: "18.5rem",
+    });
+    expect(tokens.breakpoint).toEqual({ narrow: "48rem", wide: "70rem" });
+    expect(Object.keys(tokens.radius)).toEqual(["none", "sm", "md", "lg", "xl", "full"]);
     expect(Object.keys(tokens.space)).toEqual(["0", "1", "2", "3", "4", "5", "6", "8", "10", "12", "16"]);
   });
 });
@@ -132,6 +157,19 @@ describe("cssVar", () => {
     expect(cssVar("size", "content-narrow")).toBe("var(--size-content-narrow)");
     expect(cssVar("size", "content")).toBe("var(--size-content)");
     expectTypeOf(cssVar("size", "content-narrow")).toEqualTypeOf<"var(--size-content-narrow)">();
+  });
+
+  it("returns references for the line editor tokens", () => {
+    expect(cssVar("radius", "xl")).toBe("var(--radius-xl)");
+    expect(cssVar("size", "line-net")).toBe("var(--size-line-net)");
+    expect(cssVar("breakpoint", "narrow")).toBe("var(--breakpoint-narrow)");
+    expect(cssVar("color", "selected-contrast")).toBe("var(--color-selected-contrast)");
+  });
+
+  it("lists Inter first in the sans family, then the system stack", () => {
+    expect(tokens.font.family.sans).toBe(
+      'Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+    );
   });
 
   it("types the result as the exact reference", () => {
@@ -168,7 +206,7 @@ describe("shared groups", () => {
   it("each get CSS variables in tokens.css", async () => {
     const css = await readFile(new URL("../src/generated/tokens.css", import.meta.url), "utf8");
     const groups = sharedGroups(tokens).map(([group]) => group);
-    expect(groups).toEqual(["space", "radius", "font", "shadow", "size"]);
+    expect(groups).toEqual(["space", "radius", "font", "shadow", "size", "breakpoint"]);
     for (const group of groups) expect(css).toMatch(new RegExp(`^  --${group}-`, "m"));
   });
 });

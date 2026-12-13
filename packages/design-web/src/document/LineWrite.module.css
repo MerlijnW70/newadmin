@@ -1,0 +1,231 @@
+.line {
+  position: relative;
+  background: var(--color-surface-raised);
+  border-left: medium solid var(--color-selected);
+}
+
+.discount {
+  border-left-color: var(--color-discount);
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.quantity {
+  background: var(--color-surface);
+}
+
+.end {
+  justify-content: flex-end;
+}
+
+.action {
+  justify-content: flex-end;
+  padding: var(--space-2) var(--space-1);
+}
+
+.input,
+.select {
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-2);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.select {
+  padding: var(--space-2) var(--space-1);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  border-color: transparent;
+  background: transparent;
+  cursor: pointer;
+}
+
+.select:hover {
+  border-color: var(--color-border);
+}
+
+.input[aria-invalid="true"],
+.select[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+.input:focus-visible,
+.select:focus-visible,
+.packageButton:focus-visible,
+.add:focus-visible,
+.toggle:focus-visible,
+.iconButton:focus-visible {
+  outline: medium solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.number {
+  width: 100%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.quantity .number {
+  flex: 1;
+}
+
+.title {
+  width: 100%;
+  font-weight: var(--font-weight-medium);
+}
+
+.discount .title,
+.discount .number,
+.discount .net,
+.discount .symbol {
+  color: var(--color-discount);
+}
+
+.price {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+}
+
+.symbol {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.packageButton {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.net {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.errors {
+  padding: 0 var(--space-3);
+}
+
+.error {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-danger);
+}
+
+.under {
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--color-optional);
+  background: var(--color-optional-surface);
+  border: 1px solid var(--color-optional);
+  border-radius: var(--radius-lg);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.add,
+.toggle {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+}
+
+.add {
+  color: var(--color-selected);
+  background: var(--color-selected-surface);
+}
+
+.toggle {
+  color: var(--color-text-muted);
+  background: transparent;
+}
+
+.toggle[aria-pressed="true"] {
+  color: var(--color-text);
+  background: var(--color-surface-sunken);
+  border-color: var(--color-border);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.iconButton {
+  display: inline-flex;
+  margin: 0;
+  padding: var(--space-1);
+  color: currentColor;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.glyph {
+  width: var(--space-4);
+  height: var(--space-4);
+}
+
+@media (min-width: 48rem) {
+  .cell {
+    border-bottom: 0;
+    border-right: 1px solid var(--color-border);
+  }
+
+  .action {
+    border-right: 0;
+  }
+
+  .end {
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+  }
+}

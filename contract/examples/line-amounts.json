@@ -1,0 +1,1531 @@
+{
+  "cases": [
+    {
+      "name": "unit line",
+      "kind": "invoice",
+      "discount_basis_points": null,
+      "lines": [
+        {
+          "description": "Consulting",
+          "quantity": "3",
+          "unit": "piece",
+          "unit_price": "12.50",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": []
+        }
+      ],
+      "expected": {
+        "lines": [
+          {
+            "net": "37.50",
+            "effective_unit_price": "12.5",
+            "next_tier": null
+          }
+        ],
+        "totals": {
+          "lines_net": "37.50",
+          "allowance_total": "0.00",
+          "tax_exclusive": "37.50",
+          "vat_total": "7.88",
+          "payable": "45.38",
+          "breakdown": [
+            {
+              "category": "S",
+              "basis_points": 2100,
+              "lines_net": "37.50",
+              "allowance": "0.00",
+              "taxable": "37.50",
+              "tax": "7.88"
+            }
+          ]
+        },
+        "optional_lines_net": "0.00"
+      }
+    },
+    {
+      "name": "unit price rounds a half cent up",
+      "kind": "invoice",
+      "discount_basis_points": null,
+      "lines": [
+        {
+          "description": "Stamp",
+          "quantity": "1",
+          "unit": "piece",
+          "unit_price": "0.005",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": []
+        }
+      ],
+      "expected": {
+        "lines": [
+          {
+            "net": "0.01",
+            "effective_unit_price": "0.005",
+            "next_tier": null
+          }
+        ],
+        "totals": {
+          "lines_net": "0.01",
+          "allowance_total": "0.00",
+          "tax_exclusive": "0.01",
+          "vat_total": "0.00",
+          "payable": "0.01",
+          "breakdown": [
+            {
+              "category": "S",
+              "basis_points": 2100,
+              "lines_net": "0.01",
+              "allowance": "0.00",
+              "taxable": "0.01",
+              "tax": "0.00"
+            }
+          ]
+        },
+        "optional_lines_net": "0.00"
+      }
+    },
+    {
+      "name": "negative quantity rounds a half cent away from zero",
+      "kind": "invoice",
+      "discount_basis_points": null,
+      "lines": [
+        {
+          "description": "Stamp",
+          "quantity": "-1",
+          "unit": "piece",
+          "unit_price": "0.005",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": []
+        },
+        {
+          "description": "Work",
+          "quantity": "1",
+          "unit": "piece",
+          "unit_price": "10.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": []
+        }
+      ],
+      "expected": {
+        "lines": [
+          {
+            "net": "-0.01",
+            "effective_unit_price": "0.005",
+            "next_tier": null
+          },
+          {
+            "net": "10.00",
+            "effective_unit_price": "10",
+            "next_tier": null
+          }
+        ],
+        "totals": {
+          "lines_net": "9.99",
+          "allowance_total": "0.00",
+          "tax_exclusive": "9.99",
+          "vat_total": "2.10",
+          "payable": "12.09",
+          "breakdown": [
+            {
+              "category": "S",
+              "basis_points": 2100,
+              "lines_net": "9.99",
+              "allowance": "0.00",
+              "taxable": "9.99",
+              "tax": "2.10"
+            }
+          ]
+        },
+        "optional_lines_net": "0.00"
+      }
+    },
+    {
+      "name": "four decimal price",
+      "kind": "invoice",
+      "discount_basis_points": null,
+      "lines": [
+        {
+          "description": "Labels",
+          "quantity": "3",
+          "unit": "piece",
+          "unit_price": "0.3333",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": []
+        }
+      ],
+      "expected": {
+        "lines": [
+          {
+            "net": "1.00",
+            "effective_unit_price": "0.3333",
+            "next_tier": null
+          }
+        ],
+        "totals": {
+          "lines_net": "1.00",
+          "allowance_total": "0.00",
+          "tax_exclusive": "1.00",
+          "vat_total": "0.21",
+          "payable": "1.21",
+          "breakdown": [
+            {
+              "category": "S",
+              "basis_points": 2100,
+              "lines_net": "1.00",
+              "allowance": "0.00",
+              "taxable": "1.00",
+              "tax": "0.21"
+            }
+          ]
+        },
+        "optional_lines_net": "0.00"
+      }
+    },
+    {
+      "name": "decimal quantity",
+      "kind": "invoice",
+      "discount_basis_points": null,
+      "lines": [
+        {
+          "description": "Hours",
+          "quantity": "2.5",
+          "unit": "piece",
+          "unit_price": "1.25",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": []
+        }
+      ],
+      "expected": {
+        "lines": [
+          {
+            "net": "3.13",
+            "effective_unit_price": "1.25",
+            "next_tier": null
+          }
+        ],
+        "totals": {
+          "lines_net": "3.13",
+          "allowance_total": "0.00",
+          "tax_exclusive": "3.13",
+          "vat_total": "0.66",
+          "payable": "3.79",
+          "breakdown": [
+            {
+              "category": "S",
+              "basis_points": 2100,
+              "lines_net": "3.13",
+              "allowance": "0.00",
+              "taxable": "3.13",
+              "tax": "0.66"
+            }
+          ]
+        },
+        "optional_lines_net": "0.00"
+      }
+    },
+    {
+      "name": "unit tiers below the first tier",
+      "kind": "quote",
+      "discount_basis_points": null,
+      "lines": [
+        {
+          "description": "Envelopes",
+          "quantity": "99",
+          "unit": "piece",
+          "unit_price": "1.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": [
+            {
+              "from_quantity": "100",
+              "unit_price": "0.90"
+            },
+            {
+              "from_quantity": "1000",
+              "unit_price": "0.75"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "lines": [
+          {
+            "net": "99.00",
+            "effective_unit_price": "1",
+            "next_tier": {
+              "from_quantity": "100",
+              "unit_price": "0.9"
+            }
+          }
+        ],
+        "totals": {
+          "lines_net": "99.00",
+          "allowance_total": "0.00",
+          "tax_exclusive": "99.00",
+          "vat_total": "20.79",
+          "payable": "119.79",
+          "breakdown": [
+            {
+              "category": "S",
+              "basis_points": 2100,
+              "lines_net": "99.00",
+              "allowance": "0.00",
+              "taxable": "99.00",
+              "tax": "20.79"
+            }
+          ]
+        },
+        "optional_lines_net": "0.00"
+      }
+    },
+    {
+      "name": "unit tiers at the first boundary",
+      "kind": "quote",
+      "discount_basis_points": null,
+      "lines": [
+        {
+          "description": "Envelopes",
+          "quantity": "100",
+          "unit": "piece",
+          "unit_price": "1.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": [
+            {
+              "from_quantity": "100",
+              "unit_price": "0.90"
+            },
+            {
+              "from_quantity": "1000",
+              "unit_price": "0.75"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "lines": [
+          {
+            "net": "90.00",
+            "effective_unit_price": "0.9",
+            "next_tier": {
+              "from_quantity": "1000",
+              "unit_price": "0.75"
+            }
+          }
+        ],
+        "totals": {
+          "lines_net": "90.00",
+          "allowance_total": "0.00",
+          "tax_exclusive": "90.00",
+          "vat_total": "18.90",
+          "payable": "108.90",
+          "breakdown": [
+            {
+              "category": "S",
+              "basis_points": 2100,
+              "lines_net": "90.00",
+              "allowance": "0.00",
+              "taxable": "90.00",
+              "tax": "18.90"
+            }
+          ]
+        },
+        "optional_lines_net": "0.00"
+      }
+    },
+    {
+      "name": "unit tiers between boundaries",
+      "kind": "quote",
+      "discount_basis_points": null,
+      "lines": [
+        {
+          "description": "Envelopes",
+          "quantity": "250",
+          "unit": "piece",
+          "unit_price": "1.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": [
+            {
+              "from_quantity": "100",
+              "unit_price": "0.90"
+            },
+            {
+              "from_quantity": "1000",
+              "unit_price": "0.75"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "lines": [
+          {
+            "net": "225.00",
+            "effective_unit_price": "0.9",
+            "next_tier": {
+              "from_quantity": "1000",
+              "unit_price": "0.75"
+            }
+          }
+        ],
+        "totals": {
+          "lines_net": "225.00",
+          "allowance_total": "0.00",
+          "tax_exclusive": "225.00",
+          "vat_total": "47.25",
+          "payable": "272.25",
+          "breakdown": [
+            {
+              "category": "S",
+              "basis_points": 2100,
+              "lines_net": "225.00",
+              "allowance": "0.00",
+              "taxable": "225.00",
+              "tax": "47.25"
+            }
+          ]
+        },
+        "optional_lines_net": "0.00"
+      }
+    },
+    {
+      "name": "unit tiers at the last boundary",
+      "kind": "quote",
+      "discount_basis_points": null,
+      "lines": [
+        {
+          "description": "Envelopes",
+          "quantity": "1000",
+          "unit": "piece",
+          "unit_price": "1.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": [
+            {
+              "from_quantity": "100",
+              "unit_price": "0.90"
+            },
+            {
+              "from_quantity": "1000",
+              "unit_price": "0.75"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "lines": [
+          {
+            "net": "750.00",
+            "effective_unit_price": "0.75",
+            "next_tier": null
+          }
+        ],
+        "totals": {
+          "lines_net": "750.00",
+          "allowance_total": "0.00",
+          "tax_exclusive": "750.00",
+          "vat_total": "157.50",
+          "payable": "907.50",
+          "breakdown": [
+            {
+              "category": "S",
+              "basis_points": 2100,
+              "lines_net": "750.00",
+              "allowance": "0.00",
+              "taxable": "750.00",
+              "tax": "157.50"
+            }
+          ]
+        },
+        "optional_lines_net": "0.00"
+      }
+    },
+    {
+      "name": "unit tiers above the last tier",
+      "kind": "quote",
+      "discount_basis_points": null,
+      "lines": [
+        {
+          "description": "Envelopes",
+          "quantity": "5000",
+          "unit": "piece",
+          "unit_price": "1.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": [
+            {
+              "from_quantity": "100",
+              "unit_price": "0.90"
+            },
+            {
+              "from_quantity": "1000",
+              "unit_price": "0.75"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "lines": [
+          {
+            "net": "3750.00",
+            "effective_unit_price": "0.75",
+            "next_tier": null
+          }
+        ],
+        "totals": {
+          "lines_net": "3750.00",
+          "allowance_total": "0.00",
+          "tax_exclusive": "3750.00",
+          "vat_total": "787.50",
+          "payable": "4537.50",
+          "breakdown": [
+            {
+              "category": "S",
+              "basis_points": 2100,
+              "lines_net": "3750.00",
+              "allowance": "0.00",
+              "taxable": "3750.00",
+              "tax": "787.50"
+            }
+          ]
+        },
+        "optional_lines_net": "0.00"
+      }
+    },
+    {
+      "name": "unit tiers just below a boundary",
+      "kind": "quote",
+      "discount_basis_points": null,
+      "lines": [
+        {
+          "description": "Envelopes",
+          "quantity": "999.9999",
+          "unit": "piece",
+          "unit_price": "1.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": [
+            {
+              "from_quantity": "100",
+              "unit_price": "0.90"
+            },
+            {
+              "from_quantity": "1000",
+              "unit_price": "0.75"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "lines": [
+          {
+            "net": "900.00",
+            "effective_unit_price": "0.9",
+            "next_tier": {
+              "from_quantity": "1000",
+              "unit_price": "0.75"
+            }
+          }
+        ],
+        "totals": {
+          "lines_net": "900.00",
+          "allowance_total": "0.00",
+          "tax_exclusive": "900.00",
+          "vat_total": "189.00",
+          "payable": "1089.00",
+          "breakdown": [
+            {
+              "category": "S",
+              "basis_points": 2100,
+              "lines_net": "900.00",
+              "allowance": "0.00",
+              "taxable": "900.00",
+              "tax": "189.00"
+            }
+          ]
+        },
+        "optional_lines_net": "0.00"
+      }
+    },
+    {
+      "name": "smallest package",
+      "kind": "quote",
+      "discount_basis_points": null,
+      "lines": [
+        {
+          "description": "Flyers",
+          "quantity": "500",
+          "unit": "sheet",
+          "unit_price": "1.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "package",
+          "tiers": [
+            {
+              "from_quantity": "500",
+              "unit_price": "95.00"
+            },
+            {
+              "from_quantity": "1000",
+              "unit_price": "135.00"
+            },
+            {
+              "from_quantity": "2500",
+              "unit_price": "195.00"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "lines": [
+          {
+            "net": "95.00",
+            "effective_unit_price": "0.19",
+            "next_tier": {
+              "from_quantity": "1000",
+              "unit_price": "135"
+            }
+          }
+        ],
+        "totals": {
+          "lines_net": "95.00",
+          "allowance_total": "0.00",
+          "tax_exclusive": "95.00",
+          "vat_total": "19.95",
+          "payable": "114.95",
+          "breakdown": [
+            {
+              "category": "S",
+              "basis_points": 2100,
+              "lines_net": "95.00",
+              "allowance": "0.00",
+              "taxable": "95.00",
+              "tax": "19.95"
+            }
+          ]
+        },
+        "optional_lines_net": "0.00"
+      }
+    },
+    {
+      "name": "middle package",
+      "kind": "quote",
+      "discount_basis_points": null,
+      "lines": [
+        {
+          "description": "Flyers",
+          "quantity": "1000",
+          "unit": "sheet",
+          "unit_price": "1.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "package",
+          "tiers": [
+            {
+              "from_quantity": "500",
+              "unit_price": "95.00"
+            },
+            {
+              "from_quantity": "1000",
+              "unit_price": "135.00"
+            },
+            {
+              "from_quantity": "2500",
+              "unit_price": "195.00"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "lines": [
+          {
+            "net": "135.00",
+            "effective_unit_price": "0.135",
+            "next_tier": {
+              "from_quantity": "2500",
+              "unit_price": "195"
+            }
+          }
+        ],
+        "totals": {
+          "lines_net": "135.00",
+          "allowance_total": "0.00",
+          "tax_exclusive": "135.00",
+          "vat_total": "28.35",
+          "payable": "163.35",
+          "breakdown": [
+            {
+              "category": "S",
+              "basis_points": 2100,
+              "lines_net": "135.00",
+              "allowance": "0.00",
+              "taxable": "135.00",
+              "tax": "28.35"
+            }
+          ]
+        },
+        "optional_lines_net": "0.00"
+      }
+    },
+    {
+      "name": "largest package",
+      "kind": "quote",
+      "discount_basis_points": null,
+      "lines": [
+        {
+          "description": "Flyers",
+          "quantity": "2500",
+          "unit": "sheet",
+          "unit_price": "1.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "package",
+          "tiers": [
+            {
+              "from_quantity": "500",
+              "unit_price": "95.00"
+            },
+            {
+              "from_quantity": "1000",
+              "unit_price": "135.00"
+            },
+            {
+              "from_quantity": "2500",
+              "unit_price": "195.00"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "lines": [
+          {
+            "net": "195.00",
+            "effective_unit_price": "0.078",
+            "next_tier": null
+          }
+        ],
+        "totals": {
+          "lines_net": "195.00",
+          "allowance_total": "0.00",
+          "tax_exclusive": "195.00",
+          "vat_total": "40.95",
+          "payable": "235.95",
+          "breakdown": [
+            {
+              "category": "S",
+              "basis_points": 2100,
+              "lines_net": "195.00",
+              "allowance": "0.00",
+              "taxable": "195.00",
+              "tax": "40.95"
+            }
+          ]
+        },
+        "optional_lines_net": "0.00"
+      }
+    },
+    {
+      "name": "package unit price rounds down",
+      "kind": "quote",
+      "discount_basis_points": null,
+      "lines": [
+        {
+          "description": "Flyers",
+          "quantity": "3",
+          "unit": "sheet",
+          "unit_price": "1.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "package",
+          "tiers": [
+            {
+              "from_quantity": "3",
+              "unit_price": "1.00"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "lines": [
+          {
+            "net": "1.00",
+            "effective_unit_price": "0.3333",
+            "next_tier": null
+          }
+        ],
+        "totals": {
+          "lines_net": "1.00",
+          "allowance_total": "0.00",
+          "tax_exclusive": "1.00",
+          "vat_total": "0.21",
+          "payable": "1.21",
+          "breakdown": [
+            {
+              "category": "S",
+              "basis_points": 2100,
+              "lines_net": "1.00",
+              "allowance": "0.00",
+              "taxable": "1.00",
+              "tax": "0.21"
+            }
+          ]
+        },
+        "optional_lines_net": "0.00"
+      }
+    },
+    {
+      "name": "package unit price rounds up",
+      "kind": "quote",
+      "discount_basis_points": null,
+      "lines": [
+        {
+          "description": "Flyers",
+          "quantity": "3",
+          "unit": "sheet",
+          "unit_price": "1.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "package",
+          "tiers": [
+            {
+              "from_quantity": "3",
+              "unit_price": "2.00"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "lines": [
+          {
+            "net": "2.00",
+            "effective_unit_price": "0.6667",
+            "next_tier": null
+          }
+        ],
+        "totals": {
+          "lines_net": "2.00",
+          "allowance_total": "0.00",
+          "tax_exclusive": "2.00",
+          "vat_total": "0.42",
+          "payable": "2.42",
+          "breakdown": [
+            {
+              "category": "S",
+              "basis_points": 2100,
+              "lines_net": "2.00",
+              "allowance": "0.00",
+              "taxable": "2.00",
+              "tax": "0.42"
+            }
+          ]
+        },
+        "optional_lines_net": "0.00"
+      }
+    },
+    {
+      "name": "discount line",
+      "kind": "invoice",
+      "discount_basis_points": null,
+      "lines": [
+        {
+          "description": "Work",
+          "quantity": "1",
+          "unit": "piece",
+          "unit_price": "100.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": []
+        },
+        {
+          "description": "Loyalty discount",
+          "quantity": "1",
+          "unit": "piece",
+          "unit_price": "-10.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "discount",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": []
+        }
+      ],
+      "expected": {
+        "lines": [
+          {
+            "net": "100.00",
+            "effective_unit_price": "100",
+            "next_tier": null
+          },
+          {
+            "net": "-10.00",
+            "effective_unit_price": "-10",
+            "next_tier": null
+          }
+        ],
+        "totals": {
+          "lines_net": "90.00",
+          "allowance_total": "0.00",
+          "tax_exclusive": "90.00",
+          "vat_total": "18.90",
+          "payable": "108.90",
+          "breakdown": [
+            {
+              "category": "S",
+              "basis_points": 2100,
+              "lines_net": "90.00",
+              "allowance": "0.00",
+              "taxable": "90.00",
+              "tax": "18.90"
+            }
+          ]
+        },
+        "optional_lines_net": "0.00"
+      }
+    },
+    {
+      "name": "mixed VAT rates",
+      "kind": "invoice",
+      "discount_basis_points": null,
+      "lines": [
+        {
+          "description": "Design",
+          "quantity": "2",
+          "unit": "piece",
+          "unit_price": "45.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": []
+        },
+        {
+          "description": "Books",
+          "quantity": "3",
+          "unit": "piece",
+          "unit_price": "12.99",
+          "vat": {
+            "category": "S",
+            "basis_points": 900
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": []
+        },
+        {
+          "description": "Export",
+          "quantity": "1",
+          "unit": "piece",
+          "unit_price": "50.00",
+          "vat": {
+            "category": "Z",
+            "basis_points": 0
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": []
+        }
+      ],
+      "expected": {
+        "lines": [
+          {
+            "net": "90.00",
+            "effective_unit_price": "45",
+            "next_tier": null
+          },
+          {
+            "net": "38.97",
+            "effective_unit_price": "12.99",
+            "next_tier": null
+          },
+          {
+            "net": "50.00",
+            "effective_unit_price": "50",
+            "next_tier": null
+          }
+        ],
+        "totals": {
+          "lines_net": "178.97",
+          "allowance_total": "0.00",
+          "tax_exclusive": "178.97",
+          "vat_total": "22.41",
+          "payable": "201.38",
+          "breakdown": [
+            {
+              "category": "S",
+              "basis_points": 2100,
+              "lines_net": "90.00",
+              "allowance": "0.00",
+              "taxable": "90.00",
+              "tax": "18.90"
+            },
+            {
+              "category": "S",
+              "basis_points": 900,
+              "lines_net": "38.97",
+              "allowance": "0.00",
+              "taxable": "38.97",
+              "tax": "3.51"
+            },
+            {
+              "category": "Z",
+              "basis_points": 0,
+              "lines_net": "50.00",
+              "allowance": "0.00",
+              "taxable": "50.00",
+              "tax": "0.00"
+            }
+          ]
+        },
+        "optional_lines_net": "0.00"
+      }
+    },
+    {
+      "name": "optional line left out",
+      "kind": "quote",
+      "discount_basis_points": null,
+      "lines": [
+        {
+          "description": "Website",
+          "quantity": "1",
+          "unit": "piece",
+          "unit_price": "1200.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": []
+        },
+        {
+          "description": "Hosting",
+          "quantity": "1",
+          "unit": "piece",
+          "unit_price": "150.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": true,
+          "tier_mode": "unit",
+          "tiers": []
+        }
+      ],
+      "expected": {
+        "lines": [
+          {
+            "net": "1200.00",
+            "effective_unit_price": "1200",
+            "next_tier": null
+          },
+          {
+            "net": "150.00",
+            "effective_unit_price": "150",
+            "next_tier": null
+          }
+        ],
+        "totals": {
+          "lines_net": "1200.00",
+          "allowance_total": "0.00",
+          "tax_exclusive": "1200.00",
+          "vat_total": "252.00",
+          "payable": "1452.00",
+          "breakdown": [
+            {
+              "category": "S",
+              "basis_points": 2100,
+              "lines_net": "1200.00",
+              "allowance": "0.00",
+              "taxable": "1200.00",
+              "tax": "252.00"
+            }
+          ]
+        },
+        "optional_lines_net": "150.00"
+      }
+    },
+    {
+      "name": "document discount over mixed rates",
+      "kind": "invoice",
+      "discount_basis_points": 1000,
+      "lines": [
+        {
+          "description": "Design",
+          "quantity": "1",
+          "unit": "piece",
+          "unit_price": "99.99",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": []
+        },
+        {
+          "description": "Books",
+          "quantity": "1",
+          "unit": "piece",
+          "unit_price": "33.33",
+          "vat": {
+            "category": "S",
+            "basis_points": 900
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": []
+        }
+      ],
+      "expected": {
+        "lines": [
+          {
+            "net": "99.99",
+            "effective_unit_price": "99.99",
+            "next_tier": null
+          },
+          {
+            "net": "33.33",
+            "effective_unit_price": "33.33",
+            "next_tier": null
+          }
+        ],
+        "totals": {
+          "lines_net": "133.32",
+          "allowance_total": "13.33",
+          "tax_exclusive": "119.99",
+          "vat_total": "21.60",
+          "payable": "141.59",
+          "breakdown": [
+            {
+              "category": "S",
+              "basis_points": 2100,
+              "lines_net": "99.99",
+              "allowance": "10.00",
+              "taxable": "89.99",
+              "tax": "18.90"
+            },
+            {
+              "category": "S",
+              "basis_points": 900,
+              "lines_net": "33.33",
+              "allowance": "3.33",
+              "taxable": "30.00",
+              "tax": "2.70"
+            }
+          ]
+        },
+        "optional_lines_net": "0.00"
+      }
+    },
+    {
+      "name": "document discount at a half cent",
+      "kind": "invoice",
+      "discount_basis_points": 500,
+      "lines": [
+        {
+          "description": "Pin",
+          "quantity": "1",
+          "unit": "piece",
+          "unit_price": "0.10",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": []
+        }
+      ],
+      "expected": {
+        "lines": [
+          {
+            "net": "0.10",
+            "effective_unit_price": "0.1",
+            "next_tier": null
+          }
+        ],
+        "totals": {
+          "lines_net": "0.10",
+          "allowance_total": "0.01",
+          "tax_exclusive": "0.09",
+          "vat_total": "0.02",
+          "payable": "0.11",
+          "breakdown": [
+            {
+              "category": "S",
+              "basis_points": 2100,
+              "lines_net": "0.10",
+              "allowance": "0.01",
+              "taxable": "0.09",
+              "tax": "0.02"
+            }
+          ]
+        },
+        "optional_lines_net": "0.00"
+      }
+    },
+    {
+      "name": "VAT at a half cent",
+      "kind": "invoice",
+      "discount_basis_points": null,
+      "lines": [
+        {
+          "description": "Clip",
+          "quantity": "1",
+          "unit": "piece",
+          "unit_price": "0.50",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": []
+        }
+      ],
+      "expected": {
+        "lines": [
+          {
+            "net": "0.50",
+            "effective_unit_price": "0.5",
+            "next_tier": null
+          }
+        ],
+        "totals": {
+          "lines_net": "0.50",
+          "allowance_total": "0.00",
+          "tax_exclusive": "0.50",
+          "vat_total": "0.11",
+          "payable": "0.61",
+          "breakdown": [
+            {
+              "category": "S",
+              "basis_points": 2100,
+              "lines_net": "0.50",
+              "allowance": "0.00",
+              "taxable": "0.50",
+              "tax": "0.11"
+            }
+          ]
+        },
+        "optional_lines_net": "0.00"
+      }
+    },
+    {
+      "name": "lines at one rate add up before VAT",
+      "kind": "invoice",
+      "discount_basis_points": 0,
+      "lines": [
+        {
+          "description": "Clip",
+          "quantity": "1",
+          "unit": "piece",
+          "unit_price": "0.02",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": []
+        },
+        {
+          "description": "Clip",
+          "quantity": "1",
+          "unit": "piece",
+          "unit_price": "0.02",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": []
+        },
+        {
+          "description": "Clip",
+          "quantity": "1",
+          "unit": "piece",
+          "unit_price": "0.03",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": []
+        }
+      ],
+      "expected": {
+        "lines": [
+          {
+            "net": "0.02",
+            "effective_unit_price": "0.02",
+            "next_tier": null
+          },
+          {
+            "net": "0.02",
+            "effective_unit_price": "0.02",
+            "next_tier": null
+          },
+          {
+            "net": "0.03",
+            "effective_unit_price": "0.03",
+            "next_tier": null
+          }
+        ],
+        "totals": {
+          "lines_net": "0.07",
+          "allowance_total": "0.00",
+          "tax_exclusive": "0.07",
+          "vat_total": "0.01",
+          "payable": "0.08",
+          "breakdown": [
+            {
+              "category": "S",
+              "basis_points": 2100,
+              "lines_net": "0.07",
+              "allowance": "0.00",
+              "taxable": "0.07",
+              "tax": "0.01"
+            }
+          ]
+        },
+        "optional_lines_net": "0.00"
+      }
+    },
+    {
+      "name": "quote with all kinds",
+      "kind": "quote",
+      "discount_basis_points": 250,
+      "lines": [
+        {
+          "description": "Flyers",
+          "quantity": "2500",
+          "unit": "sheet",
+          "unit_price": "1.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "package",
+          "tiers": [
+            {
+              "from_quantity": "500",
+              "unit_price": "95.00"
+            },
+            {
+              "from_quantity": "1000",
+              "unit_price": "135.00"
+            },
+            {
+              "from_quantity": "2500",
+              "unit_price": "195.00"
+            }
+          ]
+        },
+        {
+          "description": "Setup",
+          "quantity": "1",
+          "unit": "piece",
+          "unit_price": "49.95",
+          "vat": {
+            "category": "S",
+            "basis_points": 900
+          },
+          "kind": "item",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": []
+        },
+        {
+          "description": "Rush delivery",
+          "quantity": "1",
+          "unit": "piece",
+          "unit_price": "35.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "item",
+          "optional": true,
+          "tier_mode": "unit",
+          "tiers": []
+        },
+        {
+          "description": "Discount",
+          "quantity": "1",
+          "unit": "piece",
+          "unit_price": "-20.00",
+          "vat": {
+            "category": "S",
+            "basis_points": 2100
+          },
+          "kind": "discount",
+          "optional": false,
+          "tier_mode": "unit",
+          "tiers": []
+        }
+      ],
+      "expected": {
+        "lines": [
+          {
+            "net": "195.00",
+            "effective_unit_price": "0.078",
+            "next_tier": null
+          },
+          {
+            "net": "49.95",
+            "effective_unit_price": "49.95",
+            "next_tier": null
+          },
+          {
+            "net": "35.00",
+            "effective_unit_price": "35",
+            "next_tier": null
+          },
+          {
+            "net": "-20.00",
+            "effective_unit_price": "-20",
+            "next_tier": null
+          }
+        ],
+        "totals": {
+          "lines_net": "224.95",
+          "allowance_total": "5.63",
+          "tax_exclusive": "219.32",
+          "vat_total": "40.21",
+          "payable": "259.53",
+          "breakdown": [
+            {
+              "category": "S",
+              "basis_points": 2100,
+              "lines_net": "175.00",
+              "allowance": "4.38",
+              "taxable": "170.62",
+              "tax": "35.83"
+            },
+            {
+              "category": "S",
+              "basis_points": 900,
+              "lines_net": "49.95",
+              "allowance": "1.25",
+              "taxable": "48.70",
+              "tax": "4.38"
+            }
+          ]
+        },
+        "optional_lines_net": "35.00"
+      }
+    }
+  ]
+}

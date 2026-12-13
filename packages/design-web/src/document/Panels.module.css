@@ -1,0 +1,115 @@
+.panel {
+  margin-bottom: var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}
+
+.text,
+.input {
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  line-height: var(--font-leading-relaxed);
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.text {
+  width: 100%;
+  resize: vertical;
+}
+
+.text:focus-visible,
+.input:focus-visible,
+.link:focus-visible,
+.close:focus-visible,
+.icon:focus-visible {
+  outline: medium solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-xs);
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.glyph {
+  flex: none;
+  width: var(--space-4);
+  height: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.close,
+.link,
+.icon {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.close {
+  color: var(--color-text-muted);
+}
+
+.link {
+  color: var(--color-selected);
+}
+
+.icon {
+  display: inline-flex;
+  margin-left: auto;
+  padding: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.icon:hover {
+  color: var(--color-danger);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-danger);
+}
+
+.input[aria-invalid="true"],
+.text[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}

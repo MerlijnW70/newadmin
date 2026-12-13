@@ -17,6 +17,11 @@ const TEXT_PAIRS: ReadonlyArray<readonly [ColorToken, ColorToken]> = [
   ["danger", "surface-sunken"],
   ["danger", "surface-raised"],
   ["accent", "surface-raised"],
+  ["discount", "surface-raised"],
+  ["discount", "discount-surface"],
+  ["optional", "optional-surface"],
+  ["selected", "selected-surface"],
+  ["selected-contrast", "selected"],
 ];
 const NON_TEXT_PAIRS: ReadonlyArray<readonly [ColorToken, ColorToken]> = [
   ["border-strong", "surface-raised"],
@@ -25,6 +30,8 @@ const NON_TEXT_PAIRS: ReadonlyArray<readonly [ColorToken, ColorToken]> = [
   ["focus", "surface"],
   ["danger", "surface-raised"],
   ["danger", "surface"],
+  ["selected", "surface-raised"],
+  ["discount", "surface-raised"],
 ];
 const THEMES = ["light", "dark"] as const;
 

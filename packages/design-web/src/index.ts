@@ -14,3 +14,13 @@ export { ResetConfirmForm, type ResetConfirmFormProps } from "./auth/ResetConfir
 export { VerifyEmailResult, type VerifyEmailResultProps } from "./auth/VerifyEmailResult";
 export { VerifyNotice, type VerifyNoticeProps } from "./shell/VerifyNotice";
 export { focusFirstInvalid, useInvalidFocus, type InvalidFocusForm } from "./focus";
+export { LinesEditor, type LinesEditorProps } from "./document/LinesEditor";
+export { ViewSwitch, type ViewSwitchProps } from "./document/ViewSwitch";
+export { LineWrite, type LineWriteProps } from "./document/LineWrite";
+export { LineScan, type LineScanProps } from "./document/LineScan";
+export { LineClient, type LineClientProps } from "./document/LineClient";
+export { LineMenu, type LineMenuProps, type MenuCommand, type MenuItem } from "./document/LineMenu";
+export { TiersPanel, type TiersPanelProps } from "./document/TiersPanel";
+export { DetailsPanel, type DetailsPanelProps } from "./document/DetailsPanel";
+export { DateStrip, type DateStripProps } from "./document/DateStrip";
+export { TotalsCard, formatAmount, formatPrice, formatQuantity, type TotalsCardProps } from "./document/TotalsCard";

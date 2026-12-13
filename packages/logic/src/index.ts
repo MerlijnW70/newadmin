@@ -1,4 +1,4 @@
-export { ApiProvider, useApiClient } from "./provider";
+export { ApiProvider, useApiClient, type ApiClient } from "./provider";
 export {
   SESSION_KEY,
   useLogout,
@@ -32,3 +32,47 @@ export {
   type ResetRequestView,
 } from "./password_reset";
 export { resolveLocale, useLocale, type AccountLocale, type LocaleSources } from "./locale";
+export {
+  centsOf,
+  normalizeDecimal,
+  packageUnitPrice,
+  previewLine,
+  previewTotals,
+  savingPercent,
+  type DocKind,
+  type LineKind,
+  type LinePreview,
+  type LinePreviewInput,
+  type PreviewErrors,
+  type PreviewTier,
+  type TierMode,
+  type TierText,
+  type TotalsLine,
+  type TotalsOptions,
+  type TotalsPreview,
+  type VatKey,
+  type VatPreview,
+} from "./line_preview";
+export {
+  NEW_LINE,
+  UNITS,
+  VAT_CHOICES,
+  defaultTiers,
+  discountChange,
+  draftOf,
+  emptyDraft,
+  inputOf,
+  nextTier,
+  tierModeChange,
+  useDocumentLines,
+  type DocumentLinesView,
+  type DraftChange,
+  type LineDraft,
+  type LinePanel,
+  type LineRow,
+  type LinesDocument,
+  type LinesMode,
+  type LinesNotice,
+  type LineUnit,
+  type SavedLine,
+} from "./document_lines";
