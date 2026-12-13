@@ -29,6 +29,7 @@ backend/crates/members/src/list.rs
 backend/crates/outbox/src/admin.rs
 backend/crates/outbox/src/dispatch.rs
 backend/crates/payments/src/query.rs
+backend/crates/proposals/src/query.rs
 backend/crates/documents/tests/list_order.rs
 backend/crates/api/tests/contract.rs
 backend/crates/db/tests/db.rs
@@ -52,7 +53,7 @@ node tools/check-file-size.mjs
 
 R1: An insertion sequence (migration 0054).
 - Every table that one of the listed queries orders by `created_at` to mean "order of creation" gets `seq bigint GENERATED ALWAYS AS IDENTITY` with a unique index, the same way 024c did for the send logs. Existing rows are numbered in their current `(created_at, id)` order, so lists do not reorder on upgrade.
-- At least: `documents`, `agent_grants`, `memberships`, `passkeys`, `payments`, `bank_statements`, `audit_log`, `import_runs`, the imported-clients source table used by `importer/src/clients.rs`, the outbox event table, and `invitations` if `members/src/list.rs` orders them by `created_at`. Add others only when a listed query needs them.
+- At least: `documents`, `agent_grants`, `memberships`, `passkeys`, `payments`, `bank_statements`, `audit_log`, `import_runs`, `ai_proposals`, the imported-clients source table used by `importer/src/clients.rs`, the outbox event table, and `invitations` if `members/src/list.rs` orders them by `created_at`. Add others only when a listed query needs them.
 - Indexes that serve those lists are adjusted to the new order key, for example `(organization_id, seq DESC)` where the old index was on `created_at`.
 
 R2: Queries order by the sequence.
@@ -68,7 +69,7 @@ R2b: Tests find the workspace at run time.
 R3: Tests.
 - `db/tests/insertion_order.rs` (new): E1.
 - `documents/tests/list_order.rs` (new): E2.
-- Every existing test keeps passing, including `invoicing/tests/issue_effects.rs` without change.
+- Every existing test keeps passing, including `invoicing/tests/issue_effects.rs` and `api/tests/proposals_http.rs` (`attention_lists_unacknowledged_automatic_work_until_acknowledged`, which also failed once on ordering) without change.
 
 ## Edge cases
 
