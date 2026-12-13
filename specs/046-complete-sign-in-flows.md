@@ -26,6 +26,9 @@ Ground rules, as before:
 - Components use only design tokens (the existing raw-value test stays green).
 
 ```lightjob-scope
+packages/design-web/src/primitives/TextField.tsx
+packages/logic/test/verify_email.test.tsx
+packages/logic/src/meta.ts
 packages/api-client/src/client.ts
 packages/api-client/test/client.test.ts
 packages/logic/src/form.ts
@@ -122,6 +125,12 @@ R8: Tests.
 - `design-web/test`: `MfaForm` and `PasswordChangeForm` render with labels associated with their inputs and show their errors.
 - `apps/web/test/app.test.tsx`: E3 end to end in the app shell.
 - The api-client test asserts `credentials: "same-origin"`.
+
+R9 (v2): Decisions.
+- `TextField` takes an optional `inputMode` (`"numeric"`), used by the TOTP field.
+- `verify_email.test.tsx` expects the code for an unhandled 409 (`conflict`), following R1.
+- `META_KEY` is exported from `packages/logic/src/meta.ts` and reused in `session.ts`.
+- A 401 maps to `invalid_credentials` only for code `unauthorized`; other 401 codes keep their own code. In the MFA step a 401 `unauthorized` means the challenge expired: the form returns to the password step and shows `error.unauthorized`.
 
 ## Edge cases
 
