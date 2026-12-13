@@ -31,6 +31,15 @@ backend/crates/outbox/src/dispatch.rs
 backend/crates/payments/src/query.rs
 backend/crates/proposals/src/query.rs
 backend/crates/documents/tests/list_order.rs
+backend/crates/api/tests/outbox_http.rs
+backend/crates/api/tests/security_http.rs
+backend/crates/auth/tests/account_claim.rs
+backend/crates/auth/tests/signup.rs
+backend/crates/auth/tests/signup_mail.rs
+backend/crates/extraction/tests/support/mod.rs
+backend/crates/inbox/tests/store.rs
+backend/crates/members/tests/members.rs
+backend/crates/proposals/tests/autonomy.rs
 backend/crates/api/tests/contract.rs
 backend/crates/db/tests/db.rs
 backend/crates/kernel/tests/code_registry.rs
@@ -65,6 +74,10 @@ R2: Queries order by the sequence.
 R2b: Tests find the workspace at run time.
 - A job-116 gate run failed in `kernel/tests/code_registry.rs` with "path not found": a shared cargo target directory reused a test binary built in another, since deleted clone, and `env!("CARGO_MANIFEST_DIR")` had baked that clone's path into it.
 - Tests that read files of the repository (`api/tests/contract.rs`, `db/tests/db.rs`, `kernel/tests/code_registry.rs`) take the manifest directory at run time with `std::env::var("CARGO_MANIFEST_DIR")` (Cargo sets it when it runs a test), so a reused binary always reads the checkout it runs in. A missing variable fails the test with a clear message.
+
+R2c: Test helpers read insertion order the same way.
+- Test helpers that read rows `ORDER BY created_at` to mean the order they were written (for example `kinds` in `auth/tests/signup_mail.rs`, which failed once on the order of `verify_email` and `signup_existing`) order by `seq` instead. The tables they read (such as `account_mails` and `auth_events`) get `seq` as in R1.
+- Only the ORDER BY of those helpers changes; their assertions stay.
 
 R3: Tests.
 - `db/tests/insertion_order.rs` (new): E1.
