@@ -22,6 +22,7 @@ backend/crates/ai/src/budget.rs
 backend/crates/inbox/src/ubl_text.rs
 backend/crates/inbox/tests/ubl_read_fields.rs
 backend/crates/bank/src/camt.rs
+backend/crates/bank/tests/camt.rs
 backend/crates/einvoice/src/lines.rs
 backend/crates/einvoice/tests/issue_date.rs
 backend/crates/pdf/src/build.rs
