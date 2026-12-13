@@ -1,4 +1,4 @@
-import { LoginForm, RegisterForm, ResetRequestForm } from "@app/design-web";
+import { LoginForm, MfaForm, RegisterForm, ResetRequestForm } from "@app/design-web";
 import type { Locale } from "@app/i18n";
 import { useLoginForm, usePasswordResetRequest, useRegisterForm, type LoginFormView } from "@app/logic";
 import { useState } from "react";
@@ -22,6 +22,7 @@ export function AuthScreen({ locale, appName, unavailable }: AuthScreenProps) {
   if (mode === "reset") {
     return <ResetRequestForm view={reset} locale={locale} appName={appName} onBackToLogin={() => setMode("login")} />;
   }
+  if (login.step === "mfa") return <MfaForm view={login} locale={locale} appName={appName} />;
   const loginView: LoginFormView = { ...login, formError: login.formError ?? (unavailable ? UNAVAILABLE : undefined) };
   return (
     <LoginForm

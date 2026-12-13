@@ -227,6 +227,33 @@ describe("useOauthConsent decision", () => {
   });
 });
 
+describe("useOauthConsent redirect check (R6)", () => {
+  it.each([
+    "javascript:alert(1)",
+    "data:text/html,hello",
+    "ftp://client.example.com/cb",
+    "/relative/cb",
+    "not a url",
+  ])("shows invalid_redirect and does not navigate to %s", async (redirect) => {
+    const { result, navigate } = renderConsent({ [DECIDE]: () => jsonResponse(200, { redirect_to: redirect }) });
+    await ready(result);
+    act(() => result.current.approve());
+    await waitFor(() => expect(result.current.formError).toBe("invalid_redirect"));
+    expect(result.current.status).toBe("ready");
+    expect(result.current.submitting).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("navigates to an http redirect", async () => {
+    const plain = "http://localhost:8123/cb?code=abc";
+    const { result, navigate } = renderConsent({ [DECIDE]: () => jsonResponse(200, { redirect_to: plain }) });
+    await ready(result);
+    act(() => result.current.approve());
+    await waitFor(() => expect(result.current.status).toBe("done"));
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(plain);
+  });
+});
+
 describe("useOauthConsent reauthentication", () => {
   it("asks for the password, reauthenticates and retries the decision", async () => {
     const answers = [errorResponse(403, "reauth_required"), jsonResponse(200, { redirect_to: REDIRECT })];

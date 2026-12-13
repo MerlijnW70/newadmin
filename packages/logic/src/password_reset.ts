@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { emailError, fieldErrorsFrom, formErrorFrom, type ErrorCode, type FieldErrors } from "./form";
 import { useApiClient } from "./provider";
+import { repeatError } from "./password_change";
 import { passwordError } from "./register";
 import { HOME_PATH, isTokenInvalid, type NavigateOptions } from "./verify_email";
 
@@ -33,10 +34,14 @@ export interface ResetConfirmView {
   signIn(): void;
 }
 
-const UNAVAILABLE = "unavailable";
-const PASSWORD_MISMATCH = "password_mismatch";
+const NOT_FOUND = 404;
+const UNPROCESSABLE = 422;
 const EMPTY: Record<ConfirmField, string> = { password: "", repeat: "" };
 const SERVER_FIELDS: ReadonlyMap<string, ConfirmField> = new Map([["new_password", "password"]]);
+
+function isUndisclosed(error: Error): boolean {
+  return error instanceof ApiError && (error.status === NOT_FOUND || error.status === UNPROCESSABLE);
+}
 
 export function usePasswordResetRequest(): ResetRequestView {
   const client = useApiClient();
@@ -50,8 +55,8 @@ export function usePasswordResetRequest(): ResetRequestView {
     },
     onSuccess: () => setSent(true),
     onError: (error) => {
-      if (error instanceof ApiError) setSent(true);
-      else setFormError(UNAVAILABLE);
+      if (isUndisclosed(error)) setSent(true);
+      else setFormError(formErrorFrom(error));
     },
   });
   return {
@@ -78,8 +83,8 @@ function validate(values: Record<ConfirmField, string>): FieldErrors<ConfirmFiel
   const errors: FieldErrors<ConfirmField> = {};
   const password = passwordError(values.password);
   if (password !== undefined) errors.password = [password];
-  if (values.repeat === "") errors.repeat = ["required"];
-  else if (values.repeat !== values.password) errors.repeat = [PASSWORD_MISMATCH];
+  const repeat = repeatError(values.password, values.repeat);
+  if (repeat !== undefined) errors.repeat = [repeat];
   return errors;
 }
 
@@ -93,7 +98,10 @@ export function usePasswordResetConfirm(token: string | undefined, options: Navi
     mutationFn: async (body: ResetConfirmBody) => {
       unwrap(await client.POST("/api/v1/auth/password-reset/confirm", { body }));
     },
-    onSuccess: () => setOutcome("done"),
+    onSuccess: () => {
+      setValues(EMPTY);
+      setOutcome("done");
+    },
     onError: (error) => {
       if (isTokenInvalid(error)) {
         setOutcome("invalid");
@@ -101,7 +109,7 @@ export function usePasswordResetConfirm(token: string | undefined, options: Navi
       }
       const errors = fieldErrorsFrom(error, SERVER_FIELDS);
       setFieldErrors(errors.password === undefined ? {} : { password: errors.password });
-      setFormError(formErrorFrom(error) ?? errors.form?.[0]);
+      setFormError(formErrorFrom(error, SERVER_FIELDS));
     },
   });
   function setField(field: ConfirmField, value: string) {
@@ -123,10 +131,13 @@ export function usePasswordResetConfirm(token: string | undefined, options: Navi
     submitting: mutation.isPending,
     submit() {
       const errors = validate(values);
-      setValues(EMPTY);
       setFieldErrors(errors);
       setFormError(undefined);
-      if (token === undefined || Object.keys(errors).length > 0) return;
+      if (Object.keys(errors).length > 0) {
+        setValues((current) => ({ ...current, repeat: "" }));
+        return;
+      }
+      if (token === undefined) return;
       mutation.mutate({ token, new_password: values.password });
     },
     signIn: () => options.navigate(HOME_PATH),

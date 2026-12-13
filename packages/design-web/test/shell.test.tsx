@@ -25,6 +25,7 @@ function renderSignedIn(overrides: Partial<SignedInProps> = {}) {
     locale: "en",
     onLogout,
     loggingOut: false,
+    logoutError: undefined,
     emailVerified: true,
     resendVerification: resendView(),
     ...overrides,
@@ -103,6 +104,25 @@ describe("SignedIn", () => {
     expect(button.hasAttribute("disabled")).toBe(true);
     await userEvent.setup().click(button);
     expect(onLogout).not.toHaveBeenCalled();
+  });
+});
+
+describe("SignedIn sign-out error", () => {
+  it("shows a failed sign-out as an alert in the sign-out form", () => {
+    renderSignedIn({ logoutError: "unavailable", locale: "nl" });
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toBe(messages.nl["error.unavailable"]);
+    expect(alert.closest("form")?.className).toBe(signedInStyles.signOut);
+  });
+
+  it("shows the generic text for a code without a text", () => {
+    renderSignedIn({ logoutError: "no_such_code" });
+    expect(screen.getByRole("alert").textContent).toBe(messages.en["error.unknown_error"]);
+  });
+
+  it("shows no alert without a sign-out error", () => {
+    renderSignedIn();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 

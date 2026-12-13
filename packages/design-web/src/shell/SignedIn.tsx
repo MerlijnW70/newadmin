@@ -1,6 +1,7 @@
-import { t, type Locale } from "@app/i18n";
+import { errorMessage, t, type Locale } from "@app/i18n";
 import type { ResendVerificationView } from "@app/logic";
 import { Button } from "../primitives/Button";
+import { FormError } from "../primitives/FormError";
 import styles from "./SignedIn.module.css";
 import { VerifyNotice } from "./VerifyNotice";
 
@@ -11,6 +12,7 @@ export interface SignedInProps {
   locale: Locale;
   onLogout(): void;
   loggingOut: boolean;
+  logoutError: string | undefined;
   emailVerified: boolean | undefined;
   resendVerification: ResendVerificationView;
 }
@@ -22,6 +24,7 @@ export function SignedIn({
   locale,
   onLogout,
   loggingOut,
+  logoutError,
   emailVerified,
   resendVerification,
 }: SignedInProps) {
@@ -48,6 +51,7 @@ export function SignedIn({
             onLogout();
           }}
         >
+          <FormError message={logoutError === undefined ? undefined : errorMessage(locale, logoutError)} />
           <Button type="submit" disabled={false} busy={loggingOut}>
             {t(locale, "shell.sign_out")}
           </Button>

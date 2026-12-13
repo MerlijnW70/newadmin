@@ -9,7 +9,7 @@ export interface AppMeta {
   version: MetaBody["version"] | undefined;
 }
 
-const META_KEY = ["meta"] as const;
+export const META_KEY = ["meta"] as const;
 
 export function useAppMeta(): AppMeta {
   const client = useApiClient();

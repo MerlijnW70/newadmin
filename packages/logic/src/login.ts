@@ -1,5 +1,7 @@
-import { ApiError, unwrap } from "@app/api-client";
+import { unwrap } from "@app/api-client";
+import { useState } from "react";
 import { emailError, useSessionForm, type ErrorCode, type FieldErrors } from "./form";
+import { CHALLENGE_EXPIRED, useMfaStep, type MfaFormView } from "./mfa";
 import { useApiClient } from "./provider";
 
 type LoginField = "email" | "password";
@@ -18,6 +20,8 @@ export interface LoginFormView {
   submit(): void;
 }
 
+export type LoginView = ({ step: "password" } & LoginFormView) | ({ step: "mfa" } & MfaFormView);
+
 const INITIAL: Record<LoginField, string> = { email: "", password: "" };
 const SERVER_FIELDS: ReadonlyMap<string, LoginField> = new Map([
   ["email", "email"],
@@ -32,28 +36,52 @@ function validate(values: Record<LoginField, string>): FieldErrors<LoginField> {
   return errors;
 }
 
-export function useLoginForm(options: { onSuccess?: () => void } = {}): LoginFormView {
+export function useLoginForm(options: { onSuccess?: () => void } = {}): LoginView {
   const client = useApiClient();
+  const [challenge, setChallenge] = useState<string | undefined>(undefined);
+  const [notice, setNotice] = useState<ErrorCode | undefined>(undefined);
   const form = useSessionForm<LoginField>({
     initial: INITIAL,
     serverFields: SERVER_FIELDS,
     validate,
     send: async (values) => {
       const body = unwrap(await client.POST("/api/v1/auth/login", { body: values }));
-      if ("challenge" in body) throw new ApiError(202, "mfa_required", "A second factor is required", undefined, []);
-      return body;
+      if (!("challenge" in body)) return body;
+      form.setField("password", "");
+      setChallenge(body.challenge);
+      return null;
     },
     onSuccess: options.onSuccess,
   });
+  const mfa = useMfaStep(challenge ?? "", {
+    onSuccess: options.onSuccess,
+    onExpired() {
+      setChallenge(undefined);
+      mfa.setCode("");
+      setNotice(CHALLENGE_EXPIRED);
+    },
+  });
+  if (challenge !== undefined) return { step: "mfa", ...mfa };
+  const formError = notice ?? form.formError;
   return {
+    step: "password",
     values: form.values,
     fieldErrors: form.fieldErrors,
-    formError: form.formError,
-    emailNotVerified: form.formError === EMAIL_NOT_VERIFIED,
+    formError,
+    emailNotVerified: formError === EMAIL_NOT_VERIFIED,
     submitting: form.submitting,
     canSubmit: form.canSubmit,
-    setEmail: (value) => form.setField("email", value),
-    setPassword: (value) => form.setField("password", value),
-    submit: form.submit,
+    setEmail(value) {
+      setNotice(undefined);
+      form.setField("email", value);
+    },
+    setPassword(value) {
+      setNotice(undefined);
+      form.setField("password", value);
+    },
+    submit() {
+      setNotice(undefined);
+      form.submit();
+    },
   };
 }

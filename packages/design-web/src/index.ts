@@ -1,5 +1,7 @@
 export { AuthLayout, type AuthLayoutProps } from "./auth/AuthLayout";
 export { LoginForm, type LoginFormProps } from "./auth/LoginForm";
+export { MfaForm, type MfaFormProps } from "./auth/MfaForm";
+export { PasswordChangeForm, type PasswordChangeFormProps } from "./auth/PasswordChangeForm";
 export { RegisterForm, type RegisterFormProps } from "./auth/RegisterForm";
 export { Button, type ButtonProps } from "./primitives/Button";
 export { FormError, type FormErrorProps } from "./primitives/FormError";

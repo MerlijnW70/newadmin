@@ -1,6 +1,6 @@
-import { SignedIn, Splash } from "@app/design-web";
+import { PasswordChangeForm, SignedIn, Splash } from "@app/design-web";
 import { t, type Locale } from "@app/i18n";
-import { useAppMeta, useLogout, useResendVerification, useSession } from "@app/logic";
+import { useAppMeta, useLogout, usePasswordChange, useResendVerification, useSession } from "@app/logic";
 import { useEffect } from "react";
 import { AccountLinkScreen, RESET_PASSWORD_PATH, VERIFY_EMAIL_PATH } from "./AccountLinkScreen";
 import { AuthScreen } from "./AuthScreen";
@@ -18,6 +18,7 @@ export function App({ locale }: AppProps) {
   const meta = useAppMeta();
   const logout = useLogout();
   const resendVerification = useResendVerification();
+  const passwordChange = usePasswordChange();
   useEffect(() => {
     if (meta.name !== undefined) document.title = meta.name;
   }, [meta.name]);
@@ -34,6 +35,9 @@ export function App({ locale }: AppProps) {
     case "error":
       return <AuthScreen locale={locale} appName={appName} unavailable />;
     case "authenticated":
+      if (session.passwordChangeRequired === true) {
+        return <PasswordChangeForm view={passwordChange} logout={logout} locale={locale} appName={appName} />;
+      }
       if (path === CONSENT_PATH) {
         const requestId = new URLSearchParams(window.location.search).get(REQUEST_PARAMETER);
         return <ConsentScreen locale={locale} appName={appName} requestId={requestId} />;
@@ -47,8 +51,9 @@ export function App({ locale }: AppProps) {
               ?.name
           }
           locale={locale}
-          onLogout={() => logout.mutate()}
-          loggingOut={logout.isPending}
+          onLogout={logout.logout}
+          loggingOut={logout.loggingOut}
+          logoutError={logout.formError}
           emailVerified={session.emailVerified}
           resendVerification={resendVerification}
         />

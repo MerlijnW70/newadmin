@@ -10,12 +10,13 @@ export type FieldErrors<K extends string> = Partial<Record<K, ErrorCode[]>>;
 const FORM_BUCKET = "form";
 
 const UNAUTHORIZED = 401;
-const FORBIDDEN = 403;
 const TOO_MANY_REQUESTS = 429;
 const FIRST_SERVER_ERROR_STATUS = 500;
+const UNAUTHORIZED_CODE = "unauthorized";
 const UNKNOWN_ERROR = "unknown_error";
 const UNAVAILABLE = "unavailable";
-const MFA_REQUIRED = "mfa_required";
+const INVALID_CREDENTIALS = "invalid_credentials";
+const NO_FIELDS: ReadonlyMap<string, string> = new Map();
 
 export function fieldErrorsFrom<K extends string>(
   error: unknown,
@@ -30,14 +31,13 @@ export function fieldErrorsFrom<K extends string>(
   return errors;
 }
 
-export function formErrorFrom(error: unknown): ErrorCode | undefined {
+export function formErrorFrom(error: unknown, fields: ReadonlyMap<string, string> = NO_FIELDS): ErrorCode | undefined {
   if (!(error instanceof ApiError)) return UNAVAILABLE;
-  if (error.code === MFA_REQUIRED) return MFA_REQUIRED;
-  if (error.status === UNAUTHORIZED) return "invalid_credentials";
   if (error.status === TOO_MANY_REQUESTS) return "rate_limited";
   if (error.status >= FIRST_SERVER_ERROR_STATUS || error.code === UNKNOWN_ERROR) return UNAVAILABLE;
-  if (error.status === FORBIDDEN) return error.code;
-  return undefined;
+  if (error.status === UNAUTHORIZED && error.code === UNAUTHORIZED_CODE) return INVALID_CREDENTIALS;
+  if (error.fields.length === 0) return error.code;
+  return error.fields.find(({ field }) => !fields.has(field))?.code;
 }
 
 export function emailError(email: string): ErrorCode | undefined {
@@ -51,6 +51,7 @@ export interface SessionFormOptions<K extends string> {
   validate(values: Record<K, string>): FieldErrors<K>;
   send(values: Record<K, string>): Promise<SessionSource | null>;
   onSuccess: (() => void) | undefined;
+  onError?: (error: Error) => void;
 }
 
 export interface SessionForm<K extends string> {
@@ -93,7 +94,8 @@ export function useSessionForm<K extends string>(options: SessionFormOptions<K>)
     onError: (error) => {
       const errors = fieldErrorsFrom(error, options.serverFields);
       setFieldErrors(knownFieldErrors(errors, [...options.serverFields.values()]));
-      setFormError(formErrorFrom(error) ?? errors[FORM_BUCKET]?.[0]);
+      setFormError(formErrorFrom(error, options.serverFields));
+      options.onError?.(error);
     },
   });
   const submitting = mutation.isPending;

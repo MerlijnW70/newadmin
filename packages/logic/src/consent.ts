@@ -38,6 +38,8 @@ const CONSENT_KEY = "oauth-request";
 const GONE = 410;
 const REAUTH_REQUIRED = "reauth_required";
 const UNAVAILABLE = "unavailable";
+const INVALID_REDIRECT = "invalid_redirect";
+const SAFE_PROTOCOLS = new Set(["http:", "https:"]);
 const NO_ORGANIZATIONS: ConsentOrganization[] = [];
 const NO_SCOPES: ConsentScope[] = [];
 
@@ -47,6 +49,10 @@ function isGone(error: unknown): boolean {
 
 function isReauthRequired(error: unknown): boolean {
   return error instanceof ApiError && error.code === REAUTH_REQUIRED;
+}
+
+function isSafeRedirect(url: string): boolean {
+  return URL.canParse(url) && SAFE_PROTOCOLS.has(new URL(url).protocol);
 }
 
 function errorCode(error: unknown): ErrorCode {
@@ -122,6 +128,10 @@ export function useOauthConsent(requestId: string | null, options: ConsentOption
     }
     try {
       const redirectTo = await sendDecision(client, id, body);
+      if (!isSafeRedirect(redirectTo)) {
+        setDecisionError(INVALID_REDIRECT);
+        return;
+      }
       setOutcome("done");
       options.navigate(redirectTo);
     } catch (error) {

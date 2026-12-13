@@ -204,6 +204,29 @@ describe("useRegisterForm server", () => {
     expect(result.current.canSubmit).toBe(true);
   });
 
+  it.each(["email_taken", "slug_taken"])("shows a 409 %s as the form error (E1)", async (code) => {
+    const { result, queryClient } = renderRegister(() => errorResponse(409, code));
+    fill(result.current, { ...valid, email: "taken@example.com" });
+    act(() => result.current.submit());
+    await waitFor(() => expect(result.current.formError).toBe(code));
+    expect(result.current.fieldErrors).toStrictEqual({});
+    expect(result.current.pending).toBe(false);
+    expect(queryClient.getQueryData(SESSION_KEY)).toBeUndefined();
+  });
+
+  it("shows a 422 field error the form does not know as the form error (E1)", async () => {
+    const { result } = renderRegister(() =>
+      errorResponse(422, "validation_failed", [
+        { field: "email", code: "invalid_email", message: "m" },
+        { field: "slug", code: "slug_taken", message: "m" },
+      ]),
+    );
+    fill(result.current, valid);
+    act(() => result.current.submit());
+    await waitFor(() => expect(result.current.formError).toBe("slug_taken"));
+    expect(result.current.fieldErrors).toStrictEqual({ email: ["invalid_email"] });
+  });
+
   it("cannot submit while registering", async () => {
     let resolve: (response: Response) => void = () => undefined;
     const { result } = renderRegister(() => new Promise<Response>((done) => (resolve = done)));

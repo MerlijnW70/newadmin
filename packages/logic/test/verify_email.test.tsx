@@ -184,7 +184,7 @@ describe("useResendVerification (R6)", () => {
   it.each([
     [429, "rate_limited", "rate_limited"],
     [503, "unavailable", "unavailable"],
-    [409, "conflict", undefined],
+    [409, "conflict", "conflict"],
   ])("maps %i %s to its form error", async (status, code, expected) => {
     const { result, server } = renderResend({ [RESEND]: () => errorResponse(status, code) });
     act(() => result.current.view.resend());

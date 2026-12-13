@@ -10,6 +10,7 @@ export interface TextFieldProps {
   errors?: string[];
   hint?: string;
   required?: boolean;
+  inputMode?: "numeric";
 }
 
 export function TextField({
@@ -22,6 +23,7 @@ export function TextField({
   errors = [],
   hint,
   required = false,
+  inputMode,
 }: TextFieldProps) {
   const hintId = `${id}-hint`;
   const errorIds = errors.map((_, index) => `${id}-error-${index}`);
@@ -39,6 +41,7 @@ export function TextField({
         value={value}
         autoComplete={autoComplete}
         required={required}
+        inputMode={inputMode}
         aria-invalid={invalid ? true : undefined}
         aria-describedby={describedBy.length > 0 ? describedBy.join(" ") : undefined}
         onChange={(event) => onChange(event.target.value)}

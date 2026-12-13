@@ -1,6 +1,7 @@
 import { ApiError, type createApiClient } from "@app/api-client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { watchExpiredSession } from "./session";
 
 export type ApiClient = ReturnType<typeof createApiClient>;
 
@@ -30,9 +31,11 @@ function createDefaultQueryClient(): QueryClient {
 
 export function ApiProvider({ client, queryClient, children }: ApiProviderProps) {
   const [defaultQueryClient] = useState(createDefaultQueryClient);
+  const activeQueryClient = queryClient ?? defaultQueryClient;
+  useEffect(() => watchExpiredSession(activeQueryClient), [activeQueryClient]);
   return (
     <ApiClientContext value={client}>
-      <QueryClientProvider client={queryClient ?? defaultQueryClient}>{children}</QueryClientProvider>
+      <QueryClientProvider client={activeQueryClient}>{children}</QueryClientProvider>
     </ApiClientContext>
   );
 }

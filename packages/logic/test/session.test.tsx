@@ -1,5 +1,5 @@
 import { ApiError, createApiClient, type components } from "@app/api-client";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, expectTypeOf, it } from "vitest";
@@ -139,9 +139,10 @@ describe("useLogout", () => {
   it("sets the session to anonymous without refetching and removes other queries", async () => {
     const { server, result, queryClient } = renderLoggedIn(() => new Response(null, { status: 204 }));
     await waitFor(() => expect(result.current.session.status).toBe("authenticated"));
-    act(() => result.current.logout.mutate());
-    await waitFor(() => expect(result.current.logout.isSuccess).toBe(true));
-    expect(result.current.session).toEqual({ status: "anonymous" });
+    expect(result.current.logout).toMatchObject({ loggingOut: false, formError: undefined });
+    act(() => result.current.logout.logout());
+    await waitFor(() => expect(result.current.session).toEqual({ status: "anonymous" }));
+    expect(result.current.logout).toMatchObject({ loggingOut: false, formError: undefined });
     expect(queryClient.getQueryData(["members"])).toBeUndefined();
     expect(queryClient.getQueryData(["session", "extra"])).toBeUndefined();
     expect(queryClient.getQueryCache().findAll().map((query) => query.queryKey)).toEqual([SESSION_KEY]);
@@ -151,14 +152,63 @@ describe("useLogout", () => {
   it("keeps the session and other queries when logout fails", async () => {
     const { result, queryClient } = renderLoggedIn(() => errorResponse(500, "internal"));
     await waitFor(() => expect(result.current.session.status).toBe("authenticated"));
-    act(() => result.current.logout.mutate());
-    await waitFor(() => expect(result.current.logout.isError).toBe(true));
+    act(() => result.current.logout.logout());
+    await waitFor(() => expect(result.current.logout.formError).toBe("unavailable"));
+    expect(result.current.logout.loggingOut).toBe(false);
     expect(result.current.session.status).toBe("authenticated");
     expect(queryClient.getQueryData(["members"])).toEqual({ members: [] });
   });
 });
 
+describe("useLogout progress", () => {
+  it("is logging out while the request runs", async () => {
+    let finish: (response: Response) => void = () => undefined;
+    const server = fakeServer({
+      [SESSION]: () => sessionResponse(),
+      "POST /api/v1/auth/logout": () => new Promise<Response>((done) => (finish = done)),
+    });
+    const { result } = renderWithApi(() => ({ session: useSession(), logout: useLogout() }), server);
+    await waitFor(() => expect(result.current.session.status).toBe("authenticated"));
+    act(() => result.current.logout.logout());
+    await waitFor(() => expect(result.current.logout.loggingOut).toBe(true));
+    await act(async () => finish(new Response(null, { status: 204 })));
+    await waitFor(() => expect(result.current.logout.loggingOut).toBe(false));
+  });
+});
+
 describe("useSwitchOrganization", () => {
+  it("removes the previous organization queries and keeps session and meta (E5)", async () => {
+    const server = fakeServer({
+      [SESSION]: () => sessionResponse("o1"),
+      "POST /api/v1/auth/switch-organization": () =>
+        jsonResponse(200, { account, active_organization_id: "o2", csrf_token: "fresh" }),
+    });
+    const { result, queryClient } = renderWithApi(() => ({ session: useSession(), switchTo: useSwitchOrganization() }), server);
+    await waitFor(() => expect(result.current.session.status).toBe("authenticated"));
+    queryClient.setQueryData(["meta"], { name: "Test App", version: "1" });
+    queryClient.setQueryData(["clients", "o1"], { clients: [] });
+    queryClient.setQueryData(["session", "extra"], "extra");
+    act(() => result.current.switchTo.mutate("o2"));
+    await waitFor(() => expect(result.current.switchTo.isSuccess).toBe(true));
+    expect(queryClient.getQueryData(["clients", "o1"])).toBeUndefined();
+    expect(queryClient.getQueryData(["session", "extra"])).toBeUndefined();
+    expect(queryClient.getQueryData(["meta"])).toEqual({ name: "Test App", version: "1" });
+    expect(result.current.session).toMatchObject({ status: "authenticated", activeOrganizationId: "o2" });
+  });
+
+  it("keeps the previous organization queries when switching fails", async () => {
+    const server = fakeServer({
+      [SESSION]: () => sessionResponse("o1"),
+      "POST /api/v1/auth/switch-organization": () => errorResponse(403, "forbidden"),
+    });
+    const { result, queryClient } = renderWithApi(() => ({ session: useSession(), switchTo: useSwitchOrganization() }), server);
+    await waitFor(() => expect(result.current.session.status).toBe("authenticated"));
+    queryClient.setQueryData(["clients", "o1"], { clients: [] });
+    act(() => result.current.switchTo.mutate("o2"));
+    await waitFor(() => expect(result.current.switchTo.isError).toBe(true));
+    expect(queryClient.getQueryData(["clients", "o1"])).toEqual({ clients: [] });
+  });
+
   it("posts the organization id and sets the session from the response", async () => {
     const server = fakeServer({
       [SESSION]: () => sessionResponse("o1"),
@@ -238,5 +288,122 @@ describe("session verified flag (R6b)", () => {
     await act(async () => new Promise((done) => setTimeout(done, 20)));
     expect(server.paths()).toEqual([SESSION, "POST /api/v1/auth/switch-organization"]);
     expect(result.current.session).toMatchObject({ activeOrganizationId: "o2" });
+  });
+});
+
+describe("expired session (E6)", () => {
+  function renderExpiring(status: number) {
+    const server = fakeServer({
+      [SESSION]: () => sessionResponse(),
+      "GET /api/v1/members": () => errorResponse(status, status === 401 ? "unauthorized" : "forbidden"),
+      "POST /api/v1/auth/logout": () => errorResponse(status, status === 401 ? "unauthorized" : "forbidden"),
+    });
+    return renderWithApi(() => {
+      const client = useApiClient();
+      const session = useSession();
+      const members = useQuery({
+        queryKey: ["members"],
+        queryFn: async () => {
+          const result = await client.GET("/api/v1/members");
+          if ("error" in result) throw ApiError.from(result.response.status, result.error);
+          return result.data;
+        },
+        enabled: session.status === "authenticated",
+        retry: false,
+      });
+      const send = useMutation({
+        mutationFn: async () => {
+          const result = await client.POST("/api/v1/auth/logout");
+          if ("error" in result) throw ApiError.from(result.response.status, result.error);
+        },
+      });
+      return { session, members, send };
+    }, server);
+  }
+
+  it("sets the session to anonymous on a 401 from any query", async () => {
+    const { result } = renderExpiring(401);
+    await waitFor(() => expect(result.current.members.isError).toBe(true));
+    await waitFor(() => expect(result.current.session).toEqual({ status: "anonymous" }));
+  });
+
+  it("sets the session to anonymous on a 401 from any mutation", async () => {
+    const server = fakeServer({
+      [SESSION]: () => sessionResponse(),
+      "POST /api/v1/auth/logout": () => errorResponse(401, "unauthorized"),
+    });
+    const { result } = renderWithApi(() => {
+      const client = useApiClient();
+      const send = useMutation({
+        mutationFn: async () => {
+          const response = await client.POST("/api/v1/auth/logout");
+          if ("error" in response) throw ApiError.from(response.response.status, response.error);
+        },
+      });
+      return { session: useSession(), send };
+    }, server);
+    await waitFor(() => expect(result.current.session.status).toBe("authenticated"));
+    act(() => result.current.send.mutate());
+    await waitFor(() => expect(result.current.session).toEqual({ status: "anonymous" }));
+  });
+
+  it("keeps the session on other query and mutation errors", async () => {
+    const { result } = renderExpiring(403);
+    await waitFor(() => expect(result.current.members.isError).toBe(true));
+    act(() => result.current.send.mutate());
+    await waitFor(() => expect(result.current.send.isError).toBe(true));
+    expect(result.current.session.status).toBe("authenticated");
+  });
+
+  it("ignores a 401 that a retry recovers from", async () => {
+    const members = [errorResponse(401, "unauthorized"), jsonResponse(200, { members: [] })];
+    const logouts = [errorResponse(401, "unauthorized"), new Response(null, { status: 204 })];
+    const server = fakeServer({
+      [SESSION]: () => sessionResponse(),
+      "GET /api/v1/members": () => members.shift() ?? jsonResponse(200, { members: [] }),
+      "POST /api/v1/auth/logout": () => logouts.shift() ?? new Response(null, { status: 204 }),
+    });
+    const { result } = renderWithApi(() => {
+      const client = useApiClient();
+      const session = useSession();
+      const call = async (send: () => Promise<{ response: Response; error?: unknown }>) => {
+        const response = await send();
+        if (!response.response.ok) throw ApiError.from(response.response.status, response.error);
+      };
+      const list = useQuery({
+        queryKey: ["members"],
+        queryFn: async () => {
+          await call(() => client.GET("/api/v1/members"));
+          return "loaded";
+        },
+        enabled: session.status === "authenticated",
+        retry: 1,
+        retryDelay: 0,
+      });
+      const send = useMutation({ mutationFn: () => call(() => client.POST("/api/v1/auth/logout")), retry: 1, retryDelay: 0 });
+      return { session, list, send };
+    }, server);
+    await waitFor(() => expect(result.current.list.data).toBe("loaded"));
+    act(() => result.current.send.mutate());
+    await waitFor(() => expect(result.current.send.isSuccess).toBe(true));
+    expect(result.current.session.status).toBe("authenticated");
+  });
+
+  it("stops watching when the provider unmounts", async () => {
+    const { result, queryClient, unmount } = renderExpiring(403);
+    await waitFor(() => expect(result.current.session.status).toBe("authenticated"));
+    unmount();
+    expect(queryClient.getQueryCache().hasListeners()).toBe(false);
+    expect(queryClient.getMutationCache().hasListeners()).toBe(false);
+  });
+});
+
+describe("password change flag", () => {
+  it.each([true, false])("reads password_change_required %s from the session", async (required) => {
+    const server = fakeServer({
+      [SESSION]: () => jsonResponse(200, { account, active_organization_id: "o1", password_change_required: required }),
+    });
+    const { result } = renderWithApi(() => useSession(), server);
+    await waitFor(() => expect(result.current).toMatchObject({ status: "authenticated", passwordChangeRequired: required }));
   });
 });

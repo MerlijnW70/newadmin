@@ -74,14 +74,26 @@ describe("usePasswordResetRequest (R4)", () => {
   it.each([
     [404, "not_found"],
     [422, "validation_failed"],
-    [429, "rate_limited"],
-    [503, "unavailable"],
-  ])("shows the same sent state for %i %s", async (status, code) => {
+  ])("shows the same sent state for %i %s (E4)", async (status, code) => {
     const { result } = renderRequest(() => errorResponse(status, code));
     act(() => result.current.setEmail(EMAIL));
     act(() => result.current.submit());
     await waitFor(() => expect(result.current.sent).toBe(true));
     expect(result.current.formError).toBeUndefined();
+  });
+
+  it.each([
+    [429, "rate_limited", "rate_limited"],
+    [503, "unavailable", "unavailable"],
+    [500, "internal", "unavailable"],
+    [403, "forbidden", "forbidden"],
+  ])("shows a form error and not sent for %i %s (E4)", async (status, code, expected) => {
+    const { result } = renderRequest(() => errorResponse(status, code));
+    act(() => result.current.setEmail(EMAIL));
+    act(() => result.current.submit());
+    await waitFor(() => expect(result.current.formError).toBe(expected));
+    expect(result.current.sent).toBe(false);
+    expect(result.current.submitting).toBe(false);
   });
 
   it("shows unavailable on a network failure and clears it when typing", async () => {
@@ -133,13 +145,13 @@ describe("usePasswordResetConfirm client checks (R5)", () => {
     expect(server.requests).toHaveLength(0);
   });
 
-  it("reports a mismatch on the repeat field and clears the values", () => {
+  it("reports a mismatch on the repeat field and clears only the repeat", () => {
     const { result, server } = renderConfirm();
     const password = newPassword();
     fill(result, password, `${password}x`);
     act(() => result.current.submit());
     expect(result.current.fieldErrors).toEqual({ repeat: ["password_mismatch"] });
-    expect(result.current.values).toEqual({ password: "", repeat: "" });
+    expect(result.current.values).toEqual({ password, repeat: "" });
     expect(server.requests).toHaveLength(0);
   });
 
@@ -186,12 +198,13 @@ describe("usePasswordResetConfirm outcomes (R5)", () => {
     const password = newPassword();
     fill(result, password, password);
     act(() => result.current.submit());
-    expect(result.current.values).toEqual({ password: "", repeat: "" });
+    expect(result.current.values).toEqual({ password, repeat: password });
     await waitFor(() => expect(result.current.submitting).toBe(true));
     await waitFor(() => expect(sent(server, CONFIRM)).toBe(1));
     expect(await bodyOf(server.requests[0])).toEqual({ token: TOKEN, new_password: password });
     await act(async () => finish(noContent(204)));
     await waitFor(() => expect(result.current.status).toBe("done"));
+    expect(result.current.values).toEqual({ password: "", repeat: "" });
     expect(result.current.submitting).toBe(false);
   });
 
@@ -213,7 +226,7 @@ describe("usePasswordResetConfirm outcomes (R5)", () => {
     await waitFor(() => expect(result.current.fieldErrors).toEqual({ password: ["password_breached"] }));
     expect(result.current.formError).toBeUndefined();
     expect(result.current.status).toBe("ready");
-    expect(result.current.values).toEqual({ password: "", repeat: "" });
+    expect(result.current.values).toEqual({ password, repeat: password });
   });
 
   it("shows an unknown 422 field as the form error", async () => {
@@ -229,7 +242,7 @@ describe("usePasswordResetConfirm outcomes (R5)", () => {
   it.each([
     ["429", () => errorResponse(429, "rate_limited"), "rate_limited"],
     ["503", () => errorResponse(503, "unavailable"), "unavailable"],
-    ["400 with another code", () => errorResponse(400, "bad_request"), undefined],
+    ["400 with another code", () => errorResponse(400, "bad_request"), "bad_request"],
     ["a network failure", () => Promise.reject(new TypeError("offline")), "unavailable"],
   ])("maps %s to its form error", async (_name, respond: Respond, expected) => {
     const { result, server } = renderConfirm(respond);

@@ -1,7 +1,16 @@
 export { ApiProvider, useApiClient } from "./provider";
-export { SESSION_KEY, useLogout, useSession, useSwitchOrganization, type SessionState } from "./session";
+export {
+  SESSION_KEY,
+  useLogout,
+  useSession,
+  useSwitchOrganization,
+  type LogoutView,
+  type SessionState,
+} from "./session";
 export { fieldErrorsFrom, formErrorFrom, type ErrorCode, type FieldErrors } from "./form";
-export { useLoginForm, type LoginFormView } from "./login";
+export { useLoginForm, type LoginFormView, type LoginView } from "./login";
+export { useMfaStep, type MfaFormView } from "./mfa";
+export { usePasswordChange, type PasswordChangeView } from "./password_change";
 export { useRegisterForm, type RegisterFormView } from "./register";
 export { useAppMeta, type AppMeta } from "./meta";
 export { useOauthConsent, type ConsentOrganization, type ConsentScope, type ConsentView } from "./consent";

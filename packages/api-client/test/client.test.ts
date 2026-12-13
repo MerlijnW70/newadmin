@@ -61,7 +61,7 @@ describe("createApiClient", () => {
     const request = onlyRequest(requests);
     expect(request.method).toBe("GET");
     expect(request.url).toBe(`${BASE_URL}/api/v1/members`);
-    expect(request.credentials).toBe("include");
+    expect(request.credentials).toBe("same-origin");
     expect(request.headers.get(CSRF_HEADER)).toBeNull();
     expect(getCsrfToken).not.toHaveBeenCalled();
     expect(data).toEqual(membersBody);
@@ -75,7 +75,7 @@ describe("createApiClient", () => {
 
     const request = onlyRequest(requests);
     expect(request.method).toBe("PATCH");
-    expect(request.credentials).toBe("include");
+    expect(request.credentials).toBe("same-origin");
     expect(request.headers.get(CSRF_HEADER)).toBe("t1");
     expect(request.headers.get("content-type")).toBe("application/json");
     expect(await request.json()).toEqual({ name: "Renamed" });
@@ -88,7 +88,7 @@ describe("createApiClient", () => {
     await client.PATCH("/api/v1/organization", { body: { name: "Renamed" } });
 
     const request = onlyRequest(requests);
-    expect(request.credentials).toBe("include");
+    expect(request.credentials).toBe("same-origin");
     expect(request.headers.has(CSRF_HEADER)).toBe(false);
   });
 

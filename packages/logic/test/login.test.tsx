@@ -1,7 +1,7 @@
 import { ApiError } from "@app/api-client";
 import { act, cleanup, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SESSION_KEY, fieldErrorsFrom, formErrorFrom, useLoginForm, useSession } from "../src/index";
+import { SESSION_KEY, fieldErrorsFrom, formErrorFrom, useLoginForm, useSession, type LoginView } from "../src/index";
 import { account, bodyOf, errorResponse, fakeServer, issuedResponse, renderWithApi, sessionResponse } from "./helpers";
 
 afterEach(cleanup);
@@ -31,10 +31,15 @@ function deferred() {
   return { promise, resolve };
 }
 
+function passwordStep(view: LoginView) {
+  if (view.step !== "password") throw new Error("not on the password step");
+  return view;
+}
+
 function renderLogin(respond: () => Response | Promise<Response>, onSuccess?: () => void) {
   const server = fakeServer({ [LOGIN]: respond });
   const options = onSuccess === undefined ? {} : { onSuccess };
-  return { server, ...renderWithApi(() => useLoginForm(options), server) };
+  return { server, ...renderWithApi(() => passwordStep(useLoginForm(options)), server) };
 }
 
 function fill(view: { setEmail(value: string): void; setPassword(value: string): void }) {
@@ -47,9 +52,13 @@ function fill(view: { setEmail(value: string): void; setPassword(value: string):
 describe("formErrorFrom", () => {
   it("maps statuses to form-level codes", () => {
     expect(formErrorFrom(apiError(401, "unauthorized"))).toBe("invalid_credentials");
+    expect(formErrorFrom(apiError(401, "mfa_code_invalid"))).toBe("mfa_code_invalid");
+    expect(formErrorFrom(apiError(400, "unauthorized"))).toBe("unauthorized");
     expect(formErrorFrom(apiError(429, "rate_limited"))).toBe("rate_limited");
-    expect(formErrorFrom(apiError(202, "mfa_required"))).toBe("mfa_required");
+    expect(formErrorFrom(apiError(429, "slow_down"))).toBe("rate_limited");
     expect(formErrorFrom(apiError(401, "mfa_required"))).toBe("mfa_required");
+    expect(formErrorFrom(apiError(409, "email_taken"))).toBe("email_taken");
+    expect(formErrorFrom(apiError(404, "not_found"))).toBe("not_found");
     expect(formErrorFrom(apiError(403, "signup_disabled"))).toBe("signup_disabled");
     expect(formErrorFrom(apiError(403, "email_not_verified"))).toBe("email_not_verified");
     expect(formErrorFrom(apiError(403, "unknown_error"))).toBe("unavailable");
@@ -57,8 +66,25 @@ describe("formErrorFrom", () => {
     expect(formErrorFrom(apiError(503, "unavailable"))).toBe("unavailable");
     expect(formErrorFrom(apiError(400, "unknown_error"))).toBe("unavailable");
     expect(formErrorFrom(new TypeError("failed to fetch"))).toBe("unavailable");
-    expect(formErrorFrom(apiError(499, "client_closed"))).toBeUndefined();
-    expect(formErrorFrom(apiError(422, "validation_failed"))).toBeUndefined();
+    expect(formErrorFrom(apiError(499, "client_closed"))).toBe("client_closed");
+    expect(formErrorFrom(apiError(422, "validation_failed"))).toBe("validation_failed");
+    expect(formErrorFrom(apiError(499, "unknown_error"))).toBe("unavailable");
+    expect(formErrorFrom(apiError(500, "unauthorized"))).toBe("unavailable");
+  });
+
+  it("returns nothing only when every field error maps to a known field", () => {
+    const mapped = apiError(422, "validation_failed", [
+      { field: "email", code: "invalid_email" },
+      { field: "password", code: "weak" },
+    ]);
+    const partly = apiError(422, "validation_failed", [
+      { field: "email", code: "invalid_email" },
+      { field: "captcha", code: "captcha_failed" },
+      { field: "token", code: "token_invalid" },
+    ]);
+    expect(formErrorFrom(mapped, LOGIN_FIELDS)).toBeUndefined();
+    expect(formErrorFrom(mapped)).toBe("invalid_email");
+    expect(formErrorFrom(partly, LOGIN_FIELDS)).toBe("captcha_failed");
   });
 });
 
@@ -219,7 +245,7 @@ describe("useLoginForm success", () => {
     const onSuccess = vi.fn(() => {
       sessionAtSuccess = rendered.queryClient.getQueryData(SESSION_KEY);
     });
-    const rendered = renderWithApi(() => ({ session: useSession(), login: useLoginForm({ onSuccess }) }), server);
+    const rendered = renderWithApi(() => ({ session: useSession(), login: passwordStep(useLoginForm({ onSuccess })) }), server);
     const { result } = rendered;
     await waitFor(() => expect(result.current.session).toEqual({ status: "anonymous" }));
     fill(result.current.login);
@@ -232,19 +258,6 @@ describe("useLoginForm success", () => {
     expect(server.paths()).toEqual([SESSION, LOGIN, SESSION]);
     expect(await bodyOf(server.requests[1])).toEqual({ email: "owner@example.test", password: "correct horse battery" });
     expect(onSuccess).toHaveBeenCalledTimes(1);
-  });
-
-  it("does not write a session when the server asks for a second factor", async () => {
-    const onSuccess = vi.fn();
-    const challenge = () => new Response(JSON.stringify({ challenge: "test-challenge" }), { status: 202, headers: { "content-type": "application/json" } });
-    const { result, queryClient, server } = renderLogin(challenge, onSuccess);
-    fill(result.current);
-    act(() => result.current.submit());
-    await waitFor(() => expect(server.paths()).toEqual([LOGIN]));
-    await waitFor(() => expect(result.current.submitting).toBe(false));
-    expect(onSuccess).not.toHaveBeenCalled();
-    expect(queryClient.getQueryData(SESSION_KEY)).toBeUndefined();
-    expect(result.current.formError).toBe("mfa_required");
   });
 
   it("writes the session without an onSuccess callback", async () => {

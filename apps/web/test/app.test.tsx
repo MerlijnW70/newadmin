@@ -257,6 +257,95 @@ describe("App session gate", () => {
   });
 });
 
+describe("App sign-in flows (046)", () => {
+  const CHANGE = "PUT /api/v1/account/password";
+  const MFA = "POST /api/v1/auth/login/mfa";
+
+  it("shows only the forced password change and then the normal shell (E3)", async () => {
+    let required = true;
+    const { server } = renderApp({
+      [SESSION]: () => json(200, { account, active_organization_id: "o1", password_change_required: required }),
+      [META]: meta,
+      [CHANGE]: () => {
+        required = false;
+        return new Response(null, { status: 204 });
+      },
+    });
+    const user = userEvent.setup();
+    const current = await screen.findByLabelText(messages.en["password_change.current_label"]);
+    expect(heading(2)).toBe(messages.en["password_change.title"]);
+    expect(screen.getByText(messages.en["password_change.required_notice"])).toBeTruthy();
+    expect(screen.queryByText(messages.en["shell.user"])).toBeNull();
+    expect(screen.queryByText(messages.en["shell.signed_in"])).toBeNull();
+    await user.type(current, "old horse battery staple");
+    await user.type(screen.getByLabelText(messages.en["field.new_password"]), "new horse battery staple");
+    await user.type(screen.getByLabelText(messages.en["field.repeat_password"]), "new horse battery staple");
+    await user.click(screen.getByRole("button", { name: messages.en["reset.confirm.submit"] }));
+    expect(await screen.findByText(messages.en["shell.signed_in"])).toBeTruthy();
+    const header = screen.getByRole("banner");
+    expect(within(header).getAllByRole("definition").map((value) => value.textContent)).toEqual(["First Org", "Owner Person"]);
+    expect(screen.getByRole("main").textContent).toBe(messages.en["shell.signed_in"]);
+    const change = server.requests.find((request) => request.method === "PUT");
+    expect(await change?.clone().json()).toEqual({
+      current_password: "old horse battery staple",
+      new_password: "new horse battery staple",
+    });
+    expect(server.paths().filter((path) => path === SESSION)).toHaveLength(2);
+  });
+
+  it("keeps sign-out available on the forced password change", async () => {
+    renderApp({
+      [SESSION]: () => json(200, { account, active_organization_id: "o1", password_change_required: true }),
+      [META]: meta,
+      [LOGOUT]: () => new Response(null, { status: 204 }),
+    });
+    await userEvent.setup().click(await screen.findByRole("button", { name: messages.en["shell.sign_out"] }));
+    await waitFor(() => expect(heading(2)).toBe(messages.en["auth.login.title"]));
+  });
+
+  it("shows a failed sign-out in the shell", async () => {
+    renderApp({
+      [SESSION]: () => json(200, { account, active_organization_id: "o1" }),
+      [META]: meta,
+      [LOGOUT]: () => failure(503, "unavailable"),
+    });
+    await userEvent.setup().click(await screen.findByRole("button", { name: messages.en["shell.sign_out"] }));
+    expect((await screen.findByRole("alert")).textContent).toBe(messages.en["error.unavailable"]);
+    expect(screen.getByRole("banner")).toBeTruthy();
+  });
+
+  it("returns to sign-in when a later request answers 401 (E6)", async () => {
+    renderApp({
+      [SESSION]: () => json(200, { account, active_organization_id: "o1", email_verified: false }),
+      [META]: meta,
+      "POST /api/v1/account/verify-email/resend": () => failure(401, "unauthorized"),
+    });
+    await userEvent.setup().click(await screen.findByRole("button", { name: messages.en["verify.notice.resend"] }));
+    await waitFor(() => expect(heading(2)).toBe(messages.en["auth.login.title"]));
+    expect(screen.queryByText(messages.en["shell.signed_in"])).toBeNull();
+  });
+
+  it("signs in with a second factor", async () => {
+    let loggedIn = false;
+    renderApp({
+      [SESSION]: () => (loggedIn ? json(200, { account, active_organization_id: "o1" }) : failure(401, "unauthorized")),
+      [META]: meta,
+      [LOGIN]: () => json(202, { challenge: "challenge-1" }),
+      [MFA]: () => {
+        loggedIn = true;
+        return json(200, { account, active_organization_id: "o1", csrf_token: "fresh", password_change_required: false });
+      },
+    });
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(messages.en["field.email"]), "owner@example.com");
+    await user.type(screen.getByLabelText(messages.en["field.password"]), "correct horse battery");
+    await user.click(screen.getByRole("button", { name: messages.en["auth.login.submit"] }));
+    await user.type(await screen.findByLabelText(messages.en["mfa.code_label"]), "123456");
+    await user.click(screen.getByRole("button", { name: messages.en["mfa.submit"] }));
+    expect(await screen.findByText(messages.en["shell.signed_in"])).toBeTruthy();
+  });
+});
+
 describe("main", () => {
   it("renders the app against relative URLs with the negotiated locale", async () => {
     const container = document.createElement("div");

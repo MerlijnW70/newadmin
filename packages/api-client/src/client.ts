@@ -17,7 +17,7 @@ export function requiresCsrf(method: string): boolean {
 }
 
 export function createApiClient({ getCsrfToken = readBrowserCsrfToken, ...options }: ApiClientOptions): Client<paths> {
-  const client = createClient<paths>({ ...options, credentials: "include" });
+  const client = createClient<paths>({ ...options, credentials: "same-origin" });
   client.use({
     onRequest({ request }) {
       const token = requiresCsrf(request.method) ? getCsrfToken() : undefined;
