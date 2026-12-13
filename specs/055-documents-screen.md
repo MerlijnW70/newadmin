@@ -33,6 +33,17 @@ apps/web/test/app.test.tsx
 apps/web/test/consent.test.tsx
 apps/web/test/locale.test.tsx
 packages/i18n/test/i18n.test.ts
+backend/crates/documents/src/model.rs
+backend/crates/documents/src/query.rs
+backend/crates/documents/tests/documents_list.rs
+backend/crates/api/src/routes/meta.rs
+backend/crates/api/tests/http.rs
+backend/crates/api/tests/documents_http.rs
+contract/openapi.json
+packages/api-client/src/generated/schema.d.ts
+packages/logic/src/meta.ts
+packages/logic/test/meta.test.tsx
+apps/web/test/account-links.test.tsx
 packages/logic/src/documents.ts
 packages/logic/src/index.ts
 packages/logic/test/documents.test.tsx
@@ -102,9 +113,18 @@ R8: Tests.
 - `apps/web/test/documents.test.tsx`: E5 to E7 through `App` with a mocked fetch.
 - `apps/web/test/app.test.tsx`, `consent.test.tsx`, `locale.test.tsx` and `packages/i18n/test/i18n.test.ts`: every assertion on the removed `shell.signed_in` text now asserts the documents list heading (`documents.title`) instead, in the same locale.
 
+R9: Server facts the screens need (v2). The client never hard-codes a currency or a time zone.
+- `DocumentSummary` gets `currency` (the document's currency, as on `Document`); the list formats `payable` with it. The list query selects it; the documents list tests assert it.
+- `GET /api/v1/meta` gets `business_time_zone`, the value of `kernel::date::BUSINESS_TZ`. `useAppMeta` exposes it. The document screen computes today's business date (YYYY-MM-DD) from the current time in that zone with `Intl.DateTimeFormat`; there is no time-zone literal in the TypeScript code.
+- The contract and `schema.d.ts` are regenerated with the existing scripts.
+- The client name on the document screen is `buyer.name` when the document has a buyer snapshot (issued), otherwise the name from `GET /api/v1/clients/{client_id}`, loaded by `useDocument`.
+- Statuses and kinds have one key each for exactly the values the backend has: `documents.status.{draft,issued,sent,accepted,declined,imported}` and `documents.kind.{quote,invoice,credit_note}`.
+- Existing app tests whose fake servers reject unknown routes serve an empty documents page and include `GET /api/v1/documents` in their expected requests; a query for "the" button is scoped to the banner.
+- The shell keeps its own `h1`; the screen's `h1` gets focus after an in-app navigation, not on the first load.
+
 ## Edge cases
 
-E1: List. Three documents (a draft quote, an issued invoice with number F-2026-0001, a paid invoice) show three rows; the draft shows "Draft" and links to its id; amounts show in full in the document's currency.
+E1: List. Three documents (a draft quote, an issued invoice with number F-2026-0001, an imported invoice with number F-2025-0099) show three rows; the draft shows "Draft" and links to its id; amounts show in full in the document's currency.
 
 E2: Filter and paging. Choosing "Invoices" requests `kind=invoice`; a response with `next_cursor` shows "load more", which requests the next page and appends it.
 
