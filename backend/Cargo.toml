@@ -63,6 +63,7 @@ utoipa = { version = "6", features = ["macros", "uuid"] }
 rust_decimal = { version = "1", default-features = false, features = ["std"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 calamine = { version = "0.40", default-features = false }
+zip = { version = "9.9", default-features = false, features = ["deflate"] }
 rust_xlsxwriter = { version = "0.105", default-features = false }
 quick-xml = "0.42"
 pdf-writer = "0.15"

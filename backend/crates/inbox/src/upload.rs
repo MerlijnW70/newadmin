@@ -13,7 +13,7 @@ use crate::checks::check;
 use crate::query::{InboxDocument, fetch_document};
 use crate::sniff::{Kind, sniff};
 use crate::store::{Arrival, Body, InboxRow, UPLOAD, Uploaded, insert, sha256_bytes};
-use crate::ubl_read::{Endpoint, ReadDocument, XML_INVALID, read_document};
+use crate::ubl_read::{Endpoint, ReadDocument, ReadFailure, XML_INVALID, read_document};
 
 pub const UPLOAD_COMMAND: &str = "inbox.upload";
 pub const FILE_EMPTY: Code = Code::new("inbox_file_empty");
@@ -29,11 +29,52 @@ pub struct UploadInboxDocument {
     file_name: Option<String>,
     #[serde(skip)]
     bytes: Vec<u8>,
+    #[serde(skip)]
+    read: Parsed,
+}
+
+type Parsed = Option<Result<ReadDocument, ReadFailure>>;
+
+fn parse(bytes: &[u8]) -> Parsed {
+    let text = (sniff(bytes) == Some(Kind::Xml)).then(|| std::str::from_utf8(bytes).ok());
+    text.flatten().map(read_document)
+}
+
+pub async fn off_runtime<T, F>(work: F) -> AppResult<T>
+where
+    T: Send + 'static,
+    F: FnOnce() -> T + Send + 'static,
+{
+    tokio::task::spawn_blocking(work)
+        .await
+        .map_err(|error| AppError::Internal(format!("blocking task: {error}")))
+}
+
+pub async fn read_blocking(xml: String) -> AppResult<Result<ReadDocument, ReadFailure>> {
+    off_runtime(move || read_document(&xml)).await
 }
 
 impl UploadInboxDocument {
     pub fn new(file_name: Option<String>, bytes: Vec<u8>) -> UploadInboxDocument {
-        UploadInboxDocument { file_name, bytes }
+        let read = parse(&bytes);
+        UploadInboxDocument {
+            file_name,
+            bytes,
+            read,
+        }
+    }
+
+    pub async fn read(file_name: Option<String>, bytes: Vec<u8>) -> AppResult<UploadInboxDocument> {
+        let (bytes, read) = off_runtime(move || {
+            let read = parse(&bytes);
+            (bytes, read)
+        })
+        .await?;
+        Ok(UploadInboxDocument {
+            file_name,
+            bytes,
+            read,
+        })
     }
 
     fn name(&self) -> Option<String> {
@@ -165,9 +206,8 @@ impl Command for UploadInboxDocument {
         let text = (kind == Kind::Xml)
             .then(|| std::str::from_utf8(&self.bytes).ok())
             .flatten();
-        let read = text.map(read_document);
         let tenant = ctx.tenant();
-        let arrival = match &read {
+        let arrival = match &self.read {
             Some(Ok(document)) => Arrival::Read {
                 document,
                 failures: failures(ctx.conn(), tenant, document).await?,

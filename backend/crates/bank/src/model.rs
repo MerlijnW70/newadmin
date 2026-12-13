@@ -8,6 +8,7 @@ use utoipa::ToSchema;
 pub const INVALID_CAMT: Code = Code::new("invalid_camt");
 pub const FILE_TOO_LARGE: Code = Code::new("file_too_large");
 pub use kernel::codes::UNSUPPORTED_CURRENCY;
+pub use kernel::codes::XML_TOO_DEEP;
 pub const BALANCE_MISMATCH: Code = Code::new("balance_mismatch");
 pub const INCONSISTENT_ENTRY: Code = Code::new("inconsistent_entry");
 pub const STATEMENT_ALREADY_IMPORTED: Code = Code::new("statement_already_imported");
@@ -27,6 +28,7 @@ pub enum CamtError {
     UnsupportedCurrency(String),
     BalanceMismatch(String),
     InconsistentEntry(String),
+    XmlTooDeep,
 }
 
 impl CamtError {
@@ -37,6 +39,7 @@ impl CamtError {
             CamtError::UnsupportedCurrency(_) => UNSUPPORTED_CURRENCY,
             CamtError::BalanceMismatch(_) => BALANCE_MISMATCH,
             CamtError::InconsistentEntry(_) => INCONSISTENT_ENTRY,
+            CamtError::XmlTooDeep => XML_TOO_DEEP,
         }
     }
 
@@ -54,6 +57,10 @@ impl CamtError {
             }
             CamtError::InconsistentEntry(entry) => {
                 format!("Entry {entry}: the transaction details do not add up to the entry amount")
+            }
+            CamtError::XmlTooDeep => {
+                "The file is nested deeper than 64 levels or holds more than 1000000 elements"
+                    .into()
             }
         }
     }

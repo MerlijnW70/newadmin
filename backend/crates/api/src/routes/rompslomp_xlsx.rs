@@ -41,14 +41,17 @@ pub fn is_xlsx(headers: &HeaderMap) -> bool {
     media.is_some_and(|media| media.trim().eq_ignore_ascii_case(XLSX_CONTENT_TYPE))
 }
 
-fn workbook(
+async fn workbook(
     headers: &HeaderMap,
-    body: &Bytes,
+    body: Bytes,
 ) -> Result<(ImportBatch, Vec<ImportError>), ApiError> {
     if !is_xlsx(headers) {
         return Err(AppError::UnsupportedMediaType.into());
     }
-    Ok(read_batch(body)?)
+    let read = tokio::task::spawn_blocking(move || read_batch(&body))
+        .await
+        .map_err(|error| AppError::Internal(format!("blocking task: {error}")))?;
+    Ok(read?)
 }
 
 #[utoipa::path(
@@ -74,7 +77,7 @@ async fn dry_run_xlsx(
 ) -> Result<Json<ImportReport>, ApiError> {
     managing(&current)?;
     let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
-    let (batch, errors) = workbook(&headers, &body)?;
+    let (batch, errors) = workbook(&headers, body).await?;
     let source = ImportSource::RompslompXlsx;
     let mut report = dry_run(db, current.tenant, source, &batch).await?;
     merge_xlsx_errors(&mut report, errors);
@@ -104,7 +107,7 @@ async fn commit_xlsx(
 ) -> Result<(StatusCode, Json<ImportResult>), ApiError> {
     managing(&current)?;
     let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
-    let (batch, errors) = workbook(&headers, &body)?;
+    let (batch, errors) = workbook(&headers, body).await?;
     if !errors.is_empty() {
         return Err(import_has_errors().into());
     }

@@ -1,3 +1,4 @@
+use kernel::xml_path::{MAX_XML_DEPTH, MAX_XML_ELEMENTS, XmlPath};
 use quick_xml::events::{BytesRef, BytesStart, Event};
 use quick_xml::name::ResolveResult;
 use quick_xml::{NsReader, XmlVersion};
@@ -15,7 +16,8 @@ pub const MIN_VERSION: u8 = 2;
 pub const MAX_VERSION: u8 = 13;
 pub const EUR: &str = "EUR";
 
-const STATEMENT_PATH: [&str; 3] = ["Document", "BkToCstmrStmt", "Stmt"];
+const STATEMENT: &str = "BkToCstmrStmt/Stmt";
+const STATEMENT_PREFIX: &str = "BkToCstmrStmt/Stmt/";
 const AMOUNT_PATHS: [&str; 4] = [
     "Bal/Amt",
     "Ntry/Amt",
@@ -30,10 +32,11 @@ pub fn supported_namespace(namespace: &str) -> bool {
     version.is_some_and(|version| (MIN_VERSION..=MAX_VERSION).contains(&version))
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 struct Parser {
     rooted: bool,
-    stack: Vec<String>,
+    path: XmlPath,
+    elements: usize,
     text: String,
     entries: usize,
     statements: Vec<ParsedStatement>,
@@ -54,6 +57,16 @@ fn currency(start: &BytesStart<'_>) -> Result<(), CamtError> {
     }
 }
 
+fn scoped(path: &XmlPath) -> &str {
+    path.as_str()
+        .strip_prefix(STATEMENT_PREFIX)
+        .unwrap_or_default()
+}
+
+fn is_statement(path: &XmlPath) -> bool {
+    path.as_str() == STATEMENT
+}
+
 fn reference(general: &BytesRef<'_>) -> Option<String> {
     if general.is_char_ref() {
         let resolved = general.resolve_char_ref().ok().flatten();
@@ -63,16 +76,26 @@ fn reference(general: &BytesRef<'_>) -> Option<String> {
 }
 
 impl Parser {
-    fn scoped(&self) -> String {
-        let start = self.stack.len().min(STATEMENT_PATH.len());
-        self.stack[start..].join("/")
+    fn new() -> Parser {
+        Parser {
+            rooted: false,
+            path: XmlPath::new(MAX_XML_DEPTH),
+            elements: 0,
+            text: String::new(),
+            entries: 0,
+            statements: Vec::new(),
+            statement: None,
+            balance: None,
+            entry: None,
+            tx: None,
+        }
     }
 
     fn element(&self) -> String {
-        self.stack
-            .last()
-            .cloned()
-            .unwrap_or_else(|| "Document".into())
+        match self.path.as_str().rsplit('/').next() {
+            Some(last) if self.path.depth() > 1 => last.to_string(),
+            _ => "Document".into(),
+        }
     }
 
     fn start(
@@ -80,8 +103,12 @@ impl Parser {
         resolved: &ResolveResult<'_>,
         start: &BytesStart<'_>,
     ) -> Result<(), CamtError> {
+        self.elements += 1;
+        if self.elements > MAX_XML_ELEMENTS {
+            return Err(CamtError::XmlTooDeep);
+        }
         let local = start.local_name().as_ref().to_string();
-        if self.stack.is_empty() {
+        if self.path.depth() == 0 {
             let namespace = match resolved {
                 ResolveResult::Bound(namespace) => namespace.0,
                 _ => "",
@@ -95,12 +122,12 @@ impl Parser {
     }
 
     fn open(&mut self, start: &BytesStart<'_>, local: &str) -> Result<(), CamtError> {
-        self.stack.push(local.to_string());
+        self.path.open(local).map_err(|_| CamtError::XmlTooDeep)?;
         self.text.clear();
         let in_statement = self.statement.is_some();
-        let path = self.scoped();
-        match path.as_str() {
-            "" if self.stack == STATEMENT_PATH => self.statement = Some(StatementDraft::default()),
+        let path = scoped(&self.path);
+        match path {
+            "" if is_statement(&self.path) => self.statement = Some(StatementDraft::default()),
             "Bal" if in_statement => self.balance = Some(BalanceDraft::default()),
             "Ntry" if in_statement => {
                 self.entries += 1;
@@ -112,16 +139,14 @@ impl Parser {
             "Ntry/NtryDtls/TxDtls" => self.tx = Some(TxDraft::default()),
             _ => {}
         }
-        if in_statement && AMOUNT_PATHS.contains(&path.as_str()) {
+        if in_statement && AMOUNT_PATHS.contains(&path) {
             currency(start)?;
         }
         Ok(())
     }
 
-    fn amount(&self) -> Result<Option<i64>, CamtError> {
-        cents(&self.text)
-            .map(Some)
-            .ok_or_else(|| invalid(&self.scoped()))
+    fn amount(&self, path: &str) -> Result<Option<i64>, CamtError> {
+        cents(&self.text).map(Some).ok_or_else(|| invalid(path))
     }
 
     fn text(&self, max: usize) -> Option<String> {
@@ -153,7 +178,7 @@ impl Parser {
 
     fn balance_value(&mut self, path: &str) -> Result<(), CamtError> {
         let amount = if path == "Bal/Amt" {
-            self.amount()?
+            self.amount(path)?
         } else {
             None
         };
@@ -172,7 +197,7 @@ impl Parser {
 
     fn entry_value(&mut self, path: &str) -> Result<(), CamtError> {
         let amount = if path == "Ntry/Amt" {
-            self.amount()?
+            self.amount(path)?
         } else {
             None
         };
@@ -201,7 +226,7 @@ impl Parser {
         };
         let amounts = ["Amt", "AmtDtls/TxAmt/Amt"];
         let amount = if amounts.contains(&relative) {
-            self.amount()?
+            self.amount(path)?
         } else {
             None
         };
@@ -231,14 +256,23 @@ impl Parser {
     }
 
     fn close(&mut self) -> Result<(), CamtError> {
-        let path = self.scoped();
+        let mut path = std::mem::replace(&mut self.path, XmlPath::new(0));
+        let closed = self.values(&path);
+        path.close();
+        self.path = path;
+        self.text.clear();
+        closed
+    }
+
+    fn values(&mut self, element: &XmlPath) -> Result<(), CamtError> {
+        let path = scoped(element);
         if self.statement.is_some() {
-            self.statement_value(&path)?;
-            self.balance_value(&path)?;
-            self.entry_value(&path)?;
-            self.tx_value(&path)?;
+            self.statement_value(path)?;
+            self.balance_value(path)?;
+            self.entry_value(path)?;
+            self.tx_value(path)?;
         }
-        match path.as_str() {
+        match path {
             "Ntry/NtryDtls/TxDtls" => {
                 if let (Some(tx), Some(entry)) = (self.tx.take(), self.entry.as_mut()) {
                     entry.details.push(tx);
@@ -257,15 +291,13 @@ impl Parser {
                     balance.finish(statement)?;
                 }
             }
-            "" if self.stack == STATEMENT_PATH => {
+            "" if is_statement(element) => {
                 if let Some(statement) = self.statement.take() {
                     self.statements.push(statement.finish()?);
                 }
             }
             _ => {}
         }
-        self.stack.pop();
-        self.text.clear();
         Ok(())
     }
 
@@ -293,7 +325,7 @@ impl Parser {
                 _ => {}
             }
         }
-        if !self.stack.is_empty() {
+        if self.path.depth() != 0 {
             return Err(invalid(&self.element()));
         }
         if self.statements.is_empty() {
@@ -309,5 +341,5 @@ pub fn parse_camt053(bytes: &[u8]) -> Result<Vec<ParsedStatement>, CamtError> {
     }
     let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
     let xml = std::str::from_utf8(bytes).map_err(|_| invalid("Document"))?;
-    Parser::default().run(xml)
+    Parser::new().run(xml)
 }

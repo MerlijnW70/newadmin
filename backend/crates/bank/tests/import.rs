@@ -212,9 +212,7 @@ async fn e4_a_failing_second_statement_stores_nothing() {
 #[tokio::test]
 async fn unreadable_input_is_invalid_camt() {
     let w = World::new().await;
-    let broken = ImportStatement {
-        xml_base64: "***".into(),
-    };
+    let broken = ImportStatement::from_base64("***");
     let error = w.run(broken).await.unwrap_err();
     assert_eq!(error.code(), "invalid_camt");
     let sql = "SELECT input::text FROM audit_log";

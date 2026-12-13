@@ -299,6 +299,7 @@ export const en = {
   "error.source_rate_limited": "The other bookkeeping program is receiving too many requests. Try again later.",
   "error.source_too_large": "The other bookkeeping program holds more data than can be imported at once.",
   "error.source_unavailable": "The other bookkeeping program could not be reached. Try again later.",
+  "error.spreadsheet_too_large": "This spreadsheet is too large to import. Export at most 20,000 rows and 64 columns.",
   "error.stale_version": "Someone else changed this in the meantime. Reload the page and make your change again.",
   "error.statement_already_imported": "This bank statement has already been imported.",
   "error.template_shared": "Invoices and credit notes need different number formats.",
@@ -321,6 +322,7 @@ export const en = {
   "error.validation_failed": "Some fields are not valid. Check the marked fields.",
   "error.would_reuse_number": "This would issue a number that was already used in this period. Choose a higher next number.",
   "error.write_tool_required": "Only a tool that makes changes can be set here.",
+  "error.xml_too_deep": "This file is not a usable XML document: it is nested too deeply or too large.",
 };
 
 export type MessageKey = keyof typeof en;

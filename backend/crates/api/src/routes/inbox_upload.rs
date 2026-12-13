@@ -54,7 +54,7 @@ async fn upload_inbox_document(
     body: Bytes,
 ) -> Result<(StatusCode, Json<InboxDocument>), ApiError> {
     let db = state.db.as_ref().ok_or(AppError::Unavailable)?;
-    let command = UploadInboxDocument::new(header_file_name(&headers), body.to_vec());
+    let command = UploadInboxDocument::read(header_file_name(&headers), body.to_vec()).await?;
     let actor = Actor {
         user_id: current.user_id,
         kind: ActorKind::Human,

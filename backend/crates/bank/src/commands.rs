@@ -2,7 +2,7 @@ use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use commands::{Command, CommandCtx, DomainEvent, SubjectType, after_state, topics};
 use db::DbError;
-use kernel::{AppResult, Permission};
+use kernel::{AppError, AppResult, Permission};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -14,21 +14,55 @@ use utoipa::ToSchema;
 use crate::camt::parse_camt053;
 use crate::matcher::{auto_matchable, suggest};
 use crate::model::{
-    ImportedStatements, OpenItem, ParsedStatement, ParsedTransaction, StatementSummary, invalid,
-    plain, statement_already_imported,
+    CamtError, ImportedStatements, OpenItem, ParsedStatement, ParsedTransaction, StatementSummary,
+    invalid, plain, statement_already_imported,
 };
 use crate::query::open_items;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct ImportStatement {
     pub xml_base64: String,
+    #[serde(skip, default = "unread")]
+    parsed: Parsed,
+}
+
+type Parsed = Result<Vec<ParsedStatement>, CamtError>;
+
+fn unread() -> Parsed {
+    Err(invalid("Document"))
+}
+
+fn parse(xml_base64: &str) -> Parsed {
+    let bytes = STANDARD
+        .decode(xml_base64)
+        .map_err(|_| invalid("Document"))?;
+    parse_camt053(&bytes)
 }
 
 impl ImportStatement {
     pub fn from_bytes(bytes: &[u8]) -> ImportStatement {
         ImportStatement {
             xml_base64: STANDARD.encode(bytes),
+            parsed: parse_camt053(bytes),
         }
+    }
+
+    pub fn from_base64(text: &str) -> ImportStatement {
+        ImportStatement {
+            xml_base64: text.to_string(),
+            parsed: parse(text),
+        }
+    }
+
+    pub async fn read(bytes: &[u8]) -> AppResult<ImportStatement> {
+        let owned = bytes.to_vec();
+        let parsed = tokio::task::spawn_blocking(move || parse_camt053(&owned))
+            .await
+            .map_err(|error| AppError::Internal(format!("blocking task: {error}")))?;
+        Ok(ImportStatement {
+            xml_base64: STANDARD.encode(bytes),
+            parsed,
+        })
     }
 
     fn bytes(&self) -> Option<Vec<u8>> {
@@ -170,7 +204,7 @@ impl Command for ImportStatement {
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<ImportedStatements> {
         let bytes = self.bytes().ok_or_else(|| invalid("Document"))?;
-        let parsed = parse_camt053(&bytes)?;
+        let parsed = self.parsed?;
         let sha256 = sha256_hex(&bytes);
         let owner = (ctx.tenant().as_uuid(), ctx.actor().user_id.as_uuid());
         let conn = ctx.conn();

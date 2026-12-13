@@ -8,6 +8,7 @@ pub mod ids;
 pub mod locale;
 pub mod money;
 pub mod permissions;
+pub mod xml_path;
 
 pub use code::Code;
 pub use error::{AppError, FieldError};

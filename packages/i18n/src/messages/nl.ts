@@ -301,6 +301,7 @@ export const nl: Messages = {
   "error.source_rate_limited": "Het andere boekhoudprogramma krijgt te veel verzoeken. Probeer het later opnieuw.",
   "error.source_too_large": "Het andere boekhoudprogramma bevat meer gegevens dan in één keer te importeren zijn.",
   "error.source_unavailable": "Het andere boekhoudprogramma is niet bereikbaar. Probeer het later opnieuw.",
+  "error.spreadsheet_too_large": "Dit spreadsheet is te groot om te importeren. Exporteer maximaal 20.000 rijen en 64 kolommen.",
   "error.stale_version": "Iemand anders heeft dit intussen gewijzigd. Laad de pagina opnieuw en voer je wijziging nog eens door.",
   "error.statement_already_imported": "Dit bankafschrift is al geïmporteerd.",
   "error.template_shared": "Facturen en creditnota's hebben een verschillend nummerformaat nodig.",
@@ -323,4 +324,5 @@ export const nl: Messages = {
   "error.validation_failed": "Sommige velden zijn niet geldig. Controleer de gemarkeerde velden.",
   "error.would_reuse_number": "Hiermee zou een nummer dat in deze periode al is gebruikt opnieuw worden uitgegeven. Kies een hoger volgend nummer.",
   "error.write_tool_required": "Hier kun je alleen een tool instellen die wijzigingen maakt.",
+  "error.xml_too_deep": "Dit bestand is geen bruikbaar XML-document: het is te diep genest of te groot.",
 };

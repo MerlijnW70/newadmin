@@ -6,10 +6,16 @@ use calamine::{Data, ExcelDateTime, ExcelDateTimeType, Reader, Xlsx};
 use importer::batch::MAX_DOCUMENTS;
 use importer::batch_too_large;
 use kernel::Code;
+use kernel::codes::SPREADSHEET_TOO_LARGE;
 use kernel::{AppError, AppResult, FieldError};
 use rust_decimal::{Decimal, RoundingStrategy};
 
 use crate::xlsx_lines::dutch_amount;
+
+#[path = "xlsx_bounds.rs"]
+pub mod xlsx_bounds;
+
+use xlsx_bounds::{Refusal, check_archive, first_sheet_rows};
 
 pub const NUMBER: &str = "Factuurnummer";
 pub const STATUS: &str = "Status";
@@ -89,6 +95,17 @@ fn invalid_file() -> AppError {
         None,
         "The file is not a readable xlsx workbook",
     )
+}
+
+fn refused(refusal: Refusal) -> AppError {
+    match refusal {
+        Refusal::Unreadable => invalid_file(),
+        Refusal::TooLarge => file_error(
+            SPREADSHEET_TOO_LARGE,
+            None,
+            "The spreadsheet is larger than 20000 rows, 64 columns or the archive limits",
+        ),
+    }
 }
 
 pub fn float_text(value: f64) -> String {
@@ -225,12 +242,10 @@ impl Columns {
 }
 
 pub fn read_invoice_export(bytes: &[u8]) -> AppResult<Vec<ExportRow>> {
+    check_archive(bytes).map_err(refused)?;
     let mut workbook = Xlsx::new(Cursor::new(bytes)).map_err(|_| invalid_file())?;
-    let range = workbook
-        .worksheet_range_at(0)
-        .ok_or_else(invalid_file)?
-        .map_err(|_| invalid_file())?;
-    let mut rows = range.rows();
+    let sheet = first_sheet_rows(&mut workbook).map_err(refused)?;
+    let mut rows = sheet.iter().map(Vec::as_slice);
     let columns = Columns::find(rows.next().unwrap_or_default())?;
     let rows: Vec<&[Data]> = rows.filter(|row| !row.iter().all(blank)).collect();
     if rows.len() > MAX_DOCUMENTS {

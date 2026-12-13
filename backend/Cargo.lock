@@ -2802,6 +2802,7 @@ dependencies = [
  "serde_json",
  "tokio",
  "utoipa",
+ "zip",
 ]
 
 [[package]]

@@ -107,7 +107,7 @@ async fn import_statement(
         return Err(AppError::UnsupportedMediaType.into());
     }
     let db = db_of(&state)?;
-    let command = ImportStatement::from_bytes(&body);
+    let command = ImportStatement::read(&body).await?;
     let actor = human(&current);
     let imported = execute(db, actor, current.tenant, current.role, command).await?;
     Ok((StatusCode::CREATED, Json(imported)))

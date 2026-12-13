@@ -1,8 +1,9 @@
 use db::{Db, DbError};
 use inbox::store::{PEPPOL, sha256};
-use inbox::{Arrival, NewInboxDocument, ReadDocument, ReadFailure, check, read_document, receive};
+use inbox::upload::read_blocking;
+use inbox::{Arrival, NewInboxDocument, ReadDocument, ReadFailure, check, receive};
 use kernel::Code;
-use kernel::TenantId;
+use kernel::{AppError, TenantId};
 use sqlx::types::Uuid;
 
 use crate::access_point::{AccessPoint, ApError, InboundMessage};
@@ -63,14 +64,14 @@ fn arrival(read: &Result<ReadDocument, ReadFailure>) -> Arrival<'_> {
     }
 }
 
-pub async fn handle(db: &Db, message: &InboundMessage) -> Result<Outcome, DbError> {
-    let read = read_document(&message.ubl);
+pub async fn handle(db: &Db, message: &InboundMessage) -> Result<Outcome, AppError> {
+    let read = read_blocking(message.ubl.clone()).await?;
     let endpoint = match &read {
         Ok(document) => Some(document.customer_endpoint.clone()),
         Err(failure) => failure.customer_endpoint.clone(),
     };
     let Some(endpoint) = endpoint else {
-        return unroutable(db, message, None, UNREADABLE).await;
+        return Ok(unroutable(db, message, None, UNREADABLE).await?);
     };
     let mut tx = db.system_tx().await?;
     let routed = route(tx.conn(), &endpoint).await?;
@@ -78,7 +79,7 @@ pub async fn handle(db: &Db, message: &InboundMessage) -> Result<Outcome, DbErro
     let tenant = match routed {
         Route::Tenant(tenant) => tenant,
         Route::Unroutable(reason) => {
-            return unroutable(db, message, Some(&endpoint), reason).await;
+            return Ok(unroutable(db, message, Some(&endpoint), reason).await?);
         }
     };
     let new = NewInboxDocument {

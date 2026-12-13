@@ -39,3 +39,5 @@ pub const SCOPES_INVALID: Code = Code::new("scopes_invalid");
 pub const NUMBER_TAKEN: Code = Code::new("number_taken");
 pub const STALE_VERSION: Code = Code::new("stale_version");
 pub const UNSUPPORTED_CURRENCY: Code = Code::new("unsupported_currency");
+pub const XML_TOO_DEEP: Code = Code::new("xml_too_deep");
+pub const SPREADSHEET_TOO_LARGE: Code = Code::new("spreadsheet_too_large");

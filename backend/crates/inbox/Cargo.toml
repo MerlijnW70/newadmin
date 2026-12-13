@@ -16,10 +16,10 @@ serde_json.workspace = true
 utoipa.workspace = true
 quick-xml.workspace = true
 sha2.workspace = true
+tokio.workspace = true
 
 [dev-dependencies]
 db = { workspace = true, features = ["testing"] }
-tokio.workspace = true
 uuid.workspace = true
 
 [lints]

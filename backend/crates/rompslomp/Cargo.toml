@@ -18,6 +18,7 @@ tokio.workspace = true
 utoipa.workspace = true
 rust_decimal.workspace = true
 calamine.workspace = true
+zip.workspace = true
 
 [dev-dependencies]
 axum.workspace = true
@@ -30,6 +31,10 @@ path = "tests/rompslomp.rs"
 [[test]]
 name = "xlsx"
 path = "tests/xlsx.rs"
+
+[[test]]
+name = "hostile_xlsx"
+path = "tests/hostile_xlsx.rs"
 
 [lints]
 workspace = true

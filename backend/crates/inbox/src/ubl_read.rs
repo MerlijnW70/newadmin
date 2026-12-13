@@ -1,9 +1,17 @@
 use kernel::Code;
-use quick_xml::events::{BytesRef, BytesStart, Event};
+use kernel::codes::XML_TOO_DEEP;
+use kernel::xml_path::{MAX_XML_DEPTH, MAX_XML_ELEMENTS, XmlPath};
+use quick_xml::NsReader;
+use quick_xml::events::{BytesStart, Event};
 use quick_xml::name::ResolveResult;
-use quick_xml::{NsReader, XmlVersion};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
+
+#[path = "ubl_text.rs"]
+mod ubl_text;
+
+use ubl_text::{attribute, first, reference};
+pub use ubl_text::{cents, has_doctype, is_date, is_decimal};
 
 pub const MAX_BYTES: usize = 10 * 1024 * 1024;
 pub const XML_DOCTYPE: Code = Code::new("inbox_xml_doctype");
@@ -131,10 +139,11 @@ struct Draft {
     lines: Vec<ReadLine>,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 struct Parser {
     root: Option<Root>,
-    stack: Vec<String>,
+    path: XmlPath,
+    elements: usize,
     text: String,
     attribute: Option<String>,
     draft: Draft,
@@ -151,86 +160,16 @@ fn detailed(code: Code, path: String) -> ReadError {
     }
 }
 
-pub fn has_doctype(xml: &str) -> bool {
-    xml.as_bytes()
-        .windows(9)
-        .any(|window| window.eq_ignore_ascii_case(b"<!DOCTYPE"))
-}
-
-pub fn cents(text: &str) -> Option<i64> {
-    let (negative, unsigned) = match text.strip_prefix('-') {
-        Some(rest) => (true, rest),
-        None => (false, text),
-    };
-    let (whole, fraction) = unsigned.split_once('.').unwrap_or((unsigned, ""));
-    let digits = |part: &str| part.bytes().all(|byte| byte.is_ascii_digit());
-    if whole.is_empty() || !digits(whole) || !digits(fraction) || fraction.len() > 2 {
-        return None;
-    }
-    let whole: i64 = whole.parse().ok()?;
-    let fraction: i64 = format!("{fraction:0<2}").parse().ok()?;
-    let value = whole.checked_mul(100)?.checked_add(fraction)?;
-    Some(if negative { -value } else { value })
-}
-
-pub fn is_decimal(text: &str) -> bool {
-    let unsigned = text.strip_prefix('-').unwrap_or(text);
-    let (whole, fraction) = unsigned.split_once('.').unwrap_or((unsigned, "0"));
-    let digits = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
-    digits(whole) && digits(fraction)
-}
-
-pub fn is_date(text: &str) -> bool {
-    let parts: Vec<&str> = text.split('-').collect();
-    let [year, month, day] = parts[..] else {
-        return false;
-    };
-    let digits = |part: &str, count: usize| {
-        part.len() == count && part.bytes().all(|byte| byte.is_ascii_digit())
-    };
-    if !digits(year, 4) || !digits(month, 2) || !digits(day, 2) {
-        return false;
-    }
-    let (year, month, day) = (
-        year.parse::<u32>().unwrap_or(0),
-        month.parse::<u32>().unwrap_or(0),
-        day.parse::<u32>().unwrap_or(0),
-    );
-    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
-    let last = match month {
-        2 if leap => 29,
-        2 => 28,
-        4 | 6 | 9 | 11 => 30,
-        1..=12 => 31,
-        _ => 0,
-    };
-    year >= 1 && (1..=last).contains(&day)
-}
-
-fn reference(general: &BytesRef<'_>) -> Option<String> {
-    if general.is_char_ref() {
-        let resolved = general.resolve_char_ref().ok().flatten();
-        return resolved.map(String::from);
-    }
-    quick_xml::escape::resolve_predefined_entity(general).map(String::from)
-}
-
-fn attribute(start: &BytesStart<'_>, name: &str) -> Option<String> {
-    let found = start.try_get_attribute(name).ok().flatten()?;
-    let value = found.normalized_value(XmlVersion::Implicit1_0).ok()?;
-    let value = value.trim();
-    (!value.is_empty()).then(|| value.to_string())
-}
-
-fn first(slot: &mut Option<String>, value: Option<String>) {
-    if slot.is_none() {
-        *slot = value;
-    }
-}
-
 impl Parser {
-    fn path(&self) -> String {
-        self.stack.get(1..).unwrap_or_default().join("/")
+    fn new() -> Parser {
+        Parser {
+            root: None,
+            path: XmlPath::new(MAX_XML_DEPTH),
+            elements: 0,
+            text: String::new(),
+            attribute: None,
+            draft: Draft::default(),
+        }
     }
 
     fn root(&self) -> Result<Root, ReadError> {
@@ -263,7 +202,11 @@ impl Parser {
         start: &BytesStart<'_>,
     ) -> Result<(), ReadError> {
         let local = start.local_name().as_ref().to_string();
-        if self.stack.is_empty() {
+        self.elements += 1;
+        if self.elements > MAX_XML_ELEMENTS {
+            return Err(error(XML_TOO_DEEP));
+        }
+        if self.path.depth() == 0 {
             if self.root.is_some() {
                 return Err(error(XML_INVALID));
             }
@@ -276,15 +219,14 @@ impl Parser {
                 .find(|root| root.name == local && root.namespace == namespace);
             self.root = Some(*root.ok_or_else(|| error(UNSUPPORTED_DOCUMENT))?);
         }
-        self.stack.push(local);
+        self.path.open(&local).map_err(|_| error(XML_TOO_DEEP))?;
         self.text.clear();
-        let path = self.path();
-        self.attribute = match path.as_str() {
+        self.attribute = match self.path.as_str() {
             SUPPLIER_ENDPOINT | CUSTOMER_ENDPOINT => attribute(start, "schemeID"),
             TAX_AMOUNT => attribute(start, "currencyID"),
             _ => None,
         };
-        if path == self.root()?.line {
+        if self.path.as_str() == self.root()?.line {
             self.draft.line = LineDraft::default();
         }
         Ok(())
@@ -353,14 +295,14 @@ impl Parser {
         let Some(relative) = path.strip_prefix(root.line) else {
             return Ok(());
         };
-        let line = format!("{}{relative}", root.line);
+        let line = || format!("{}{relative}", root.line);
         match relative.strip_prefix('/') {
             Some("Item/Name") => self.draft.line.description = self.value(),
             Some("LineExtensionAmount") => {
-                self.draft.line.cents = Some(self.amount(&self.at(&line)?)?);
+                self.draft.line.cents = Some(self.amount(&self.at(&line())?)?);
             }
             Some(quantity) if quantity == root.quantity => {
-                self.draft.line.quantity = self.checked(&line, is_decimal)?;
+                self.draft.line.quantity = self.checked(&line(), is_decimal)?;
             }
             None if relative.is_empty() => self.finish_line(root)?,
             _ => {}
@@ -380,14 +322,19 @@ impl Parser {
         Ok(())
     }
 
+    fn fields(&mut self, path: &str) -> Result<(), ReadError> {
+        self.header(path)?;
+        self.supplier(path);
+        self.line(path)
+    }
+
     fn close(&mut self) -> Result<(), ReadError> {
-        let path = self.path();
-        self.header(&path)?;
-        self.supplier(&path);
-        self.line(&path)?;
-        self.stack.pop();
+        let mut path = std::mem::replace(&mut self.path, XmlPath::new(0));
+        let read = self.fields(path.as_str());
+        path.close();
+        self.path = path;
         self.text.clear();
-        Ok(())
+        read
     }
 
     fn run(&mut self, xml: &str) -> Result<(), ReadError> {
@@ -413,7 +360,7 @@ impl Parser {
                 _ => {}
             }
         }
-        if self.root.is_none() || !self.stack.is_empty() {
+        if self.root.is_none() || self.path.depth() != 0 {
             return Err(error(XML_INVALID));
         }
         Ok(())
@@ -475,7 +422,7 @@ fn screen(xml: &str) -> Result<&str, ReadError> {
 }
 
 pub fn read_document(xml: &str) -> Result<ReadDocument, ReadFailure> {
-    let mut parser = Parser::default();
+    let mut parser = Parser::new();
     let read = screen(xml).and_then(|xml| parser.run(xml));
     match read {
         Ok(()) => {
