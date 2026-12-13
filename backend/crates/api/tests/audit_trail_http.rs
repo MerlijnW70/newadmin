@@ -444,6 +444,7 @@ async fn r3_proposal_commands_record_the_proposal_and_full_output() {
         tool: "clients.create".into(),
         level: "notify".into(),
         max_amount: None,
+        max_amount_per_day: None,
     }];
     w.run(UpdateAutonomy {
         expected_version: 0,

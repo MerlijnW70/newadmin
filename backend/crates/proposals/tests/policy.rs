@@ -1,7 +1,12 @@
 #![cfg(test)]
 
-use proposals::policy::{AUTONOMOUS, NOTIFY, PROPOSE, amount_within, spec_of};
-use proposals::{AutonomyPolicy, Decision, Level, ProposalStepInput, ToolPolicy, evaluate};
+use proposals::policy::{
+    AUTONOMOUS, CLIENT_EDITS, NOTIFY, PROPOSE, RECIPIENT_FIELDS, amount_within, cents_of,
+    changes_recipient, recipient_fields, spec_of, total_cents,
+};
+use proposals::{
+    AutonomyPolicy, Decision, Facts, Level, ProposalStepInput, ToolPolicy, evaluate, evaluate_with,
+};
 use serde_json::{Value, json};
 
 const NOT_ALLOWED: [&str; 6] = [
@@ -23,6 +28,7 @@ fn policy(rules: &[(&str, Level, Option<i64>)]) -> AutonomyPolicy {
                 tool: tool.to_string(),
                 level: *level,
                 max_cents: *max_cents,
+                max_cents_per_day: None,
             })
             .collect(),
     }
@@ -187,4 +193,211 @@ fn amounts_compare_by_absolute_value() {
     assert!(amount_within(&json!("1.00"), 1));
     assert!(!amount_within(&json!({ "amount": 1 }), 100));
     assert!(!amount_within(&json!({ "amount": "" }), 100));
+}
+
+fn daily(max: Option<i64>, per_day: Option<i64>) -> AutonomyPolicy {
+    let mut rules = limited(max);
+    rules.tools[0].max_cents_per_day = per_day;
+    rules
+}
+
+fn spent(cents: i64) -> Facts {
+    Facts {
+        spent_cents: [("payments.record".to_string(), cents)].into(),
+        ..Facts::default()
+    }
+}
+
+#[test]
+fn r3_the_amounts_of_one_tool_add_up_within_a_proposal() {
+    let max = limited(Some(10_000));
+    let sixty = || payment(json!("60.00"));
+    assert_eq!(evaluate(&max, &[sixty(), sixty()]), Decision::Review);
+    assert_eq!(
+        evaluate(&max, &[payment(json!("100.00"))]),
+        Decision::Autonomous
+    );
+    let split = [payment(json!("40.00")), payment(json!("-60.00"))];
+    assert_eq!(evaluate(&max, &split), Decision::Autonomous);
+    let over = [payment(json!("40.00")), payment(json!("-60.01"))];
+    assert_eq!(evaluate(&max, &over), Decision::Review);
+    let with_client = policy(&[
+        ("payments.record", Level::Autonomous, Some(10_000)),
+        ("clients.create", Level::Autonomous, Some(1)),
+    ]);
+    let mixed = [client(), sixty(), client()];
+    assert_eq!(evaluate(&with_client, &mixed), Decision::Autonomous);
+    assert_eq!(
+        total_cents(&[sixty(), client(), sixty()], "payments.record"),
+        Some(12_000)
+    );
+    assert_eq!(total_cents(&[client()], "payments.record"), Some(0));
+    assert_eq!(
+        total_cents(&[sixty(), payment(json!(5))], "payments.record"),
+        None
+    );
+    let huge = payment(json!("92233720368547758.07"));
+    assert_eq!(total_cents(&[huge.clone(), huge], "payments.record"), None);
+    assert_eq!(cents_of(&json!({ "amount": "-1.50" })), Some(150));
+    assert_eq!(cents_of(&json!({})), Some(0));
+    assert_eq!(cents_of(&json!({ "amount": null })), None);
+}
+
+#[test]
+fn r3_the_daily_limit_counts_what_was_applied_automatically() {
+    let fifty = [payment(json!("50.00"))];
+    let max = daily(Some(10_000), None);
+    assert_eq!(
+        evaluate_with(&max, &fifty, &spent(5_000)),
+        Decision::Autonomous
+    );
+    assert_eq!(evaluate_with(&max, &fifty, &spent(5_001)), Decision::Review);
+    assert_eq!(
+        evaluate_with(&max, &fifty, &spent(10_000)),
+        Decision::Review
+    );
+    let wide = daily(Some(10_000), Some(50_000));
+    assert_eq!(
+        evaluate_with(&wide, &fifty, &spent(45_000)),
+        Decision::Autonomous
+    );
+    assert_eq!(
+        evaluate_with(&wide, &fifty, &spent(45_001)),
+        Decision::Review
+    );
+    let only_day = daily(None, Some(10_000));
+    let large = [payment(json!("90.00")), payment(json!("10.00"))];
+    assert_eq!(
+        evaluate_with(&only_day, &large, &spent(0)),
+        Decision::Autonomous
+    );
+    assert_eq!(
+        evaluate_with(&only_day, &large, &spent(1)),
+        Decision::Review
+    );
+    assert_eq!(
+        evaluate_with(&only_day, &[payment(json!("ten"))], &spent(0)),
+        Decision::Review
+    );
+    let unlimited = daily(None, None);
+    assert_eq!(
+        evaluate_with(&unlimited, &fifty, &spent(i64::MAX)),
+        Decision::Autonomous
+    );
+    let other = policy(&[
+        ("payments.record", Level::Autonomous, Some(100)),
+        ("clients.create", Level::Autonomous, None),
+    ]);
+    assert_eq!(
+        evaluate_with(&other, &[client()], &spent(i64::MAX)),
+        Decision::Autonomous
+    );
+    assert_eq!(
+        evaluate_with(&max, &fifty, &spent(i64::MAX)),
+        Decision::Review
+    );
+}
+
+#[test]
+fn r2_an_untrusted_proposal_always_goes_to_review() {
+    let all = policy(&[("clients.create", Level::Autonomous, None)]);
+    let untrusted = Facts {
+        untrusted: true,
+        ..Facts::default()
+    };
+    assert_eq!(
+        evaluate_with(&all, &[client()], &Facts::default()),
+        Decision::Autonomous
+    );
+    assert_eq!(
+        evaluate_with(&all, &[client()], &untrusted),
+        Decision::Review
+    );
+    let notify = policy(&[("clients.create", Level::Notify, None)]);
+    assert_eq!(
+        evaluate_with(&notify, &[client()], &untrusted),
+        Decision::Review
+    );
+}
+
+fn client_update(email: Value, phone: &str) -> ProposalStepInput {
+    let id = "67e55044-10b1-426f-9247-bb680e5fe0c8";
+    let input = json!({
+        "kind": "company",
+        "name": "Fictional Bakery BV",
+        "email": email,
+        "phone": phone,
+        "vat_number": "BE0123456789",
+    });
+    step(
+        "clients.update",
+        json!({ "id": id, "expected_version": 1, "input": input }),
+    )
+}
+
+#[test]
+fn r4_recipient_fields_are_pinned_and_compared_with_the_stored_value() {
+    let expected: [(&str, &[&str]); 2] = [
+        (
+            "clients.update",
+            &["/input/email", "/input/vat_number", "/input/coc_number"],
+        ),
+        ("mail.send_document", &["/to", "/cc"]),
+    ];
+    assert_eq!(RECIPIENT_FIELDS, expected);
+    assert_eq!(CLIENT_EDITS, ["clients.update"]);
+    assert_eq!(recipient_fields("clients.update"), expected[0].1);
+    assert_eq!(recipient_fields("mail.send_document"), ["/to", "/cc"]);
+    assert!(recipient_fields("clients.create").is_empty());
+    let stored = json!({ "input": {
+        "email": "ann@example.com", "phone": "1", "vat_number": "BE0123456789", "coc_number": null,
+    } });
+    let same = client_update(json!("ann@example.com"), "2");
+    assert!(!changes_recipient(&same, &stored));
+    assert!(changes_recipient(
+        &client_update(json!("eve@example.com"), "1"),
+        &stored
+    ));
+    assert!(changes_recipient(&client_update(Value::Null, "1"), &stored));
+    assert!(changes_recipient(&same, &Value::Null));
+    let mut coc = same.clone();
+    coc.input["input"]["coc_number"] = json!("12345678");
+    assert!(changes_recipient(&coc, &stored));
+    coc.input["input"]["coc_number"] = json!("");
+    assert!(!changes_recipient(&coc, &stored));
+    let mail = |to: Value, cc: Value| step("mail.send_document", json!({ "to": to, "cc": cc }));
+    assert!(!changes_recipient(
+        &mail(json!([]), Value::Null),
+        &Value::Null
+    ));
+    assert!(changes_recipient(
+        &mail(json!(["eve@example.com"]), json!([])),
+        &Value::Null
+    ));
+    assert!(changes_recipient(
+        &mail(json!([]), json!(["eve@example.com"])),
+        &Value::Null
+    ));
+    assert!(!changes_recipient(&client(), &Value::Null));
+}
+
+#[test]
+fn r4_a_recipient_change_is_never_autonomous() {
+    let rules = policy(&[("clients.update", Level::Autonomous, None)]);
+    let stored = json!({ "input": { "email": "ann@example.com", "vat_number": "BE0123456789" } });
+    let facts = |current: Value| Facts {
+        current: vec![current],
+        ..Facts::default()
+    };
+    let phone = [client_update(json!("ann@example.com"), "2")];
+    assert_eq!(
+        evaluate_with(&rules, &phone, &facts(stored.clone())),
+        Decision::Autonomous
+    );
+    let email = [client_update(json!("eve@example.com"), "2")];
+    assert_eq!(
+        evaluate_with(&rules, &email, &facts(stored)),
+        Decision::Review
+    );
+    assert_eq!(evaluate(&rules, &phone), Decision::Review);
 }

@@ -90,6 +90,7 @@ fn update(version: i32, days: i32, tools: &[(&str, &str, Option<&str>)]) -> Upda
                 tool: tool.to_string(),
                 level: level.to_string(),
                 max_amount: max.map(String::from),
+                max_amount_per_day: None,
             })
             .collect(),
     }
@@ -176,6 +177,7 @@ async fn update_replaces_the_tool_set_and_increments_the_version() {
         tool: "payments.record".into(),
         level: Level::Autonomous,
         max_cents: Some(50_000),
+        max_cents_per_day: None,
     };
     assert_eq!(record, Some(&expected));
     let second = w
@@ -318,5 +320,68 @@ async fn the_deadline_follows_the_policy_and_e6_settlement_happens_only_at_creat
     w.update(1, 7, &[]).await.unwrap();
     let kept = get_proposal(w.db(), w.org, later.id).await.unwrap();
     assert_eq!(kept, applied);
+    w.drop().await;
+}
+
+#[tokio::test]
+async fn r3_the_daily_maximum_is_stored_validated_and_cleared() {
+    let w = World::new().await;
+    let tool = |max: Option<&str>, per_day: Option<&str>| ToolAutonomyInput {
+        tool: "payments.record".into(),
+        level: "autonomous".into(),
+        max_amount: max.map(String::from),
+        max_amount_per_day: per_day.map(String::from),
+    };
+    let input = |tools: Vec<ToolAutonomyInput>, version: i32| UpdateAutonomy {
+        expected_version: version,
+        deadline_days: 3,
+        tools,
+    };
+    for bad in ["0", "-1.00", "1.001", "ten"] {
+        let result = w.run_in(w.org, R::Owner, input(vec![tool(None, Some(bad))], 0));
+        let expected = ("tools[0].max_amount_per_day".to_string(), "invalid_amount");
+        assert_eq!(fields(result.await), [expected], "{bad}");
+    }
+    let both = input(vec![tool(Some("x"), Some("y"))], 0);
+    let found = fields(w.run_in(w.org, R::Owner, both).await);
+    let names: Vec<&str> = found.iter().map(|(field, _)| field.as_str()).collect();
+    assert_eq!(
+        names,
+        ["tools[0].max_amount", "tools[0].max_amount_per_day"]
+    );
+    let view = w.run_in(
+        w.org,
+        R::Owner,
+        input(vec![tool(Some("100"), Some("500.5"))], 0),
+    );
+    let view = view.await.unwrap();
+    let record = view
+        .tools
+        .iter()
+        .find(|t| t.tool == "payments.record")
+        .unwrap();
+    assert_eq!(record.max_amount.as_deref(), Some("100.00"));
+    assert_eq!(record.max_amount_per_day.as_deref(), Some("500.50"));
+    let stored = w.policy(w.org).await;
+    let expected = ToolPolicy {
+        tool: "payments.record".into(),
+        level: Level::Autonomous,
+        max_cents: Some(10_000),
+        max_cents_per_day: Some(50_050),
+    };
+    assert_eq!(stored.tools, [expected]);
+    let only_day = w.run_in(w.org, R::Owner, input(vec![tool(None, Some("7"))], 1));
+    only_day.await.unwrap();
+    let stored = w.policy(w.org).await;
+    assert_eq!(stored.tools[0].max_cents, None);
+    assert_eq!(stored.tools[0].max_cents_per_day, Some(700));
+    w.run_in(w.org, R::Owner, input(vec![], 2)).await.unwrap();
+    let cleared = w.policy(w.org).await;
+    assert_eq!(
+        (cleared.tools[0].level, cleared.tools[0].max_cents_per_day),
+        (Level::Propose, None)
+    );
+    let view = autonomy_view(w.db(), w.org).await.unwrap();
+    assert!(view.tools.iter().all(|t| t.max_amount_per_day.is_none()));
     w.drop().await;
 }

@@ -1,5 +1,6 @@
 use commands::{AuditTrail, execute_with};
 use kernel::{AppError, AppResult};
+pub use proposals::apply::public_message;
 use proposals::model::{APPLIED, Origin};
 use proposals::{CreateProposal, Proposal, ProposalStepInput, settle};
 use serde_json::{Map, Value, json};
@@ -13,29 +14,6 @@ pub const UNKNOWN_TOOL: RpcError = RpcError {
     code: INVALID_PARAMS,
     message: "unknown tool",
 };
-
-pub fn public_message(error: &AppError) -> String {
-    match error {
-        AppError::BadRequest { message, .. }
-        | AppError::Conflict { message, .. }
-        | AppError::Unprocessable { message, .. } => message.clone(),
-        AppError::Validation { .. } => "Validation failed".into(),
-        AppError::Unauthorized | AppError::Unauthenticated { .. } => {
-            "Authentication required".into()
-        }
-        AppError::Forbidden | AppError::Denied { .. } => "Access denied".into(),
-        AppError::NotFound => "Resource not found".into(),
-        AppError::Gone { .. } => "Resource is gone".into(),
-        AppError::PayloadTooLarge => "Request body too large".into(),
-        AppError::UnsupportedMediaType | AppError::Unsupported { .. } => {
-            "Unsupported media type".into()
-        }
-        AppError::RateLimited => "Too many requests".into(),
-        AppError::Timeout => "Request timed out".into(),
-        AppError::Unavailable | AppError::ServiceUnavailable { .. } => "Service unavailable".into(),
-        AppError::Internal(_) => "Internal server error".into(),
-    }
-}
 
 pub fn text_result(body: &Value, is_error: bool) -> Value {
     json!({
@@ -124,6 +102,7 @@ async fn write(session: &Session<'_>, spec: &ToolSpec, arguments: Value) -> AppR
         origin: Origin::Mcp,
         model: None,
         usage_id: None,
+        untrusted: true,
     };
     let (db, actor) = (session.db, agent.actor());
     let created = execute_with(db, actor, agent.tenant, agent.role, trail(session), command);

@@ -141,6 +141,7 @@ async fn create_proposal(
         origin: Origin::Api,
         model: None,
         usage_id: None,
+        untrusted: false,
     };
     let (user, tenant, role) = (current.user_id, current.tenant, current.role);
     let created = run(&state, current, command).await?;

@@ -226,6 +226,7 @@ async fn r4_record_fields_is_a_write_tool_that_is_never_autonomous() {
         tool: RECORD_COMMAND.into(),
         level: "autonomous".into(),
         max_amount: None,
+        max_amount_per_day: None,
     };
     let update = UpdateAutonomy {
         expected_version: 0,

@@ -288,6 +288,7 @@ export const en = {
   "error.permission_denied": "Your role does not allow this action. Ask an owner or admin.",
   "error.positive_total": "The total of a credit note must not be positive.",
   "error.proposal_not_open": "This proposal is no longer open.",
+  "error.proposal_not_yours": "You cannot change this proposal. Ask its creator or an administrator.",
   "error.reset_needs_period_token": "The number format needs the tokens of its reset period, such as {YYYY} when the numbering starts again every year.",
   "error.seller_iban_missing": "Add your IBAN to the organization profile first.",
   "error.seller_identifier_missing": "Add your KvK or VAT number to the organization profile first.",

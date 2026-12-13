@@ -11,6 +11,7 @@ use utoipa::ToSchema;
 
 use crate::autonomy::load_policy;
 use crate::codes::PROPOSAL_NOT_OPEN;
+use crate::edit_rights::ensure_may_change;
 use crate::model::{Origin, Proposal, ProposalStep, ProposalStepInput};
 use crate::query::load;
 use crate::validate::INVALID_LENGTH;
@@ -29,6 +30,7 @@ pub struct CreateProposal {
     pub origin: Origin,
     pub model: Option<String>,
     pub usage_id: Option<Uuid>,
+    pub untrusted: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
@@ -209,8 +211,9 @@ impl Command for CreateProposal {
         let policy = load_policy(ctx.conn()).await?;
         let id: Uuid = sqlx::query_scalar(
             "INSERT INTO ai_proposals (organization_id, created_by, summary, status, due_at, \
-             origin, model, rationale, usage_id) \
-             VALUES ($1, $2, $3, 'pending', now() + make_interval(days => $4), $5, $6, $7, $8) \
+             origin, model, rationale, usage_id, untrusted) \
+             VALUES ($1, $2, $3, 'pending', now() + make_interval(days => $4), $5, $6, $7, $8, \
+             $9) \
              RETURNING id",
         )
         .bind(tenant.as_uuid())
@@ -221,6 +224,7 @@ impl Command for CreateProposal {
         .bind(self.model)
         .bind(rationale)
         .bind(self.usage_id)
+        .bind(self.untrusted)
         .fetch_one(ctx.conn())
         .await
         .map_err(DbError::from)?;
@@ -243,6 +247,7 @@ impl Command for UpdateProposal {
     }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Proposal> {
+        ensure_may_change(ctx, self.id).await?;
         let summary = validate(&self.summary, &self.steps)?;
         authorize(ctx.role(), &self.steps)?;
         let sql = format!(
@@ -285,6 +290,7 @@ impl Command for RejectProposal {
     }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Proposal> {
+        ensure_may_change(ctx, self.id).await?;
         let sql = format!(
             "UPDATE ai_proposals SET status = 'rejected', decided_by = $3, decided_at = now(), \
              version = version + 1, updated_at = now() \
@@ -316,6 +322,7 @@ impl Command for AcknowledgeProposal {
     }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Proposal> {
+        ensure_may_change(ctx, self.id).await?;
         let sql = format!(
             "UPDATE ai_proposals SET acknowledged_at = now(), acknowledged_by = $3, \
              version = version + 1, updated_at = now() \

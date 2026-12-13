@@ -172,6 +172,7 @@ impl Run<'_> {
             }],
             rationale: Some(rationale(&failures)),
             origin: Origin::Extraction,
+            untrusted: true,
             model: Some(model),
             usage_id: Some(usage_id),
         };

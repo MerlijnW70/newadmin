@@ -257,6 +257,7 @@ fn autonomous(tool: &str) -> ToolAutonomyInput {
         tool: tool.into(),
         level: "autonomous".into(),
         max_amount: None,
+        max_amount_per_day: None,
     }
 }
 

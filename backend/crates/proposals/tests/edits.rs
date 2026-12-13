@@ -45,6 +45,7 @@ impl World {
             origin: Origin::Chat,
             model: Some("fictional-model-1".into()),
             usage_id: None,
+            untrusted: false,
         };
         let actor = self.actor(ActorKind::Ai);
         execute(self.db(), actor, self.org, R::Owner, cmd)

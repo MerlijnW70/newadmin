@@ -211,6 +211,7 @@ async fn r7_reminder_writes_always_need_an_approval() {
             tool: tool.into(),
             level: "autonomous".into(),
             max_amount: None,
+            max_amount_per_day: None,
         };
         let everything = UpdateAutonomy {
             expected_version: 0,

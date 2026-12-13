@@ -385,3 +385,24 @@ fn bookkeeper_gets_what_its_role_allows() {
         ]
     );
 }
+
+#[test]
+fn r1_exactly_the_reads_of_outside_text_declare_third_party_text() {
+    let flagged: Vec<&str> = registry()
+        .iter()
+        .filter(|spec| spec.third_party_text)
+        .map(|spec| spec.name)
+        .collect();
+    assert_eq!(
+        flagged,
+        [
+            "payments.list",
+            "bank.list_transactions",
+            "inbox.list",
+            "inbox.get",
+        ]
+    );
+    for spec in registry().iter().filter(|spec| spec.third_party_text) {
+        assert_eq!(spec.effect, Effect::Read, "{}", spec.name);
+    }
+}

@@ -2817,6 +2817,7 @@ export interface components {
             status: string;
             steps: components["schemas"]["ProposalStep"][];
             summary: string;
+            untrusted: boolean;
             usage_id?: string | null;
             version: number;
         };
@@ -3065,11 +3066,13 @@ export interface components {
             auto_allowed: boolean;
             level: string;
             max_amount?: string | null;
+            max_amount_per_day?: string | null;
             tool: string;
         };
         ToolAutonomyInput: {
             level: string;
             max_amount?: string | null;
+            max_amount_per_day?: string | null;
             tool: string;
         };
         TotpSetup: {

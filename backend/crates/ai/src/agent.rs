@@ -5,6 +5,7 @@ use documents::get_document;
 use kernel::codes::INVALID_LENGTH;
 use kernel::{Actor, ActorKind, AppError, AppResult, FieldError, Locale, MembershipRole};
 use kernel::{TenantId, UserId};
+use proposals::apply::logged_message;
 use proposals::commands::MAX_RATIONALE_CHARS;
 use proposals::model::Origin;
 use proposals::{CreateProposal, Proposal, ProposalStepInput, settle};
@@ -49,6 +50,7 @@ struct Turn<'a> {
     tenant: TenantId,
     role: MembershipRole,
     steps: Vec<ProposalStepInput>,
+    tainted: bool,
 }
 
 fn validate_message(message: &str) -> AppResult<String> {
@@ -109,13 +111,7 @@ pub fn tool_defs(role: MembershipRole) -> Vec<ToolDef> {
 }
 
 fn error_text(error: &AppError) -> String {
-    let message = match error {
-        AppError::BadRequest { message, .. } | AppError::Conflict { message, .. } => {
-            message.clone()
-        }
-        other => other.to_string(),
-    };
-    format!("{}: {message}", error.code())
+    format!("{}: {}", error.code(), logged_message(error))
 }
 
 fn tool_result(id: &Value, content: String, is_error: bool) -> Value {
@@ -136,8 +132,8 @@ impl Turn<'_> {
         let Some(name) = block["name"].as_str().and_then(from_api) else {
             return tool_result(id, UNKNOWN_TOOL.to_string(), true);
         };
-        let effect = registry().iter().find(|spec| spec.name == name);
-        if effect.map(|spec| spec.effect) == Some(Effect::Write) {
+        let spec = registry().iter().find(|spec| spec.name == name);
+        if spec.map(|spec| spec.effect) == Some(Effect::Write) {
             let step = self.steps.len();
             self.steps.push(ProposalStepInput {
                 tool: name.to_string(),
@@ -145,6 +141,7 @@ impl Turn<'_> {
             });
             return tool_result(id, step_note(step), false);
         }
+        self.tainted |= spec.is_some_and(|spec| spec.third_party_text);
         match dispatch(self.db, self.actor, self.tenant, self.role, name, input).await {
             Ok(output) => tool_result(id, output.to_string(), false),
             Err(error) => tool_result(id, error_text(&error), true),
@@ -172,6 +169,7 @@ impl Turn<'_> {
             origin: Origin::Chat,
             model: Some(model.to_string()),
             usage_id: Some(usage_id),
+            untrusted: self.tainted,
         };
         match execute(self.db, self.actor, self.tenant, self.role, command).await {
             Ok(proposal) => {
@@ -242,6 +240,7 @@ pub async fn run_checked(
         tenant,
         role,
         steps: Vec::new(),
+        tainted: false,
     };
     let mut usage = Usage::default();
     let mut rounds = 0;

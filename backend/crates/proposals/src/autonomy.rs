@@ -29,6 +29,7 @@ pub struct ToolAutonomy {
     pub tool: String,
     pub level: String,
     pub max_amount: Option<String>,
+    pub max_amount_per_day: Option<String>,
     pub auto_allowed: bool,
 }
 
@@ -44,6 +45,7 @@ pub struct ToolAutonomyInput {
     pub tool: String,
     pub level: String,
     pub max_amount: Option<String>,
+    pub max_amount_per_day: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
@@ -59,8 +61,9 @@ pub async fn load_policy(conn: &mut PgConnection) -> AppResult<AutonomyPolicy> {
             .fetch_optional(&mut *conn)
             .await
             .map_err(DbError::from)?;
-    let rows: Vec<(String, String, Option<i64>)> = sqlx::query_as(
-        "SELECT tool, level, (max_amount * 100)::bigint FROM ai_tool_autonomy ORDER BY tool",
+    let rows: Vec<(String, String, Option<i64>, Option<i64>)> = sqlx::query_as(
+        "SELECT tool, level, (max_amount * 100)::bigint, (max_amount_per_day * 100)::bigint \
+         FROM ai_tool_autonomy ORDER BY tool",
     )
     .fetch_all(conn)
     .await
@@ -72,13 +75,18 @@ pub async fn load_policy(conn: &mut PgConnection) -> AppResult<AutonomyPolicy> {
     }
     policy.tools = rows
         .into_iter()
-        .map(|(tool, level, max_cents)| ToolPolicy {
+        .map(|(tool, level, max_cents, max_cents_per_day)| ToolPolicy {
             tool,
             level: Level::parse(&level).unwrap_or(Level::Propose),
             max_cents,
+            max_cents_per_day,
         })
         .collect();
     Ok(policy)
+}
+
+fn plain(cents: i64) -> String {
+    Money::from_cents(cents, Currency::Eur).to_plain_string()
 }
 
 pub fn view_of(policy: &AutonomyPolicy) -> AutonomyView {
@@ -88,14 +96,15 @@ pub fn view_of(policy: &AutonomyPolicy) -> AutonomyView {
         .map(|spec| {
             let rule = policy.tools.iter().find(|rule| rule.tool == spec.name);
             let max = rule.and_then(|rule| rule.max_cents);
+            let per_day = rule.and_then(|rule| rule.max_cents_per_day);
             ToolAutonomy {
                 tool: spec.name.to_string(),
                 level: rule
                     .map_or(Level::Propose, |rule| rule.level)
                     .as_str()
                     .into(),
-                max_amount: max
-                    .map(|cents| Money::from_cents(cents, Currency::Eur).to_plain_string()),
+                max_amount: max.map(plain),
+                max_amount_per_day: per_day.map(plain),
                 auto_allowed: spec.auto_allowed,
             }
         })
@@ -151,14 +160,20 @@ fn tool_errors(index: usize, input: &ToolAutonomyInput) -> Vec<FieldError> {
         }
         Some(_) => {}
     }
-    let amount = input.max_amount.as_deref();
-    if amount.is_some_and(|text| parse_cents(text).is_none_or(|cents| cents <= 0)) {
-        let message = "Maximum amount must be a positive number with at most 2 decimals";
-        errors.push(field(
-            format!("tools[{index}].max_amount"),
-            INVALID_AMOUNT,
-            message,
-        ));
+    let amounts = [
+        ("max_amount", &input.max_amount),
+        ("max_amount_per_day", &input.max_amount_per_day),
+    ];
+    for (name, amount) in amounts {
+        let amount = amount.as_deref();
+        if amount.is_some_and(|text| parse_cents(text).is_none_or(|cents| cents <= 0)) {
+            let message = "Maximum amount must be a positive number with at most 2 decimals";
+            errors.push(field(
+                format!("tools[{index}].{name}"),
+                INVALID_AMOUNT,
+                message,
+            ));
+        }
     }
     errors
 }
@@ -227,21 +242,26 @@ impl Command for UpdateAutonomy {
         let tenant = ctx.tenant().as_uuid();
         for tool in &self.tools {
             sqlx::query(
-                "INSERT INTO ai_tool_autonomy (organization_id, tool, level, max_amount) \
-                 VALUES ($1, $2, $3, $4::numeric) ON CONFLICT (organization_id, tool) \
-                 DO UPDATE SET level = EXCLUDED.level, max_amount = EXCLUDED.max_amount",
+                "INSERT INTO ai_tool_autonomy \
+                 (organization_id, tool, level, max_amount, max_amount_per_day) \
+                 VALUES ($1, $2, $3, $4::numeric, $5::numeric) \
+                 ON CONFLICT (organization_id, tool) DO UPDATE SET level = EXCLUDED.level, \
+                 max_amount = EXCLUDED.max_amount, \
+                 max_amount_per_day = EXCLUDED.max_amount_per_day",
             )
             .bind(tenant)
             .bind(&tool.tool)
             .bind(&tool.level)
             .bind(tool.max_amount.as_deref())
+            .bind(tool.max_amount_per_day.as_deref())
             .execute(ctx.conn())
             .await
             .map_err(DbError::from)?;
         }
         let names: Vec<&str> = self.tools.iter().map(|tool| tool.tool.as_str()).collect();
         sqlx::query(
-            "UPDATE ai_tool_autonomy SET level = 'propose', max_amount = NULL \
+            "UPDATE ai_tool_autonomy SET level = 'propose', max_amount = NULL, \
+             max_amount_per_day = NULL \
              WHERE organization_id = $1 AND NOT (tool = ANY($2))",
         )
         .bind(tenant)

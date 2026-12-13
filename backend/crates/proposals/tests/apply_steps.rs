@@ -1,13 +1,15 @@
 #![cfg(test)]
 
 use apply_world::{World, chain, step};
-use kernel::{AppError, MembershipRole as R};
+use kernel::{AppError, Code, MembershipRole as R};
 use proposals::apply::error_message;
 use proposals::{Proposal, ProposalStepInput};
 use serde_json::{Value, json};
 
 #[path = "support/apply_world.rs"]
 pub mod apply_world;
+
+const X: Code = Code::new("x");
 
 fn apply_input(p: &Proposal) -> Value {
     json!({ "id": p.id, "expected_version": p.version, "steps": p.steps.len() })
@@ -73,7 +75,7 @@ async fn e2_a_failing_step_rolls_back_every_change() {
     assert_eq!(failed.version, 2);
     assert_eq!(failed.failed_step, Some(2));
     assert_eq!(failed.error_code.as_deref(), Some("validation_failed"));
-    assert_eq!(failed.error_message.as_deref(), Some("validation failed"));
+    assert_eq!(failed.error_message.as_deref(), Some("Validation failed"));
     assert_eq!((failed.decided_by, failed.decided_at.clone()), (None, None));
     assert_eq!(failed.approval, "pending_review");
     assert_eq!(
@@ -134,13 +136,21 @@ async fn e3_a_reference_that_does_not_resolve_fails_at_its_step() {
 
 #[test]
 fn error_messages_are_cut_to_five_hundred_characters() {
-    let long = AppError::Internal("é".repeat(600));
+    let long = AppError::BadRequest {
+        code: X,
+        message: "é".repeat(600),
+    };
     let message = error_message(&long);
     assert_eq!(message.chars().count(), 500);
-    assert!(message.starts_with("internal error: é"));
-    let short = AppError::Internal("x".repeat(484));
+    assert!(message.starts_with("é"));
+    let short = AppError::BadRequest {
+        code: X,
+        message: "x".repeat(500),
+    };
     assert_eq!(error_message(&short).chars().count(), 500);
-    assert_eq!(error_message(&AppError::NotFound), "not found");
+    assert_eq!(error_message(&AppError::NotFound), "Resource not found");
+    let internal = AppError::Internal("secret".into());
+    assert_eq!(error_message(&internal), "Internal server error");
 }
 
 fn payment(document: Value, amount: &str) -> Vec<ProposalStepInput> {

@@ -183,6 +183,7 @@ async fn r9_mail_send_is_always_a_proposal_and_marks_the_mail_ai_drafted() {
         tool: "mail.send_document".into(),
         level: "autonomous".into(),
         max_amount: None,
+        max_amount_per_day: None,
     };
     let everything = UpdateAutonomy {
         expected_version: 0,

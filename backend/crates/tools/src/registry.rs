@@ -42,8 +42,16 @@ pub struct ToolSpec {
     pub permission: Permission,
     pub effect: Effect,
     pub auto_allowed: bool,
+    pub third_party_text: bool,
     pub input_schema: Value,
 }
+
+pub const THIRD_PARTY_TEXT: [&str; 4] = [
+    "payments.list",
+    "bank.list_transactions",
+    "inbox.list",
+    "inbox.get",
+];
 
 pub trait Tool {
     const NAME: &'static str;
@@ -66,6 +74,7 @@ fn spec<T: Tool>(auto_allowed: bool, description: &'static str) -> ToolSpec {
         permission: T::PERMISSION,
         effect: T::EFFECT,
         auto_allowed,
+        third_party_text: THIRD_PARTY_TEXT.contains(&T::NAME),
         input_schema: input_schema::<T::Input>(),
     }
 }

@@ -8,7 +8,7 @@ use mcp::Session;
 use mcp::call::{UNKNOWN_TOOL, call, proposal_output};
 use mcp::jsonrpc::RpcError;
 use mcp::tools::{entry, list};
-use proposals::{ToolAutonomyInput, UpdateAutonomy, get_proposal};
+use proposals::{ToolAutonomyInput, UpdateAutonomy, apply_proposal, get_proposal};
 use serde_json::{Value, json};
 use sqlx::types::Uuid;
 use tools::{Effect, dispatch, registry, tools_for};
@@ -134,6 +134,7 @@ impl World {
                 tool: tool.into(),
                 level: "autonomous".into(),
                 max_amount: None,
+                max_amount_per_day: None,
             }],
         };
         execute(self.db(), self.human(), self.org, R::Owner, update)
@@ -262,39 +263,24 @@ async fn r4_a_write_under_an_autonomous_policy_is_applied_by_the_policy() {
     let arguments = json!({ "input": { "kind": "company", "name": "Fictional Mill BV" } });
     let result = w.tool(&agent, "clients.create", arguments).await;
     let output = &result["structuredContent"];
-    assert_eq!(
-        keys(output),
-        ["approval", "outputs", "proposal_id", "status"]
-    );
-    assert_eq!(output["status"], "applied");
-    assert_eq!(output["approval"], "auto_approved");
-    let outputs = output["outputs"].as_array().unwrap();
-    assert_eq!(outputs.len(), 1);
-    assert_eq!(outputs[0]["name"], "Fictional Mill BV");
+    assert_eq!(keys(output), ["approval", "proposal_id", "status"]);
+    assert_eq!(output["status"], "pending");
+    assert_eq!(output["approval"], "pending_review");
     assert_eq!(&text_of(&result), output);
     let id: Uuid = serde_json::from_value(output["proposal_id"].clone()).unwrap();
     let proposal = get_proposal(w.db(), w.org, id).await.unwrap();
+    assert!(proposal.untrusted);
     assert_eq!(proposal.decided_by, None);
-    assert_eq!(proposal.steps[0].output.as_ref(), Some(&outputs[0]));
-    assert_eq!(w.count("clients").await, 1);
+    assert_eq!(proposal.steps[0].output, None);
+    assert_eq!(w.count("clients").await, 0);
     let owner = Some(w.owner.as_uuid());
-    let expected = vec![
-        (
-            "ai.create_proposal".into(),
-            "agent".into(),
-            owner,
-            Some(agent.grant_id),
-            None,
-        ),
-        ("clients.create".into(), "ai".into(), owner, None, Some(id)),
-        (
-            "ai.apply_proposal".into(),
-            "ai".into(),
-            owner,
-            None,
-            Some(id),
-        ),
-    ];
+    let expected = vec![(
+        "ai.create_proposal".into(),
+        "agent".into(),
+        owner,
+        Some(agent.grant_id),
+        None,
+    )];
     assert_eq!(w.audit().await, expected);
     w.drop().await;
 }
@@ -309,7 +295,7 @@ async fn r4_a_failed_autonomous_apply_reports_the_status_without_outputs() {
     assert_eq!(result["isError"], false);
     let output = &result["structuredContent"];
     assert_eq!(keys(output), ["approval", "proposal_id", "status"]);
-    assert_eq!(output["status"], "failed");
+    assert_eq!(output["status"], "pending");
     assert_eq!(w.count("clients").await, 0);
     w.drop().await;
 }
@@ -476,7 +462,10 @@ async fn r4_proposal_outputs_list_step_outputs_only_when_applied() {
     let arguments = json!({ "input": { "kind": "company", "name": "Fictional Mill BV" } });
     let result = w.tool(&agent, "clients.create", arguments).await;
     let id = serde_json::from_value::<Uuid>(result["structuredContent"]["proposal_id"].clone());
-    let mut proposal = get_proposal(w.db(), w.org, id.unwrap()).await.unwrap();
+    let id = id.unwrap();
+    let mut proposal = apply_proposal(w.db(), w.owner, w.org, R::Owner, id, 1)
+        .await
+        .unwrap();
     let applied = proposal_output(&proposal);
     assert_eq!(applied["outputs"].as_array().unwrap().len(), 1);
     proposal.status = "rejected".into();

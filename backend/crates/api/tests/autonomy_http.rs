@@ -197,7 +197,7 @@ async fn autonomy_routes_answer_200_401_403_409_and_422() {
         .collect();
     let listed: Vec<&str> = tools.iter().map(|t| t["tool"].as_str().unwrap()).collect();
     assert_eq!(listed, writes);
-    let create = json!({ "tool": "clients.create", "level": "propose", "max_amount": null, "auto_allowed": true });
+    let create = json!({ "tool": "clients.create", "level": "propose", "max_amount": null, "max_amount_per_day": null, "auto_allowed": true });
     let found = tools.iter().find(|t| t["tool"] == "clients.create");
     assert_eq!(found, Some(&create));
     let issue = tools
@@ -212,7 +212,7 @@ async fn autonomy_routes_answer_200_401_403_409_and_422() {
         .fails(403, "permission_denied");
     let tools = json!([
         { "tool": "clients.create", "level": "notify" },
-        { "tool": "payments.record", "level": "autonomous", "max_amount": "500" },
+        { "tool": "payments.record", "level": "autonomous", "max_amount": "500", "max_amount_per_day": "1000" },
     ]);
     let updated = owner
         .go("PUT", AUTONOMY, policy(0, 4, tools))
@@ -224,7 +224,7 @@ async fn autonomy_routes_answer_200_401_403_409_and_422() {
         (json!(1), json!(4))
     );
     assert_eq!(updated["tools"][0]["level"], "notify");
-    let record = json!({ "tool": "payments.record", "level": "autonomous", "max_amount": "500.00", "auto_allowed": true });
+    let record = json!({ "tool": "payments.record", "level": "autonomous", "max_amount": "500.00", "max_amount_per_day": "1000.00", "auto_allowed": true });
     assert_eq!(
         updated["tools"]
             .as_array()
@@ -236,13 +236,14 @@ async fn autonomy_routes_answer_200_401_403_409_and_422() {
     assert_eq!(member.go("GET", AUTONOMY, NO).await.ok(200), &updated);
     let stale = owner.go("PUT", AUTONOMY, policy(0, 4, json!([]))).await;
     stale.fails(409, "stale_version");
-    let invalid = json!([{ "tool": "clients.list", "level": "notify", "max_amount": "-1" }]);
+    let invalid = json!([{ "tool": "clients.list", "level": "notify", "max_amount": "-1", "max_amount_per_day": "0" }]);
     let invalid = owner.go("PUT", AUTONOMY, policy(1, 0, invalid)).await;
     invalid.fails(422, "validation_failed");
     let expected = [
         ("deadline_days", "invalid_range"),
         ("tools[0].tool", "write_tool_required"),
         ("tools[0].max_amount", "invalid_amount"),
+        ("tools[0].max_amount_per_day", "invalid_amount"),
     ]
     .map(|(f, c)| (f.to_string(), c.to_string()));
     assert_eq!(fields(&invalid), expected);

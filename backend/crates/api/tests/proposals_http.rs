@@ -465,3 +465,22 @@ async fn attention_lists_unacknowledged_automatic_work_until_acknowledged() {
     assert_eq!(ids(&listed), [pending["id"].clone()]);
     test_db.drop_db().await.unwrap();
 }
+
+#[tokio::test]
+async fn a_reader_may_not_change_the_owner_proposal_and_untrusted_is_server_side() {
+    let test_db = TestDb::create().await.unwrap();
+    let db = test_db.db();
+    let app = app(db);
+    let (owner, registered) = Client::register(&app, "ann@example.test", "Fictional Works").await;
+    let reader = join_as(db, &app, &registered, "rob@example.test", "readonly").await;
+    let mut body = chain();
+    body["untrusted"] = json!(true);
+    let created = owner.go("POST", PROPOSALS, body).await.ok(201).clone();
+    assert_eq!(created["untrusted"], false);
+    let id = &created["id"];
+    let version = json!({ "expected_version": 1 });
+    let refused = reader.go("POST", &path(id, "/reject"), version).await;
+    refused.fails(403, "proposal_not_yours");
+    assert_eq!(owner.go("GET", &path(id, ""), NO).await.ok(200), &created);
+    test_db.drop_db().await.unwrap();
+}

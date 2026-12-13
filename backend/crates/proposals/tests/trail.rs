@@ -66,6 +66,7 @@ impl World {
             tool: tool.to_string(),
             level: "autonomous".into(),
             max_amount: None,
+            max_amount_per_day: None,
         });
         let cmd = UpdateAutonomy {
             expected_version: 0,
@@ -113,6 +114,7 @@ fn command(steps: Vec<ProposalStepInput>, model: Option<&str>) -> CreateProposal
         origin: Origin::Chat,
         model: model.map(String::from),
         usage_id: None,
+        untrusted: false,
     }
 }
 

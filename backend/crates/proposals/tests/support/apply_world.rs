@@ -65,6 +65,7 @@ impl World {
             tool: tool.to_string(),
             level: level.to_string(),
             max_amount: max.map(String::from),
+            max_amount_per_day: None,
         });
         let cmd = UpdateAutonomy {
             expected_version: 0,

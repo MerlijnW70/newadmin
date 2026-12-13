@@ -290,6 +290,7 @@ export const nl: Messages = {
   "error.permission_denied": "Je rol staat deze actie niet toe. Vraag het aan een eigenaar of beheerder.",
   "error.positive_total": "Het totaal van een creditnota mag niet positief zijn.",
   "error.proposal_not_open": "Dit voorstel staat niet meer open.",
+  "error.proposal_not_yours": "Je kunt dit voorstel niet wijzigen. Vraag het aan de maker of een beheerder.",
   "error.reset_needs_period_token": "De nummernotatie heeft de tokens van de periode nodig, zoals {YYYY} als de nummering elk jaar opnieuw begint.",
   "error.seller_iban_missing": "Voeg eerst je IBAN toe aan het organisatieprofiel.",
   "error.seller_identifier_missing": "Voeg eerst je KvK- of btw-nummer toe aan het organisatieprofiel.",

@@ -159,10 +159,10 @@ async fn e1_e2_the_policy_settles_the_turn_proposal() {
     let ack = json!({ "id": e2.id, "expected_version": e2.version });
     let ack: AcknowledgeProposal = serde_json::from_value(ack).unwrap();
     let actor = Actor {
-        user_id: w.reader,
+        user_id: w.owner,
         kind: ActorKind::Human,
     };
-    let done = execute(w.db(), actor, w.org, R::ReadOnly, ack).await;
+    let done = execute(w.db(), actor, w.org, R::Owner, ack).await;
     assert_eq!(done.unwrap().approval, "auto_approved");
     assert_eq!(attention().await.unwrap(), []);
     w.drop().await;

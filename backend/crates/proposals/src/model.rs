@@ -80,6 +80,7 @@ pub struct Proposal {
     pub model: Option<String>,
     pub rationale: Option<String>,
     pub usage_id: Option<Uuid>,
+    pub untrusted: bool,
     pub steps: Vec<ProposalStep>,
 }
 
@@ -118,6 +119,7 @@ pub(crate) struct ProposalRow {
     pub(crate) model: Option<String>,
     pub(crate) rationale: Option<String>,
     pub(crate) usage_id: Option<Uuid>,
+    pub(crate) untrusted: bool,
 }
 
 #[derive(Debug, Clone, sqlx::FromRow)]
@@ -137,7 +139,7 @@ pub(crate) const PROPOSAL_COLUMNS: &str = "id, summary, status, version, created
      to_char(due_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS due_at, \
      (status = 'pending' AND due_at < now()) AS overdue, \
      to_char(acknowledged_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') \
-     AS acknowledged_at, acknowledged_by, origin, model, rationale, usage_id";
+     AS acknowledged_at, acknowledged_by, origin, model, rationale, usage_id, untrusted";
 
 pub(crate) const STEP_COLUMNS: &str =
     "proposal_id, position, tool, input::text AS input, output::text AS output";
@@ -166,6 +168,7 @@ impl ProposalRow {
             model: self.model,
             rationale: self.rationale,
             usage_id: self.usage_id,
+            untrusted: self.untrusted,
             steps,
         }
     }

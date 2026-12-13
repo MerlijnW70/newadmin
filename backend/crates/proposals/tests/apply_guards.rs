@@ -56,10 +56,7 @@ async fn an_approver_without_the_step_permission_fails_with_a_denied_row() {
     let failed = w.apply_as(R::ReadOnly, &proposal).await.unwrap();
     assert_eq!(failed.failed_step, Some(0));
     assert_eq!(failed.error_code.as_deref(), Some("permission_denied"));
-    assert_eq!(
-        failed.error_message.as_deref(),
-        Some("denied: permission_denied")
-    );
+    assert_eq!(failed.error_message.as_deref(), Some("Access denied"));
     let audit = w.audit().await;
     assert_eq!(
         (audit[0].2.as_str(), audit[0].3.as_str()),

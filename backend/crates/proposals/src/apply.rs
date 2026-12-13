@@ -71,8 +71,41 @@ pub fn locked_refusal(stored: Option<(i32, String)>, expected: i32) -> Option<Ap
     }
 }
 
+pub fn public_message(error: &AppError) -> String {
+    match error {
+        AppError::BadRequest { message, .. }
+        | AppError::Conflict { message, .. }
+        | AppError::Unprocessable { message, .. } => message.clone(),
+        AppError::Validation { .. } => "Validation failed".into(),
+        AppError::Unauthorized | AppError::Unauthenticated { .. } => {
+            "Authentication required".into()
+        }
+        AppError::Forbidden | AppError::Denied { .. } => "Access denied".into(),
+        AppError::NotFound => "Resource not found".into(),
+        AppError::Gone { .. } => "Resource is gone".into(),
+        AppError::PayloadTooLarge => "Request body too large".into(),
+        AppError::UnsupportedMediaType | AppError::Unsupported { .. } => {
+            "Unsupported media type".into()
+        }
+        AppError::RateLimited => "Too many requests".into(),
+        AppError::Timeout => "Request timed out".into(),
+        AppError::Unavailable | AppError::ServiceUnavailable { .. } => "Service unavailable".into(),
+        AppError::Internal(_) => "Internal server error".into(),
+    }
+}
+
+pub fn logged_message(error: &AppError) -> String {
+    if let AppError::Internal(detail) = error {
+        tracing::error!(error = %detail, "internal error hidden from the caller");
+    }
+    public_message(error)
+}
+
 pub fn error_message(error: &AppError) -> String {
-    error.to_string().chars().take(MAX_ERROR_CHARS).collect()
+    logged_message(error)
+        .chars()
+        .take(MAX_ERROR_CHARS)
+        .collect()
 }
 
 fn proposal_trail(id: Uuid) -> AuditTrail {

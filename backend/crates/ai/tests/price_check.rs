@@ -127,6 +127,7 @@ impl World {
             origin: Origin::Chat,
             model: None,
             usage_id: None,
+            untrusted: false,
         };
         execute(self.db(), actor, org, R::Owner, command)
             .await
