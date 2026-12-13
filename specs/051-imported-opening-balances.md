@@ -21,6 +21,8 @@ Ground rules, as before:
 ```lightjob-scope
 backend/migrations/0055_opening_balance.sql
 backend/crates/importer/src/plan.rs
+backend/crates/importer/tests/import_clients.rs
+packages/api-client/src/generated/error-codes.ts
 backend/crates/importer/Cargo.toml
 backend/Cargo.lock
 backend/crates/payments/src/model.rs
