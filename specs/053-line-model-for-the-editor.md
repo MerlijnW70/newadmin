@@ -24,6 +24,35 @@ Ground rules, as before:
 - Issued documents stay immutable; frozen totals (041) and fiscal retention (042) keep working unchanged for existing documents.
 
 ```lightjob-scope
+backend/crates/documents/src/codes.rs
+backend/crates/importer/src/batch.rs
+backend/crates/documents/src/query.rs
+backend/crates/documents/src/relation.rs
+backend/crates/api/src/routes/issuing.rs
+backend/crates/einvoice/src/writer.rs
+backend/crates/einvoice/src/rules.rs
+backend/crates/documents/tests/amount_limits.rs
+backend/crates/documents/tests/documents.rs
+backend/crates/documents/tests/extras.rs
+backend/crates/documents/tests/immutability.rs
+backend/crates/importer/tests/chronology_lock.rs
+backend/crates/importer/tests/import_documents.rs
+backend/crates/invoicing/tests/credit_vat.rs
+backend/crates/invoicing/tests/events.rs
+backend/crates/invoicing/tests/quote.rs
+backend/crates/invoicing/tests/support/credit_world.rs
+backend/crates/invoicing/tests/support/issue_world.rs
+backend/crates/mail/tests/sender.rs
+backend/crates/mail/tests/support/mod.rs
+backend/crates/peppol/tests/send.rs
+backend/crates/peppol/tests/sender.rs
+backend/crates/reminders/tests/support/mod.rs
+backend/crates/tools/tests/mail_tools.rs
+backend/crates/tools/tests/peppol_tools.rs
+backend/crates/tools/tests/reminder_tools.rs
+backend/crates/einvoice/tests/support/ubl_documents.rs
+backend/crates/pdf/tests/model.rs
+backend/crates/pdf/tests/render.rs
 backend/migrations/0056_line_model.sql
 backend/crates/documents/src/model.rs
 backend/crates/documents/src/lines.rs
@@ -115,6 +144,15 @@ R9: Tests.
 - `einvoice/tests/line_model.rs` (new): E7.
 - `pdf/tests/layout_text.rs`: details, period and package line text.
 - `api/tests/contract.rs`: the new fields are in the contract.
+
+R10 (v2): Decisions.
+- `LineInput` gets a typed constructor for a plain item line (description, quantity, unit, unit price, VAT), with every optional field absent. Production code and tests that build plain lines use it instead of repeating every field; tests keep their values.
+- `ConvertBody` in `api/src/routes/issuing.rs` carries `packages`.
+- The UBL writer emits `cbc:Note`, `cac:InvoicePeriod` and `cbc:BaseQuantity` from new optional fields on the UBL line.
+- A discount line with a period is refused with a new code `period_not_allowed` on `period` (en `A discount line has no date.` / nl `Een kortingsregel heeft geen datum.`).
+- All new codes are declared in `documents/src/codes.rs` next to the existing ones.
+- `tier_mode` is a typed enum. In package mode the stored `unit_price` is the chosen package's price, so the stored line is consistent; the net uses the package matched on the absolute quantity, with the sign of the quantity.
+- The PDF prints details and the period as extra lines of the description text.
 
 ## Edge cases
 
