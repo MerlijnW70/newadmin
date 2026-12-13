@@ -31,8 +31,14 @@ async fn database_exists(db: &Db, name: &str) -> bool {
         .unwrap()
 }
 
+fn manifest_dir() -> std::path::PathBuf {
+    let dir = std::env::var("CARGO_MANIFEST_DIR")
+        .expect("CARGO_MANIFEST_DIR is not set; run this test with cargo test");
+    std::path::PathBuf::from(dir)
+}
+
 fn migration_files() -> i64 {
-    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../migrations");
+    let dir = manifest_dir().join("../../migrations");
     let count = std::fs::read_dir(dir)
         .unwrap()
         .map(|entry| entry.unwrap().path())

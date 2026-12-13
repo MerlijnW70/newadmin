@@ -81,7 +81,7 @@ async fn existing(conn: &mut PgConnection, valid: &[&ValidClient]) -> AppResult<
     let rows: Vec<ExistingRow> = sqlx::query_as(
         "SELECT id, vat_number, coc_number, lower(email::text) FROM clients \
          WHERE vat_number = ANY($1) OR coc_number = ANY($2) OR email = ANY($3::citext[]) \
-         ORDER BY created_at, id",
+         ORDER BY seq, id",
     )
     .bind(keys(|c| &c.vat_number))
     .bind(keys(|c| &c.coc_number))

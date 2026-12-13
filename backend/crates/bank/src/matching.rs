@@ -218,7 +218,7 @@ async fn unlink(batch: &mut Batch<'_>, input: &UnmatchTransaction) -> AppResult<
     let row = locked(batch, input.transaction_id, &[MATCHED, IGNORED]).await?;
     let open: Vec<Uuid> = sqlx::query_scalar(
         "SELECT m.payment_id FROM bank_matches m JOIN payments p ON p.id = m.payment_id \
-         WHERE m.transaction_id = $1 AND p.voided_at IS NULL ORDER BY p.created_at, p.id",
+         WHERE m.transaction_id = $1 AND p.voided_at IS NULL ORDER BY p.seq, p.id",
     )
     .bind(row.id)
     .fetch_all(batch.conn())

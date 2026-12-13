@@ -114,9 +114,9 @@ const SUMMARY_SQL: &str = "SELECT d.id, d.kind, d.status, d.client_id, c.name AS
      to_char(d.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at \
      FROM documents d JOIN clients c ON c.id = d.client_id \
      WHERE ($1::text IS NULL OR d.kind = $1) AND ($2::uuid IS NULL OR d.client_id = $2) \
-     AND ($3::uuid IS NULL OR (d.created_at, d.id) < \
-     (SELECT prev.created_at, prev.id FROM documents prev WHERE prev.id = $3)) \
-     ORDER BY d.created_at DESC, d.id DESC LIMIT $4";
+     AND ($3::uuid IS NULL OR d.seq < \
+     (SELECT prev.seq FROM documents prev WHERE prev.id = $3)) \
+     ORDER BY d.seq DESC LIMIT $4";
 
 pub async fn list_documents(
     db: &Db,

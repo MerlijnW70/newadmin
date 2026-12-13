@@ -109,7 +109,7 @@ impl World {
     }
 
     pub async fn usage_rows(&self) -> Vec<Value> {
-        let sql = "SELECT (to_jsonb(u) - 'id' - 'created_at')::text FROM ai_usage u";
+        let sql = "SELECT (to_jsonb(u) - 'id' - 'created_at' - 'seq')::text FROM ai_usage u";
         let rows: Vec<String> = sqlx::query_scalar(sql)
             .fetch_all(self.db().pool())
             .await

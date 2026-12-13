@@ -245,8 +245,8 @@ async fn e8_switch_organization_rotates_the_session() {
     let organizations = &switched.body["account"]["organizations"];
     let admin = json!({ "id": second, "name": "second", "slug": "second", "role": "admin",
         "default_locale": "nl" });
-    assert_eq!(organizations[0], admin);
-    assert_eq!(organizations[1]["id"], json!(first));
+    assert_eq!(organizations[0]["id"], json!(first));
+    assert_eq!(organizations[1], admin);
     assert_eq!(organizations.as_array().unwrap().len(), 2);
     get_session(&app, &cookie).await.fails(401, "unauthorized");
     let current = get_session(&app, &switched.session()).await;

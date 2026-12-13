@@ -117,7 +117,7 @@ pub async fn list_deliveries(
     let mut tx = db.tenant_tx(tenant).await?;
     let sql = format!(
         "{ENTRY_SELECT} WHERE e.tenant_id = $1 AND ($2::text IS NULL OR d.status = $2) \
-         ORDER BY e.created_at DESC, d.event_id, d.handler LIMIT $3"
+         ORDER BY e.seq DESC, d.event_id, d.handler LIMIT $3"
     );
     let rows: Vec<EntryRow> = sqlx::query_as(&sql)
         .bind(tenant.as_uuid())

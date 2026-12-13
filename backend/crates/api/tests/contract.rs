@@ -1,7 +1,7 @@
 #![cfg(test)]
 
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use api::openapi::{OPENAPI_PATH, openapi, openapi_json};
 use api::routes::mcp::MCP_PATH;
@@ -28,7 +28,9 @@ const REGENERATE: &str =
     "cargo run --manifest-path backend/Cargo.toml -p server -- openapi contract/openapi.json";
 
 fn repo_root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
+    let dir = std::env::var("CARGO_MANIFEST_DIR")
+        .expect("CARGO_MANIFEST_DIR is not set; run this test with cargo test");
+    PathBuf::from(dir).join("../../..")
 }
 
 fn document() -> Value {

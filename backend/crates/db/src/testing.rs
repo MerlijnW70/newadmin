@@ -124,19 +124,29 @@ async fn copy_with_retry(
     let statement = format!("CREATE DATABASE \"{name}\" TEMPLATE \"{template}\"");
     let mut attempt = 1;
     loop {
-        match sqlx::query(&statement).execute(&mut *admin).await {
+        let error = match sqlx::query(&statement).execute(&mut *admin).await {
             Ok(_) => return Ok(()),
-            Err(error) if attempt < COPY_ATTEMPTS && is_in_use(&error) => {
-                tokio::time::sleep(COPY_BACKOFF * attempt).await;
+            Err(error) => error,
+        };
+        match copy_backoff(sql_state(&error).as_deref(), attempt) {
+            Some(backoff) => {
+                tokio::time::sleep(backoff).await;
                 attempt += 1;
             }
-            Err(error) => return Err(error.into()),
+            None => return Err(error.into()),
         }
     }
 }
 
-fn is_in_use(error: &sqlx::Error) -> bool {
-    matches!(error, sqlx::Error::Database(db_error) if db_error.code().as_deref() == Some(OBJECT_IN_USE))
+pub fn copy_backoff(code: Option<&str>, attempt: u32) -> Option<Duration> {
+    (code == Some(OBJECT_IN_USE) && attempt < COPY_ATTEMPTS).then(|| COPY_BACKOFF * attempt)
+}
+
+fn sql_state(error: &sqlx::Error) -> Option<String> {
+    match error {
+        sqlx::Error::Database(db_error) => db_error.code().map(|code| code.into_owned()),
+        _ => None,
+    }
 }
 
 async fn drop_database(admin: &mut PgConnection, name: &str) -> Result<(), DbError> {
@@ -183,6 +193,33 @@ mod tests {
         assert_eq!(
             with_database("postgres://a:b@h:1", "test_z"),
             "postgres://a:b@h:1/test_z"
+        );
+    }
+
+    #[test]
+    fn copy_backs_off_only_while_the_source_is_in_use() {
+        for code in [
+            None,
+            Some("3D000"),
+            Some("42P04"),
+            Some("55000"),
+            Some("55007"),
+        ] {
+            for attempt in 1..=COPY_ATTEMPTS {
+                assert_eq!(copy_backoff(code, attempt), None, "{code:?} {attempt}");
+            }
+        }
+        for attempt in 1..COPY_ATTEMPTS {
+            assert_eq!(
+                copy_backoff(Some(OBJECT_IN_USE), attempt),
+                Some(COPY_BACKOFF * attempt)
+            );
+        }
+        assert_eq!(copy_backoff(Some(OBJECT_IN_USE), COPY_ATTEMPTS), None);
+        assert_eq!(copy_backoff(Some(OBJECT_IN_USE), COPY_ATTEMPTS + 1), None);
+        assert_eq!(
+            copy_backoff(Some(OBJECT_IN_USE), 3),
+            Some(Duration::from_millis(150))
         );
     }
 }

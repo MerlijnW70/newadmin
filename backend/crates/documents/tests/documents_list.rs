@@ -83,14 +83,8 @@ const REVERSE_SQL: &str = "UPDATE documents d SET created_at = \
      FROM (SELECT id, row_number() OVER (ORDER BY id DESC) AS n FROM documents) r \
      WHERE d.id = r.id";
 
-async fn newest_first(w: &World, ids: &[Uuid]) -> Vec<Uuid> {
-    let mut keyed = Vec::new();
-    for id in ids {
-        let document = get_document(w.db(), w.org, *id).await.unwrap();
-        keyed.push((document.created_at, document.id));
-    }
-    keyed.sort_by(|a, b| b.cmp(a));
-    keyed.into_iter().map(|(_, id)| id).collect()
+fn newest_first(ids: &[Uuid]) -> Vec<Uuid> {
+    ids.iter().rev().copied().collect()
 }
 
 fn filter(kind: Option<&str>, client_id: Option<Uuid>, cursor: Option<String>) -> DocumentQuery {
@@ -119,7 +113,7 @@ async fn list_in_order(stamps: Option<&str>) -> (Vec<Uuid>, Vec<Uuid>) {
         let done = sqlx::query(sql).execute(w.db().pool()).await.unwrap();
         assert_eq!(done.rows_affected(), 7);
     }
-    let expected = newest_first(&w, &created).await;
+    let expected = newest_first(&created);
     let (mut seen, mut sizes, mut cursor) = (Vec::new(), Vec::new(), None);
     loop {
         let mut query = filter(None, None, cursor);
@@ -169,7 +163,6 @@ async fn list_in_order(stamps: Option<&str>) -> (Vec<Uuid>, Vec<Uuid>) {
         assert_eq!(failed.unwrap_err().code(), code);
     }
     w.drop().await;
-    created.sort();
     (expected, created)
 }
 
@@ -179,13 +172,13 @@ async fn e8_list_pages_newest_first_and_filters() {
 }
 
 #[tokio::test]
-async fn e8_list_breaks_created_at_ties_by_id_descending() {
-    let (expected, by_id) = list_in_order(Some(TIE_SQL)).await;
-    assert_eq!(expected, by_id.into_iter().rev().collect::<Vec<_>>());
+async fn e8_list_ignores_equal_created_at() {
+    let (expected, created) = list_in_order(Some(TIE_SQL)).await;
+    assert_eq!(expected, created.into_iter().rev().collect::<Vec<_>>());
 }
 
 #[tokio::test]
-async fn e8_list_orders_by_created_at_before_id() {
-    let (expected, by_id) = list_in_order(Some(REVERSE_SQL)).await;
-    assert_eq!(expected, by_id);
+async fn e8_list_ignores_reordered_created_at() {
+    let (expected, created) = list_in_order(Some(REVERSE_SQL)).await;
+    assert_eq!(expected, created.into_iter().rev().collect::<Vec<_>>());
 }

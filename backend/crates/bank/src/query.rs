@@ -204,7 +204,7 @@ pub(crate) async fn payment_ids(
     let rows: Vec<(Uuid, Uuid)> = sqlx::query_as(
         "SELECT m.transaction_id, m.payment_id FROM bank_matches m \
          JOIN payments p ON p.id = m.payment_id \
-         WHERE m.transaction_id = ANY($1) ORDER BY p.created_at, p.id",
+         WHERE m.transaction_id = ANY($1) ORDER BY p.seq, p.id",
     )
     .bind(ids)
     .fetch_all(conn)
@@ -254,7 +254,7 @@ pub async fn list_statements(db: &Db, tenant: TenantId) -> AppResult<Vec<BankSta
          count(t.id) FILTER (WHERE t.status = 'matched') AS matched, \
          count(t.id) FILTER (WHERE t.status = 'ignored') AS ignored \
          FROM bank_statements s LEFT JOIN bank_transactions t ON t.statement_id = s.id \
-         GROUP BY s.id ORDER BY s.created_at DESC, s.statement_ref DESC, s.id DESC"
+         GROUP BY s.id ORDER BY s.seq DESC, s.statement_ref DESC, s.id DESC"
     );
     let rows: Vec<StatementRow> = sqlx::query_as(&sql)
         .fetch_all(tx.conn())

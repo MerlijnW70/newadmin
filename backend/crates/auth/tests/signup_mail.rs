@@ -63,7 +63,7 @@ async fn count(db: &Db, sql: &str) -> i64 {
 }
 
 async fn kinds(db: &Db) -> Vec<String> {
-    let sql = "SELECT kind FROM account_mails ORDER BY created_at, kind";
+    let sql = "SELECT kind FROM account_mails ORDER BY seq, kind";
     sqlx::query_scalar(sql).fetch_all(db.pool()).await.unwrap()
 }
 

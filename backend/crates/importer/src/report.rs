@@ -195,7 +195,7 @@ pub async fn list_runs(db: &Db, tenant: TenantId) -> AppResult<ImportRuns> {
     let rows: Vec<(Uuid, Value, String, Value)> = sqlx::query_as(
         "SELECT id, to_jsonb(source), \
          to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'), \
-         report->'counts' FROM import_runs ORDER BY created_at DESC, id DESC LIMIT $1",
+         report->'counts' FROM import_runs ORDER BY seq DESC, id DESC LIMIT $1",
     )
     .bind(MAX_RUNS)
     .fetch_all(tx.conn())

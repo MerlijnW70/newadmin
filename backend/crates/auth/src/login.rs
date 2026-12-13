@@ -71,7 +71,7 @@ pub(crate) async fn oldest_organization(
 ) -> Result<Option<TenantId>, AppError> {
     let org: Option<Uuid> = sqlx::query_scalar(
         "SELECT organization_id FROM memberships WHERE user_id = $1 \
-         ORDER BY created_at, organization_id LIMIT 1",
+         ORDER BY seq, organization_id LIMIT 1",
     )
     .bind(user.as_uuid())
     .fetch_optional(conn)

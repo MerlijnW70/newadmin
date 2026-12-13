@@ -288,7 +288,7 @@ async fn the_deadline_follows_the_policy_and_e6_settlement_happens_only_at_creat
         ..Default::default()
     };
     let days = "SELECT to_json(extract(day FROM due_at - created_at)::int)::text \
-                FROM ai_proposals ORDER BY created_at DESC LIMIT 1";
+                FROM ai_proposals ORDER BY seq DESC LIMIT 1";
     let early = w.run_in(w.org, R::Owner, create()).await.unwrap();
     assert_eq!(w.scalar(days).await, json!(3));
     let settled = settle(w.db(), w.user, w.org, R::Owner, early.id)

@@ -181,16 +181,16 @@ async fn e7_failed_logins_are_generic_and_recorded() {
 }
 
 #[tokio::test]
-async fn login_picks_the_oldest_membership() {
+async fn login_picks_the_first_membership() {
     let test = TestDb::create().await.unwrap();
     let db = test.db();
     let ann = signed_up(db, "ann@example.com").await;
-    let older = insert_org(db, "older").await;
+    let later = insert_org(db, "later").await;
     sqlx::query(
         "INSERT INTO memberships (organization_id, user_id, role, created_at) \
          VALUES ($1, $2, 'member', now() - interval '1 day')",
     )
-    .bind(older.as_uuid())
+    .bind(later.as_uuid())
     .bind(ann.user_id.as_uuid())
     .execute(db.pool())
     .await
@@ -203,11 +203,11 @@ async fn login_picks_the_oldest_membership() {
     } = login(db, "ann@example.com", PASSWORD, IP).await.unwrap();
     assert_eq!(
         (user_id, active_organization_id),
-        (ann.user_id, Some(older))
+        (ann.user_id, Some(ann.organization_id))
     );
     assert_eq!(
         user_of(db, &session.token).await,
-        Some((ann.user_id, Some(older)))
+        Some((ann.user_id, Some(ann.organization_id)))
     );
     sqlx::query("DELETE FROM memberships")
         .execute(db.pool())

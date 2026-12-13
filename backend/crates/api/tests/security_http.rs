@@ -313,7 +313,7 @@ async fn the_password_is_changed_over_http() {
         200
     );
     let sql = "SELECT host(ip) || ' ' || user_agent || ' ' || (device_hash IS NULL)::text \
-               FROM sessions ORDER BY created_at LIMIT 1";
+               FROM sessions ORDER BY seq LIMIT 1";
     let first_row: String = sqlx::query_scalar(sql).fetch_one(db.pool()).await.unwrap();
     assert_eq!(first_row, "192.0.2.1 Fictional/4.0 true");
     test.drop_db().await.unwrap();

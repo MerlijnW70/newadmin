@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use db::template::{TEMPLATE_LOCK_KEY, TEMPLATE_PREFIX, resolve_template, template, template_name};
 use db::testing::{
@@ -23,8 +23,14 @@ fn scratch_name(tag: &str) -> String {
     format!("test_scratch_{tag}_{}", uuid::Uuid::new_v4().simple())
 }
 
+fn manifest_dir() -> std::path::PathBuf {
+    let dir = std::env::var("CARGO_MANIFEST_DIR")
+        .expect("CARGO_MANIFEST_DIR is not set; run this test with cargo test");
+    std::path::PathBuf::from(dir)
+}
+
 fn migration_files() -> i64 {
-    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../migrations");
+    let dir = manifest_dir().join("../../migrations");
     let count = std::fs::read_dir(dir)
         .unwrap()
         .map(|entry| entry.unwrap().path())
@@ -268,11 +274,9 @@ async fn copy_retries_while_the_source_is_in_use() {
 async fn copy_returns_other_errors_at_once() {
     let _shared = SHARED_ADMIN.read().await;
     let target = scratch_name("missing_copy");
-    let started = Instant::now();
     let error = copy_database(&scratch_name("missing"), &target)
         .await
         .unwrap_err();
-    assert!(started.elapsed() < Duration::from_secs(2));
     assert!(
         matches!(&error, DbError::Query(message) if message.contains("does not exist")),
         "{error}"

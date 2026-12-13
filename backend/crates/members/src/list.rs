@@ -84,7 +84,7 @@ pub(crate) async fn find_member(
 
 pub async fn list_members(db: &Db, tenant: TenantId) -> AppResult<Vec<Member>> {
     let mut tx = db.tenant_tx(tenant).await?;
-    let sql = format!("{MEMBER_SELECT} ORDER BY m.created_at, m.user_id");
+    let sql = format!("{MEMBER_SELECT} ORDER BY m.seq, m.user_id");
     let rows: Vec<MemberRow> = sqlx::query_as(&sql)
         .bind(tenant.as_uuid())
         .fetch_all(tx.conn())
@@ -98,7 +98,7 @@ pub async fn list_invitations(db: &Db, tenant: TenantId) -> AppResult<Vec<Invita
     let mut tx = db.tenant_tx(tenant).await?;
     let sql = format!(
         "SELECT {INVITATION_COLUMNS} FROM invitations WHERE organization_id = $1 AND {PENDING} \
-         ORDER BY created_at DESC, id DESC"
+         ORDER BY seq DESC, id DESC"
     );
     let rows: Vec<InvitationRow> = sqlx::query_as(&sql)
         .bind(tenant.as_uuid())

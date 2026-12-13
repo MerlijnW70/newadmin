@@ -120,7 +120,7 @@ async fn second_organization(db: &Db, user: UserId) -> Uuid {
 
 async fn first_organization(db: &Db, user: UserId) -> Uuid {
     let sql = "SELECT organization_id FROM memberships WHERE user_id = $1 \
-               ORDER BY created_at LIMIT 1";
+               ORDER BY seq LIMIT 1";
     sqlx::query_scalar(sql)
         .bind(user.as_uuid())
         .fetch_one(db.pool())

@@ -216,7 +216,7 @@ impl World {
     pub async fn usage_rows(&self) -> Vec<(Uuid, String, String, i32, i64, i64, i64, i64)> {
         let sql = "SELECT id, mode, model, rounds, input_tokens, output_tokens, \
                    cache_read_input_tokens, cache_creation_input_tokens \
-                   FROM ai_usage ORDER BY created_at, id";
+                   FROM ai_usage ORDER BY seq";
         let found = sqlx::query_as(sql);
         found.fetch_all(self.db().pool()).await.unwrap()
     }

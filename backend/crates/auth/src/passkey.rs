@@ -113,13 +113,12 @@ pub(crate) async fn stored_passkeys(
     conn: &mut PgConnection,
     user: UserId,
 ) -> Result<Vec<Passkey>, AppError> {
-    let rows: Vec<Value> = sqlx::query_scalar(
-        "SELECT passkey FROM passkeys WHERE user_id = $1 ORDER BY created_at, id",
-    )
-    .bind(user.as_uuid())
-    .fetch_all(conn)
-    .await
-    .map_err(DbError::from)?;
+    let rows: Vec<Value> =
+        sqlx::query_scalar("SELECT passkey FROM passkeys WHERE user_id = $1 ORDER BY seq, id")
+            .bind(user.as_uuid())
+            .fetch_all(conn)
+            .await
+            .map_err(DbError::from)?;
     rows.into_iter()
         .map(serde_json::from_value)
         .collect::<Result<Vec<Passkey>, _>>()
@@ -131,7 +130,7 @@ async fn credential_ids(
     user: UserId,
 ) -> Result<Vec<CredentialID>, AppError> {
     let ids: Vec<Vec<u8>> = sqlx::query_scalar(
-        "SELECT credential_id FROM passkeys WHERE user_id = $1 ORDER BY created_at, id",
+        "SELECT credential_id FROM passkeys WHERE user_id = $1 ORDER BY seq, id",
     )
     .bind(user.as_uuid())
     .fetch_all(conn)
@@ -271,7 +270,7 @@ pub async fn finish_registration(
 pub async fn list_passkeys(db: &Db, user: UserId) -> Result<Vec<PasskeyView>, AppError> {
     let mut tx = db.system_tx().await?;
     let views = sqlx::query_as(&format!(
-        "SELECT {} FROM passkeys WHERE user_id = $1 ORDER BY created_at, id",
+        "SELECT {} FROM passkeys WHERE user_id = $1 ORDER BY seq, id",
         columns()
     ))
     .bind(user.as_uuid())

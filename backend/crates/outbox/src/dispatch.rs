@@ -63,7 +63,7 @@ const CLAIM: &str = "WITH due AS ( \
      e.tenant_id, e.topic, e.subject_type, e.subject_id, e.payload, \
      to_char(e.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') \
      FROM leased l JOIN outbox_events e ON e.id = l.event_id \
-     ORDER BY e.created_at, l.event_id, l.handler";
+     ORDER BY e.seq, l.event_id, l.handler";
 
 const FINISH: &str = "UPDATE outbox_deliveries SET status = $4, attempts = $5, \
      last_error = $6, available_at = now() + make_interval(secs => $7), \
@@ -139,7 +139,7 @@ pub async fn route(db: &Db, registry: &Registry, batch: u32) -> AppResult<usize>
     let mut tx = db.system_tx().await?;
     let events: Vec<(Uuid, String)> = sqlx::query_as(
         "SELECT id, topic FROM outbox_events WHERE routed_at IS NULL \
-         ORDER BY created_at, id LIMIT $1 FOR UPDATE SKIP LOCKED",
+         ORDER BY seq LIMIT $1 FOR UPDATE SKIP LOCKED",
     )
     .bind(i64::from(batch))
     .fetch_all(tx.conn())

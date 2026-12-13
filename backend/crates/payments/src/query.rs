@@ -99,7 +99,7 @@ pub async fn document_payments(
     }
     let sql = format!(
         "SELECT {PAYMENT_COLUMNS} FROM payments WHERE document_id = $1 \
-         ORDER BY paid_on, created_at, id"
+         ORDER BY paid_on, seq, id"
     );
     let rows: Vec<PaymentRow> = sqlx::query_as(&sql)
         .bind(document_id)

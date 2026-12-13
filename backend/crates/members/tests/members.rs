@@ -204,7 +204,7 @@ async fn e1_expired_invitations_are_retired_so_the_email_can_be_invited_again() 
     w.system("UPDATE invitations SET expires_at = now() - interval '1 second'")
         .await;
     let new = w.invite("again@x.test", "admin").await.unwrap();
-    let sql = "SELECT id, revoked_at IS NOT NULL FROM invitations ORDER BY created_at, id";
+    let sql = "SELECT id, revoked_at IS NOT NULL FROM invitations ORDER BY seq, id";
     let query = sqlx::query_as(sql);
     let rows: Vec<(Uuid, bool)> = query.fetch_all(w.db().pool()).await.unwrap();
     assert_eq!(rows.len(), 2);

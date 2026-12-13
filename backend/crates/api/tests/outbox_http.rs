@@ -148,7 +148,7 @@ impl Client {
 
     async fn events(&self) -> Vec<(String, Value)> {
         let sql = "SELECT topic, payload FROM outbox_events WHERE tenant_id = $1::uuid \
-                   ORDER BY created_at";
+                   ORDER BY seq";
         sqlx::query_as(sql)
             .bind(&self.org)
             .fetch_all(self.db.pool())

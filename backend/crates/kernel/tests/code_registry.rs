@@ -100,7 +100,13 @@ fn duplicates(declared: &[Declared]) -> Vec<String> {
 }
 
 fn workspace() -> io::Result<(Vec<Declared>, Vec<String>)> {
-    scan(&Path::new(env!("CARGO_MANIFEST_DIR")).join(".."))
+    let dir = std::env::var("CARGO_MANIFEST_DIR").map_err(|_| {
+        io::Error::new(
+            io::ErrorKind::NotFound,
+            "CARGO_MANIFEST_DIR is not set; run this test with cargo test",
+        )
+    })?;
+    scan(&PathBuf::from(dir).join(".."))
 }
 
 #[test]

@@ -143,7 +143,7 @@ async fn e5_duplicate_email_and_shared_org_names() {
     let second = signed_up(db, "bob@example.com").await;
     assert_ne!(first.organization_id, second.organization_id);
     let slugs: Vec<String> =
-        sqlx::query_scalar("SELECT slug::text FROM organizations ORDER BY created_at")
+        sqlx::query_scalar("SELECT slug::text FROM organizations ORDER BY seq")
             .fetch_all(db.pool())
             .await
             .unwrap();

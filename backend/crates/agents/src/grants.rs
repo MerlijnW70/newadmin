@@ -378,7 +378,7 @@ pub async fn list_grants(db: &Db, tenant: TenantId, viewer: Viewer) -> AppResult
     let only = (!role_allows(viewer.role, Permission::OrgManage)).then(|| viewer.user.as_uuid());
     let sql = format!(
         "SELECT {GRANT_COLUMNS} FROM agent_grants WHERE tenant_id = $1 \
-         AND ($2::uuid IS NULL OR user_id = $2) ORDER BY created_at DESC, id DESC"
+         AND ($2::uuid IS NULL OR user_id = $2) ORDER BY seq DESC, id DESC"
     );
     let mut tx = db.tenant_tx(tenant).await?;
     let rows: Vec<GrantRow> = sqlx::query_as(&sql)

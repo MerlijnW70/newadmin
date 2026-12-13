@@ -100,7 +100,7 @@ pub async fn list_proposals(
         "SELECT {PROPOSAL_COLUMNS} FROM ai_proposals WHERE ($1::text IS NULL OR status = $1) \
          AND ($2::bool IS NOT TRUE OR {ATTENTION}) \
          ORDER BY ($2::bool IS TRUE AND status = 'pending' AND due_at < now()) DESC, \
-         created_at DESC, id DESC LIMIT $3"
+         seq DESC, id DESC LIMIT $3"
     );
     let rows = sqlx::query_as(&sql)
         .bind(status)

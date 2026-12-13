@@ -46,7 +46,7 @@ fn received<'a>(external_id: &'a str, document: &'a inbox::ReadDocument) -> NewI
 }
 
 async fn events(db: &Db) -> Vec<(Uuid, String, Value)> {
-    let sql = "SELECT tenant_id, topic, payload FROM outbox_events ORDER BY created_at, id";
+    let sql = "SELECT tenant_id, topic, payload FROM outbox_events ORDER BY seq, id";
     sqlx::query_as(sql).fetch_all(db.pool()).await.unwrap()
 }
 

@@ -165,7 +165,7 @@ pub async fn list_recent(db: &Db, tenant: TenantId, limit: i64) -> AppResult<Vec
     let rows: Vec<AuditRow> = sqlx::query_as(
         "SELECT id, actor_user_id, actor_kind, command, outcome, error_code, input::text, \
          to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') \
-         FROM audit_log ORDER BY created_at DESC, id DESC LIMIT $1",
+         FROM audit_log ORDER BY id DESC LIMIT $1",
     )
     .bind(clamp_limit(limit))
     .fetch_all(tx.conn())

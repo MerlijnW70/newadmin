@@ -40,7 +40,7 @@ pub async fn load_account(db: &Db, user: UserId) -> Result<Account, AppError> {
     let rows: Vec<OrganizationRow> = sqlx::query_as(
         "SELECT o.id, o.name, o.slug::text, m.role, o.default_locale FROM memberships m \
          JOIN organizations o ON o.id = m.organization_id \
-         WHERE m.user_id = $1 ORDER BY m.created_at, o.id",
+         WHERE m.user_id = $1 ORDER BY m.seq, o.id",
     )
     .bind(user.as_uuid())
     .fetch_all(tx.conn())

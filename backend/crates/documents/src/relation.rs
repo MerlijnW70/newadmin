@@ -94,7 +94,7 @@ pub(crate) fn with_credits(
 async fn load_credits(conn: &mut PgConnection, invoice: Uuid) -> AppResult<Credits> {
     let rows: Vec<CreditRow> = sqlx::query_as(
         "SELECT id, number, status, discount_basis_points FROM documents \
-         WHERE related_document_id = $1 AND relation = $2 ORDER BY created_at, id",
+         WHERE related_document_id = $1 AND relation = $2 ORDER BY seq, id",
     )
     .bind(invoice)
     .bind(CREDITS)
