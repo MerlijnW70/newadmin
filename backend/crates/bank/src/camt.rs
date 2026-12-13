@@ -1,11 +1,11 @@
+use kernel::money::{Cents, Fraction, MAX_AMOUNT_CENTS, Sign};
 use kernel::xml_path::{MAX_XML_DEPTH, MAX_XML_ELEMENTS, XmlPath};
 use quick_xml::events::{BytesRef, BytesStart, Event};
 use quick_xml::name::ResolveResult;
 use quick_xml::{NsReader, XmlVersion};
 
 use crate::camt_fields::{
-    BalanceDraft, EntryDraft, MAX_NAME_CHARS, MAX_REF_CHARS, StatementDraft, TxDraft, cents, clean,
-    day,
+    BalanceDraft, EntryDraft, MAX_NAME_CHARS, MAX_REF_CHARS, StatementDraft, TxDraft, clean, day,
 };
 use crate::model::{CamtError, ParsedStatement, invalid};
 
@@ -146,7 +146,9 @@ impl Parser {
     }
 
     fn amount(&self, path: &str) -> Result<Option<i64>, CamtError> {
-        cents(&self.text).map(Some).ok_or_else(|| invalid(path))
+        let text = self.text.trim();
+        let cents = Cents::parse_max(text, Fraction::UpTo2, Sign::Unsigned, MAX_AMOUNT_CENTS);
+        cents.map(Some).ok_or_else(|| invalid(path))
     }
 
     fn text(&self, max: usize) -> Option<String> {

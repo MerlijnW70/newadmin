@@ -1,10 +1,11 @@
 #![cfg(test)]
 
-use inbox::ubl_read::{
-    AMOUNT_INVALID, CREDIT_NOTE, FIELD_INVALID, FIELD_MISSING, cents, is_date, is_decimal,
-};
+use einvoice::totals::{UBL_FRACTION, UBL_SIGN};
+use inbox::ubl_read::{AMOUNT_INVALID, CREDIT_NOTE, FIELD_INVALID, FIELD_MISSING, is_decimal};
 use inbox::{ReadError, ReadFailure, read_document};
 use kernel::Code;
+use kernel::date::Date;
+use kernel::money::Cents;
 use ubl_input::{CREDIT_XML, INVOICE_XML, edited, endpoint, failure, invoice, rejected, s};
 
 #[path = "support/ubl_input.rs"]
@@ -276,7 +277,7 @@ fn r3_amount_quantity_and_date_helpers() {
         ("12.5", Some(1250)),
         ("12.05", Some(1205)),
         ("-3.10", Some(-310)),
-        ("12.", Some(1200)),
+        ("12.", None),
         ("12.345", None),
         (".5", None),
         ("", None),
@@ -287,7 +288,11 @@ fn r3_amount_quantity_and_date_helpers() {
         ("92233720368547758.08", None),
     ];
     for (text, expected) in amounts {
-        assert_eq!(cents(text), expected, "{text}");
+        assert_eq!(
+            Cents::parse(text, UBL_FRACTION, UBL_SIGN),
+            expected,
+            "{text}"
+        );
     }
     for valid in ["1", "1.5", "-2", "0.125", "10.000"] {
         assert!(is_decimal(valid), "{valid}");
@@ -302,7 +307,7 @@ fn r3_amount_quantity_and_date_helpers() {
         "2026-12-31",
         "2026-04-30",
     ] {
-        assert!(is_date(valid), "{valid}");
+        assert!(Date::parse(valid).is_some(), "{valid}");
     }
     let invalid = [
         "2026-02-29",
@@ -319,6 +324,6 @@ fn r3_amount_quantity_and_date_helpers() {
         "",
     ];
     for text in invalid {
-        assert!(!is_date(text), "{text}");
+        assert_eq!(Date::parse(text), None, "{text}");
     }
 }

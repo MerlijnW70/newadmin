@@ -1,7 +1,7 @@
 use documents::extras::QUOTE;
 use documents::{CREDIT_NOTE, INVOICE};
+use kernel::format::{date, inconsistent, money};
 use kernel::{AppResult, Locale};
-use pdf::format::{date, inconsistent, money};
 
 pub const DISCLOSURE_NL: &str =
     "Deze tekst is opgesteld met hulp van AI en gecontroleerd voordat hij werd verstuurd.";

@@ -1,6 +1,5 @@
+use kernel::date::Date;
 use kernel::iban::normalize_iban;
-use kernel::money::MAX_AMOUNT_CENTS;
-use numbering::parse_date;
 
 use crate::model::{CamtError, ParsedStatement, ParsedTransaction, invalid};
 
@@ -13,26 +12,6 @@ pub const DEBIT: &str = "DBIT";
 pub const OPENING: &str = "OPBD";
 pub const PREVIOUS: &str = "PRCD";
 pub const CLOSING: &str = "CLBD";
-
-fn digits(text: &str) -> bool {
-    !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit())
-}
-
-pub fn cents(text: &str) -> Option<i64> {
-    let text = text.trim();
-    let (whole, fraction) = match text.split_once('.') {
-        Some((whole, fraction)) if digits(fraction) && fraction.len() <= 2 => (whole, fraction),
-        Some(_) => return None,
-        None => (text, "0"),
-    };
-    if !digits(whole) {
-        return None;
-    }
-    let whole: i64 = whole.parse().ok()?;
-    let fraction: i64 = format!("{fraction:0<2}").parse().ok()?;
-    let cents = whole.checked_mul(100)?.checked_add(fraction)?;
-    (cents <= MAX_AMOUNT_CENTS).then_some(cents)
-}
 
 pub fn signed(cents: i64, indicator: Option<&str>, element: &str) -> Result<i64, CamtError> {
     match indicator {
@@ -49,7 +28,7 @@ pub fn day(text: &str, timed: bool) -> Option<String> {
     } else {
         text
     };
-    parse_date(date).map(|_| date.to_string())
+    Date::parse(date).map(|date| date.to_string())
 }
 
 pub fn clean(text: &str, max: usize) -> Option<String> {

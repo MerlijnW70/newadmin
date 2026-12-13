@@ -1,8 +1,8 @@
 use commands::{Command, CommandCtx, DomainEvent, SubjectType, after_state, topics};
 use db::DbError;
+use db::clock::today;
 use kernel::Code;
 use kernel::{AppError, AppResult, Permission};
-use numbering::Date;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -12,7 +12,7 @@ use utoipa::ToSchema;
 
 use crate::lock::lock_invoices;
 use crate::model::{PAYMENT_COLUMNS, Payment, PaymentRow};
-use crate::query::{payable_target, today};
+use crate::query::payable_target;
 use crate::validate::{validate_payment, validate_reason};
 
 pub const NOT_PAYABLE_DOCUMENT: Code = Code::new("not_payable_document");
@@ -56,10 +56,6 @@ pub fn payment_linked() -> AppError {
         message: "The payment comes from a bank transaction; unmatch the bank transaction instead"
             .into(),
     }
-}
-
-pub fn format_date((year, month, day): Date) -> String {
-    format!("{year:04}-{month:02}-{day:02}")
 }
 
 pub fn amount_cents(amount: &str) -> Option<i64> {
@@ -148,7 +144,7 @@ impl Command for RecordPayment {
             .bind(tenant.as_uuid())
             .bind(self.document_id)
             .bind(Decimal::new(valid.cents, 2))
-            .bind(format_date(valid.paid_on))
+            .bind(valid.paid_on.to_string())
             .bind(valid.method)
             .bind(valid.reference)
             .bind(valid.note)

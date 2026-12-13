@@ -8,7 +8,8 @@ use importer::{
 };
 use kernel::AppResult;
 use kernel::Code;
-use numbering::{Kind, parse_date};
+use kernel::date::Date;
+use numbering::Kind;
 use rust_decimal::Decimal;
 
 use crate::countries::country_code;
@@ -28,7 +29,7 @@ pub fn document_id(number: &str) -> String {
 }
 
 fn date_key(row: &ExportRow) -> (bool, &str) {
-    (parse_date(&row.date).is_some(), row.date.as_str())
+    (Date::parse(&row.date).is_some(), row.date.as_str())
 }
 
 pub fn latest_clients(rows: &[ExportRow]) -> Vec<&ExportRow> {

@@ -2,6 +2,7 @@ use commands::topics::INBOX_FIELDS_RECORDED;
 use commands::{Command, CommandCtx, DomainEvent};
 use db::DbError;
 use kernel::Code;
+use kernel::date::Date;
 use kernel::{AppError, AppResult, FieldError, Permission};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -12,7 +13,7 @@ use crate::checks::{check, currency_valid};
 use crate::fields::DocumentFields;
 use crate::query::{InboxDocument, fetch_document, known};
 use crate::store::{MANUAL, PENDING_EXTRACTION, RECEIVED};
-use crate::ubl_read::{CREDIT_NOTE, INVOICE, is_date, is_decimal};
+use crate::ubl_read::{CREDIT_NOTE, INVOICE, is_decimal};
 
 pub const RECORD_COMMAND: &str = "inbox.record_fields";
 pub const NOT_PENDING: Code = Code::new("inbox_fields_not_pending");
@@ -81,9 +82,12 @@ pub fn validate(fields: &DocumentFields) -> AppResult<()> {
     errors.require(kind, "kind".into(), INVALID_KIND, kind_message);
     errors.length("number".into(), &fields.number, MAX_NUMBER);
     let date_message = "Must be a valid date as YYYY-MM-DD";
-    let issue_date = is_date(&fields.issue_date);
+    let issue_date = Date::parse(&fields.issue_date).is_some();
     errors.require(issue_date, "issue_date".into(), INVALID_DATE, date_message);
-    let due_date = fields.due_date.as_deref().is_none_or(is_date);
+    let due_date = fields
+        .due_date
+        .as_deref()
+        .is_none_or(|text| Date::parse(text).is_some());
     errors.require(due_date, "due_date".into(), INVALID_DATE, date_message);
     let currency = currency_valid(&fields.currency);
     let currency_message = "Currency must be three upper-case letters";

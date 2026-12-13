@@ -3,11 +3,12 @@
 pub mod support;
 
 use bank::camt::{MAX_ENTRIES, MAX_FILE_BYTES, supported_namespace};
-use bank::camt_fields::{cents, clean, day, remittance};
+use bank::camt_fields::{clean, day, remittance};
 use bank::model::BALANCE_MISMATCH;
 use bank::model::INVALID_CAMT;
 use bank::{CamtError, ParsedStatement, ParsedTransaction, parse_camt053};
 use kernel::AppError;
+use kernel::money::{Cents, Fraction, MAX_AMOUNT_CENTS, Sign};
 use support::{
     ACCOUNT, PAYEE, PAYER, Version, balance, credit, debit, document, document_in, paying,
     statement, with_tx,
@@ -458,6 +459,14 @@ fn namespaces_two_through_thirteen_are_supported() {
 
 #[test]
 fn value_helpers_parse_strictly() {
+    let cents = |text: &str| {
+        Cents::parse_max(
+            text.trim(),
+            Fraction::UpTo2,
+            Sign::Unsigned,
+            MAX_AMOUNT_CENTS,
+        )
+    };
     let valid = [("12.50", 1250), ("12.5", 1250), (" 7 ", 700), ("0", 0)];
     for (text, expected) in valid {
         assert_eq!(cents(text), Some(expected), "{text}");

@@ -1,11 +1,12 @@
 use db::DbError;
+use db::clock::today;
 use documents::Document;
 use kernel::Code;
 use kernel::codes::{CLIENT_ARCHIVED, INVALID_RANGE, REQUIRED};
+use kernel::date::{Date, invalid_date};
 use kernel::money::Money;
 use kernel::{AppError, AppResult, FieldError, TenantId};
-use numbering::date::invalid_date;
-use numbering::{Date, Kind, parse_date, series_key};
+use numbering::{Kind, series_key};
 use sqlx::PgConnection;
 
 use crate::codes::{
@@ -53,13 +54,9 @@ pub fn valid_days(input: Option<u16>) -> AppResult<i32> {
     }
 }
 
-pub fn format_date((year, month, day): Date) -> String {
-    format!("{year:04}-{month:02}-{day:02}")
-}
-
 pub fn pick_date(input: Option<&str>, today: Date) -> AppResult<Date> {
     let date = match input {
-        Some(text) => parse_date(text).ok_or_else(|| invalid_date(ISSUE_DATE))?,
+        Some(text) => Date::parse(text).ok_or_else(|| invalid_date(ISSUE_DATE))?,
         None => today,
     };
     if date > today {
@@ -68,19 +65,9 @@ pub fn pick_date(input: Option<&str>, today: Date) -> AppResult<Date> {
     Ok(date)
 }
 
-async fn today(conn: &mut PgConnection) -> AppResult<Date> {
-    let text: String = sqlx::query_scalar(
-        "SELECT to_char((now() AT TIME ZONE 'Europe/Amsterdam')::date, 'YYYY-MM-DD')",
-    )
-    .fetch_one(conn)
-    .await
-    .map_err(DbError::from)?;
-    parse_date(&text).ok_or_else(|| AppError::Internal(format!("unsupported date {text}")))
-}
-
 pub async fn resolve_date(conn: &mut PgConnection, input: Option<&str>) -> AppResult<String> {
     let today = today(conn).await?;
-    pick_date(input, today).map(format_date)
+    pick_date(input, today).map(|date| date.to_string())
 }
 
 pub fn same_series(kind: Kind) -> Vec<&'static str> {
@@ -210,18 +197,13 @@ mod tests {
     }
 
     #[test]
-    fn dates_are_formatted_with_padding() {
-        assert_eq!(format_date((2026, 3, 2)), "2026-03-02");
-        assert_eq!(format_date((2999, 12, 31)), "2999-12-31");
-    }
-
-    #[test]
     fn picked_dates_are_valid_and_not_in_the_future() {
-        let today = (2026, 3, 10);
+        let day = |text| Date::parse(text).unwrap();
+        let today = day("2026-03-10");
         assert_eq!(pick_date(None, today), Ok(today));
         assert_eq!(pick_date(Some("2026-03-10"), today), Ok(today));
-        assert_eq!(pick_date(Some("2026-03-09"), today), Ok((2026, 3, 9)));
-        assert_eq!(pick_date(Some("2025-12-31"), today), Ok((2025, 12, 31)));
+        assert_eq!(pick_date(Some("2026-03-09"), today), Ok(day("2026-03-09")));
+        assert_eq!(pick_date(Some("2025-12-31"), today), Ok(day("2025-12-31")));
         for bad in ["2026-03-11", "2026-04-01", "2027-01-01", "2026-3-9", "x"] {
             let error = pick_date(Some(bad), today).unwrap_err();
             assert_eq!(

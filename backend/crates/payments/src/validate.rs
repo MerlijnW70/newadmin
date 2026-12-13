@@ -1,7 +1,7 @@
 use kernel::Code;
-use kernel::money::MAX_AMOUNT_CENTS;
+use kernel::date::Date;
+use kernel::money::{Cents, Fraction, MAX_AMOUNT_CENTS, Sign};
 use kernel::{AppError, AppResult, FieldError};
-use numbering::{Date, parse_date};
 
 use crate::model::METHODS;
 
@@ -31,30 +31,9 @@ fn field(name: &str, code: Code, message: &str) -> FieldError {
     }
 }
 
-fn digits(text: &str) -> bool {
-    !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit())
-}
-
 pub fn parse_cents(text: &str) -> Option<i64> {
-    let (negative, unsigned) = match text.strip_prefix('-') {
-        Some(rest) => (true, rest),
-        None => (false, text),
-    };
-    let (whole, fraction) = match unsigned.split_once('.') {
-        Some((whole, fraction)) if (1..=2).contains(&fraction.len()) => (whole, fraction),
-        Some(_) => return None,
-        None => (unsigned, "0"),
-    };
-    if !digits(whole) || !digits(fraction) {
-        return None;
-    }
-    let whole: i64 = whole.parse().ok()?;
-    let fraction: i64 = format!("{fraction:0<2}").parse().ok()?;
-    let cents = whole.checked_mul(100)?.checked_add(fraction)?;
-    if cents == 0 || cents > MAX_AMOUNT_CENTS {
-        return None;
-    }
-    Some(if negative { -cents } else { cents })
+    Cents::parse_max(text, Fraction::UpTo2, Sign::Signed, MAX_AMOUNT_CENTS)
+        .filter(|cents| *cents != 0)
 }
 
 fn optional_text(value: Option<&str>, max: usize) -> Result<Option<String>, ()> {
@@ -67,7 +46,7 @@ fn optional_text(value: Option<&str>, max: usize) -> Result<Option<String>, ()> 
 }
 
 pub fn paid_on(text: &str, today: Date) -> Option<Date> {
-    parse_date(text).filter(|date| *date <= today)
+    Date::parse(text).filter(|date| *date <= today)
 }
 
 pub fn validate_payment(

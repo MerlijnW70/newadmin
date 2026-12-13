@@ -3,9 +3,10 @@ use documents::header::DRAFT;
 use documents::{
     BuyerSnapshot, CREDIT_NOTE, Document, DocumentLine, INVOICE, SellerSnapshot, SnapshotAddress,
 };
+use kernel::format::{date, decimal, money, money_value, percent, quantity};
 use kernel::{AppResult, Locale};
 
-use crate::format::{date, decimal, inconsistent, money, money_value, percent, quantity};
+use crate::format::inconsistent;
 use crate::labels::{Text, unit_label};
 use crate::model::{LineRow, MetaRow, Parties, PdfModel, TotalRow};
 

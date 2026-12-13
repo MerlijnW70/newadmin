@@ -3,7 +3,7 @@ use kernel::{AppError, AppResult, FieldError};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-use crate::date::{Date, MAX_YEAR, MIN_YEAR};
+use kernel::date::{Date, MAX_YEAR, MIN_YEAR};
 
 pub const MAX_TEMPLATE_CHARS: usize = 60;
 pub const MAX_RENDERED_CHARS: usize = 40;
@@ -158,7 +158,7 @@ pub fn validate(template: &str, reset: &str) -> AppResult<(Template, Reset)> {
 }
 
 pub fn render(template: &Template, date: Date, seq: i64) -> String {
-    let (year, month, _) = date;
+    let (year, month) = (date.year(), date.month());
     template
         .parts
         .iter()
@@ -235,12 +235,12 @@ pub fn parse(template: &Template, number: &str) -> Option<(Period, i64)> {
     let year = period
         .year
         .or(period.short_year.map(|short| MIN_YEAR + short));
-    let date = (year.unwrap_or(MIN_YEAR), period.month.unwrap_or(1), 1);
+    let date = Date::from_ymd(year.unwrap_or(MIN_YEAR), period.month.unwrap_or(1), 1)?;
     (render(template, date, seq) == number).then_some((period, seq))
 }
 
 pub fn period_key(reset: Reset, date: Date) -> String {
-    let (year, month, _) = date;
+    let (year, month) = (date.year(), date.month());
     match reset {
         Reset::Yearly => format!("{year:04}"),
         Reset::Monthly => format!("{year:04}-{month:02}"),
@@ -252,7 +252,9 @@ pub fn period_key(reset: Reset, date: Date) -> String {
 mod tests {
     use super::*;
 
-    const DAY: Date = (2026, 12, 10);
+    fn day(year: i32, month: u32, day: u32) -> Date {
+        Date::from_ymd(year, month, day).unwrap()
+    }
 
     fn code(template: &str, reset: &str) -> Vec<(String, Code)> {
         match validate(template, reset).unwrap_err() {
@@ -288,17 +290,26 @@ mod tests {
     #[test]
     fn e2_templates_render_the_examples() {
         assert_eq!(
-            rendered("INV-{YYYY}{MM}-{SEQ:4}", DAY, 42),
+            rendered("INV-{YYYY}{MM}-{SEQ:4}", day(2026, 12, 10), 42),
             "INV-202612-0042"
         );
-        assert_eq!(rendered("NL-Q-{YY}-{SEQ:5}", DAY, 42), "NL-Q-26-00042");
-        assert_eq!(rendered("{SEQ:2}", DAY, 123), "123");
-        assert_eq!(rendered("F-{YYYY}-{SEQ:4}", DAY, 1), "F-2026-0001");
         assert_eq!(
-            rendered("a_b/c.{YY}{MM}{SEQ:1}", (2003, 4, 1), 7),
+            rendered("NL-Q-{YY}-{SEQ:5}", day(2026, 12, 10), 42),
+            "NL-Q-26-00042"
+        );
+        assert_eq!(rendered("{SEQ:2}", day(2026, 12, 10), 123), "123");
+        assert_eq!(
+            rendered("F-{YYYY}-{SEQ:4}", day(2026, 12, 10), 1),
+            "F-2026-0001"
+        );
+        assert_eq!(
+            rendered("a_b/c.{YY}{MM}{SEQ:1}", day(2003, 4, 1), 7),
             "a_b/c.03047"
         );
-        assert_eq!(rendered("{SEQ:8}", DAY, 12_345_678_901), "12345678901");
+        assert_eq!(
+            rendered("{SEQ:8}", day(2026, 12, 10), 12_345_678_901),
+            "12345678901"
+        );
     }
 
     #[test]
@@ -394,9 +405,9 @@ mod tests {
 
     #[test]
     fn period_keys_follow_the_reset() {
-        assert_eq!(period_key(Reset::Yearly, (2026, 3, 1)), "2026");
-        assert_eq!(period_key(Reset::Monthly, (2026, 3, 1)), "2026-03");
-        assert_eq!(period_key(Reset::Never, (2026, 3, 1)), "all");
+        assert_eq!(period_key(Reset::Yearly, day(2026, 3, 1)), "2026");
+        assert_eq!(period_key(Reset::Monthly, day(2026, 3, 1)), "2026-03");
+        assert_eq!(period_key(Reset::Never, day(2026, 3, 1)), "all");
     }
 
     fn parsed(template: &str, number: &str) -> Option<(Period, i64)> {

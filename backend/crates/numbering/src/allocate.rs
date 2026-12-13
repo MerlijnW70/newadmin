@@ -2,9 +2,9 @@ use db::DbError;
 use kernel::{AppResult, TenantId};
 use sqlx::PgConnection;
 
-use crate::date::{invalid_date, parse_date};
 use crate::series::{Kind, load_series};
 use crate::template::{period_key, render};
+use kernel::date::{Date, invalid_date};
 
 pub fn series_key(kind: Kind) -> &'static str {
     match kind {
@@ -30,7 +30,7 @@ pub async fn allocate(
     date: &str,
 ) -> AppResult<String> {
     let kind = Kind::parse(kind)?;
-    let date = parse_date(date).ok_or_else(|| invalid_date("date"))?;
+    let date = Date::parse(date).ok_or_else(|| invalid_date("date"))?;
     let series = load_series(&mut *conn, tenant, kind).await?;
     let period = period_key(series.reset, date);
     let value: i32 = sqlx::query_scalar(

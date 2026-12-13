@@ -6,9 +6,10 @@ use documents::model::ValidLine;
 use documents::validate::normalize_header;
 use documents::{Descriptions, HeaderInput, validate_line_with};
 use kernel::Code;
+use kernel::date::Date;
 use kernel::money::{Currency, DocumentInput, LineAmount, Money, Totals, compute_totals, line_net};
 use kernel::{AppResult, Locale};
-use numbering::{Kind, parse_date, series_key};
+use numbering::{Kind, series_key};
 use rust_decimal::Decimal;
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
@@ -117,7 +118,7 @@ fn date_errors(document: &ImportDocument) -> Vec<&'static str> {
     ];
     dates
         .into_iter()
-        .filter(|(_, value)| value.is_some_and(|text| parse_date(text).is_none()))
+        .filter(|(_, value)| value.is_some_and(|text| Date::parse(text).is_none()))
         .map(|(field, _)| field)
         .collect()
 }

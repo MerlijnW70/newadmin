@@ -91,7 +91,7 @@ fn broken_documents_are_inconsistent() {
         ("BR-CO-14", |d| d.totals.vat_total = "196.81".into()),
         ("line kind", |d| d.lines[0].kind = "text".into()),
         ("discount", |d| d.discount_basis_points = None),
-        ("amount", |d| d.lines[0].net = "760".into()),
+        ("amount", |d| d.lines[0].net = "760.000".into()),
     ];
     for (detail, edit) in cases {
         let mut document = invoice();

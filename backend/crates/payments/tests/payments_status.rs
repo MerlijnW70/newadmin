@@ -2,10 +2,10 @@
 
 use commands::list_recent;
 use kernel::codes::{INVALID_AMOUNT, INVALID_LENGTH};
+use kernel::date::Date;
 use kernel::money::{Currency, Money};
 use kernel::{AppError, AppResult, MembershipRole as R};
 use payment_world::{World, fields, one, record};
-use payments::status::days_from_civil;
 use payments::{Payment, VoidPayment, document_payments, summarize};
 use sqlx::types::Uuid;
 
@@ -152,13 +152,17 @@ async fn r5_document_payments_list_oldest_first_and_stay_in_their_tenant() {
     w.drop().await;
 }
 
+fn day(year: i32, month: u32, day: u32) -> Date {
+    Date::from_ymd(year, month, day).unwrap()
+}
+
 fn eur(cents: i64) -> Money {
     Money::from_cents(cents, Currency::Eur)
 }
 
 #[test]
 fn r4_statuses_follow_the_outstanding_amount_then_the_paid_amount() {
-    let today = (2026, 3, 10);
+    let today = day(2026, 3, 10);
     let cases = [
         (12_100, 0, "121.00", "open"),
         (12_100, 5_000, "71.00", "partial"),
@@ -181,17 +185,17 @@ fn r4_statuses_follow_the_outstanding_amount_then_the_paid_amount() {
 
 #[test]
 fn r4_overdue_needs_an_outstanding_amount_and_a_past_due_date() {
-    let today = (2026, 3, 10);
+    let today = day(2026, 3, 10);
     let cases = [
-        (12_100, 0, Some((2026, 2, 28)), true, 10),
-        (12_100, 100, Some((2026, 3, 9)), true, 1),
-        (12_100, 0, Some((2025, 3, 10)), true, 365),
-        (12_100, 0, Some((2024, 3, 10)), true, 730),
-        (12_100, 0, Some((2026, 3, 10)), false, 0),
-        (12_100, 0, Some((2026, 4, 1)), false, 0),
+        (12_100, 0, Some(day(2026, 2, 28)), true, 10),
+        (12_100, 100, Some(day(2026, 3, 9)), true, 1),
+        (12_100, 0, Some(day(2025, 3, 10)), true, 365),
+        (12_100, 0, Some(day(2024, 3, 10)), true, 730),
+        (12_100, 0, Some(day(2026, 3, 10)), false, 0),
+        (12_100, 0, Some(day(2026, 4, 1)), false, 0),
         (12_100, 0, None, false, 0),
-        (12_100, 12_100, Some((2026, 1, 1)), false, 0),
-        (12_100, 12_200, Some((2026, 1, 1)), false, 0),
+        (12_100, 12_100, Some(day(2026, 1, 1)), false, 0),
+        (12_100, 12_200, Some(day(2026, 1, 1)), false, 0),
     ];
     for (due, paid, due_date, overdue, days) in cases {
         let summary = summarize(eur(due), eur(paid), due_date, today);
@@ -200,21 +204,4 @@ fn r4_overdue_needs_an_outstanding_amount_and_a_past_due_date() {
     }
     let summary = summarize(eur(i64::MIN), eur(1), None, today);
     assert_eq!(summary.status, "overpaid");
-}
-
-#[test]
-fn r4_day_numbers_count_from_the_unix_epoch() {
-    assert_eq!(days_from_civil((1970, 1, 1)), 0);
-    assert_eq!(days_from_civil((2000, 1, 1)), 10_957);
-    assert_eq!(days_from_civil((2000, 3, 1)), 11_017);
-    assert_eq!(days_from_civil((2026, 12, 31)), 20_818);
-    assert_eq!(days_from_civil((1969, 12, 31)), -1);
-    assert_eq!(
-        days_from_civil((2024, 2, 29)) + 1,
-        days_from_civil((2024, 3, 1))
-    );
-    assert_eq!(
-        days_from_civil((2100, 3, 1)) - days_from_civil((2100, 2, 28)),
-        1
-    );
 }

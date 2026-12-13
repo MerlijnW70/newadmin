@@ -1,5 +1,6 @@
 use commands::AuditTrail;
 use commands::topics::REMINDER_PREPARED;
+use db::clock::business_date;
 use db::{Db, DbError};
 use documents::{INVOICE, ISSUED};
 use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole, TenantId, UserId};
@@ -66,17 +67,18 @@ async fn unsettled(db: &Db, tenant: TenantId) -> AppResult<Vec<Receivable>> {
 }
 
 async fn history(conn: &mut PgConnection, document_id: Uuid) -> AppResult<History> {
-    let found = sqlx::query_as(
+    let sql = format!(
         "SELECT COALESCE(MAX(level) FILTER (WHERE status IN ('sent', 'dismissed')), 0) \
          AS handled, COALESCE(bool_or(status = 'pending'), false) AS pending, \
-         (now() AT TIME ZONE 'Europe/Amsterdam')::date \
-         - (MAX(decided_at) FILTER (WHERE status = 'sent') AT TIME ZONE 'Europe/Amsterdam')::date \
-         AS since_sent FROM reminders WHERE document_id = $1",
-    )
-    .bind(document_id)
-    .fetch_one(conn)
-    .await
-    .map_err(DbError::from)?;
+         {} - {} AS since_sent FROM reminders WHERE document_id = $1",
+        business_date("now()"),
+        business_date("MAX(decided_at) FILTER (WHERE status = 'sent')"),
+    );
+    let found = sqlx::query_as(&sql)
+        .bind(document_id)
+        .fetch_one(conn)
+        .await
+        .map_err(DbError::from)?;
     Ok(found)
 }
 

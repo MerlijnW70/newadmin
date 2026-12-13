@@ -1,10 +1,11 @@
 use std::collections::HashMap;
 
+use db::clock::today;
 use db::{Db, DbError};
 use documents::{INVOICE, ISSUED, amounts_due};
+use kernel::date::Date;
 use kernel::money::{Currency, Money, round_to_cents};
 use kernel::{AppError, AppResult, TenantId};
-use numbering::{Date, parse_date};
 use rust_decimal::Decimal;
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
@@ -50,23 +51,13 @@ pub fn clamp_offset(offset: Option<i64>) -> usize {
 
 fn stored_date(text: Option<&str>) -> AppResult<Option<Date>> {
     text.map(|text| {
-        parse_date(text).ok_or_else(|| AppError::Internal(format!("unsupported date {text}")))
+        Date::parse(text).ok_or_else(|| AppError::Internal(format!("unsupported date {text}")))
     })
     .transpose()
 }
 
 fn money(value: Decimal) -> AppResult<Money> {
     Ok(Money::from_cents(round_to_cents(value)?, Currency::Eur))
-}
-
-pub(crate) async fn today(conn: &mut PgConnection) -> AppResult<Date> {
-    let text: String = sqlx::query_scalar(
-        "SELECT to_char((now() AT TIME ZONE 'Europe/Amsterdam')::date, 'YYYY-MM-DD')",
-    )
-    .fetch_one(conn)
-    .await
-    .map_err(DbError::from)?;
-    stored_date(Some(&text))?.ok_or_else(|| AppError::Internal("no date".into()))
 }
 
 async fn target(conn: &mut PgConnection, id: Uuid) -> AppResult<Target> {

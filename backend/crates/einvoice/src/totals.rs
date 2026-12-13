@@ -1,5 +1,6 @@
 use documents::Document;
 use kernel::AppResult;
+use kernel::money::{Cents, Fraction, Sign as Signs};
 
 use crate::codes::Category;
 use crate::inconsistent;
@@ -57,28 +58,8 @@ pub struct Amounts {
     pub monetary: Monetary,
 }
 
-pub fn cents(text: &str) -> AppResult<i64> {
-    let invalid = || inconsistent("amount");
-    let (negative, digits) = match text.strip_prefix('-') {
-        Some(rest) => (true, rest),
-        None => (false, text),
-    };
-    let (whole, fraction) = digits.split_once('.').ok_or_else(invalid)?;
-    let plain = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
-    if !plain(whole) || !plain(fraction) || fraction.len() != 2 {
-        return Err(invalid());
-    }
-    let value: i64 = format!("{whole}{fraction}")
-        .parse()
-        .map_err(|_| invalid())?;
-    Ok(if negative { -value } else { value })
-}
-
-pub fn amount(cents: i64) -> String {
-    let sign = if cents < 0 { "-" } else { "" };
-    let value = cents.unsigned_abs();
-    format!("{sign}{}.{:02}", value / 100, value % 100)
-}
+pub const UBL_FRACTION: Fraction = Fraction::UpTo2;
+pub const UBL_SIGN: Signs = Signs::Signed;
 
 pub fn total(values: impl IntoIterator<Item = i64>) -> AppResult<i64> {
     values.into_iter().try_fold(0_i64, |sum, value| {
@@ -87,7 +68,8 @@ pub fn total(values: impl IntoIterator<Item = i64>) -> AppResult<i64> {
 }
 
 fn signed(sign: Sign, text: &str) -> AppResult<i64> {
-    sign.apply(cents(text)?)
+    let cents = Cents::parse(text, UBL_FRACTION, UBL_SIGN);
+    sign.apply(cents.ok_or_else(|| inconsistent("amount"))?)
 }
 
 pub fn amounts(document: &Document, sign: Sign) -> AppResult<Amounts> {
@@ -141,25 +123,24 @@ mod tests {
     const CREDIT: Sign = Sign { negate: true };
 
     #[test]
-    fn amounts_parse_from_and_print_as_two_decimals() {
+    fn amounts_parse_with_the_ubl_rules() {
         let cases = [
             ("0.00", 0),
             ("225.00", 22_500),
             ("-0.50", -50),
             ("-1234.05", -123_405),
+            ("1", 100),
+            ("1.5", 150),
         ];
         for (text, value) in cases {
-            assert_eq!(cents(text), Ok(value), "{text}");
-            assert_eq!(amount(value), text, "{text}");
+            assert_eq!(signed(INVOICE, text), Ok(value), "{text}");
+            assert_eq!(signed(CREDIT, text), Ok(-value), "{text}");
         }
-        assert_eq!(amount(i64::MIN), "-92233720368547758.08");
-        for bad in [
-            "1", "1.5", "1.005", ".50", "1.", "a.00", "1.0a", "--1.00", "+1.00", "",
-        ] {
-            let error = cents(bad).unwrap_err();
-            assert_eq!(error, inconsistent("amount"), "{bad}");
+        assert_eq!((UBL_FRACTION, UBL_SIGN), (Fraction::UpTo2, Signs::Signed));
+        let bad = ["1.005", ".50", "1.", "a.00", "1.0a", "--1.00", "+1.00", ""];
+        for text in bad.into_iter().chain(["99999999999999999999.00"]) {
+            assert_eq!(signed(INVOICE, text), Err(inconsistent("amount")), "{text}");
         }
-        assert!(cents("99999999999999999999.00").is_err());
     }
 
     #[test]

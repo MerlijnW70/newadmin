@@ -1,3 +1,4 @@
+use db::clock::{business_date, business_start};
 use db::{Db, DbError};
 use kernel::Code;
 use kernel::{AppError, AppResult, TenantId};
@@ -223,20 +224,30 @@ async fn window(
     if !valid {
         return Err(range_invalid());
     }
-    let found: Window = sqlx::query_as(
+    let sql = format!(
         "SELECT to_char(f, 'YYYY-MM-DD') AS from_date, to_char(t, 'YYYY-MM-DD') AS to_date, \
          (t - f)::int AS days \
-         FROM (SELECT COALESCE($2::date, (now() AT TIME ZONE 'Europe/Amsterdam')::date + 1) AS t) \
+         FROM (SELECT COALESCE($2::date, {} + 1) AS t) \
          AS end_day, LATERAL (SELECT COALESCE($1::date, t - $3::int) AS f) AS start_day",
-    )
-    .bind(from)
-    .bind(to)
-    .bind(DEFAULT_DAYS)
-    .fetch_one(conn)
-    .await
-    .map_err(DbError::from)?;
+        business_date("now()"),
+    );
+    let found: Window = sqlx::query_as(&sql)
+        .bind(from)
+        .bind(to)
+        .bind(DEFAULT_DAYS)
+        .fetch_one(conn)
+        .await
+        .map_err(DbError::from)?;
     check_days(found.days)?;
     Ok(found)
+}
+
+fn groups_sql() -> String {
+    format!(
+        "{GROUPS} WHERE p.created_at >= {} AND p.created_at < {} GROUP BY 1, 2, 3 ORDER BY 1, 2, 3",
+        business_start("$1::date"),
+        business_start("$2::date"),
+    )
 }
 
 const GROUPS: &str = "SELECT p.origin, COALESCE(s.tool, 'none') AS tool, \
@@ -264,10 +275,7 @@ const GROUPS: &str = "SELECT p.origin, COALESCE(s.tool, 'none') AS tool, \
      AND CASE WHEN pair.by_input THEN r.input -> 'input' ->> 'id' = a.subject_id::text \
      ELSE r.subject_id = a.subject_id END \
      AND r.created_at >= a.created_at \
-     AND r.created_at <= a.created_at + make_interval(hours => 24 * $6))) c ON true \
-     WHERE p.created_at >= ($1::date)::timestamp AT TIME ZONE 'Europe/Amsterdam' \
-     AND p.created_at < ($2::date)::timestamp AT TIME ZONE 'Europe/Amsterdam' \
-     GROUP BY 1, 2, 3 ORDER BY 1, 2, 3";
+     AND r.created_at <= a.created_at + make_interval(hours => 24 * $6))) c ON true";
 
 const EDITS_SINCE: &str = "SELECT to_char(min(created_at) AT TIME ZONE 'UTC', \
      'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') FROM ai_proposals WHERE edits_tracked";
@@ -282,7 +290,8 @@ async fn groups(conn: &mut PgConnection, window: &Window) -> AppResult<Vec<Metri
         .iter()
         .map(|(_, key)| *key == ReversalKey::InputId)
         .collect();
-    let rows: Vec<GroupRow> = sqlx::query_as(GROUPS)
+    let sql = groups_sql();
+    let rows: Vec<GroupRow> = sqlx::query_as(&sql)
         .bind(&window.from_date)
         .bind(&window.to_date)
         .bind(applied)

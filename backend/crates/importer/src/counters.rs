@@ -1,21 +1,22 @@
 use std::collections::BTreeMap;
 
 use db::DbError;
+use kernel::date::Date;
 use kernel::{AppResult, TenantId};
 use numbering::template::parse;
-use numbering::{Date, Kind, Period, Series, load_series, lock_series, parse_date, period_key};
+use numbering::{Kind, Period, Series, load_series, lock_series, period_key};
 use sqlx::PgConnection;
 
 use crate::batch::ImportBatch;
 use crate::report::{Action, CounterRaise, DocumentPlan};
 
-pub(crate) fn period_date(period: Period, issued: Date) -> Date {
-    let (year, month, _) = issued;
+pub(crate) fn period_date(period: Period, issued: Date) -> Option<Date> {
+    let year = issued.year();
     let century = year - year % 100;
     let short = period.short_year.map(|short| century + short);
-    (
+    Date::from_ymd(
         period.year.or(short).unwrap_or(year),
-        period.month.unwrap_or(month),
+        period.month.unwrap_or(issued.month()),
         1,
     )
 }
@@ -23,7 +24,7 @@ pub(crate) fn period_date(period: Period, issued: Date) -> Date {
 pub(crate) fn raise_for(series: &Series, number: &str, issued: Date) -> Option<(String, i32)> {
     let (period, seq) = parse(&series.template, number)?;
     let seq = i32::try_from(seq).ok()?;
-    Some((period_key(series.reset, period_date(period, issued)), seq))
+    Some((period_key(series.reset, period_date(period, issued)?), seq))
 }
 
 async fn last_value(
@@ -59,7 +60,7 @@ pub(crate) async fn raises(
             .zip(plans)
             .filter(|(document, plan)| plan.action == Action::Create && document.kind == kind)
             .filter_map(|(document, _)| {
-                Some((document.number.as_str(), parse_date(&document.issue_date)?))
+                Some((document.number.as_str(), Date::parse(&document.issue_date)?))
             })
             .collect();
         if creates.is_empty() {
@@ -121,24 +122,26 @@ mod tests {
             short_year,
             month,
         };
-        let issued = (2026, 5, 17);
+        let day = |year, month, day| Date::from_ymd(year, month, day);
+        let issued = day(2026, 5, 17).unwrap();
         assert_eq!(
             period_date(period(Some(2025), None, Some(2)), issued),
-            (2025, 2, 1)
+            day(2025, 2, 1)
         );
         assert_eq!(
             period_date(period(None, Some(24), None), issued),
-            (2024, 5, 1)
+            day(2024, 5, 1)
         );
         assert_eq!(
-            period_date(period(None, Some(3), None), (2199, 1, 9)),
-            (2103, 1, 1)
+            period_date(period(None, Some(3), None), day(2199, 1, 9).unwrap()),
+            day(2103, 1, 1)
         );
         assert_eq!(
             period_date(period(Some(2025), Some(99), None), issued),
-            (2025, 5, 1)
+            day(2025, 5, 1)
         );
-        assert_eq!(period_date(Period::default(), issued), (2026, 5, 1));
+        assert_eq!(period_date(Period::default(), issued), day(2026, 5, 1));
+        assert_eq!(period_date(period(None, None, Some(13)), issued), None);
     }
 
     #[test]
@@ -150,7 +153,7 @@ mod tests {
             reset: numbering::Reset::Yearly,
             version: 0,
         };
-        let issued = (2026, 1, 1);
+        let issued = Date::from_ymd(2026, 1, 1).unwrap();
         let raise = raise_for(&series, "F-2025-2147483647", issued);
         assert_eq!(raise, Some(("2025".into(), i32::MAX)));
         assert_eq!(raise_for(&series, "F-2025-2147483648", issued), None);

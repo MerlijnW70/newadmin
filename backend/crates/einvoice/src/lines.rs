@@ -1,9 +1,10 @@
 use documents::{Document, DocumentLine, LineVat};
 use kernel::AppResult;
+use kernel::money::Cents;
 
 use crate::codes::{Category, discount_reason, unit_code};
 use crate::inconsistent;
-use crate::totals::{Sign, cents};
+use crate::totals::{Sign, UBL_FRACTION, UBL_SIGN};
 
 pub const MAX_NAME_CHARS: usize = 100;
 
@@ -45,7 +46,10 @@ pub fn item(line: &DocumentLine, sign: Sign) -> AppResult<UblLine> {
         position: line.position,
         quantity: sign.quantity(&line.quantity),
         unit_code: unit_code(line.unit),
-        net: sign.apply(cents(&line.net)?)?,
+        net: sign.apply(
+            Cents::parse(&line.net, UBL_FRACTION, UBL_SIGN)
+                .ok_or_else(|| inconsistent("amount"))?,
+        )?,
         name,
         description,
         category: category(&line.vat),
@@ -54,7 +58,8 @@ pub fn item(line: &DocumentLine, sign: Sign) -> AppResult<UblLine> {
 }
 
 pub fn discount(line: &DocumentLine) -> AppResult<Allowance> {
-    let amount = cents(&line.net)?
+    let amount = Cents::parse(&line.net, UBL_FRACTION, UBL_SIGN)
+        .ok_or_else(|| inconsistent("amount"))?
         .checked_abs()
         .ok_or_else(|| inconsistent("amount"))?;
     Ok(Allowance {
@@ -67,7 +72,10 @@ pub fn discount(line: &DocumentLine) -> AppResult<Allowance> {
 pub fn document_allowances(document: &Document, sign: Sign) -> AppResult<Vec<Allowance>> {
     let mut allowances = Vec::new();
     for row in &document.totals.breakdown {
-        let amount = sign.apply(cents(&row.allowance)?)?;
+        let amount = sign.apply(
+            Cents::parse(&row.allowance, UBL_FRACTION, UBL_SIGN)
+                .ok_or_else(|| inconsistent("amount"))?,
+        )?;
         if amount != 0 {
             let basis_points = document
                 .discount_basis_points

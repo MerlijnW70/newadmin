@@ -1,5 +1,5 @@
+use kernel::format::{date, inconsistent, money};
 use kernel::{AppResult, Locale};
-use pdf::format::{date, inconsistent, money};
 
 pub const PERSON: &str = "person";
 

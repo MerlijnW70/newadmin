@@ -3,6 +3,7 @@ use axum::extract::State;
 use axum::routing::get;
 use axum::{Json, Router};
 use kernel::AppError;
+use kernel::date::BUSINESS_TZ;
 use proposals::{AiMetrics, ai_metrics};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -103,8 +104,8 @@ async fn status(State(state): State<AppState>, _current: CurrentTenant) -> Json<
     path = AI_METRICS_PATH,
     tag = "ai",
     params(
-        ("from" = Option<String>, Query, description = "First day, YYYY-MM-DD in Europe/Amsterdam; default 30 days before to"),
-        ("to" = Option<String>, Query, description = "Day after the last day, YYYY-MM-DD in Europe/Amsterdam; default tomorrow"),
+        ("from" = Option<String>, Query, description = format!("First day, YYYY-MM-DD in {BUSINESS_TZ}; default 30 days before to")),
+        ("to" = Option<String>, Query, description = format!("Day after the last day, YYYY-MM-DD in {BUSINESS_TZ}; default tomorrow")),
     ),
     responses(
         (status = 200, description = "Share of AI proposals applied without human edits, and corrections afterwards", body = AiMetrics),

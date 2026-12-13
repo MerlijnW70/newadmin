@@ -7,13 +7,14 @@ pub mod writer;
 
 use documents::{CREDIT_NOTE, Document, INVOICE, ISSUED};
 use kernel::Code;
+use kernel::date::Date;
 use kernel::{AppError, AppResult};
 use serde::Serialize;
 
 use crate::codes::payment_terms;
 use crate::parties::{buyer_endpoint, participant_for};
 use crate::totals::{Sign, amounts};
-use crate::writer::{Export, day_number, write};
+use crate::writer::{Export, write};
 
 pub const UBL_INCONSISTENT: Code = Code::new("ubl_inconsistent");
 pub const NOT_EXPORTABLE_STATUS: Code = Code::new("not_exportable_status");
@@ -65,15 +66,12 @@ fn exportable(document: &Document) -> AppResult<bool> {
     Ok(credit)
 }
 
-fn terms(document: &Document, issue_date: &str) -> AppResult<Option<String>> {
+fn terms(document: &Document, issued: Date) -> AppResult<Option<String>> {
     let Some(due_date) = document.due_date.as_deref() else {
         return Ok(None);
     };
-    let days = day_number(due_date)
-        .zip(day_number(issue_date))
-        .map(|(due, issued)| due - issued)
-        .ok_or_else(|| inconsistent("date"))?;
-    Ok(Some(payment_terms(document.locale, days)))
+    let due = Date::parse(due_date).ok_or_else(|| inconsistent("date"))?;
+    Ok(Some(payment_terms(document.locale, issued.days_until(due))))
 }
 
 pub fn to_ubl(document: &Document) -> AppResult<UblFile> {
@@ -85,6 +83,7 @@ pub fn to_ubl(document: &Document) -> AppResult<UblFile> {
         .ok_or_else(|| missing("number"))?;
     let issue_date = document.issue_date.as_deref();
     let issue_date = issue_date.ok_or_else(|| missing("issue_date"))?;
+    let issued = Date::parse(issue_date).ok_or_else(|| missing("issue_date"))?;
     let seller = document.seller.as_ref().ok_or_else(|| missing("seller"))?;
     let buyer = document.buyer.as_ref().ok_or_else(|| missing("buyer"))?;
     let seller_endpoint =
@@ -128,7 +127,7 @@ pub fn to_ubl(document: &Document) -> AppResult<UblFile> {
         payment_terms: if credit {
             None
         } else {
-            terms(document, issue_date)?
+            terms(document, issued)?
         },
         amounts: &amounts,
     };

@@ -3,7 +3,6 @@
 use documents::Unit;
 use kernel::Locale;
 use layout_model::{CLOSE, find, model, one};
-use pdf::format;
 use pdf::labels::{TEXTS, Text, UNITS, fill, unit_label};
 use pdf::layout::layout;
 use pdf::model::PdfModel;
@@ -96,72 +95,6 @@ fn e7_layout_reports_every_substitution() {
 }
 
 #[test]
-fn money_dates_quantities_and_percentages_follow_the_locale() {
-    let money = [
-        ("1234.56", "€ 1.234,56", "€1,234.56"),
-        ("-1234.56", "-€ 1.234,56", "-€1,234.56"),
-        ("0", "€ 0,00", "€0.00"),
-        ("-0.001", "€ 0,00", "€0.00"),
-        ("0.005", "€ 0,01", "€0.01"),
-        ("999", "€ 999,00", "€999.00"),
-        ("1000", "€ 1.000,00", "€1,000.00"),
-        ("1234567.8", "€ 1.234.567,80", "€1,234,567.80"),
-    ];
-    for (amount, dutch, english) in money {
-        assert_eq!(format::money(amount, Locale::Nl).unwrap(), dutch);
-        assert_eq!(format::money(amount, Locale::En).unwrap(), english);
-    }
-    assert_eq!(
-        format::money("x", Locale::Nl).unwrap_err().code(),
-        "internal"
-    );
-    assert_eq!(
-        format::date("2026-03-02", Locale::Nl).unwrap(),
-        "2 maart 2026"
-    );
-    assert_eq!(
-        format::date("2026-03-02", Locale::En).unwrap(),
-        "2 March 2026"
-    );
-    for (index, (dutch, english)) in format::MONTHS.iter().enumerate() {
-        let iso = format!("2026-{:02}-31", index + 1);
-        let shown = |locale| format::date(&iso, locale).unwrap();
-        assert_eq!(shown(Locale::Nl), format!("31 {dutch} 2026"));
-        assert_eq!(shown(Locale::En), format!("31 {english} 2026"));
-    }
-    for bad in [
-        "2026-13-01",
-        "2026-00-01",
-        "2026-03-32",
-        "2026-03-00",
-        "x",
-        "2026-03",
-    ] {
-        assert!(format::date(bad, Locale::Nl).is_err(), "{bad}");
-    }
-    let quantities = [
-        ("2.000", "2", "2"),
-        ("2.50", "2,5", "2.5"),
-        ("-3", "-3", "-3"),
-    ];
-    for (value, dutch, english) in quantities {
-        assert_eq!(format::quantity(value, Locale::Nl).unwrap(), dutch);
-        assert_eq!(format::quantity(value, Locale::En).unwrap(), english);
-    }
-    assert!(format::quantity("two", Locale::Nl).is_err());
-    let percents = [
-        (2100, "21%", "21%"),
-        (550, "5,5%", "5.5%"),
-        (1205, "12,05%", "12.05%"),
-    ];
-    for (basis_points, dutch, english) in percents {
-        assert_eq!(format::percent(basis_points, Locale::Nl), dutch);
-        assert_eq!(format::percent(basis_points, Locale::En), english);
-    }
-    assert_eq!(format::percent(0, Locale::Nl), "0%");
-}
-
-#[test]
 fn every_text_and_unit_has_a_dutch_and_english_label() {
     assert_eq!(Text::ALL.len(), TEXTS.len());
     for (text, (key, dutch, english)) in Text::ALL.into_iter().zip(TEXTS) {
@@ -199,4 +132,12 @@ fn cells_and_total_labels_wrap_inside_their_room() {
         "W".repeat(19),
     ];
     assert!(lines.iter().all(|line| find(&laid, line).len() == 1));
+}
+
+#[test]
+fn renderer_inconsistencies_are_internal_errors() {
+    assert_eq!(
+        pdf::format::inconsistent("kind"),
+        kernel::AppError::Internal("pdf_inconsistent: kind".into())
+    );
 }

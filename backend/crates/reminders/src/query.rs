@@ -1,8 +1,9 @@
+use db::clock::today;
 use db::{Db, DbError};
 use documents::{Document, amounts_due};
+use kernel::date::Date;
 use kernel::money::{Currency, Money};
 use kernel::{AppError, AppResult, TenantId};
-use numbering::{Date, parse_date};
 use payments::summarize;
 use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
@@ -100,16 +101,6 @@ pub fn check_status(status: Option<&str>) -> AppResult<()> {
     }
 }
 
-pub async fn today(conn: &mut PgConnection) -> AppResult<Date> {
-    let text: String = sqlx::query_scalar(
-        "SELECT to_char((now() AT TIME ZONE 'Europe/Amsterdam')::date, 'YYYY-MM-DD')",
-    )
-    .fetch_one(conn)
-    .await
-    .map_err(DbError::from)?;
-    parse_date(&text).ok_or_else(|| AppError::Internal(format!("unsupported date {text}")))
-}
-
 pub async fn standing(conn: &mut PgConnection, document: &Document) -> AppResult<Standing> {
     let due = amounts_due(&mut *conn, &[document.id]).await?;
     let due = due
@@ -125,7 +116,7 @@ pub async fn standing(conn: &mut PgConnection, document: &Document) -> AppResult
     .await
     .map_err(DbError::from)?;
     let paid = Money::from_cents(paid, Currency::Eur);
-    let due_date = document.due_date.as_deref().and_then(parse_date);
+    let due_date = document.due_date.as_deref().and_then(Date::parse);
     let summary = summarize(due, paid, due_date, today(conn).await?);
     Ok(Standing {
         outstanding: Money::from_cents(due.cents().saturating_sub(paid.cents()), Currency::Eur),

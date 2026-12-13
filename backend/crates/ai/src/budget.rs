@@ -1,3 +1,4 @@
+use db::clock::{business_date, business_start};
 use db::{Db, DbError};
 use kernel::codes::AI_BUDGET_EXHAUSTED;
 use kernel::{AppError, AppResult, TenantId};
@@ -10,16 +11,16 @@ pub fn exhausted() -> AppError {
 }
 
 pub async fn spent_today(conn: &mut PgConnection, tenant: TenantId) -> AppResult<u64> {
-    let spent: i64 = sqlx::query_scalar(
+    let sql = format!(
         "SELECT COALESCE(sum(input_tokens + output_tokens), 0)::bigint FROM ai_usage \
-         WHERE organization_id = $1 \
-           AND created_at >= date_trunc('day', now() AT TIME ZONE 'Europe/Amsterdam') \
-               AT TIME ZONE 'Europe/Amsterdam'",
-    )
-    .bind(tenant.as_uuid())
-    .fetch_one(conn)
-    .await
-    .map_err(DbError::from)?;
+         WHERE organization_id = $1 AND created_at >= {}",
+        business_start(&business_date("now()")),
+    );
+    let spent: i64 = sqlx::query_scalar(&sql)
+        .bind(tenant.as_uuid())
+        .fetch_one(conn)
+        .await
+        .map_err(DbError::from)?;
     u64::try_from(spent).map_err(|error| AppError::Internal(error.to_string()))
 }
 

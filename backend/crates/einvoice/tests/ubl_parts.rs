@@ -122,7 +122,7 @@ fn payment_terms_follow_the_locale_and_the_days() {
     assert_eq!(refused(&document), einvoice::inconsistent("date"));
     document.due_date = Some("2026-03-03".into());
     document.issue_date = Some("x".into());
-    assert_eq!(refused(&document), einvoice::inconsistent("date"));
+    assert_eq!(refused(&document), einvoice::inconsistent("issue_date"));
 }
 
 #[test]

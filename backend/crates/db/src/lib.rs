@@ -1,3 +1,4 @@
+pub mod clock;
 mod migrate;
 mod pool;
 #[cfg(feature = "testing")]

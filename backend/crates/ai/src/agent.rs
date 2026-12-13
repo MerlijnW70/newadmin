@@ -1,5 +1,6 @@
 use commands::execute;
 use config::AiSettings;
+use db::clock::today;
 use db::{Db, DbError};
 use documents::get_document;
 use kernel::codes::INVALID_LENGTH;
@@ -76,8 +77,8 @@ async fn load_context(
     document_id: Option<Uuid>,
 ) -> AppResult<PromptContext> {
     let mut tx = db.tenant_tx(tenant).await?;
-    let (organization, locale, date): (String, String, String) = sqlx::query_as(
-        "SELECT o.name, COALESCE(u.locale, o.default_locale), to_char(current_date, 'YYYY-MM-DD') \
+    let (organization, locale): (String, String) = sqlx::query_as(
+        "SELECT o.name, COALESCE(u.locale, o.default_locale) \
          FROM organizations o LEFT JOIN users u ON u.id = $2 WHERE o.id = $1",
     )
     .bind(tenant.as_uuid())
@@ -85,6 +86,7 @@ async fn load_context(
     .fetch_one(tx.conn())
     .await
     .map_err(DbError::from)?;
+    let date = today(tx.conn()).await?.to_string();
     tx.commit().await?;
     let document = match document_id {
         Some(id) => Some(serde_json::to_value(get_document(db, tenant, id).await?)),

@@ -1,12 +1,13 @@
 use std::io;
 
 use documents::{BuyerSnapshot, SellerSnapshot};
+use kernel::money::{Currency, Money};
 use quick_xml::Writer;
 use quick_xml::events::{BytesDecl, BytesEnd, BytesStart, BytesText, Event};
 
 use crate::codes::Category;
 use crate::parties::{buyer_party, seller_party};
-use crate::totals::{Amounts, amount};
+use crate::totals::Amounts;
 
 pub const CUSTOMIZATION_ID: &str =
     "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0";
@@ -56,7 +57,8 @@ impl Xml {
     }
 
     pub fn amount(&mut self, name: &str, cents: i64, currency: &str) -> io::Result<()> {
-        self.leaf(name, &[("currencyID", currency)], &amount(cents))
+        let text = Money::from_cents(cents, Currency::Eur).to_plain_string();
+        self.leaf(name, &[("currencyID", currency)], &text)
     }
 
     pub fn finish(self) -> io::Result<String> {
@@ -260,53 +262,19 @@ pub fn write(export: &Export) -> io::Result<String> {
     xml.finish()
 }
 
-pub fn day_number(date: &str) -> Option<i64> {
-    let mut parts = date.split('-');
-    let year: i64 = parts.next()?.parse().ok()?;
-    let month: i64 = parts.next()?.parse().ok()?;
-    let day: i64 = parts.next()?.parse().ok()?;
-    let valid = parts.next().is_none() && (1..=12).contains(&month) && (1..=31).contains(&day);
-    let year = if month <= 2 { year - 1 } else { year };
-    let era = year.div_euclid(400);
-    let of_era = year.rem_euclid(400);
-    let shifted = if month > 2 { month - 3 } else { month + 9 };
-    let of_year = (153 * shifted + 2) / 5 + day - 1;
-    let of_era_days = of_era * 365 + of_era / 4 - of_era / 100 + of_year;
-    valid.then_some(era * 146_097 + of_era_days - 719_468)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn dates_count_days_since_the_epoch() {
-        let cases = [
-            ("1970-01-01", 0),
-            ("1970-03-01", 59),
-            ("2000-02-29", 11_016),
-            ("2000-03-01", 11_017),
-            ("2026-03-02", 20_514),
-            ("2026-04-01", 20_544),
-            ("2024-12-31", 20_088),
-            ("1969-12-31", -1),
-        ];
-        for (date, days) in cases {
-            assert_eq!(day_number(date), Some(days), "{date}");
-        }
-        for bad in [
-            "2026-13-01",
-            "2026-00-01",
-            "2026-01-00",
-            "2026-01-32",
-            "2026-01",
-            "x",
-        ] {
-            assert_eq!(day_number(bad), None, "{bad}");
-        }
-        assert_eq!(day_number("2026-01-01-01"), None);
-        assert_eq!(day_number("2026-01-31"), Some(20_484));
-        assert_eq!(day_number("2026-12-01"), Some(20_788));
+    fn amounts_are_written_with_two_decimals() {
+        let mut xml = Xml::default();
+        xml.amount("cbc:A", -50, "EUR").unwrap();
+        xml.amount("cbc:B", i64::MIN, "EUR").unwrap();
+        let text = xml.finish().unwrap();
+        let expected = "<cbc:A currencyID=\"EUR\">-0.50</cbc:A>\n\
+                        <cbc:B currencyID=\"EUR\">-92233720368547758.08</cbc:B>\n";
+        assert_eq!(text, expected);
     }
 
     #[test]

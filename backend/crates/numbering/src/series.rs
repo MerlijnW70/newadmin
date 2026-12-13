@@ -7,8 +7,9 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
 use utoipa::ToSchema;
 
-use crate::date::{Date, invalid_date, parse_date};
 use crate::template::{Reset, Template, period_key, render, validate};
+use db::clock::today;
+use kernel::date::{Date, invalid_date};
 
 pub use kernel::codes::INVALID_KIND;
 pub const INVALID_NEXT: Code = Code::new("invalid_next");
@@ -183,16 +184,6 @@ async fn ensure_own_template(
     }
 }
 
-pub(crate) async fn today(conn: &mut PgConnection) -> AppResult<Date> {
-    let text: String = sqlx::query_scalar(
-        "SELECT to_char((now() AT TIME ZONE 'Europe/Amsterdam')::date, 'YYYY-MM-DD')",
-    )
-    .fetch_one(conn)
-    .await
-    .map_err(DbError::from)?;
-    parse_date(&text).ok_or_else(|| AppError::Internal(format!("unsupported date {text}")))
-}
-
 async fn view(conn: &mut PgConnection, tenant: TenantId, kind: Kind) -> AppResult<SeriesView> {
     let series = load_series(&mut *conn, tenant, kind).await?;
     let date = today(&mut *conn).await?;
@@ -282,7 +273,7 @@ impl Command for SetNext {
         let tenant = ctx.tenant();
         let conn = ctx.conn();
         let date = match &self.period_date {
-            Some(text) => parse_date(text).ok_or_else(|| invalid_date("period_date"))?,
+            Some(text) => Date::parse(text).ok_or_else(|| invalid_date("period_date"))?,
             None => today(&mut *conn).await?,
         };
         let series = load_series(&mut *conn, tenant, self.kind).await?;

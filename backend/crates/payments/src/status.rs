@@ -1,6 +1,6 @@
 use kernel::AppError;
+use kernel::date::Date;
 use kernel::money::{Currency, Money};
-use numbering::Date;
 
 use crate::model::PaymentSummary;
 
@@ -13,17 +13,6 @@ pub const OVERDUE: &str = "overdue";
 pub const ALL: &str = "all";
 pub const FILTERS: [&str; 7] = [UNSETTLED, OPEN, PARTIAL, OVERDUE, OVERPAID, SETTLED, ALL];
 pub use kernel::codes::INVALID_STATUS;
-
-pub fn days_from_civil((year, month, day): Date) -> i64 {
-    let year = i64::from(year) - i64::from(month <= 2);
-    let era = year.div_euclid(400);
-    let year_of_era = year - era * 400;
-    let month = i64::from(month);
-    let shifted = if month > 2 { month - 3 } else { month + 9 };
-    let day_of_year = (153 * shifted + 2) / 5 + i64::from(day) - 1;
-    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
-    era * 146_097 + day_of_era - 719_468
-}
 
 fn status_of(outstanding: i64, paid: i64) -> &'static str {
     if outstanding == 0 {
@@ -39,9 +28,7 @@ fn status_of(outstanding: i64, paid: i64) -> &'static str {
 
 fn late_days(outstanding: i64, due_date: Option<Date>, today: Date) -> i64 {
     match due_date {
-        Some(due_date) if outstanding > 0 && due_date < today => {
-            days_from_civil(today) - days_from_civil(due_date)
-        }
+        Some(due_date) if outstanding > 0 && due_date < today => due_date.days_until(today),
         _ => 0,
     }
 }

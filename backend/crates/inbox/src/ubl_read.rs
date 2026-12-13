@@ -1,5 +1,8 @@
+use einvoice::totals::{UBL_FRACTION, UBL_SIGN};
 use kernel::Code;
 use kernel::codes::XML_TOO_DEEP;
+use kernel::date::Date;
+use kernel::money::Cents;
 use kernel::xml_path::{MAX_XML_DEPTH, MAX_XML_ELEMENTS, XmlPath};
 use quick_xml::NsReader;
 use quick_xml::events::{BytesStart, Event};
@@ -8,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::ubl_text::{attribute, first, reference};
-pub use crate::ubl_text::{cents, has_doctype, is_date, is_decimal};
+pub use crate::ubl_text::{has_doctype, is_decimal};
 
 pub const MAX_BYTES: usize = 10 * 1024 * 1024;
 pub const XML_DOCTYPE: Code = Code::new("inbox_xml_doctype");
@@ -183,7 +186,8 @@ impl Parser {
     }
 
     fn amount(&self, path: &str) -> Result<i64, ReadError> {
-        cents(self.text.trim()).ok_or_else(|| detailed(AMOUNT_INVALID, path.to_string()))
+        let cents = Cents::parse(self.text.trim(), UBL_FRACTION, UBL_SIGN);
+        cents.ok_or_else(|| detailed(AMOUNT_INVALID, path.to_string()))
     }
 
     fn checked(&self, path: &str, valid: fn(&str) -> bool) -> Result<Option<String>, ReadError> {
@@ -246,8 +250,12 @@ impl Parser {
         let value = self.value();
         match path {
             "ID" => first(&mut self.draft.number, value),
-            "IssueDate" => self.draft.issue_date = self.checked(path, is_date)?,
-            "DueDate" => self.draft.due_date = self.checked(path, is_date)?,
+            "IssueDate" => {
+                self.draft.issue_date = self.checked(path, |text| Date::parse(text).is_some())?
+            }
+            "DueDate" => {
+                self.draft.due_date = self.checked(path, |text| Date::parse(text).is_some())?
+            }
             "DocumentCurrencyCode" => self.draft.currency = value,
             "BuyerReference" => self.draft.buyer_reference = value,
             "PaymentMeans/PayeeFinancialAccount/ID" => first(&mut self.draft.payee_iban, value),

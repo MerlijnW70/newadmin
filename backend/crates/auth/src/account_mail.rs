@@ -1,6 +1,7 @@
 use config::DataKey;
 use db::{Db, DbError};
 use kernel::Code;
+use kernel::date::BUSINESS_TZ;
 use kernel::{AppError, Locale, UserId};
 use mail::{MailError, Mailbox, Mailer, OutgoingMail};
 use outbox::backoff::backoff;
@@ -18,7 +19,7 @@ pub const BATCH: i64 = 20;
 pub const MAX_ATTEMPTS: i32 = 8;
 pub const BACKOFF_KEY: &str = "account_mail";
 pub const UNREADABLE: Code = Code::new("account_mail_unreadable");
-pub const TIME_ZONE: &str = "Europe/Amsterdam";
+pub const TIME_ZONE: &str = BUSINESS_TZ;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MailKind {
