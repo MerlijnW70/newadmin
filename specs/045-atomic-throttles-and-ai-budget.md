@@ -22,6 +22,16 @@ Ground rules, as before:
 - Every new user-facing code is a `kernel::Code`, declared once, with `error.<code>` texts in both en and nl.
 
 ```lightjob-scope
+backend/migrations/0054_signup_throttle.sql
+backend/crates/auth/src/mfa.rs
+backend/crates/auth/src/passkey_login.rs
+backend/crates/auth/src/password_change.rs
+backend/crates/auth/src/reauth.rs
+backend/crates/auth/src/password_reset.rs
+backend/crates/auth/src/verify_email.rs
+backend/crates/api/src/error_response.rs
+backend/crates/proposals/src/apply.rs
+backend/crates/server/src/eval.rs
 backend/crates/auth/src/throttle.rs
 backend/crates/auth/src/throttle_tests.rs
 backend/crates/auth/src/login.rs
@@ -102,6 +112,13 @@ R7: Tests.
 - `auth/tests/signup.rs` or `api/tests/signup_http.rs`: E4.
 - `ai/tests/budget.rs` (new) and `api/tests/ai_budget_http.rs` (new): E5, E6.
 - Existing throttle and login tests keep passing; adapt only assertions about the number of rows in `login_attempts`, and list each in the delivery notes.
+
+R8 (v2): Decisions.
+- Migration 0054 adds `signup` to the login-attempt scopes.
+- Every throttled path reserves through one helper (`reserve_in` inside a transaction, `reserve` committed), which takes the sorted advisory locks, counts and inserts in one step; outcomes that must not count release exactly their reserved rows. This applies to MFA, passkey login and re-authentication, password change, re-authentication, password reset and email verification.
+- The coded 429 is a new variant `AppError::LimitReached { code }`, next to `RateLimited`, following the existing plain/coded pairs (`Forbidden`/`Denied`, `Unauthorized`/`Unauthenticated`).
+- The budget is `AiSettings.daily_token_budget`; the eval CLI runs without it.
+- A chat turn that reaches the budget after its first round records that round's usage and answers 429 `ai_budget_exhausted`; no proposal is created from a partial turn.
 
 ## Edge cases
 
