@@ -196,6 +196,7 @@ export const en = {
   "error.already_archived": "This client is already archived.",
   "error.already_converted": "This quote has already been converted to an invoice.",
   "error.already_member": "This person is already a member of the organization.",
+  "error.amount_too_large": "This amount is too large. The maximum is 999,999,999.99.",
   "error.approval_required": "This action always needs approval from a person, so it cannot run on its own.",
   "error.balance_mismatch": "The bank statement does not add up: the opening balance plus the transactions is not the closing balance. Download the statement from your bank again.",
   "error.batch_too_large": "This import is too large. An import holds at most 5000 clients, 20000 documents and 500 lines per document. Split it into smaller parts.",

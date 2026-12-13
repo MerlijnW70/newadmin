@@ -7,6 +7,7 @@ use rust_decimal::Decimal;
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
 
+use crate::frozen::{DRAFT, frozen_amount};
 use crate::model::LineRow;
 use crate::relation::{CREDITS, INVOICE, ISSUED};
 use crate::view::{load_lines, payable_amount};
@@ -14,15 +15,16 @@ use crate::view::{load_lines, payable_amount};
 #[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
 pub(crate) struct DueRow {
     pub(crate) id: Uuid,
+    pub(crate) status: String,
     pub(crate) discount_basis_points: Option<i32>,
     pub(crate) source_payable: Option<Decimal>,
+    pub(crate) frozen_payable: Option<Decimal>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
 pub(crate) struct CreditedRow {
-    pub(crate) id: Uuid,
     pub(crate) invoice_id: Uuid,
-    pub(crate) discount_basis_points: Option<i32>,
+    pub(crate) frozen_payable: Option<Decimal>,
 }
 
 fn grouped(lines: Vec<LineRow>) -> HashMap<Uuid, Vec<LineRow>> {
@@ -33,13 +35,12 @@ fn grouped(lines: Vec<LineRow>) -> HashMap<Uuid, Vec<LineRow>> {
     grouped
 }
 
-fn payable_in(
-    lines: &HashMap<Uuid, Vec<LineRow>>,
-    id: Uuid,
-    discount: Option<i32>,
-) -> AppResult<Money> {
-    let own = lines.get(&id).map(Vec::as_slice).unwrap_or_default();
-    payable_amount(discount, own)
+fn payable_in(lines: &HashMap<Uuid, Vec<LineRow>>, row: &DueRow) -> AppResult<Money> {
+    if row.status != DRAFT {
+        return frozen_amount(row.frozen_payable);
+    }
+    let own = lines.get(&row.id).map(Vec::as_slice).unwrap_or_default();
+    payable_amount(row.discount_basis_points, own)
 }
 
 pub(crate) fn source_amount(value: Decimal) -> AppResult<Money> {
@@ -54,7 +55,7 @@ pub(crate) fn compute(
     let lines = grouped(lines);
     let mut credited: HashMap<Uuid, Money> = HashMap::new();
     for credit in credits {
-        let payable = payable_in(&lines, credit.id, credit.discount_basis_points)?;
+        let payable = frozen_amount(credit.frozen_payable)?;
         let total = credited
             .entry(credit.invoice_id)
             .or_insert(Money::zero(Currency::Eur));
@@ -65,7 +66,7 @@ pub(crate) fn compute(
         let amount = match row.source_payable {
             Some(value) => source_amount(value)?,
             None => {
-                let payable = payable_in(&lines, row.id, row.discount_basis_points)?;
+                let payable = payable_in(&lines, &row)?;
                 let credit = credited.get(&row.id).copied();
                 payable.checked_add(credit.unwrap_or(Money::zero(Currency::Eur)))?
             }
@@ -77,7 +78,8 @@ pub(crate) fn compute(
 
 pub async fn amounts_due(conn: &mut PgConnection, ids: &[Uuid]) -> AppResult<HashMap<Uuid, Money>> {
     let rows: Vec<DueRow> = sqlx::query_as(
-        "SELECT id, discount_basis_points, source_payable FROM documents \
+        "SELECT id, status, discount_basis_points, source_payable, \
+         (frozen_totals->>'payable')::numeric AS frozen_payable FROM documents \
          WHERE id = ANY($1) AND kind = $2",
     )
     .bind(ids)
@@ -86,7 +88,8 @@ pub async fn amounts_due(conn: &mut PgConnection, ids: &[Uuid]) -> AppResult<Has
     .await
     .map_err(DbError::from)?;
     let credits: Vec<CreditedRow> = sqlx::query_as(
-        "SELECT id, related_document_id AS invoice_id, discount_basis_points FROM documents \
+        "SELECT related_document_id AS invoice_id, \
+         (frozen_totals->>'payable')::numeric AS frozen_payable FROM documents \
          WHERE related_document_id = ANY($1) AND relation = $2 AND status = $3",
     )
     .bind(ids)
@@ -95,8 +98,11 @@ pub async fn amounts_due(conn: &mut PgConnection, ids: &[Uuid]) -> AppResult<Has
     .fetch_all(&mut *conn)
     .await
     .map_err(DbError::from)?;
-    let mut all: Vec<Uuid> = rows.iter().map(|row| row.id).collect();
-    all.extend(credits.iter().map(|credit| credit.id));
-    let lines = load_lines(conn, &all).await?;
+    let drafts: Vec<Uuid> = rows
+        .iter()
+        .filter(|row| row.status == DRAFT)
+        .map(|row| row.id)
+        .collect();
+    let lines = load_lines(conn, &drafts).await?;
     compute(rows, credits, lines)
 }

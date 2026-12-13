@@ -9,6 +9,7 @@ use serde::Deserialize;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
+use crate::frozen::{DRAFT, frozen_amount};
 use crate::model::{Document, DocumentPage, DocumentSummary, LineRow, SummaryRow};
 use crate::relation::CREDIT_NOTE;
 use crate::validate::is_kind;
@@ -61,8 +62,13 @@ fn kind_filter(kind: Option<String>) -> AppResult<Option<String>> {
 }
 
 fn summary(row: SummaryRow, lines: &[LineRow]) -> AppResult<DocumentSummary> {
+    let payable = if row.status == DRAFT {
+        payable(row.discount_basis_points, lines)?
+    } else {
+        frozen_amount(row.frozen_payable)?.to_plain_string()
+    };
     Ok(DocumentSummary {
-        payable: payable(row.discount_basis_points, lines)?,
+        payable,
         id: row.id,
         kind: row.kind,
         status: row.status,
@@ -109,6 +115,7 @@ pub async fn get_document(db: &Db, tenant: TenantId, id: Uuid) -> AppResult<Docu
 
 const SUMMARY_SQL: &str = "SELECT d.id, d.kind, d.status, d.client_id, c.name AS client_name, \
      d.locale, d.discount_basis_points, d.number, \
+     (d.frozen_totals->>'payable')::numeric AS frozen_payable, \
      to_char(d.issue_date, 'YYYY-MM-DD') AS issue_date, d.related_document_id, \
      to_char(d.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at, \
      to_char(d.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at \
@@ -146,8 +153,12 @@ pub async fn list_documents(
         .fetch_all(tx.conn())
         .await
         .map_err(DbError::from)?;
-    let ids: Vec<Uuid> = rows.iter().map(|row| row.id).collect();
-    let lines = load_lines(tx.conn(), &ids).await?;
+    let drafts: Vec<Uuid> = rows
+        .iter()
+        .filter(|row| row.status == DRAFT)
+        .map(|row| row.id)
+        .collect();
+    let lines = load_lines(tx.conn(), &drafts).await?;
     tx.commit().await?;
     page(rows, lines, limit as usize)
 }
@@ -168,6 +179,7 @@ mod tests {
             client_name: "Acme".into(),
             locale: Locale::Nl,
             discount_basis_points: discount,
+            frozen_payable: None,
             number: Some(format!("F-{id}")),
             issue_date: Some(format!("d{id}")),
             related_document_id: Some(Uuid::from_u128(id + 100)),
@@ -288,5 +300,28 @@ mod tests {
         };
         let found = page(vec![row(1, None)], vec![line(1, 10_000), optional], 1);
         assert_eq!(found.unwrap().documents[0].payable, "121.00");
+    }
+
+    #[test]
+    fn finalized_summaries_show_their_stored_payable() {
+        let issued = SummaryRow {
+            status: "issued".into(),
+            frozen_payable: Some(Decimal::new(77_777, 2)),
+            ..row(1, None)
+        };
+        let draft = SummaryRow {
+            frozen_payable: Some(Decimal::new(1, 2)),
+            ..row(2, None)
+        };
+        let lines = vec![line(1, 10_000), line(2, 10_000)];
+        let found = page(vec![issued.clone(), draft], lines, 2).unwrap();
+        let payable: Vec<_> = found.documents.iter().map(|d| d.payable.as_str()).collect();
+        assert_eq!(payable, ["777.77", "121.00"]);
+        let missing = SummaryRow {
+            frozen_payable: None,
+            ..issued
+        };
+        let refused = page(vec![missing], Vec::new(), 1).unwrap_err();
+        assert_eq!(refused, crate::frozen::missing_totals());
     }
 }

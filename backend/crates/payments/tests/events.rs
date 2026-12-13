@@ -55,10 +55,12 @@ impl World {
                    VALUES ($1, $2, 1, 'Fictional design', 1, 'piece', 100, 'S', 2100)";
         let query = sqlx::query(sql).bind(self.org.as_uuid()).bind(id);
         query.execute(&mut *tx).await.unwrap();
+        let frozen = documents::freeze(&mut tx, id).await.unwrap();
         let sql = "UPDATE documents SET status = 'imported', number = 'F-0001', \
-                   issue_date = DATE '2026-03-01', seller = '{}'::jsonb, buyer = '{}'::jsonb \
-                   WHERE id = $1";
-        sqlx::query(sql).bind(id).execute(&mut *tx).await.unwrap();
+                   issue_date = DATE '2026-03-01', seller = '{}'::jsonb, buyer = '{}'::jsonb, \
+                   frozen_totals = $2 WHERE id = $1";
+        let query = sqlx::query(sql).bind(id).bind(frozen);
+        query.execute(&mut *tx).await.unwrap();
         tx.commit().await.unwrap();
         id
     }

@@ -2,6 +2,7 @@
 
 use commands::execute;
 use documents::{AddLine, Document, MoveLine, RemoveLine, UpdateHeader, UpdateLine};
+use invoicing::{CreditInvoice, SendQuote};
 use issue_world::{World, code, complete, header, iban, issue, line, s};
 use kernel::iban::format_iban_display;
 use kernel::{Actor, ActorKind, MembershipRole as R};
@@ -178,5 +179,61 @@ async fn e8_concurrent_issues_get_distinct_numbers_and_one_version_wins() {
     assert_eq!(outcomes[0], Ok(Some("F-2026-0011".into())));
     assert_eq!(outcomes[1].clone().unwrap_err().code(), "stale_version");
     assert_eq!(w.counter("invoice").await, Some(11));
+    w.drop().await;
+}
+
+fn stored_shape(document: &Document) -> serde_json::Value {
+    let mut value = serde_json::to_value(&document.totals).unwrap();
+    value["optional_net"] = json!(document.optional_lines_net);
+    value
+}
+
+async fn frozen(w: &World, id: sqlx::types::Uuid) -> Option<serde_json::Value> {
+    let sql = "SELECT frozen_totals FROM documents WHERE id = $1";
+    let query = sqlx::query_scalar(sql).bind(id);
+    query.fetch_one(w.db().pool()).await.unwrap()
+}
+
+#[tokio::test]
+async fn issuing_stores_the_totals_the_view_showed_right_before() {
+    let w = World::new().await;
+    let client = w.client("Buyer Test BV").await;
+    let mut reduced = line("12.35", None);
+    reduced.vat.basis_points = 900;
+    reduced.quantity = "3".into();
+    let draft = w
+        .draft("invoice", client, &[line("100.00", None), reduced.clone()])
+        .await;
+    assert_eq!(frozen(&w, draft.id).await, None);
+    let issued = w.run(issue(&draft, Some("2026-03-02"))).await.unwrap();
+    let stored = frozen(&w, draft.id).await.unwrap();
+    assert_eq!(stored, stored_shape(&draft));
+    assert_eq!(stored["payable"], "161.38");
+    assert_eq!(issued.totals, draft.totals);
+    let credit = CreditInvoice {
+        id: issued.id,
+        expected_version: issued.version,
+    };
+    let credit = w.run(credit).await.unwrap();
+    assert_eq!(frozen(&w, credit.id).await, None);
+    let credited = w.run(issue(&credit, Some("2026-03-03"))).await.unwrap();
+    let stored = frozen(&w, credit.id).await.unwrap();
+    assert_eq!(stored, stored_shape(&credit));
+    assert_eq!(stored["payable"], "-161.38");
+    assert_eq!(credited.totals, credit.totals);
+    let mut optional = line("40.00", None);
+    optional.optional = Some(true);
+    let quote = w.draft("quote", client, &[reduced, optional]).await;
+    let send = SendQuote {
+        id: quote.id,
+        expected_version: quote.version,
+        issue_date: Some("2026-03-03".into()),
+        valid_days: None,
+    };
+    let sent = w.run(send).await.unwrap();
+    let stored = frozen(&w, quote.id).await.unwrap();
+    assert_eq!(stored, stored_shape(&quote));
+    assert_eq!(stored["optional_net"], "40.00");
+    assert_eq!(stored_shape(&sent), stored);
     w.drop().await;
 }

@@ -4,6 +4,7 @@ use std::collections::hash_map::Entry;
 use clients::CreateClient;
 use commands::{Command, CommandCtx};
 use db::DbError;
+use documents::freeze;
 use documents::model::ValidLine;
 use invoicing::snapshot::{buyer, load_client, seller};
 use kernel::{AppError, AppResult, Permission, TenantId};
@@ -157,11 +158,12 @@ async fn finalize(
     valid: &ValidDocument,
     parties: Parties<'_>,
 ) -> AppResult<()> {
+    let frozen = freeze(&mut *conn, id).await?;
     sqlx::query(
         "UPDATE documents SET status = 'imported', number = $2, issue_date = $3::date, \
          due_date = $4::date, valid_until = $5::date, seller = $6::jsonb, buyer = $7::jsonb, \
          source_status = $8, source_tax_exclusive = $9, source_vat_total = $10, \
-         source_payable = $11 WHERE id = $1",
+         source_payable = $11, frozen_totals = $12 WHERE id = $1",
     )
     .bind(id)
     .bind(&document.number)
@@ -174,6 +176,7 @@ async fn finalize(
     .bind(valid.source_totals.map(|amounts| amounts[0]))
     .bind(valid.source_totals.map(|amounts| amounts[1]))
     .bind(valid.source_totals.map(|amounts| amounts[2]))
+    .bind(frozen)
     .execute(conn)
     .await
     .map_err(DbError::from)?;

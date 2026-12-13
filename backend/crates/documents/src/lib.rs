@@ -1,6 +1,7 @@
 pub mod codes;
 pub mod due;
 pub mod extras;
+pub mod frozen;
 pub mod header;
 pub mod lines;
 pub mod model;
@@ -15,6 +16,7 @@ pub mod view;
 
 pub use due::amounts_due;
 pub use extras::{Descriptions, LineKind, validate_line_for, validate_line_with};
+pub use frozen::{FrozenTotals, amount_too_large, freeze};
 pub use header::{
     CreateDocument, UpdateHeader, claim, claim_status, invalid_transition, not_editable,
     stale_version,

@@ -1,9 +1,9 @@
 use kernel::iban::normalize_iban;
+use kernel::money::MAX_AMOUNT_CENTS;
 use numbering::parse_date;
 
 use crate::model::{CamtError, ParsedStatement, ParsedTransaction, invalid};
 
-pub const MAX_CENTS: i64 = 99_999_999_999;
 pub const MAX_NAME_CHARS: usize = 140;
 pub const MAX_REMITTANCE_CHARS: usize = 500;
 pub const MAX_REF_CHARS: usize = 35;
@@ -31,7 +31,7 @@ pub fn cents(text: &str) -> Option<i64> {
     let whole: i64 = whole.parse().ok()?;
     let fraction: i64 = format!("{fraction:0<2}").parse().ok()?;
     let cents = whole.checked_mul(100)?.checked_add(fraction)?;
-    (cents <= MAX_CENTS).then_some(cents)
+    (cents <= MAX_AMOUNT_CENTS).then_some(cents)
 }
 
 pub fn signed(cents: i64, indicator: Option<&str>, element: &str) -> Result<i64, CamtError> {

@@ -333,10 +333,11 @@ impl World {
     }
 
     async fn finalize(conn: &mut PgConnection, id: Uuid, number: &str) {
+        let frozen = documents::freeze(&mut *conn, id).await.unwrap();
         let sql = "UPDATE documents SET status = 'issued', number = $2, \
-                   issue_date = DATE '2026-01-05', seller = '{}'::jsonb, buyer = '{}'::jsonb \
-                   WHERE id = $1";
-        let query = sqlx::query(sql).bind(id).bind(number);
+                   issue_date = DATE '2026-01-05', seller = '{}'::jsonb, buyer = '{}'::jsonb, \
+                   frozen_totals = $3 WHERE id = $1";
+        let query = sqlx::query(sql).bind(id).bind(number).bind(frozen);
         query.execute(conn).await.unwrap();
     }
 

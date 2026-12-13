@@ -206,11 +206,13 @@ async fn issued(db: &Db, org: &str, number: &str, related: &str, price: &str) ->
                VALUES ($1::uuid, $2, 1, 'Fictional work', 1, 'piece', $3::numeric, 'S', 2100)";
     let query = sqlx::query(sql).bind(org).bind(id).bind(price);
     query.execute(pool).await.unwrap();
+    let mut conn = pool.acquire().await.unwrap();
+    let frozen = documents::freeze(&mut conn, id).await.unwrap();
     let sql = "UPDATE documents SET status = 'issued', number = $2, \
-               issue_date = DATE '2026-01-05', seller = '{}'::jsonb, buyer = '{}'::jsonb \
-               WHERE id = $1";
-    let query = sqlx::query(sql).bind(id).bind(number);
-    query.execute(pool).await.unwrap();
+               issue_date = DATE '2026-01-05', seller = '{}'::jsonb, buyer = '{}'::jsonb, \
+               frozen_totals = $3 WHERE id = $1";
+    let query = sqlx::query(sql).bind(id).bind(number).bind(frozen);
+    query.execute(&mut *conn).await.unwrap();
     id.to_string()
 }
 

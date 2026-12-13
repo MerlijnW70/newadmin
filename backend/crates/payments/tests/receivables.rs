@@ -118,13 +118,15 @@ impl World {
         (number, date): (&str, &str),
         status: &str,
     ) {
+        let frozen = documents::freeze(&mut *conn, id).await.unwrap();
         let sql = "UPDATE documents SET status = $4, number = $2, issue_date = $3::date, \
-                   seller = '{}'::jsonb, buyer = '{}'::jsonb WHERE id = $1";
+                   seller = '{}'::jsonb, buyer = '{}'::jsonb, frozen_totals = $5 WHERE id = $1";
         let query = sqlx::query(sql)
             .bind(id)
             .bind(number)
             .bind(date)
-            .bind(status);
+            .bind(status)
+            .bind(frozen);
         query.execute(conn).await.unwrap();
     }
 

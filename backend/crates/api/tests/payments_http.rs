@@ -142,10 +142,12 @@ async fn document(db: &Db, org: &str, kind: &str, status: &str) -> String {
     let query = sqlx::query(sql).bind(org).bind(&id);
     query.execute(&mut *tx).await.unwrap();
     if status != "draft" {
+        let uuid = sqlx::types::Uuid::parse_str(&id).unwrap();
+        let frozen = documents::freeze(&mut tx, uuid).await.unwrap();
         let sql = "UPDATE documents SET status = $2, number = 'F-2026-0001', \
-                   issue_date = DATE '2026-01-05', seller = '{}'::jsonb, buyer = '{}'::jsonb \
-                   WHERE id = $1::uuid";
-        let query = sqlx::query(sql).bind(&id).bind(status);
+                   issue_date = DATE '2026-01-05', seller = '{}'::jsonb, buyer = '{}'::jsonb, \
+                   frozen_totals = $3 WHERE id = $1::uuid";
+        let query = sqlx::query(sql).bind(&id).bind(status).bind(frozen);
         query.execute(&mut *tx).await.unwrap();
     }
     tx.commit().await.unwrap();

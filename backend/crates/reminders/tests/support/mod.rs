@@ -242,15 +242,17 @@ impl World {
                    SELECT organization_id, id, 1, 'Fictional work', 1, 'piece', 50.00, 'S', \
                    2100 FROM documents WHERE id = $1";
         sqlx::query(sql).bind(id).execute(&mut *tx).await.unwrap();
+        let frozen = documents::freeze(&mut tx, id).await.unwrap();
         let sql = "UPDATE documents SET status = 'imported', number = $2, \
                    issue_date = (now() AT TIME ZONE 'Europe/Amsterdam')::date - $3, \
-                   seller = $4, buyer = $5 WHERE id = $1";
+                   seller = $4, buyer = $5, frozen_totals = $6 WHERE id = $1";
         let query = sqlx::query(sql)
             .bind(id)
             .bind(number)
             .bind(days)
             .bind(Json(seller))
-            .bind(Json(buyer));
+            .bind(Json(buyer))
+            .bind(frozen);
         query.execute(&mut *tx).await.unwrap();
         tx.commit().await.unwrap();
         id

@@ -198,6 +198,7 @@ export const nl: Messages = {
   "error.already_archived": "Deze klant is al gearchiveerd.",
   "error.already_converted": "Deze offerte is al omgezet in een factuur.",
   "error.already_member": "Deze persoon is al lid van de organisatie.",
+  "error.amount_too_large": "Dit bedrag is te groot. Het maximum is 999.999.999,99.",
   "error.approval_required": "Deze actie heeft altijd goedkeuring van een persoon nodig en kan dus niet zelfstandig worden uitgevoerd.",
   "error.balance_mismatch": "Het bankafschrift klopt niet: het beginsaldo plus de transacties is niet gelijk aan het eindsaldo. Download het afschrift opnieuw bij je bank.",
   "error.batch_too_large": "Deze import is te groot. Een import bevat maximaal 5000 klanten, 20000 documenten en 500 regels per document. Splits hem op in kleinere delen.",

@@ -1,6 +1,6 @@
 use commands::{Command, CommandCtx, DomainEvent, SubjectType, after_state, topics};
 use db::DbError;
-use documents::{Document, claim, invalid_transition, load_document};
+use documents::{Document, claim, freeze, invalid_transition, load_document};
 use kernel::codes::NUMBER_TAKEN;
 use kernel::{AppError, AppResult, Permission};
 use numbering::{Kind, allocate, lock_series};
@@ -108,13 +108,14 @@ pub(crate) async fn issue(ctx: &mut CommandCtx<'_>, plan: Issue<'_>) -> AppResul
     } else {
         (to_json(&seller(&profile))?, to_json(&buyer(&client))?)
     };
+    let frozen = freeze(&mut *conn, plan.id).await?;
     let number = allocate(&mut *conn, tenant, kind.as_str(), &date).await?;
     sqlx::query(
         "UPDATE documents SET status = $2, number = $3, issue_date = $4::date, \
          due_date = CASE WHEN $5 THEN $4::date + \
          (SELECT payment_term_days FROM clients WHERE clients.id = documents.client_id) END, \
          valid_until = $4::date + $6, issued_at = now(), \
-         seller = $7::jsonb, buyer = $8::jsonb WHERE id = $1",
+         seller = $7::jsonb, buyer = $8::jsonb, frozen_totals = $9 WHERE id = $1",
     )
     .bind(plan.id)
     .bind(plan.status)
@@ -124,6 +125,7 @@ pub(crate) async fn issue(ctx: &mut CommandCtx<'_>, plan: Issue<'_>) -> AppResul
     .bind(plan.valid_days)
     .bind(seller)
     .bind(buyer)
+    .bind(frozen)
     .execute(&mut *conn)
     .await
     .map_err(number_error)?;

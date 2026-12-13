@@ -45,11 +45,14 @@ async fn document(
         );
         sqlx::query(&sql).execute(db.pool()).await.unwrap();
     }
+    let mut conn = db.pool().acquire().await.unwrap();
+    let frozen = documents::freeze(&mut conn, id).await.unwrap();
     let sql = format!(
         "UPDATE documents SET status = '{status}', number = '{number}', issue_date = DATE '{date}', \
-         seller = '{{}}'::jsonb, buyer = '{{}}'::jsonb WHERE id = '{id}'"
+         seller = '{{}}'::jsonb, buyer = '{{}}'::jsonb, frozen_totals = $1 WHERE id = '{id}'"
     );
-    sqlx::query(&sql).execute(db.pool()).await.unwrap();
+    let query = sqlx::query(&sql).bind(frozen);
+    query.execute(&mut *conn).await.unwrap();
     id
 }
 

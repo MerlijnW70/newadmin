@@ -9,6 +9,7 @@ use utoipa::ToSchema;
 
 use crate::codes::TOO_MANY_LINES;
 use crate::extras::validate_line_for;
+use crate::frozen::ensure_within_limits;
 use crate::header::claim;
 use crate::model::ValidLine;
 use crate::model::{Document, LineInput};
@@ -204,6 +205,7 @@ impl Command for AddLine {
         }
         let position = insert_position(self.position, count);
         insert(ctx, self.id, position, &line).await?;
+        ensure_within_limits(ctx.conn(), self.id).await?;
         load_document(ctx.conn(), self.id).await
     }
 }
@@ -255,6 +257,7 @@ impl Command for UpdateLine {
             return Err(AppError::NotFound);
         }
         replace_tiers(ctx, self.line_id, &line).await?;
+        ensure_within_limits(ctx.conn(), self.id).await?;
         load_document(ctx.conn(), self.id).await
     }
 }

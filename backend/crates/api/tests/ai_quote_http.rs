@@ -186,12 +186,16 @@ async fn sent_quote(db: &Db, org: &Value, client: &str) {
          'Advies op locatie', 1, 'hour', 85, 'S', 2100)"
     );
     sqlx::query(&line).execute(db.pool()).await.unwrap();
+    let mut conn = db.pool().acquire().await.unwrap();
+    let uuid = uuid::Uuid::parse_str(&id).unwrap();
+    let frozen = documents::freeze(&mut conn, uuid).await.unwrap();
     let sent = format!(
         "UPDATE documents SET status = 'sent', number = 'O-2026-0001', \
-         issue_date = DATE '2026-02-01', seller = '{{}}'::jsonb, buyer = '{{}}'::jsonb \
-         WHERE id = '{id}'"
+         issue_date = DATE '2026-02-01', seller = '{{}}'::jsonb, buyer = '{{}}'::jsonb, \
+         frozen_totals = $1 WHERE id = '{id}'"
     );
-    sqlx::query(&sent).execute(db.pool()).await.unwrap();
+    let query = sqlx::query(&sent).bind(frozen);
+    query.execute(&mut *conn).await.unwrap();
 }
 
 fn add(description: &str, price: &str) -> Value {

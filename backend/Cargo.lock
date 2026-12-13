@@ -3051,6 +3051,7 @@ dependencies = [
  "commands",
  "config",
  "db",
+ "documents",
  "evals",
  "kernel",
  "mail",

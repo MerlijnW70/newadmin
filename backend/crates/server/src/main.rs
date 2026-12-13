@@ -1,6 +1,7 @@
 mod account_mail;
 mod admin;
 mod eval;
+mod freeze;
 mod inbound;
 mod reminders;
 mod worker;
@@ -211,6 +212,9 @@ async fn migrate(db: &Db, url: &SecretUrl) -> Result<(), String> {
         .await
         .map_err(|error| format!("cannot migrate database {url}: {error}"))?;
     tracing::info!(database = %url, "migrations applied");
+    freeze::freeze_legacy(db)
+        .await
+        .map_err(|error| format!("cannot freeze document totals: {error}"))?;
     Ok(())
 }
 

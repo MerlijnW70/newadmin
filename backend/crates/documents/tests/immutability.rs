@@ -91,10 +91,14 @@ impl World {
         let draft = self.draft(kind).await;
         let sql = format!(
             "UPDATE documents SET status = '{status}', number = 'N-' || left(id::text, 8), \
-             issue_date = DATE '2026-03-01', seller = '{{}}'::jsonb, buyer = '{{}}'::jsonb \
-             WHERE id = $1"
+             issue_date = DATE '2026-03-01', seller = '{{}}'::jsonb, buyer = '{{}}'::jsonb, \
+             frozen_totals = $2 WHERE id = $1"
         );
-        assert_eq!(self.sql(&sql, draft.id).await, Ok(()));
+        let mut tx = self.db().tenant_tx(self.org).await.unwrap();
+        let frozen = documents::freeze(tx.conn(), draft.id).await.unwrap();
+        let query = sqlx::query(&sql).bind(draft.id).bind(frozen);
+        query.execute(tx.conn()).await.unwrap();
+        tx.commit().await.unwrap();
         draft
     }
 

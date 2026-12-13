@@ -130,15 +130,18 @@ async fn credit_notes_share_the_chronology_of_invoices() {
 
 async fn force_issue(w: &World, id: Uuid, kind: &str, date: &str) -> Result<(), String> {
     let status = if kind == "quote" { "sent" } else { "issued" };
+    let mut conn = w.db().pool().acquire().await.unwrap();
+    let frozen = documents::freeze(&mut conn, id).await.unwrap();
     let sql = "UPDATE documents SET status = $2, number = $3, issue_date = $4::date, \
-               seller = '{}', buyer = '{}' WHERE id = $1";
+               seller = '{}', buyer = '{}', frozen_totals = $5 WHERE id = $1";
     let number = format!("{kind}-{date}");
     let query = sqlx::query(sql)
         .bind(id)
         .bind(status)
         .bind(number)
-        .bind(date);
-    match query.execute(w.db().pool()).await {
+        .bind(date)
+        .bind(frozen);
+    match query.execute(&mut *conn).await {
         Ok(_) => Ok(()),
         Err(error) => Err(error.to_string()),
     }

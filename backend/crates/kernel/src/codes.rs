@@ -19,6 +19,7 @@ pub const INVALID_LOCALE: Code = Code::new("invalid_locale");
 pub const INVALID_ROLE: Code = Code::new("invalid_role");
 pub const CLIENT_ARCHIVED: Code = Code::new("client_archived");
 pub const REAUTH_REQUIRED: Code = Code::new("reauth_required");
+pub const AMOUNT_TOO_LARGE: Code = Code::new("amount_too_large");
 pub const INVALID_AMOUNT: Code = Code::new("invalid_amount");
 pub const INVALID_COC_NUMBER: Code = Code::new("invalid_coc_number");
 pub const INVALID_COUNT: Code = Code::new("invalid_count");

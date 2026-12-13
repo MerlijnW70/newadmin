@@ -16,6 +16,7 @@ auth.workspace = true
 ai.workspace = true
 evals.workspace = true
 db.workspace = true
+documents.workspace = true
 kernel.workspace = true
 outbox.workspace = true
 peppol.workspace = true

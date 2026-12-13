@@ -459,7 +459,8 @@ async fn e6_an_import_finalizes_its_documents_and_locks_their_lines() {
     let sql = "SELECT status, number, to_char(issue_date, 'YYYY-MM-DD'), \
                to_char(due_date, 'YYYY-MM-DD'), seller IS NOT NULL AND buyer IS NOT NULL, \
                source_status, concat_ws('/', source_tax_exclusive, source_vat_total, \
-               source_payable, locale, notes, version) FROM documents WHERE id = $1";
+               source_payable, frozen_totals->>'tax_exclusive', frozen_totals->>'vat_total', \
+               frozen_totals->>'payable', locale, notes, version) FROM documents WHERE id = $1";
     let query = sqlx::query_as(sql).bind(id);
     let stored: Stored = query.fetch_one(world.db().pool()).await.unwrap();
     let expected: Stored = (
@@ -469,7 +470,7 @@ async fn e6_an_import_finalizes_its_documents_and_locks_their_lines() {
         s("2026-03-01"),
         true,
         s("paid"),
-        "100.00/21.00/121.00/en/Fictional history/1".into(),
+        "100.00/21.00/121.00/120.00/25.20/145.20/en/Fictional history/1".into(),
     );
     assert_eq!(stored, expected);
     let sql = "SELECT string_agg(description || ' ' || quantity, ',' ORDER BY position) \

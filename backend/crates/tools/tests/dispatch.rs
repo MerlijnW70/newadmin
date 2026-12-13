@@ -281,10 +281,13 @@ async fn issued_invoice(w: &World, client: &Value) -> Value {
                VALUES ($1, $2::uuid, 1, 'Fictional repair', 1, 'piece', 100, 'S', 2100)";
     let query = sqlx::query(sql).bind(w.org.as_uuid()).bind(&id);
     query.execute(&mut *tx).await.unwrap();
+    let uuid = sqlx::types::Uuid::parse_str(&id).unwrap();
+    let frozen = documents::freeze(&mut tx, uuid).await.unwrap();
     let sql = "UPDATE documents SET status = 'issued', number = 'F-2026-0001', \
-               issue_date = DATE '2026-01-05', seller = '{}'::jsonb, buyer = '{}'::jsonb \
-               WHERE id = $1::uuid";
-    sqlx::query(sql).bind(&id).execute(&mut *tx).await.unwrap();
+               issue_date = DATE '2026-01-05', seller = '{}'::jsonb, buyer = '{}'::jsonb, \
+               frozen_totals = $2 WHERE id = $1::uuid";
+    let query = sqlx::query(sql).bind(&id).bind(frozen);
+    query.execute(&mut *tx).await.unwrap();
     tx.commit().await.unwrap();
     json!(id)
 }

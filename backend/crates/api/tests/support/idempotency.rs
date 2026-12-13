@@ -162,11 +162,14 @@ pub async fn invoice(db: &Db, org: &str, issued: bool) -> String {
         .fetch_one(db.pool())
         .await
         .unwrap();
+    let mut conn = db.pool().acquire().await.unwrap();
+    let uuid = sqlx::types::Uuid::parse_str(&id).unwrap();
+    let frozen = documents::freeze(&mut conn, uuid).await.unwrap();
     let sql = "UPDATE documents SET status = 'issued', number = 'F-2026-0001', \
-               issue_date = DATE '2026-01-05', seller = '{}'::jsonb, buyer = '{}'::jsonb \
-               WHERE id = $1::uuid AND $2";
-    let query = sqlx::query(sql).bind(&id).bind(issued);
-    query.execute(db.pool()).await.unwrap();
+               issue_date = DATE '2026-01-05', seller = '{}'::jsonb, buyer = '{}'::jsonb, \
+               frozen_totals = $3 WHERE id = $1::uuid AND $2";
+    let query = sqlx::query(sql).bind(&id).bind(issued).bind(frozen);
+    query.execute(&mut *conn).await.unwrap();
     id
 }
 

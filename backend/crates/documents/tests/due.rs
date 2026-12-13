@@ -104,9 +104,10 @@ impl World {
             Self::tier(&mut tx, spec.org, lines[0], from, price).await;
         }
         if spec.status != "draft" {
+            let frozen = documents::freeze(&mut tx, id).await.unwrap();
             let sql = "UPDATE documents SET status = $4, number = $2, \
                        issue_date = DATE '2026-03-01', seller = '{}'::jsonb, \
-                       buyer = '{}'::jsonb, \
+                       buyer = '{}'::jsonb, frozen_totals = $5, \
                        source_tax_exclusive = CASE WHEN $3::numeric IS NOT NULL THEN 0 END, \
                        source_vat_total = CASE WHEN $3::numeric IS NOT NULL THEN 0 END, \
                        source_payable = $3::numeric WHERE id = $1";
@@ -114,7 +115,8 @@ impl World {
                 .bind(id)
                 .bind(&number)
                 .bind(spec.payable)
-                .bind(spec.status);
+                .bind(spec.status)
+                .bind(frozen);
             query.execute(&mut *tx).await.unwrap();
         }
         tx.commit().await.unwrap();

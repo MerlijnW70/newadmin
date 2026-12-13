@@ -69,7 +69,7 @@ pub struct LineTier {
     pub unit_price: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct VatBreakdown {
     pub category: String,
     pub basis_points: u32,
@@ -79,7 +79,7 @@ pub struct VatBreakdown {
     pub tax: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct DocumentTotals {
     pub lines_net: String,
     pub allowance_total: String,
@@ -211,6 +211,13 @@ pub(crate) struct DocumentRow {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
+pub(crate) struct StoredRow {
+    #[sqlx(flatten)]
+    pub(crate) row: DocumentRow,
+    pub(crate) frozen_totals: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
 pub(crate) struct LineRow {
     pub(crate) id: Uuid,
     pub(crate) document_id: Uuid,
@@ -245,6 +252,7 @@ pub(crate) struct SummaryRow {
     #[sqlx(try_from = "String")]
     pub(crate) locale: Locale,
     pub(crate) discount_basis_points: Option<i32>,
+    pub(crate) frozen_payable: Option<Decimal>,
     pub(crate) number: Option<String>,
     pub(crate) issue_date: Option<String>,
     pub(crate) related_document_id: Option<Uuid>,
@@ -260,6 +268,7 @@ pub(crate) const DOCUMENT_COLUMNS: &str = "id, kind, status, client_id, locale, 
      to_char(issued_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS issued_at, \
      seller::text AS seller, buyer::text AS buyer, \
      source_tax_exclusive, source_vat_total, source_payable, \
+     frozen_totals::text AS frozen_totals, \
      to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS created_at, \
      to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS updated_at, \
      version";

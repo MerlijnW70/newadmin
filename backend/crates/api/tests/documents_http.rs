@@ -380,3 +380,25 @@ async fn e7_tiered_lines_over_http() {
     assert_eq!(found, expected, "{}", refused.text);
     test_db.drop_db().await.unwrap();
 }
+
+#[tokio::test]
+async fn r5_an_amount_past_the_maximum_is_a_validation_error_over_http() {
+    let test_db = TestDb::create().await.unwrap();
+    let app = app(test_db.db());
+    let owner = User::register(&app, "max@example.com").await;
+    let (uri, _) = setup(&owner).await;
+    let lines = format!("{uri}/lines");
+    let huge = line("Fictional work", "1000000000", "100000000");
+    let refused = owner
+        .go("POST", &lines, json!({ "version": 1, "line": huge }))
+        .await;
+    refused.fails(422, "validation_failed");
+    let fields = &refused.body["error"]["fields"];
+    assert_eq!(fields.as_array().unwrap().len(), 1, "{}", refused.text);
+    assert_eq!(fields[0]["field"], "lines");
+    assert_eq!(fields[0]["code"], "amount_too_large");
+    let kept = owner.go("GET", &uri, NO).await.is(200).clone();
+    assert_eq!(kept["version"], 1);
+    assert!(kept["lines"].as_array().unwrap().is_empty());
+    test_db.drop_db().await.unwrap();
+}

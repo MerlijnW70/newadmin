@@ -64,10 +64,12 @@ impl World {
         let query = sqlx::query(sql).bind(org.as_uuid()).bind(id);
         query.execute(&mut *tx).await.unwrap();
         if status != "draft" {
+            let frozen = documents::freeze(&mut tx, id).await.unwrap();
             let sql = "UPDATE documents SET status = $2, number = $3, \
                        issue_date = DATE '2026-03-01', seller = '{}'::jsonb, \
-                       buyer = '{}'::jsonb WHERE id = $1";
+                       buyer = '{}'::jsonb, frozen_totals = $4 WHERE id = $1";
             let query = sqlx::query(sql).bind(id).bind(status).bind(&number);
+            let query = query.bind(frozen);
             query.execute(&mut *tx).await.unwrap();
         }
         tx.commit().await.unwrap();

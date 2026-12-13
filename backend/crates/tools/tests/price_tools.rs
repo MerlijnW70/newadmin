@@ -72,12 +72,15 @@ async fn document(db: &Db, doc: Doc<'_>, lines: &[Line<'_>]) -> Uuid {
         sqlx::query(&sql).execute(db.pool()).await.unwrap();
     }
     if doc.status != "draft" {
+        let mut conn = db.pool().acquire().await.unwrap();
+        let frozen = documents::freeze(&mut conn, id).await.unwrap();
         let sql = format!(
             "UPDATE documents SET status = '{}', number = '{}', issue_date = DATE '{}', \
-             seller = '{{}}'::jsonb, buyer = '{{}}'::jsonb WHERE id = '{id}'",
+             seller = '{{}}'::jsonb, buyer = '{{}}'::jsonb, frozen_totals = $1 WHERE id = '{id}'",
             doc.status, doc.number, doc.date
         );
-        sqlx::query(&sql).execute(db.pool()).await.unwrap();
+        let query = sqlx::query(&sql).bind(frozen);
+        query.execute(&mut *conn).await.unwrap();
     }
     id
 }

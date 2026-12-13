@@ -98,10 +98,12 @@ mod tests {
                    VALUES ($1, $2, 1, 'Fictional work', 1, 'piece', 100.00, 'S', 2100)";
         let query = sqlx::query(sql).bind(org).bind(id);
         query.execute(&mut *tx).await.unwrap();
+        let frozen = documents::freeze(&mut tx, id).await.unwrap();
         let sql = "UPDATE documents SET status = 'issued', number = 'F-0001', \
-                   issue_date = due_date, seller = '{}'::jsonb, buyer = '{}'::jsonb \
-                   WHERE id = $1";
-        sqlx::query(sql).bind(id).execute(&mut *tx).await.unwrap();
+                   issue_date = due_date, seller = '{}'::jsonb, buyer = '{}'::jsonb, \
+                   frozen_totals = $2 WHERE id = $1";
+        let query = sqlx::query(sql).bind(id).bind(frozen);
+        query.execute(&mut *tx).await.unwrap();
         tx.commit().await.unwrap();
         org
     }

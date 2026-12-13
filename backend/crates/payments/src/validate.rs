@@ -1,10 +1,10 @@
 use kernel::Code;
+use kernel::money::MAX_AMOUNT_CENTS;
 use kernel::{AppError, AppResult, FieldError};
 use numbering::{Date, parse_date};
 
 use crate::model::METHODS;
 
-pub const MAX_CENTS: i64 = 99_999_999_999;
 pub const MAX_REFERENCE_CHARS: usize = 140;
 pub const MAX_NOTE_CHARS: usize = 500;
 pub const MAX_REASON_CHARS: usize = 200;
@@ -51,7 +51,7 @@ pub fn parse_cents(text: &str) -> Option<i64> {
     let whole: i64 = whole.parse().ok()?;
     let fraction: i64 = format!("{fraction:0<2}").parse().ok()?;
     let cents = whole.checked_mul(100)?.checked_add(fraction)?;
-    if cents == 0 || cents > MAX_CENTS {
+    if cents == 0 || cents > MAX_AMOUNT_CENTS {
         return None;
     }
     Some(if negative { -cents } else { cents })
