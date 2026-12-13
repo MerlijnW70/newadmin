@@ -30,6 +30,7 @@ packages/tokens/tokens.json
 packages/tokens/src/generated/tokens.css
 packages/tokens/src/generated/tokens.ts
 packages/tokens/test/tokens.test.ts
+packages/tokens/test/contrast.test.ts
 packages/logic/src/line_preview.ts
 packages/logic/src/document_lines.ts
 packages/logic/src/index.ts
