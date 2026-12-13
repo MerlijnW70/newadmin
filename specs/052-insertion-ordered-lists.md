@@ -34,6 +34,8 @@ backend/crates/documents/tests/list_order.rs
 backend/crates/db/src/testing.rs
 backend/crates/ai/tests/support/agent.rs
 backend/crates/documents/tests/documents_list.rs
+backend/crates/auth/tests/auth.rs
+backend/crates/api/tests/auth_http.rs
 backend/crates/db/tests/template.rs
 backend/crates/api/tests/outbox_http.rs
 backend/crates/api/tests/security_http.rs
@@ -86,6 +88,9 @@ R2c: Test helpers read insertion order the same way.
 
 R2e (v3): The document list tests pin insertion order.
 - In `documents/tests/documents_list.rs` the expected order is the reverse of creation, not a sort on `created_at`. The two tests that stamp `created_at` (all equal; reversed) assert that the list still follows creation, renamed to say so. Paging, page sizes, filters and cursor assertions stay.
+
+R2f (v4): Membership order is insertion order.
+- Login and the account's organization list follow the order memberships were written. In `auth/tests/auth.rs` the oldest-membership test becomes a first-membership test that keeps its backdated insert as a clock step; in `api/tests/auth_http.rs` `e8_switch_organization_rotates_the_session` expects the organizations in membership insertion order. Nothing else in these files changes.
 
 R2d: No upper time bound in tests.
 - The merge of job 118 failed in `db/tests/template.rs` `copy_returns_other_errors_at_once` on `started.elapsed() < 2 s`: under load the shared admin connection can be busy longer than that, although the copy did not retry.
