@@ -103,7 +103,8 @@ R5: Components (`design-web/src/document/`), render only.
 - `LineWrite`: the five-column row and the row menu with, in this order: Tiers, Date, Optional line (quotes only), Discount line; then Move up, Move down, Duplicate, Delete. Items that do not apply are absent or disabled as in the design. Under the row: date strip, optional notice, details panel, tiers panel, action bar.
 - `TiersPanel`: switch between per unit and per package, rows of from-quantity and price, add and remove rows, the default-choice radio (sets the line quantity in package mode), the live saving per tier, and the tier errors from the server or the preview.
 - `LineScan`: compact read-only rows with description, details, date, quantity and unit, price, VAT and net; selecting a row opens it in the write view.
-- `LineClient`: the client's reading view; optional lines have an include checkbox; package lines show the packages as option cards with price and saving per unit. Choices in this view are local preview state for the totals card; they are not saved in this job.
+- `LineClient`: the client's reading view, as in the design; optional lines have an include checkbox; a line with tiers on a quote shows option cards: for a package line each package with its price and saving per unit; for a unit-tier line the line's own quantity as "Standaard" when it is below the first tier, then each tier with its price per unit and saving percentage. Choices in this view are local preview state for the totals card; they are not saved in this job.
+- Where this spec and `design/body.html` differ in look or interaction, the design wins.
 - `TotalsCard`: as in the design, values from the server for the saved state and from the preview while editing; amounts are never truncated and wrap on narrow widths.
 - Numbers and money are formatted with the existing locale formatting of logic (048), in the document's currency.
 
@@ -121,13 +122,13 @@ R7: Tests.
 
 E1: Save on leave. Typing a new price in the active line and moving focus to another line sends one update with the document version and shows the server's net.
 
-E2: Field error. The server refuses a package quantity with `package_quantity_not_a_tier`; the quantity field shows the translated error and keeps the typed value; focus moves to it.
+E2: Field error. In package mode the quantity is a select of the package quantities, as in the design. When the server refuses an update with a field error (for example `package_quantity_not_a_tier` after another user changed the packages, or `invalid_quantity` on a unit line), the field shows the translated error and keeps the user's value; focus moves to it.
 
 E3: Version conflict. An update answered with a stale-version error reloads the document; the active line shows the reloaded values with the user's unsaved description kept in the field, and a notice says the document changed.
 
 E4: Issued document. An issued invoice opens in the scan view; the write view is not offered; the menu is absent.
 
-E5: Preview while typing. In the write view, typing quantity 2500 on a package line with packages 500, 1000 and 2500 shows net 195.00 before saving and marks the 2500 package as chosen.
+E5: Preview while editing. In the write view, choosing 2500 in the quantity select of a package line with packages 500, 1000 and 2500 shows net 195.00 before saving and marks the 2500 package as the default choice; typing quantity 30 on a unit line with tiers 10 and 25 shows the 25 tier's price before saving.
 
 E6: Row menu by keyboard. The menu opens with Enter on ⋮, moves with the arrow keys, closes with Escape and returns focus to ⋮; Move up is disabled on the first line.
 
@@ -135,7 +136,7 @@ E7: Discount line. Choosing Discount line turns the row into a discount (accent 
 
 E8: Scan view. Every line shows on one compact row with its details and date; selecting a line on a draft opens it in the write view.
 
-E9: Client view. On a quote with one optional line of 150.00 and a package line, ticking the optional line adds 150.00 and its VAT to the totals card; choosing the larger package updates the line and the totals; nothing is sent to the server.
+E9: Client view. On a quote with one optional line of 150.00 and a package line, ticking the optional line adds 150.00 and its VAT to the totals card; choosing the larger package updates the line and the totals; on a unit-tier line, choosing a tier option updates the line and the totals the same way; nothing is sent to the server.
 
 E10: Totals card. A quote with lines at 21% and 9%, a discount line and an optional line left out shows discount, subtotal, VAT 21%, VAT 9%, total and "1 optional line left out", with amounts equal to the server's totals; an amount of 9,999,999,999.99 is shown in full.
 
