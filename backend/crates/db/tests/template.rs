@@ -3,12 +3,17 @@
 use std::time::{Duration, Instant};
 
 use db::template::{TEMPLATE_LOCK_KEY, TEMPLATE_PREFIX, resolve_template, template, template_name};
-use db::testing::{admin_url, copy_database, with_database};
+use db::testing::{
+    ADMIN_APPLICATION_PREFIX, admin_application_name, admin_url, copy_database, with_database,
+};
 use db::{Db, DbError, TestDb, migrations_identity, migrations_identity_of};
 use sha2::{Digest, Sha256};
 use sqlx::{Connection, PgConnection};
+use tokio::sync::RwLock;
 
 type DatabaseState = (i64, bool, bool);
+
+static SHARED_ADMIN: RwLock<()> = RwLock::const_new(());
 
 async fn admin() -> PgConnection {
     PgConnection::connect(&admin_url()).await.unwrap()
@@ -61,7 +66,7 @@ async fn drop_database(name: &str) {
 
 async fn copy_and_connect(template: &str) -> (String, Db) {
     let name = scratch_name("copy");
-    copy_database(&admin_url(), template, &name).await.unwrap();
+    copy_database(template, &name).await.unwrap();
     let db = Db::connect(&with_database(&admin_url(), &name), 2)
         .await
         .unwrap();
@@ -91,6 +96,7 @@ async fn organizations_with_slug(db: &Db, slug: &str) -> i64 {
 
 #[tokio::test]
 async fn e1_test_databases_are_independent_copies_of_one_template() {
+    let _shared = SHARED_ADMIN.read().await;
     let first = TestDb::create().await.unwrap();
     let second = TestDb::create().await.unwrap();
     let name = template().await.unwrap();
@@ -117,6 +123,7 @@ async fn e1_test_databases_are_independent_copies_of_one_template() {
 
 #[tokio::test]
 async fn e2_concurrent_resolution_builds_one_template() {
+    let _shared = SHARED_ADMIN.read().await;
     let name = scratch_name("e2");
     let url = admin_url();
     let (left, right) = tokio::join!(resolve_template(&url, &name), resolve_template(&url, &name));
@@ -128,6 +135,7 @@ async fn e2_concurrent_resolution_builds_one_template() {
 
 #[tokio::test]
 async fn e2_resolution_waits_for_the_advisory_lock() {
+    let _shared = SHARED_ADMIN.read().await;
     let name = scratch_name("lock");
     let mut holder = admin().await;
     sqlx::query("SELECT pg_advisory_lock($1)")
@@ -154,6 +162,7 @@ async fn e2_resolution_waits_for_the_advisory_lock() {
 
 #[tokio::test]
 async fn e2_ready_template_is_reused() {
+    let _shared = SHARED_ADMIN.read().await;
     let name = scratch_name("reuse");
     resolve_template(&admin_url(), &name).await.unwrap();
     let before = assert_ready_template(&name).await;
@@ -164,6 +173,7 @@ async fn e2_ready_template_is_reused() {
 
 #[tokio::test]
 async fn e3_half_built_template_is_dropped_and_rebuilt() {
+    let _shared = SHARED_ADMIN.read().await;
     let name = scratch_name("e3");
     let mut admin = admin().await;
     sqlx::query(&format!("CREATE DATABASE \"{name}\""))
@@ -231,6 +241,7 @@ fn e4_identity_is_a_stable_sha256_over_versions_and_checksums() {
 
 #[tokio::test]
 async fn copy_retries_while_the_source_is_in_use() {
+    let _shared = SHARED_ADMIN.read().await;
     let source = scratch_name("busy");
     let mut admin = admin().await;
     sqlx::query(&format!("CREATE DATABASE \"{source}\""))
@@ -246,7 +257,7 @@ async fn copy_retries_while_the_source_is_in_use() {
         holder.close().await.unwrap();
     });
     let target = scratch_name("busy_copy");
-    copy_database(&admin_url(), &source, &target).await.unwrap();
+    copy_database(&source, &target).await.unwrap();
     release.await.unwrap();
     assert_eq!(database_state(&target).await.len(), 1);
     drop_database(&target).await;
@@ -255,9 +266,10 @@ async fn copy_retries_while_the_source_is_in_use() {
 
 #[tokio::test]
 async fn copy_returns_other_errors_at_once() {
+    let _shared = SHARED_ADMIN.read().await;
     let target = scratch_name("missing_copy");
     let started = Instant::now();
-    let error = copy_database(&admin_url(), &scratch_name("missing"), &target)
+    let error = copy_database(&scratch_name("missing"), &target)
         .await
         .unwrap_err();
     assert!(started.elapsed() < Duration::from_secs(2));
@@ -266,4 +278,51 @@ async fn copy_returns_other_errors_at_once() {
         "{error}"
     );
     assert!(database_state(&target).await.is_empty());
+}
+
+async fn admin_backends() -> Vec<i32> {
+    let mut admin = admin().await;
+    let pids = sqlx::query_scalar(
+        "SELECT pid FROM pg_stat_activity WHERE application_name = $1 ORDER BY pid",
+    )
+    .bind(admin_application_name())
+    .fetch_all(&mut admin)
+    .await
+    .unwrap();
+    admin.close().await.unwrap();
+    pids
+}
+
+#[tokio::test]
+async fn r4b_one_admin_connection_is_reused_and_reconnects_when_broken() {
+    let _exclusive = SHARED_ADMIN.write().await;
+    assert_eq!(
+        admin_application_name(),
+        format!("test_admin_{}", std::process::id())
+    );
+    assert_eq!(ADMIN_APPLICATION_PREFIX, "test_admin_");
+    let first = TestDb::create().await.unwrap();
+    let pids = admin_backends().await;
+    assert_eq!(pids.len(), 1, "{pids:?}");
+    let second = TestDb::create().await.unwrap();
+    first.drop_db().await.unwrap();
+    assert_eq!(admin_backends().await, pids);
+    let mut admin = admin().await;
+    let terminated: bool = sqlx::query_scalar("SELECT pg_terminate_backend($1, 5000)")
+        .bind(pids[0])
+        .fetch_one(&mut admin)
+        .await
+        .unwrap();
+    admin.close().await.unwrap();
+    assert!(terminated);
+    assert!(admin_backends().await.is_empty());
+    let name: String = sqlx::query_scalar("SELECT current_database()::text")
+        .fetch_one(second.db().pool())
+        .await
+        .unwrap();
+    second.drop_db().await.unwrap();
+    assert!(database_state(&name).await.is_empty());
+    let after = admin_backends().await;
+    assert_eq!(after.len(), 1, "{after:?}");
+    assert_ne!(after, pids);
 }

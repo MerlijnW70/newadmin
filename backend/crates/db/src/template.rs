@@ -1,7 +1,7 @@
 use sqlx::{Connection, PgConnection};
 use tokio::sync::OnceCell;
 
-use crate::testing::{admin_url, with_database};
+use crate::testing::{AdminTask, run_admin, with_database};
 use crate::{Db, DbError, migrations_identity};
 
 pub const TEMPLATE_PREFIX: &str = "test_template_";
@@ -19,7 +19,7 @@ pub async fn template() -> Result<&'static str, DbError> {
     let name = TEMPLATE
         .get_or_try_init(|| async {
             let name = template_name();
-            resolve_template(&admin_url(), &name).await?;
+            run_admin(AdminTask::Template(name.clone())).await?;
             Ok::<String, DbError>(name)
         })
         .await?;
@@ -28,19 +28,29 @@ pub async fn template() -> Result<&'static str, DbError> {
 
 pub async fn resolve_template(admin_url: &str, name: &str) -> Result<(), DbError> {
     let mut admin = PgConnection::connect(admin_url).await?;
+    let resolved = resolve_on(&mut admin, admin_url, name).await;
+    let closed = admin.close().await;
+    resolved?;
+    closed?;
+    Ok(())
+}
+
+pub(crate) async fn resolve_on(
+    admin: &mut PgConnection,
+    admin_url: &str,
+    name: &str,
+) -> Result<(), DbError> {
     sqlx::query("SELECT pg_advisory_lock($1)")
         .bind(TEMPLATE_LOCK_KEY)
-        .execute(&mut admin)
+        .execute(&mut *admin)
         .await?;
-    let built = ensure_template(&mut admin, admin_url, name).await;
+    let built = ensure_template(admin, admin_url, name).await;
     let unlocked = sqlx::query("SELECT pg_advisory_unlock($1)")
         .bind(TEMPLATE_LOCK_KEY)
-        .execute(&mut admin)
+        .execute(&mut *admin)
         .await;
-    let closed = admin.close().await;
     built?;
     unlocked?;
-    closed?;
     Ok(())
 }
 

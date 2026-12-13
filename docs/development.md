@@ -12,3 +12,5 @@ Every database test gets its own database, `test_<uuid>`, created as a copy of a
 ALTER DATABASE "test_template_<id>" IS_TEMPLATE false;
 DROP DATABASE "test_template_<id>";
 ```
+
+Each test process keeps one admin connection, named `test_admin_<process id>`, for building the template and for every `CREATE DATABASE` and `DROP DATABASE`, so a test opens few connections and the machine does not run out of local ports.
