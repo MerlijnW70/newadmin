@@ -361,12 +361,11 @@ async fn r4_e4_only_live_transmissions_are_unique() {
         assert_eq!(again.status, "queued");
         let listed = list_transmissions(w.db(), w.org, invoice.id).await.unwrap();
         assert_eq!(listed[0], again);
-        let sql = "DELETE FROM peppol_transmissions WHERE id = $1";
-        sqlx::query(sql)
-            .bind(again.id)
-            .execute(w.db().pool())
-            .await
-            .unwrap();
+        let sql = "UPDATE peppol_transmissions SET status = 'failed', \
+                   error_code = 'peppol_disabled' WHERE id = $1";
+        let query = sqlx::query(sql).bind(again.id);
+        let done = query.execute(w.db().pool()).await.unwrap();
+        assert_eq!(done.rows_affected(), 1);
     }
     let ghost = list_transmissions(w.db(), w.org, Uuid::new_v4()).await;
     assert_eq!(code(ghost), (404, "not_found"));

@@ -9,8 +9,11 @@ use sqlx::types::Uuid;
 
 const STEP_BACK: &str = "UPDATE documents SET created_at = \
      (SELECT created_at FROM documents WHERE id = $1) - interval '1 hour' WHERE id = $2";
-const STEP_BACK_AUDIT: &str = "UPDATE audit_log SET created_at = \
-     (SELECT created_at FROM audit_log WHERE id = $1) - interval '1 hour' WHERE id = $2";
+const APPEND_EARLIER_AUDIT: &str = "INSERT INTO audit_log (organization_id, actor_user_id, \
+     actor_kind, command, outcome, input, created_at) SELECT organization_id, actor_user_id, \
+     actor_kind, command, outcome, input, \
+     (SELECT created_at FROM audit_log WHERE id = $1) - interval '1 hour' \
+     FROM audit_log WHERE id = $2 RETURNING id";
 
 struct World {
     test_db: TestDb,
@@ -125,13 +128,17 @@ async fn e2_audit_log_keeps_insertion_order_when_the_clock_steps_back() {
     assert_eq!(ids.len(), 2);
     let (second, first) = (ids[0], ids[1]);
     assert!(second > first);
-    w.step_back(STEP_BACK_AUDIT, first, second).await;
-    let earlier = created_at(w.db(), "audit_log", second.to_string()).await;
+    let query = sqlx::query_scalar(APPEND_EARLIER_AUDIT)
+        .bind(first)
+        .bind(second);
+    let third: i64 = query.fetch_one(w.db().pool()).await.unwrap();
+    assert!(third > second);
+    let earlier = created_at(w.db(), "audit_log", third.to_string()).await;
     assert!(earlier < created_at(w.db(), "audit_log", first.to_string()).await);
     let entries = list_recent(w.db(), w.org, 50).await.unwrap();
     let listed: Vec<i64> = entries.iter().map(|e| e.id).collect();
-    assert_eq!(listed, [second, first]);
+    assert_eq!(listed, [third, second, first]);
     let newest = list_recent(w.db(), w.org, 1).await.unwrap();
-    assert_eq!(newest.iter().map(|e| e.id).collect::<Vec<_>>(), [second]);
+    assert_eq!(newest.iter().map(|e| e.id).collect::<Vec<_>>(), [third]);
     w.test_db.drop_db().await.unwrap();
 }

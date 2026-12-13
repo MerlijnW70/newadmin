@@ -1,6 +1,6 @@
 # NewAdmin: architecture plan
 
-Status: draft v1 (2026-12-10). Based on the requirements below and on lessons from SoloFlow.
+Status: draft v1 (2026-12-10). Based on the requirements below and on lessons from an earlier project.
 
 ## 1. Goals
 
@@ -17,7 +17,7 @@ Status: draft v1 (2026-12-10). Based on the requirements below and on lessons fr
 ## 2. Improvements on the original plan
 
 1. **A modular monolith, not microservices.** We ship one Rust binary with clear internal modules (crates) instead of separate services. Microservices bring network, deployment and consistency problems we don't need yet. Because the module boundaries are hard (crates with their own API), a module can later be split into its own service when there is a real reason.
-2. **One "command" layer for UI, AI and integrations.** This is the core of AI-first. Every action is a typed command, such as `invoice.add_line` or `invoice.send`, with a schema. The web UI, the mobile app, the AI agent, external webhooks and an MCP server all call the same commands, so there is one place for validation, permissions and audit. In SoloFlow, the AI had its own parallel path (`tweak-nl` and regexes), and that is exactly what we want to avoid.
+2. **One "command" layer for UI, AI and integrations.** This is the core of AI-first. Every action is a typed command, such as `invoice.add_line` or `invoice.send`, with a schema. The web UI, the mobile app, the AI agent, external webhooks and an MCP server all call the same commands, so there is one place for validation, permissions and audit. In an earlier project, the AI had its own parallel path (`tweak-nl` and regexes), and that is exactly what we want to avoid.
 3. **Contract-first API.** The OpenAPI spec is generated from the Rust types (`utoipa`). The TypeScript client for web and mobile is generated from that spec, so there are no hand-written API types that drift.
 4. **Design = tokens + a component contract.** Logic lives in headless hooks, and look lives in "design" packages that implement the same contract. Switching designs means swapping a package or theme.
 5. **Prepare for e-invoicing now.** The Netherlands will require B2B e-invoicing from 1 July 2030, in line with the EU ViDA directive. Peppol is widely expected but not yet confirmed as mandatory. Put UBL/Peppol in the invoice module from day one.
@@ -169,7 +169,7 @@ apps/
 newadmin/
   backend/            # Cargo workspace (§4)
   packages/ apps/     # pnpm workspace (§7)
-  specs/              # requirements per feature (as in SoloFlow, for Lightjob)
+  specs/              # requirements per feature (as in an earlier project, for Lightjob)
   docs/               # this document, ADRs (architecture decisions)
   infra/              # docker-compose (postgres, minio, mailpit), later deploy
 ```
@@ -179,9 +179,9 @@ newadmin/
   - Rust: `cargo clippy -D warnings`, `cargo test`, and `sqlx prepare` for offline query checks.
   - TS: typecheck and vitest.
   - Contract check: CI fails if the OpenAPI changes without the client being regenerated.
-- **Workflow.** Spec first, then a Lightjob job, then the gate, judge and merge, as with SoloFlow.
+- **Workflow.** Spec first, then a Lightjob job, then the gate, judge and merge, as in an earlier project.
 
-## 10. What we take from SoloFlow
+## 10. What we take from an earlier project
 
 Not the code, but:
 - **Domain rules**: totals, VAT breakdown, tiers, discount lines, credit notes, payment terms, UBL.
@@ -233,3 +233,4 @@ Not the code, but:
 
 - **Tenant data** is only read or written through `Db::tenant_tx(tenant)`. That transaction runs as the `app_tenant` role, with `app.tenant_id` set as a transaction-local setting, so Row-Level Security applies.
 - **`Db::system_tx()`** bypasses Row-Level Security. Only cross-tenant system operations may use it: sign-up, creating an organization, and background jobs. A request handler that takes user input must never reach it unless that handler is explicitly authorized for it.
+- **Retention.** Fiscal records are append-only and the app never deletes them; see the Retention section in `docs/operations.md`.

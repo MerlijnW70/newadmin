@@ -15,3 +15,11 @@ The command uses the normal settings (`APP_DATABASE_URL` and `APP_PUBLIC_ORIGIN`
 - The reset does not remove two-factor authentication: the next sign-in still asks for the second factor.
 - The issue is recorded in the user's security log as a reset link issued by an administrator.
 - Pass the link on to the user through a trusted channel, never through the mailbox that may be compromised.
+
+## Retention
+
+Dutch tax law requires keeping the administration for 7 years. The database enforces this for every role, the owning role included:
+
+- Fiscal records are append-only for 7 years: the audit log, documents, payments, bank statements, transactions and matches, received inbox documents, Peppol transmissions, mail records, import runs and reminders. Their foreign keys to organizations and users restrict deletes instead of cascading, and guards refuse the updates and deletes that would change the record.
+- Offboarding an organization means archiving it, never deleting it. The tenant role has no right to delete organizations or users.
+- Removing data after the retention period is a deliberate operator task that needs a reviewed migration, never an app feature.

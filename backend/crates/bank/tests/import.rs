@@ -290,8 +290,20 @@ async fn imported_transactions_only_change_their_decision() {
     let query = sqlx::query(sql).bind(w.user.as_uuid());
     assert_eq!(query.execute(tx.conn()).await.unwrap().rows_affected(), 1);
     let sql = "DELETE FROM bank_statements";
-    assert!(sqlx::query(sql).execute(tx.conn()).await.is_err());
+    let error = sqlx::query(sql).execute(tx.conn()).await.unwrap_err();
+    let code = error.as_database_error().and_then(|e| e.code());
+    assert_eq!(code.as_deref(), Some("42501"));
     tx.rollback().await.unwrap();
+    let mut tx = w.db().system_tx().await.unwrap();
+    let error = sqlx::query(sql).execute(tx.conn()).await.unwrap_err();
+    assert!(matches!(DbError::from(error), DbError::Immutable(_)));
+    tx.rollback().await.unwrap();
+    let count = "SELECT count(*) FROM bank_statements";
+    let kept: i64 = sqlx::query_scalar(count)
+        .fetch_one(w.db().pool())
+        .await
+        .unwrap();
+    assert_eq!(kept, 1);
     let mut tx = w.db().tenant_tx(w.other).await.unwrap();
     let sql = "SELECT count(*) FROM bank_transactions";
     let seen: i64 = sqlx::query_scalar(sql).fetch_one(tx.conn()).await.unwrap();
