@@ -22,6 +22,8 @@ Ground rules, as before:
 - Fictional test data only.
 
 ```lightjob-scope
+backend/crates/documents/tests/list_order.rs
+backend/crates/peppol/tests/send.rs
 backend/migrations/0052_fiscal_retention.sql
 backend/crates/db/tests/retention.rs
 backend/crates/db/tests/support/mod.rs
@@ -86,6 +88,11 @@ R4: Tests.
 R5: Docs.
 - `docs/operations.md`: a short "Retention" section. Fiscal records are append-only for 7 years. Offboarding an organization means archiving it, never deleting it. Removing data after the retention period is a deliberate operator task that needs a reviewed migration, never an app feature.
 - `docs/ARCHITECTURE.md`: one line under the data rules pointing to that section.
+
+R6 (v2): Tests that rewrote guarded rows.
+- `documents/tests/list_order.rs` e2 appends a copy of an audit row with an earlier `created_at` instead of updating one, and asserts the list still follows insertion order.
+- `peppol/tests/send.rs` r4_e4 frees the live slot by marking the transmission `failed` instead of deleting it.
+- The inbox UPDATE guard refuses changes to the received content and its identity: `raw`, `raw_sha256`, `file`, `content_type`, `file_name`, `source`, `external_id`, `sender_scheme`, `sender_value`.
 
 ## Edge cases
 
