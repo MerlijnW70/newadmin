@@ -19,6 +19,12 @@ Ground rules, as before:
 - Every new user-facing code is a `kernel::Code`, declared once, with `error.<code>` texts in both en and nl.
 
 ```lightjob-scope
+backend/crates/payments/tests/events.rs
+backend/crates/payments/tests/receivables.rs
+backend/crates/documents/tests/due.rs
+backend/crates/reminders/tests/support/mod.rs
+backend/crates/importer/tests/import_xlsx.rs
+backend/crates/ai/tests/reconcile.rs
 backend/migrations/0049_payment_bank_consistency.sql
 backend/crates/payments/src/commands.rs
 backend/crates/payments/src/validate.rs
@@ -83,6 +89,12 @@ R4b (v2): Rules that an import now passes through, in migration 0049.
 - `documents_credit_note_relation_check` becomes a deferrable, initially deferred constraint trigger with the same rule, error, SQLSTATE and constraint name, checked at commit.
 - `document_lines_description_guard` becomes a deferrable, initially deferred constraint trigger with the same rule, error, SQLSTATE and constraint name, checked at commit and skipped when the line no longer exists.
 - Existing tests of these three rules keep passing unchanged, apart from the moment of the error (commit instead of statement) where a test observes it.
+
+R4c (v3): Test fixtures follow the closed paths.
+- Fixtures in `payments/tests/events.rs`, `payments/tests/receivables.rs`, `documents/tests/due.rs` and `reminders/tests/support/mod.rs` insert documents as `draft`, add lines, then finalize with an UPDATE to the wanted status, number, date and parties.
+- `importer/tests/import_xlsx.rs` r1: a line insert into a finalized imported document now expects `immutable`.
+- `ai/tests/reconcile.rs` e5: the transaction that must not be open is set to `ignored` (with decider, time and reason) instead of `matched` without links.
+- Nothing else in these files changes.
 
 R5: Texts (en / nl).
 - `payment_linked`: `This payment comes from a bank transaction. Unlink the transaction instead.` / `Deze betaling hoort bij een banktransactie. Ontkoppel de transactie in plaats daarvan.`
