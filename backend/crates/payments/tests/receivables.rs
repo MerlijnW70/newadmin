@@ -86,23 +86,16 @@ impl World {
             .number
             .map_or_else(|| format!("F-{:04}", self.numbers), String::from);
         let client = self.clients[spec.client];
-        let imported = spec.status == "imported";
         let [tax_exclusive, vat_total, payable] = spec.source.map_or([None; 3], |s| s.map(Some));
         let mut tx = self.db().pool().begin().await.unwrap();
         let sql = "INSERT INTO documents (organization_id, kind, status, client_id, locale, \
-                   number, issue_date, due_date, seller, buyer, source_tax_exclusive, \
-                   source_vat_total, source_payable) \
-                   SELECT organization_id, 'invoice', \
-                   CASE WHEN $3 THEN 'imported' ELSE 'draft' END, id, 'nl', \
-                   CASE WHEN $3 THEN $2 END, CASE WHEN $3 THEN DATE '2026-01-05' END, \
-                   (now() AT TIME ZONE 'Europe/Amsterdam')::date + $4, \
-                   CASE WHEN $3 THEN '{}'::jsonb END, CASE WHEN $3 THEN '{}'::jsonb END, \
-                   $5::numeric, $6::numeric, $7::numeric \
+                   due_date, source_tax_exclusive, source_vat_total, source_payable) \
+                   SELECT organization_id, 'invoice', 'draft', id, 'nl', \
+                   (now() AT TIME ZONE 'Europe/Amsterdam')::date + $2, \
+                   $3::numeric, $4::numeric, $5::numeric \
                    FROM clients WHERE id = $1 RETURNING id";
         let query = sqlx::query_scalar(sql)
             .bind(client)
-            .bind(&number)
-            .bind(imported)
             .bind(spec.due_in)
             .bind(tax_exclusive)
             .bind(vat_total)
@@ -112,17 +105,26 @@ impl World {
         if let Some(price) = spec.extra {
             Self::line(&mut tx, id, price, "Z", 0).await;
         }
-        if spec.status == "issued" {
-            Self::finalize(&mut tx, id, &number, "2026-01-05").await;
+        if spec.status != "draft" {
+            Self::finalize(&mut tx, id, (&number, "2026-01-05"), spec.status).await;
         }
         tx.commit().await.unwrap();
         id
     }
 
-    async fn finalize(conn: &mut PgConnection, id: Uuid, number: &str, date: &str) {
-        let sql = "UPDATE documents SET status = 'issued', number = $2, issue_date = $3::date, \
+    async fn finalize(
+        conn: &mut PgConnection,
+        id: Uuid,
+        (number, date): (&str, &str),
+        status: &str,
+    ) {
+        let sql = "UPDATE documents SET status = $4, number = $2, issue_date = $3::date, \
                    seller = '{}'::jsonb, buyer = '{}'::jsonb WHERE id = $1";
-        let query = sqlx::query(sql).bind(id).bind(number).bind(date);
+        let query = sqlx::query(sql)
+            .bind(id)
+            .bind(number)
+            .bind(date)
+            .bind(status);
         query.execute(conn).await.unwrap();
     }
 
@@ -152,7 +154,7 @@ impl World {
         let id: Uuid = query.fetch_one(&mut *tx).await.unwrap();
         Self::line(&mut tx, id, price, "S", 2100).await;
         let number = format!("C-{:04}", self.numbers);
-        Self::finalize(&mut tx, id, &number, "2026-01-05").await;
+        Self::finalize(&mut tx, id, (&number, "2026-01-05"), "issued").await;
         tx.commit().await.unwrap();
     }
 

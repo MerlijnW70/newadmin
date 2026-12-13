@@ -133,18 +133,37 @@ async fn insert_document(
     parties: Parties<'_>,
 ) -> AppResult<Uuid> {
     let id: Uuid = sqlx::query_scalar(
-        "INSERT INTO documents (organization_id, kind, status, client_id, locale, notes, \
-         number, issue_date, due_date, valid_until, seller, buyer, source_status, \
-         source_tax_exclusive, source_vat_total, source_payable) \
-         VALUES ($1, $2, 'imported', $3, \
-         COALESCE($4, (SELECT document_locale FROM clients WHERE id = $3)), $5, $6, \
-         $7::date, $8::date, $9::date, $10::jsonb, $11::jsonb, $12, $13, $14, $15) RETURNING id",
+        "INSERT INTO documents (organization_id, kind, status, client_id, locale, notes) \
+         VALUES ($1, $2, 'draft', $3, \
+         COALESCE($4, (SELECT document_locale FROM clients WHERE id = $3)), $5) RETURNING id",
     )
     .bind(tenant.as_uuid())
     .bind(document.kind.as_str())
     .bind(parties.client_id)
     .bind(valid.locale.map(|locale| locale.as_str()))
     .bind(&valid.notes)
+    .fetch_one(&mut *conn)
+    .await
+    .map_err(DbError::from)?;
+    insert_lines(&mut *conn, tenant, id, &valid.lines).await?;
+    finalize(conn, id, document, valid, parties).await?;
+    Ok(id)
+}
+
+async fn finalize(
+    conn: &mut PgConnection,
+    id: Uuid,
+    document: &ImportDocument,
+    valid: &ValidDocument,
+    parties: Parties<'_>,
+) -> AppResult<()> {
+    sqlx::query(
+        "UPDATE documents SET status = 'imported', number = $2, issue_date = $3::date, \
+         due_date = $4::date, valid_until = $5::date, seller = $6::jsonb, buyer = $7::jsonb, \
+         source_status = $8, source_tax_exclusive = $9, source_vat_total = $10, \
+         source_payable = $11 WHERE id = $1",
+    )
+    .bind(id)
     .bind(&document.number)
     .bind(&document.issue_date)
     .bind(&document.due_date)
@@ -155,11 +174,10 @@ async fn insert_document(
     .bind(valid.source_totals.map(|amounts| amounts[0]))
     .bind(valid.source_totals.map(|amounts| amounts[1]))
     .bind(valid.source_totals.map(|amounts| amounts[2]))
-    .fetch_one(&mut *conn)
+    .execute(conn)
     .await
     .map_err(DbError::from)?;
-    insert_lines(conn, tenant, id, &valid.lines).await?;
-    Ok(id)
+    Ok(())
 }
 
 async fn store_run(conn: &mut PgConnection, tenant: TenantId, result: &Value) -> AppResult<Uuid> {

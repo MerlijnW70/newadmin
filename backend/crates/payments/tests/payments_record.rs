@@ -1,10 +1,14 @@
 #![cfg(test)]
 
-use commands::list_recent;
+use std::time::Duration;
+
+use commands::{execute, list_recent};
 use kernel::codes::{INVALID_AMOUNT, INVALID_DATE, INVALID_LENGTH};
+use kernel::{Actor, ActorKind, MembershipRole as R};
 use payment_world::{World, fields, one, record};
 use payments::validate::INVALID_METHOD;
-use payments::{METHODS, RecordPayment};
+use payments::{METHODS, RecordPayment, lock_invoices};
+use sqlx::types::Uuid;
 
 #[path = "support/payment_world.rs"]
 pub mod payment_world;
@@ -161,5 +165,54 @@ async fn r3_reference_and_note_are_trimmed_and_limited() {
     ]
     .map(|(field, code)| (field.to_string(), code));
     assert_eq!(fields(w.run(input).await), expected);
+    w.drop().await;
+}
+
+async fn waiting(w: &World) -> i64 {
+    let sql = "SELECT count(*) FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid \
+               WHERE NOT l.granted AND a.datname = current_database()";
+    sqlx::query_scalar(sql)
+        .fetch_one(w.db().pool())
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn r3_invoices_are_locked_in_id_order_and_a_payment_waits_for_the_lock() {
+    let mut w = World::new().await;
+    let first = w.invoice().await;
+    let second = w.invoice().await;
+    let mut holder = w.db().tenant_tx(w.org).await.unwrap();
+    let unknown = Uuid::from_u128(7);
+    let locked = lock_invoices(holder.conn(), &[second, unknown, first, second])
+        .await
+        .unwrap();
+    let mut expected = vec![first, second];
+    expected.sort();
+    assert_eq!(locked, expected);
+    let (db, org, user) = (w.db().clone(), w.org, w.user);
+    let task = tokio::spawn(async move {
+        let actor = Actor {
+            user_id: user,
+            kind: ActorKind::Human,
+        };
+        execute(&db, actor, org, R::Owner, record(first, "1.00")).await
+    });
+    for _ in 0..500 {
+        if waiting(&w).await == 1 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert_eq!(waiting(&w).await, 1);
+    let count = "SELECT count(*) FROM payments";
+    let none: i64 = sqlx::query_scalar(count)
+        .fetch_one(w.db().pool())
+        .await
+        .unwrap();
+    assert_eq!(none, 0);
+    holder.commit().await.unwrap();
+    let payment = task.await.unwrap().unwrap();
+    assert_eq!(payment.document_id, first);
     w.drop().await;
 }

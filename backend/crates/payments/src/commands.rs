@@ -10,12 +10,14 @@ use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
+use crate::lock::lock_invoices;
 use crate::model::{PAYMENT_COLUMNS, Payment, PaymentRow};
 use crate::query::{payable_target, today};
 use crate::validate::{validate_payment, validate_reason};
 
 pub const NOT_PAYABLE_DOCUMENT: Code = Code::new("not_payable_document");
 pub const PAYMENT_VOIDED: Code = Code::new("payment_voided");
+pub const PAYMENT_LINKED: Code = Code::new("payment_linked");
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct RecordPayment {
@@ -48,6 +50,14 @@ pub fn payment_voided() -> AppError {
     }
 }
 
+pub fn payment_linked() -> AppError {
+    AppError::Conflict {
+        code: PAYMENT_LINKED,
+        message: "The payment comes from a bank transaction; unmatch the bank transaction instead"
+            .into(),
+    }
+}
+
 pub fn format_date((year, month, day): Date) -> String {
     format!("{year:04}-{month:02}-{day:02}")
 }
@@ -76,6 +86,18 @@ async fn refusal(conn: &mut PgConnection, id: Uuid) -> AppError {
         Ok(false) => AppError::NotFound,
         Err(error) => DbError::from(error).into(),
     }
+}
+
+async fn linked(conn: &mut PgConnection, id: Uuid) -> AppResult<bool> {
+    let found = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM bank_matches m JOIN bank_transactions t \
+         ON t.id = m.transaction_id WHERE m.payment_id = $1 AND t.status = 'matched')",
+    )
+    .bind(id)
+    .fetch_one(conn)
+    .await
+    .map_err(DbError::from)?;
+    Ok(found)
 }
 
 impl Command for RecordPayment {
@@ -113,6 +135,7 @@ impl Command for RecordPayment {
             self.note.as_deref(),
             today,
         )?;
+        lock_invoices(&mut *conn, &[self.document_id]).await?;
         if !payable_target(&mut *conn, self.document_id).await? {
             return Err(not_payable_document());
         }
@@ -159,6 +182,9 @@ impl Command for VoidPayment {
         let reason = validate_reason(&self.reason)?;
         let user = ctx.actor().user_id;
         let conn = ctx.conn();
+        if linked(&mut *conn, self.id).await? {
+            return Err(payment_linked());
+        }
         let sql = format!(
             "UPDATE payments SET voided_at = now(), voided_by = $2, void_reason = $3 \
              WHERE id = $1 AND voided_at IS NULL RETURNING {PAYMENT_COLUMNS}"

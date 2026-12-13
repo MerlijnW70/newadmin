@@ -41,10 +41,9 @@ impl World {
     }
 
     async fn invoice(&self) -> Uuid {
-        let sql = "INSERT INTO documents (organization_id, kind, status, client_id, locale, \
-                   number, issue_date, seller, buyer) \
-                   SELECT $1, 'invoice', 'imported', id, 'nl', 'F-0001', DATE '2026-03-01', \
-                   '{}'::jsonb, '{}'::jsonb FROM clients WHERE organization_id = $1 RETURNING id";
+        let sql = "INSERT INTO documents (organization_id, kind, status, client_id, locale) \
+                   SELECT $1, 'invoice', 'draft', id, 'nl' \
+                   FROM clients WHERE organization_id = $1 RETURNING id";
         let mut tx = self.db().pool().begin().await.unwrap();
         let id: Uuid = sqlx::query_scalar(sql)
             .bind(self.org.as_uuid())
@@ -56,6 +55,10 @@ impl World {
                    VALUES ($1, $2, 1, 'Fictional design', 1, 'piece', 100, 'S', 2100)";
         let query = sqlx::query(sql).bind(self.org.as_uuid()).bind(id);
         query.execute(&mut *tx).await.unwrap();
+        let sql = "UPDATE documents SET status = 'imported', number = 'F-0001', \
+                   issue_date = DATE '2026-03-01', seller = '{}'::jsonb, buyer = '{}'::jsonb \
+                   WHERE id = $1";
+        sqlx::query(sql).bind(id).execute(&mut *tx).await.unwrap();
         tx.commit().await.unwrap();
         id
     }

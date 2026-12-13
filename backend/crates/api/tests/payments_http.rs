@@ -325,3 +325,35 @@ async fn invalid_fields_are_unprocessable() {
     assert_eq!(reply.body["error"]["fields"][0]["code"], "invalid_length");
     test_db.drop_db().await.unwrap();
 }
+
+#[tokio::test]
+async fn a_payment_matched_to_a_bank_transaction_cannot_be_voided() {
+    let test_db = TestDb::create().await.unwrap();
+    let db = test_db.db();
+    let app = app(db);
+    let ann = Session::register(&app, "ann@example.com", "Fictional Works").await;
+    let invoice = document(db, &ann.org, "invoice", "issued").await;
+    let reply = ann
+        .go("POST", &payments_of(&invoice), payment("121.00"))
+        .await;
+    let recorded = reply.ok(201).clone();
+    let sql = "WITH statement AS (INSERT INTO bank_statements (organization_id, account_iban, \
+               statement_ref, file_sha256, imported_by) SELECT $1::uuid, 'BE68539007547034', \
+               'S-1', repeat('b', 64), id FROM users RETURNING id, imported_by), \
+               tx AS (INSERT INTO bank_transactions (organization_id, statement_id, position, \
+               booking_date, amount, status, decided_by, decided_at) SELECT $1::uuid, id, 1, \
+               DATE '2026-01-10', 121.00, 'matched', imported_by, now() FROM statement \
+               RETURNING id) \
+               INSERT INTO bank_matches (transaction_id, payment_id, organization_id) \
+               SELECT id, $2::uuid, $1::uuid FROM tx";
+    let query = sqlx::query(sql)
+        .bind(&ann.org)
+        .bind(recorded["id"].as_str().unwrap());
+    query.execute(db.pool()).await.unwrap();
+    let reason = json!({ "reason": "Booked on the wrong invoice" });
+    let reply = ann.go("POST", &void_of(&recorded["id"]), reason).await;
+    reply.fails(409, "payment_linked");
+    let reply = ann.go("GET", &payments_of(&invoice), NO).await;
+    assert_eq!(reply.ok(200)["payments"][0]["voided"], false);
+    test_db.drop_db().await.unwrap();
+}

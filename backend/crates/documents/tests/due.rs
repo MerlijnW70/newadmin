@@ -87,40 +87,34 @@ impl World {
         } else {
             self.other_client
         };
-        let imported = spec.status == "imported";
         let mut tx = self.db().pool().begin().await.unwrap();
         let sql = "INSERT INTO documents (organization_id, kind, status, client_id, locale, \
-                   discount_basis_points, number, issue_date, seller, buyer, \
-                   related_document_id, relation, source_tax_exclusive, source_vat_total, \
-                   source_payable) \
-                   VALUES ($1, $2, CASE WHEN $7 THEN 'imported' ELSE 'draft' END, $3, 'nl', $4, \
-                   CASE WHEN $7 THEN $5 END, CASE WHEN $7 THEN DATE '2026-03-01' END, \
-                   CASE WHEN $7 THEN '{}'::jsonb END, CASE WHEN $7 THEN '{}'::jsonb END, \
-                   $6, CASE WHEN $6 IS NULL THEN NULL ELSE 'credits' END, \
-                   CASE WHEN $8::numeric IS NOT NULL THEN 0 END, \
-                   CASE WHEN $8::numeric IS NOT NULL THEN 0 END, $8::numeric) RETURNING id";
+                   discount_basis_points, related_document_id, relation) \
+                   VALUES ($1, $2, 'draft', $3, 'nl', $4, \
+                   $5, CASE WHEN $5 IS NULL THEN NULL ELSE 'credits' END) RETURNING id";
         let query = sqlx::query_scalar(sql)
             .bind(spec.org)
             .bind(spec.kind)
             .bind(client)
             .bind(spec.discount)
-            .bind(&number)
-            .bind(spec.related)
-            .bind(imported)
-            .bind(spec.payable.filter(|_| imported));
+            .bind(spec.related);
         let id: Uuid = query.fetch_one(&mut *tx).await.unwrap();
         let lines = Self::lines(&mut tx, spec.org, id, spec.lines).await;
         if let Some((from, price)) = spec.tier {
             Self::tier(&mut tx, spec.org, lines[0], from, price).await;
         }
-        if spec.status == "issued" {
-            let sql = "UPDATE documents SET status = 'issued', number = $2, \
+        if spec.status != "draft" {
+            let sql = "UPDATE documents SET status = $4, number = $2, \
                        issue_date = DATE '2026-03-01', seller = '{}'::jsonb, \
                        buyer = '{}'::jsonb, \
                        source_tax_exclusive = CASE WHEN $3::numeric IS NOT NULL THEN 0 END, \
                        source_vat_total = CASE WHEN $3::numeric IS NOT NULL THEN 0 END, \
                        source_payable = $3::numeric WHERE id = $1";
-            let query = sqlx::query(sql).bind(id).bind(&number).bind(spec.payable);
+            let query = sqlx::query(sql)
+                .bind(id)
+                .bind(&number)
+                .bind(spec.payable)
+                .bind(spec.status);
             query.execute(&mut *tx).await.unwrap();
         }
         tx.commit().await.unwrap();

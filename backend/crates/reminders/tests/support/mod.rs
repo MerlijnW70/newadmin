@@ -224,11 +224,10 @@ impl World {
     pub async fn imported(&self, number: &str, days: i32) -> Uuid {
         let mut tx = self.db().pool().begin().await.unwrap();
         let sql = "INSERT INTO documents (organization_id, kind, status, client_id, locale, \
-                   number, issue_date, due_date, seller, buyer) \
-                   SELECT organization_id, 'invoice', 'imported', id, 'nl', $2, \
-                   (now() AT TIME ZONE 'Europe/Amsterdam')::date - $3, \
-                   (now() AT TIME ZONE 'Europe/Amsterdam')::date - $3, \
-                   $4, $5 FROM clients WHERE id = $1 RETURNING id";
+                   due_date) \
+                   SELECT organization_id, 'invoice', 'draft', id, 'nl', \
+                   (now() AT TIME ZONE 'Europe/Amsterdam')::date - $2 \
+                   FROM clients WHERE id = $1 RETURNING id";
         let address = json!({ "street": null, "postal_code": null, "city": null,
             "country_code": "NL" });
         let seller = json!({ "legal_name": "Fictional Seller BV", "address": address,
@@ -236,18 +235,23 @@ impl World {
             "bic": null, "email": null, "phone": null, "website": null });
         let buyer = json!({ "name": "Fictional Buyer BV", "kind": "company",
             "address": address, "vat_number": null, "coc_number": null, "email": null });
-        let query = sqlx::query_scalar(sql)
-            .bind(self.company)
-            .bind(number)
-            .bind(days)
-            .bind(Json(seller))
-            .bind(Json(buyer));
+        let query = sqlx::query_scalar(sql).bind(self.company).bind(days);
         let id: Uuid = query.fetch_one(&mut *tx).await.unwrap();
         let sql = "INSERT INTO document_lines (organization_id, document_id, position, \
                    description, quantity, unit, unit_price, vat_category, vat_basis_points) \
                    SELECT organization_id, id, 1, 'Fictional work', 1, 'piece', 50.00, 'S', \
                    2100 FROM documents WHERE id = $1";
         sqlx::query(sql).bind(id).execute(&mut *tx).await.unwrap();
+        let sql = "UPDATE documents SET status = 'imported', number = $2, \
+                   issue_date = (now() AT TIME ZONE 'Europe/Amsterdam')::date - $3, \
+                   seller = $4, buyer = $5 WHERE id = $1";
+        let query = sqlx::query(sql)
+            .bind(id)
+            .bind(number)
+            .bind(days)
+            .bind(Json(seller))
+            .bind(Json(buyer));
+        query.execute(&mut *tx).await.unwrap();
         tx.commit().await.unwrap();
         id
     }

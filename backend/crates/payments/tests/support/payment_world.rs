@@ -48,19 +48,13 @@ impl World {
     pub async fn document_in(&mut self, org: TenantId, kind: &str, status: &str) -> Uuid {
         self.numbers += 1;
         let number = format!("F-{:04}", self.numbers);
-        let imported = status == "imported";
         let mut tx = self.db().pool().begin().await.unwrap();
-        let sql = "INSERT INTO documents (organization_id, kind, status, client_id, locale, \
-                   number, issue_date, seller, buyer) \
-                   SELECT $1, $2, CASE WHEN $4 THEN 'imported' ELSE 'draft' END, id, 'nl', \
-                   CASE WHEN $4 THEN $3 END, CASE WHEN $4 THEN DATE '2026-03-01' END, \
-                   CASE WHEN $4 THEN '{}'::jsonb END, CASE WHEN $4 THEN '{}'::jsonb END \
+        let sql = "INSERT INTO documents (organization_id, kind, status, client_id, locale) \
+                   SELECT $1, $2, 'draft', id, 'nl' \
                    FROM clients WHERE organization_id = $1 RETURNING id";
         let id: Uuid = sqlx::query_scalar(sql)
             .bind(org.as_uuid())
             .bind(kind)
-            .bind(&number)
-            .bind(imported)
             .fetch_one(&mut *tx)
             .await
             .unwrap();
@@ -69,7 +63,7 @@ impl World {
                    VALUES ($1, $2, 1, 'Fictional design', 1, 'piece', 100, 'S', 2100)";
         let query = sqlx::query(sql).bind(org.as_uuid()).bind(id);
         query.execute(&mut *tx).await.unwrap();
-        if status != "draft" && !imported {
+        if status != "draft" {
             let sql = "UPDATE documents SET status = $2, number = $3, \
                        issue_date = DATE '2026-03-01', seller = '{}'::jsonb, \
                        buyer = '{}'::jsonb WHERE id = $1";
@@ -94,6 +88,26 @@ impl World {
 
     pub async fn run<C: Command>(&self, cmd: C) -> AppResult<C::Output> {
         self.run_as(self.org, R::Owner, cmd).await
+    }
+
+    pub async fn linked(&self, payment: Uuid, amount: &str) -> Uuid {
+        let sql = "WITH statement AS (INSERT INTO bank_statements (organization_id, \
+                   account_iban, statement_ref, file_sha256, imported_by) \
+                   VALUES ($1, 'BE68539007547034', left($3::text, 35), repeat('a', 64), $2) \
+                   RETURNING id), \
+                   tx AS (INSERT INTO bank_transactions (organization_id, statement_id, \
+                   position, booking_date, amount, status, decided_by, decided_at) \
+                   SELECT $1, id, 1, DATE '2026-01-15', $4::numeric, 'matched', $2, now() \
+                   FROM statement RETURNING id), \
+                   link AS (INSERT INTO bank_matches (transaction_id, payment_id, \
+                   organization_id) SELECT id, $3, $1 FROM tx) \
+                   SELECT id FROM tx";
+        let query = sqlx::query_scalar(sql)
+            .bind(self.org.as_uuid())
+            .bind(self.user.as_uuid())
+            .bind(payment)
+            .bind(amount);
+        query.fetch_one(self.db().pool()).await.unwrap()
     }
 
     pub async fn day(&self, offset: i32) -> String {

@@ -294,8 +294,8 @@ async fn r1_the_database_guards_descriptions_and_source_totals() {
         .fetch_one(&mut *tx)
         .await
         .unwrap();
-    assert_eq!(attempt(&mut tx, &insert("", 1), fresh).await, Ok(()));
-    assert_eq!(attempt(&mut tx, &insert(&long, 2), fresh).await, violation);
+    assert_eq!(attempt(&mut tx, &insert("", 1), fresh).await, immutable);
+    assert_eq!(attempt(&mut tx, &insert(&long, 2), fresh).await, immutable);
     let partial = copy_imported("NULL, NULL, 12.10", "2026010099");
     assert_eq!(attempt(&mut tx, &partial, imported).await, violation);
     tx.rollback().await.unwrap();

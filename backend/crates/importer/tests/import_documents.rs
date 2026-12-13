@@ -431,3 +431,69 @@ async fn documents_are_checked_field_by_field() {
     assert_eq!(actions, [Action::Error, Action::Create, Action::Error]);
     world.test_db.drop_db().await.unwrap();
 }
+
+type Stored = (
+    String,
+    String,
+    String,
+    Option<String>,
+    bool,
+    Option<String>,
+    String,
+);
+
+#[tokio::test]
+async fn e6_an_import_finalizes_its_documents_and_locks_their_lines() {
+    let world = World::new().await;
+    let mut full = with_totals("121.00");
+    full["number"] = json!("F-2026-0005");
+    full["due_date"] = json!("2026-03-01");
+    full["source_status"] = json!("paid");
+    full["locale"] = json!("en");
+    full["notes"] = json!("Fictional history");
+    let more = json!({ "description": "More work", "quantity": "2",
+        "unit_price": "10.00", "vat": { "category": "S", "basis_points": 2100 } });
+    full["lines"].as_array_mut().unwrap().push(more);
+    let result = world.commit(&batch(vec![full])).await.unwrap();
+    let id = result.report.documents[0].target_id.unwrap();
+    let sql = "SELECT status, number, to_char(issue_date, 'YYYY-MM-DD'), \
+               to_char(due_date, 'YYYY-MM-DD'), seller IS NOT NULL AND buyer IS NOT NULL, \
+               source_status, concat_ws('/', source_tax_exclusive, source_vat_total, \
+               source_payable, locale, notes, version) FROM documents WHERE id = $1";
+    let query = sqlx::query_as(sql).bind(id);
+    let stored: Stored = query.fetch_one(world.db().pool()).await.unwrap();
+    let expected: Stored = (
+        "imported".into(),
+        "F-2026-0005".into(),
+        "2026-02-01".into(),
+        s("2026-03-01"),
+        true,
+        s("paid"),
+        "100.00/21.00/121.00/en/Fictional history/1".into(),
+    );
+    assert_eq!(stored, expected);
+    let sql = "SELECT string_agg(description || ' ' || quantity, ',' ORDER BY position) \
+               FROM document_lines WHERE document_id = $1";
+    let query = sqlx::query_scalar(sql).bind(id);
+    let lines: String = query.fetch_one(world.db().pool()).await.unwrap();
+    assert_eq!(lines, "Work 1.0000,More work 2.0000");
+    let counters = vec![("invoice".to_string(), "2026".to_string(), 5)];
+    assert_eq!(world.counters().await, counters);
+    let mut tx = world.db().tenant_tx(world.org).await.unwrap();
+    let touch = "UPDATE documents SET updated_at = now() WHERE id = $1";
+    sqlx::query(touch)
+        .bind(id)
+        .execute(tx.conn())
+        .await
+        .unwrap();
+    let insert = "INSERT INTO document_lines (organization_id, document_id, position, \
+                  description, quantity, unit, unit_price, vat_category, vat_basis_points) \
+                  SELECT organization_id, id, 3, 'Late', 1, 'piece', 1, 'S', 2100 \
+                  FROM documents WHERE id = $1";
+    let refused = sqlx::query(insert).bind(id).execute(tx.conn()).await;
+    let error = refused.unwrap_err();
+    let code = error.as_database_error().and_then(|e| e.code());
+    assert_eq!(code.as_deref(), Some("P0001"));
+    drop(tx);
+    world.test_db.drop_db().await.unwrap();
+}

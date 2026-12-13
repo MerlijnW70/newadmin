@@ -1,8 +1,10 @@
 use commands::{Batch, Command, CommandCtx, PERMISSION_DENIED, SubjectType, after_state};
 use db::{Db, DbError};
+use documents::amounts_due;
 use kernel::{Actor, AppError, AppResult, MembershipRole, Permission, TenantId, role_allows};
 use payments::validate::{parse_cents, validate_reason};
-use payments::{RecordPayment, VoidPayment};
+use payments::{RecordPayment, VoidPayment, lock_invoices};
+use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -13,11 +15,12 @@ use crate::link::LinkBankTransaction;
 use crate::matcher::{auto_matchable, suggest};
 use crate::model::{
     Allocation, AutoMatchResult, BankTransaction, IGNORED, MATCHED, MatchRule, MatchTransaction,
-    SkippedTransaction, UNMATCHED, UnmatchTransaction, allocation_mismatch, plain,
-    transaction_not_open,
+    SkippedTransaction, UNMATCHED, UnmatchTransaction, allocation_mismatch, outstanding_changed,
+    plain, transaction_not_open,
 };
 use crate::query::{
-    TRANSACTION_COLUMNS, TransactionRow, open_items, transaction_row, transaction_view,
+    TRANSACTION_COLUMNS, TransactionRow, decimal_cents, open_items, transaction_row,
+    transaction_view,
 };
 
 pub const MAX_ALLOCATIONS: usize = 20;
@@ -159,9 +162,38 @@ async fn locked(batch: &mut Batch<'_>, id: Uuid, wanted: &[&str]) -> AppResult<T
     }
 }
 
-async fn link(batch: &mut Batch<'_>, input: &MatchTransaction) -> AppResult<BankTransaction> {
+async fn outstanding(conn: &mut PgConnection, document_id: Uuid) -> AppResult<i64> {
+    let due = amounts_due(&mut *conn, &[document_id]).await?;
+    let paid: Option<Decimal> = sqlx::query_scalar(
+        "SELECT SUM(amount) FROM payments WHERE voided_at IS NULL AND document_id = $1",
+    )
+    .bind(document_id)
+    .fetch_one(conn)
+    .await
+    .map_err(DbError::from)?;
+    let due = due.get(&document_id).map(|money| money.cents());
+    Ok(due.unwrap_or_default() - decimal_cents(paid.unwrap_or_default())?)
+}
+
+async fn link(
+    batch: &mut Batch<'_>,
+    input: &MatchTransaction,
+    exact: bool,
+) -> AppResult<BankTransaction> {
     let row = locked(batch, input.transaction_id, &[UNMATCHED]).await?;
     let checked = check_allocations(row.cents()?, &input.allocations)?;
+    let invoices: Vec<Uuid> = checked
+        .iter()
+        .map(|(document_id, _)| *document_id)
+        .collect();
+    lock_invoices(batch.conn(), &invoices).await?;
+    if exact {
+        for (document_id, cents) in &checked {
+            if outstanding(batch.conn(), *document_id).await? != *cents {
+                return Err(outstanding_changed());
+            }
+        }
+    }
     let mut payment_ids = Vec::new();
     for (document_id, cents) in checked {
         let record = RecordPayment {
@@ -192,6 +224,11 @@ async fn unlink(batch: &mut Batch<'_>, input: &UnmatchTransaction) -> AppResult<
     .fetch_all(batch.conn())
     .await
     .map_err(DbError::from)?;
+    let reopened = batch
+        .run(ReopenTransaction {
+            transaction_id: row.id,
+        })
+        .await?;
     for id in open {
         let void = VoidPayment {
             id,
@@ -199,22 +236,18 @@ async fn unlink(batch: &mut Batch<'_>, input: &UnmatchTransaction) -> AppResult<
         };
         batch.run(void).await?;
     }
-    batch
-        .run(ReopenTransaction {
-            transaction_id: row.id,
-        })
-        .await
+    Ok(reopened)
 }
 
 enum Work<'a> {
-    Link(&'a MatchTransaction),
+    Link(&'a MatchTransaction, bool),
     Unlink(&'a UnmatchTransaction),
 }
 
 impl Work<'_> {
     fn audit(&self) -> (&'static str, Value) {
         let (name, input) = match self {
-            Work::Link(input) => (LinkBankTransaction::NAME, serde_json::to_value(input)),
+            Work::Link(input, _) => (LinkBankTransaction::NAME, serde_json::to_value(input)),
             Work::Unlink(input) => (ReopenTransaction::NAME, serde_json::to_value(input)),
         };
         (name, input.unwrap_or(Value::Null))
@@ -222,7 +255,7 @@ impl Work<'_> {
 
     async fn perform(&self, batch: &mut Batch<'_>) -> AppResult<BankTransaction> {
         match self {
-            Work::Link(input) => link(batch, input).await,
+            Work::Link(input, exact) => link(batch, input, *exact).await,
             Work::Unlink(input) => unlink(batch, input).await,
         }
     }
@@ -259,7 +292,7 @@ pub async fn match_transaction(
     role: MembershipRole,
     input: MatchTransaction,
 ) -> AppResult<BankTransaction> {
-    in_batch(db, (actor, tenant, role), Work::Link(&input)).await
+    in_batch(db, (actor, tenant, role), Work::Link(&input, false)).await
 }
 
 pub async fn unmatch_transaction(
@@ -337,7 +370,7 @@ pub async fn auto_match(
             transaction_id,
             allocations: vec![allocation],
         };
-        match match_transaction(db, actor, tenant, role, input).await {
+        match in_batch(db, (actor, tenant, role), Work::Link(&input, true)).await {
             Ok(_) => result.matched.push(transaction_id),
             Err(error) => result.skipped.push(SkippedTransaction {
                 transaction_id,

@@ -5,6 +5,7 @@ use invoicing::snapshot::{load_client, parties_for};
 use kernel::Code;
 use kernel::{Actor, AppError, AppResult, MembershipRole, Permission, TenantId, UserId};
 use mail::{MailView, SendDocumentMail};
+use payments::lock_invoices;
 use pdf::format::inconsistent;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -164,6 +165,7 @@ impl Command for Claim {
         let decided_by = ctx.actor().user_id;
         let conn = ctx.conn();
         let (document_id, level) = lock_pending(&mut *conn, self.reminder_id).await?;
+        lock_invoices(&mut *conn, &[document_id]).await?;
         let document = load_document(&mut *conn, document_id).await?;
         let now = standing(&mut *conn, &document).await?;
         if now.outstanding.cents() <= 0 {

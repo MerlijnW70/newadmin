@@ -287,8 +287,9 @@ async fn e5_nothing_to_do_never_calls_the_provider() {
     let w = World::new().await;
     let statement = w.mixed().await;
     let script = Scripted::new(Vec::new());
-    let sql = "UPDATE bank_transactions SET status = 'matched', decided_by = $2, \
-               decided_at = now() WHERE statement_id = $1 AND position = 2";
+    let sql = "UPDATE bank_transactions SET status = 'ignored', decided_by = $2, \
+               decided_at = now(), ignore_reason = 'Settled elsewhere' WHERE statement_id = $1 \
+               AND position = 2";
     w.execute(sql, statement).await;
     let only_exact = w
         .reconcile(&script, w.owner, (w.org, R::Owner), statement)

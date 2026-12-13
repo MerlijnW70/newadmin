@@ -13,6 +13,7 @@ pub const INCONSISTENT_ENTRY: Code = Code::new("inconsistent_entry");
 pub const STATEMENT_ALREADY_IMPORTED: Code = Code::new("statement_already_imported");
 pub const TRANSACTION_NOT_OPEN: Code = Code::new("transaction_not_open");
 pub const ALLOCATION_MISMATCH: Code = Code::new("allocation_mismatch");
+pub const OUTSTANDING_CHANGED: Code = Code::new("outstanding_changed");
 pub use kernel::codes::INVALID_STATUS;
 pub const UNMATCHED: &str = "unmatched";
 pub const MATCHED: &str = "matched";
@@ -82,6 +83,14 @@ pub fn transaction_not_open() -> AppError {
     AppError::Conflict {
         code: TRANSACTION_NOT_OPEN,
         message: "The bank transaction is not in a state that allows this".into(),
+    }
+}
+
+pub fn outstanding_changed() -> AppError {
+    AppError::Conflict {
+        code: OUTSTANDING_CHANGED,
+        message: "The outstanding amount changed in the meantime; match this transaction by hand"
+            .into(),
     }
 }
 

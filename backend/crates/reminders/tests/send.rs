@@ -2,8 +2,9 @@
 
 pub mod support;
 
-use commands::{AuditTrail, PERMISSION_DENIED};
+use commands::{AuditTrail, Batch, PERMISSION_DENIED, execute};
 use kernel::{ActorKind, AppError, AppResult, MembershipRole as R};
+use payments::{RecordPayment, lock_invoices};
 use reminders::query::{INVALID_STATUS, ReminderQuery};
 use reminders::send::{NO_RECIPIENT, NOT_PENDING, OBSOLETE};
 use reminders::{
@@ -257,5 +258,79 @@ async fn r6_lists_are_newest_first_and_filtered_by_status() {
     assert_eq!(missing, Err(AppError::NotFound));
     let foreign = document_reminders(w.db(), w.other, first.id).await;
     assert_eq!(foreign, Err(AppError::NotFound));
+    w.drop().await;
+}
+
+async fn waiting(w: &World) -> i64 {
+    let sql = "SELECT count(*) FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid \
+               WHERE NOT l.granted AND a.datname = current_database()";
+    sqlx::query_scalar(sql)
+        .fetch_one(w.db().pool())
+        .await
+        .unwrap()
+}
+
+async fn until_waiting(w: &World, count: i64) {
+    for _ in 0..500 {
+        if waiting(w).await == count {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    assert_eq!(waiting(w).await, count);
+}
+
+fn full_payment(document_id: Uuid, paid_on: String) -> RecordPayment {
+    RecordPayment {
+        document_id,
+        amount: "96.80".into(),
+        paid_on,
+        method: "bank_transfer".into(),
+        reference: None,
+        note: None,
+    }
+}
+
+#[tokio::test]
+async fn e5_a_payment_waits_while_the_invoice_is_locked() {
+    let w = World::new().await;
+    let invoice = w.overdue(w.company, 9).await;
+    let id = prepared(&w).await[0];
+    let mut holder = w.db().tenant_tx(w.org).await.unwrap();
+    lock_invoices(holder.conn(), &[invoice.id]).await.unwrap();
+    let payment = full_payment(invoice.id, w.date(0).await);
+    let (db, actor, org) = (w.db().clone(), w.actor(ActorKind::Human), w.org);
+    let task = tokio::spawn(async move { execute(&db, actor, org, R::Owner, payment).await });
+    until_waiting(&w, 1).await;
+    assert_eq!(w.count("SELECT count(*) FROM payments").await, 0);
+    holder.commit().await.unwrap();
+    task.await.unwrap().unwrap();
+    let error = send(&w, id).await.unwrap_err();
+    assert_eq!(conflict(&error), (OBSOLETE.as_str(), 409));
+    w.drop().await;
+}
+
+#[tokio::test]
+async fn e5_a_send_waits_for_a_pending_payment_and_then_cancels() {
+    let w = World::new().await;
+    let invoice = w.overdue(w.company, 9).await;
+    let id = prepared(&w).await[0];
+    let actor = w.actor(ActorKind::Human);
+    let mut payer = Batch::begin(w.db(), actor, w.org, R::Owner).await.unwrap();
+    let payment = full_payment(invoice.id, w.date(0).await);
+    payer.run(payment).await.unwrap();
+    let (db, org) = (w.db().clone(), w.org);
+    let input = SendReminder { reminder_id: id };
+    let trail = AuditTrail::default();
+    let task = tokio::spawn(async move {
+        send_reminder(&db, (actor, org, R::Owner), trail, input, false).await
+    });
+    until_waiting(&w, 1).await;
+    payer.commit().await.unwrap();
+    let error = task.await.unwrap().unwrap_err();
+    assert_eq!(conflict(&error), (OBSOLETE.as_str(), 409));
+    let rows = list(&w, None).await;
+    assert_eq!(rows[0].status, "cancelled");
+    assert_eq!(w.count("SELECT count(*) FROM mail_messages").await, 0);
     w.drop().await;
 }

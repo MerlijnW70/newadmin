@@ -406,13 +406,27 @@ async fn code_of(conn: &mut sqlx::PgConnection, sql: &str, id: Uuid) -> Option<S
 }
 
 #[tokio::test]
-async fn r2_only_an_import_may_add_lines_to_its_own_new_imported_document() {
+async fn e6_finalized_documents_lock_their_lines_from_the_first_statement() {
     let w = World::new().await;
+    let immutable = Some(IMMUTABLE.to_string());
+    for (status, number) in [("imported", "IMP-1"), ("issued", "F-1")] {
+        let mut tx = w.db().tenant_tx(w.org).await.unwrap();
+        let id = fresh(tx.conn(), w.client, status, number).await;
+        assert_eq!(
+            code_of(tx.conn(), INSERT_LINE, id).await,
+            immutable,
+            "{number}"
+        );
+    }
+    let imported = w.finalized("invoice", "imported").await;
     let mut tx = w.db().tenant_tx(w.org).await.unwrap();
-    let imported = fresh(tx.conn(), w.client, "imported", "IMP-1").await;
-    assert_eq!(code_of(tx.conn(), INSERT_LINE, imported).await, None);
-    assert_eq!(code_of(tx.conn(), INSERT_TIER, imported).await, None);
-    tx.commit().await.unwrap();
+    let touch = "UPDATE documents SET updated_at = now() WHERE id = $1";
+    assert_eq!(code_of(tx.conn(), touch, imported.id).await, None);
+    assert_eq!(
+        code_of(tx.conn(), INSERT_LINE, imported.id).await,
+        immutable
+    );
+    drop(tx);
     for sql in [
         INSERT_LINE,
         INSERT_TIER,
@@ -420,36 +434,9 @@ async fn r2_only_an_import_may_add_lines_to_its_own_new_imported_document() {
         DELETE_TIERS,
         DELETE_LINES,
     ] {
-        refused(w.sql(sql, imported).await);
+        refused(w.sql(sql, imported.id).await);
     }
-    refused(w.owner_sql(UPDATE_TIERS, imported).await);
-    let immutable = Some(IMMUTABLE.to_string());
-    let cases = [
-        (
-            "imported",
-            "IMP-2",
-            Some("UPDATE documents SET version = 2 WHERE id = $1"),
-        ),
-        ("issued", "F-1", None),
-    ];
-    for (status, number, before) in cases {
-        let mut tx = w.db().tenant_tx(w.org).await.unwrap();
-        let id = fresh(tx.conn(), w.client, status, number).await;
-        if let Some(sql) = before {
-            assert_eq!(code_of(tx.conn(), sql, id).await, None);
-        }
-        assert_eq!(
-            code_of(tx.conn(), INSERT_LINE, id).await,
-            immutable,
-            "{number}"
-        );
-    }
-    for sql in [UPDATE_LINES, DELETE_LINES, DELETE_TIERS] {
-        let mut tx = w.db().tenant_tx(w.org).await.unwrap();
-        let id = fresh(tx.conn(), w.client, "imported", "IMP-3").await;
-        assert_eq!(code_of(tx.conn(), INSERT_LINE, id).await, None);
-        assert_eq!(code_of(tx.conn(), INSERT_TIER, id).await, None);
-        assert_eq!(code_of(tx.conn(), sql, id).await, immutable, "{sql}");
-    }
+    refused(w.owner_sql(UPDATE_TIERS, imported.id).await);
+    assert_eq!(w.state(imported.id).await.3, 1);
     w.drop().await;
 }
