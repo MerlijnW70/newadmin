@@ -18,6 +18,13 @@ Ground rules, as before:
 - No product name: never write the name of any other product in code, tests, commits or notes.
 
 ```lightjob-scope
+backend/crates/ai/src/budget.rs
+backend/crates/inbox/src/ubl_text.rs
+backend/crates/inbox/tests/ubl_read_fields.rs
+backend/crates/bank/src/camt.rs
+backend/crates/einvoice/src/lines.rs
+backend/crates/einvoice/tests/issue_date.rs
+backend/crates/pdf/src/build.rs
 backend/Cargo.lock
 backend/crates/kernel/src/lib.rs
 backend/crates/kernel/src/date.rs
@@ -122,6 +129,16 @@ R5: Tests.
 - `db/tests/clock.rs`: E4.
 - `ai/tests/business_day.rs`: E5.
 - Every existing test keeps passing; tests may keep `Europe/Amsterdam` literals in their own SQL.
+
+R9 (v2): Decisions.
+- `ai/src/budget.rs` builds its business-day SQL with the `db::clock` builders; the zone literal lives only in `kernel::date::BUSINESS_TZ`.
+- `is_date` and `cents` are deleted from `inbox/src/ubl_text.rs`; inbox reads through `Date::parse` and `Cents::parse`. Inbox dates follow the kernel rule (years 2000 to 2999). `ubl_read_fields.rs` asserts amounts and dates through the kernel functions.
+- UBL amounts use the same options for export and import: 0 to 2 decimals, signed. A dot must be followed by 1 or 2 digits, so "12." is refused everywhere.
+- No wrappers remain: `bank/src/camt.rs` and `einvoice/src/lines.rs` call the kernel parsers directly, and the old helpers in `camt_fields.rs` and `totals.rs` are deleted. Only the CAMT time-part split stays in bank.
+- E1 and the 2026-02-31 refusal are tested in `kernel/tests/date.rs`; E2 is tested in `einvoice/tests/issue_date.rs`. The writer refuses an invalid issue date also without a due date.
+- Locale formatting moves to `kernel::format` as pure functions. `pdf/src/build.rs` imports it from kernel directly; `pdf/src/format.rs` keeps only what is specific to the PDF renderer (its `inconsistent` error), and kernel contains no PDF-specific names. No re-export shim. reminders drops its pdf and numbering dependencies; mail keeps pdf because it renders PDFs.
+- `Date::from_ymd` checks month and day against the calendar for any year; `Date::parse` adds the 2000 to 2999 rule. The year limits and `invalid_date` move to `kernel::date`.
+- `db::clock` offers `business_date(timestamp_sql)`, `business_start(date_sql)` and `today(conn)`. API descriptions name the zone through `BUSINESS_TZ`. SQL inside `#[cfg(test)]` fixtures may keep its literal.
 
 ## Edge cases
 
