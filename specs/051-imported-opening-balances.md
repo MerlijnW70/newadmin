@@ -19,7 +19,7 @@ Ground rules, as before:
 - Every new user-facing code is a `kernel::Code`, declared once, with `error.<code>` texts in both en and nl.
 
 ```lightjob-scope
-backend/migrations/0054_opening_balance.sql
+backend/migrations/0055_opening_balance.sql
 backend/crates/payments/src/model.rs
 backend/crates/payments/src/validate.rs
 backend/crates/importer/src/batch.rs
@@ -56,7 +56,7 @@ node tools/check-file-size.mjs
 
 ## Requirements
 
-R1: Payment method `opening_balance` (migration 0054, `payments`).
+R1: Payment method `opening_balance` (migration 0055, `payments`).
 - The `payments.method` check allows `opening_balance`.
 - `payments.record` (users, AI tools) does **not** accept it: it stays reserved for the import. Its validation keeps refusing it with `invalid_method`.
 - The method is shown like any other in payment lists; i18n gets its label (R5).
