@@ -42,6 +42,8 @@ backend/crates/importer/src/documents.rs
 backend/crates/kernel/src/codes.rs
 backend/crates/importer/tests/chronology_lock.rs
 backend/crates/importer/tests/import_documents.rs
+backend/crates/payments/tests/receivables.rs
+backend/crates/tools/tests/price_tools.rs
 backend/crates/documents/src/header.rs
 backend/crates/documents/src/codes.rs
 backend/crates/documents/tests/credit_client.rs
@@ -108,6 +110,7 @@ R7: Tests.
 - `documents/tests/credit_client.rs` (new): E6.
 - `importer/tests/chronology_lock.rs` (new): the importer takes the same lock (a concurrent issue waits for an import transaction, observed with two connections).
 - `importer/tests/import_documents.rs` (v2): only the expectations R1 and R2 change. A credit note numbered like an existing invoice is a `number_taken` error, and an invoice dated before an imported document is refused with `date_before_last_issued`; rename the e6 test to say imported documents count for chronology.
+- `payments/tests/receivables.rs` and `tools/tests/price_tools.rs` (v3): test fixtures that issue documents by direct SQL out of date order follow date order instead (credit notes finalized on their invoice's date; the accepted quote inserted before the sent one). Nothing else in them changes.
 - `api/tests/credit_http.rs`: one HTTP case for `credit_exceeds_vat_group` and one for `credit_before_invoice`.
 - Existing tests that issue a credit note dated before its invoice, or with a VAT group the invoice lacks, are corrected to valid data; change nothing else in them.
 
