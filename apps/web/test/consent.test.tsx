@@ -76,7 +76,7 @@ function renderApp(path: string, routes: Record<string, Respond>, locale: Locale
 }
 
 function title(): string | null {
-  return screen.getByRole("heading", { level: 2 }).textContent;
+  return screen.getByRole("heading", { level: 1 }).textContent;
 }
 
 afterEach(() => {
@@ -128,7 +128,8 @@ describe("consent route (R2)", () => {
     const { paths } = renderApp(`/oauth/consent?request=${REQUEST_ID}`, {
       [SESSION]: () => failure(503, "unavailable"),
     });
-    expect((await screen.findByRole("alert")).textContent).toBe(messages.en["error.unavailable"]);
+    const message = await screen.findByText(messages.en["error.unavailable"]);
+    expect(message.closest("[aria-live]")?.getAttribute("aria-live")).toBe("polite");
     expect(title()).toBe(messages.en["auth.login.title"]);
     expect(paths()).not.toContain(LOAD);
   });
@@ -136,8 +137,8 @@ describe("consent route (R2)", () => {
   it("shows the expired state without a request parameter", async () => {
     for (const path of ["/oauth/consent", "/oauth/consent?request=", "/oauth/consent?other=1"]) {
       const { paths } = renderApp(path, { [SESSION]: signedIn }, "nl");
-      await waitFor(() => expect(title()).toBe(messages.nl["consent.expired"]));
-      expect(screen.getByText(messages.nl["consent.expired_hint"])).toBeTruthy();
+      await waitFor(() => expect(title()).toBe(messages.en["consent.expired"]));
+      expect(screen.getByText(messages.en["consent.expired_hint"])).toBeTruthy();
       expect(screen.queryByRole("button")).toBeNull();
       expect(new Set(paths())).toEqual(new Set([SESSION, META]));
       cleanup();

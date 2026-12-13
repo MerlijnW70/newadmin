@@ -1,5 +1,6 @@
 import { errorMessage, t, type Locale } from "@app/i18n";
 import type { ResetRequestView } from "@app/logic";
+import { useInvalidFocus } from "../focus";
 import { Button } from "../primitives/Button";
 import { FormError } from "../primitives/FormError";
 import { TextField } from "../primitives/TextField";
@@ -14,6 +15,7 @@ export interface ResetRequestFormProps {
 }
 
 export function ResetRequestForm({ view, locale, appName, onBackToLogin }: ResetRequestFormProps) {
+  const form = useInvalidFocus(view.fieldErrors, view.submit);
   const backToLogin = (
     <button type="button" className={styles.switch} onClick={onBackToLogin}>
       {t(locale, "auth.back_to_login")}
@@ -26,14 +28,7 @@ export function ResetRequestForm({ view, locale, appName, onBackToLogin }: Reset
           {t(locale, "reset.request.sent")}
         </p>
       ) : (
-        <form
-          className={styles.form}
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            view.submit();
-          }}
-        >
+        <form className={styles.form} noValidate {...form}>
           <FormError message={view.formError === undefined ? undefined : errorMessage(locale, view.formError)} />
           <TextField
             id="reset-email"

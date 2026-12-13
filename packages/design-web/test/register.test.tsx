@@ -1,12 +1,30 @@
 import { errorMessage, messages, t } from "@app/i18n";
-import { PASSWORD_LIMITS } from "@app/logic";
-import { cleanup, screen } from "@testing-library/react";
+import { PASSWORD_LIMITS, type RegisterFormView } from "@app/logic";
+import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import formStyles from "../src/auth/Form.module.css";
+import { RegisterForm } from "../src/index";
 import { APP_NAME, descriptionOf, registerView, renderRegister } from "./helpers";
 
 afterEach(cleanup);
+
+function renderFailing(view: RegisterFormView, fieldErrors: RegisterFormView["fieldErrors"]) {
+  function Stateful() {
+    const [errors, setErrors] = useState<RegisterFormView["fieldErrors"]>({});
+    const current: RegisterFormView = {
+      ...view,
+      fieldErrors: errors,
+      submit: () => {
+        view.submit();
+        setErrors({ ...fieldErrors });
+      },
+    };
+    return <RegisterForm view={current} locale="en" appName={APP_NAME} onSwitchToLogin={vi.fn()} />;
+  }
+  return render(<Stateful />);
+}
 
 const FIELDS = [
   { label: messages.en["field.email"], type: "email", autoComplete: "email" },
@@ -18,8 +36,8 @@ const FIELDS = [
 describe("RegisterForm", () => {
   it("renders four labelled inputs with their autocomplete values", () => {
     const { container } = renderRegister(registerView());
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(APP_NAME);
-    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(messages.en["auth.register.title"]);
+    expect(screen.queryByRole("heading", { name: APP_NAME })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(messages.en["auth.register.title"]);
     expect(container.querySelectorAll("input")).toHaveLength(FIELDS.length);
     for (const field of FIELDS) {
       const input = screen.getByLabelText(field.label);
@@ -31,7 +49,10 @@ describe("RegisterForm", () => {
     const form = container.querySelector("form");
     expect(form?.noValidate).toBe(true);
     expect(form?.className).toBe(formStyles.form);
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(container.querySelector('[aria-live="polite"]')?.textContent).toBe("");
+    const email = screen.getByLabelText(messages.en["field.email"]);
+    expect([email.getAttribute("autocapitalize"), email.getAttribute("autocorrect")]).toEqual(["none", "off"]);
+    expect(email.getAttribute("spellcheck")).toBe("false");
   });
 
   it("describes the password with the localized hint", () => {
@@ -109,18 +130,20 @@ describe("RegisterForm", () => {
     expect(submitted.mock.calls[0]?.[0].defaultPrevented).toBe(true);
   });
 
-  it("disables the busy submit button while submitting", () => {
+  it("keeps the busy submit button focusable while submitting", () => {
     renderRegister(registerView({ submitting: true, canSubmit: false }));
     const submit = screen.getByRole("button", { name: messages.en["auth.register.submit"] });
     expect(submit.getAttribute("type")).toBe("submit");
-    expect(submit.hasAttribute("disabled")).toBe(true);
+    expect(submit.hasAttribute("disabled")).toBe(false);
+    expect(submit.getAttribute("aria-disabled")).toBe("true");
     expect(submit.getAttribute("aria-busy")).toBe("true");
   });
 
-  it("disables the submit button when the view cannot submit", () => {
+  it("marks the submit button inactive when the view cannot submit", () => {
     renderRegister(registerView({ canSubmit: false }));
     const submit = screen.getByRole("button", { name: messages.en["auth.register.submit"] });
-    expect(submit.hasAttribute("disabled")).toBe(true);
+    expect(submit.hasAttribute("disabled")).toBe(false);
+    expect(submit.getAttribute("aria-disabled")).toBe("true");
     expect(submit.hasAttribute("aria-busy")).toBe(false);
   });
 
@@ -128,11 +151,22 @@ describe("RegisterForm", () => {
     renderRegister(registerView());
     const submit = screen.getByRole("button", { name: messages.en["auth.register.submit"] });
     expect(submit.hasAttribute("disabled")).toBe(false);
+    expect(submit.hasAttribute("aria-disabled")).toBe(false);
+  });
+
+  it("moves focus to the first invalid field in DOM order after a failed submit", async () => {
+    const view = registerView();
+    renderFailing(view, { organizationName: ["required"], password: ["password_length"] });
+    await userEvent.setup().click(screen.getByRole("button", { name: messages.en["auth.register.submit"] }));
+    expect(view.submit).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(screen.getByLabelText(messages.en["field.password"]));
   });
 
   it("announces the localized form error", () => {
     renderRegister(registerView({ formError: "signup_disabled" }), "nl");
-    expect(screen.getByRole("alert").textContent).toBe(messages.nl["error.signup_disabled"]);
+    const region = screen.getByText(messages.nl["error.signup_disabled"]).closest("[aria-live]");
+    expect(region?.getAttribute("aria-live")).toBe("polite");
+    expect(region?.getAttribute("aria-atomic")).toBe("true");
   });
 
   it("switches to login from a link-style button", async () => {
@@ -150,7 +184,7 @@ describe("RegisterForm", () => {
   it("shows the neutral check-your-email state instead of the form when pending", async () => {
     const view = registerView({ pending: true });
     const { container, onSwitchToLogin } = renderRegister(view);
-    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(messages.en["auth.register.pending.title"]);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(messages.en["auth.register.pending.title"]);
     const status = screen.getByRole("status");
     expect(status.textContent).toBe(
       "If this address can be used, we've sent you an email. Open it to continue.",
@@ -168,7 +202,7 @@ describe("RegisterForm", () => {
 
   it("shows the pending state in Dutch", () => {
     renderRegister(registerView({ pending: true }), "nl");
-    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Controleer je e-mail");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Controleer je e-mail");
     expect(screen.getByRole("status").textContent).toBe(
       "Als dit adres gebruikt kan worden, hebben we je een e-mail gestuurd. Open die om verder te gaan.",
     );

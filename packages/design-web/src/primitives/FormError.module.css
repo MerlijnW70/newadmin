@@ -9,3 +9,7 @@
   border: 1px solid var(--color-danger);
   border-radius: var(--radius-md);
 }
+
+.region:empty {
+  position: absolute;
+}

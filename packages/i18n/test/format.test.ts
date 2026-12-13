@@ -68,11 +68,15 @@ describe("formatMoney", () => {
     expect(formatMoney("en", Number.MAX_SAFE_INTEGER, "EUR")).toBe(money("en-GB", "EUR", "90071992547409.91"));
   });
 
-  it("always shows exactly two decimals", () => {
-    expect(formatMoney("en", 1234, "JPY")).toBe(money("en-GB", "JPY", "12.34"));
-    expect(formatMoney("en", 1234, "JPY")).toContain("12.34");
-    expect(formatMoney("en", 1234, "BHD")).toContain("12.34");
-    expect(formatMoney("en", 1234, "BHD")).not.toContain("12.340");
+  it("takes the minor units from the currency", () => {
+    expect(formatMoney("en", 123450, "EUR")).toContain("1,234.50");
+    expect(formatMoney("nl", 5, "EUR")).toContain("0,05");
+    expect(formatMoney("en", 1234, "JPY")).toBe(new Intl.NumberFormat("en-GB", { style: "currency", currency: "JPY" }).format(1234));
+    expect(formatMoney("en", 1234, "JPY")).toContain("1,234");
+    expect(formatMoney("en", 1234, "JPY")).not.toContain(".");
+    expect(formatMoney("nl", -7n, "JPY")).toBe(new Intl.NumberFormat("nl-NL", { style: "currency", currency: "JPY" }).format(-7));
+    expect(formatMoney("en", 1234, "BHD")).toContain("1.234");
+    expect(formatMoney("en", -5, "BHD")).toContain("0.005");
   });
 
   it("rejects cents that are not a safe integer", () => {

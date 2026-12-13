@@ -1,5 +1,6 @@
 import { errorMessage, t, type Locale } from "@app/i18n";
 import { PASSWORD_LIMITS, type ResetConfirmView } from "@app/logic";
+import { useInvalidFocus } from "../focus";
 import { Button } from "../primitives/Button";
 import { FormError } from "../primitives/FormError";
 import { TextField } from "../primitives/TextField";
@@ -43,15 +44,9 @@ function Action({ label, onClick }: ActionProps) {
 }
 
 function ConfirmFields({ view, locale }: Pick<ResetConfirmFormProps, "view" | "locale">) {
+  const form = useInvalidFocus(view.fieldErrors, view.submit);
   return (
-    <form
-      className={styles.form}
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        view.submit();
-      }}
-    >
+    <form className={styles.form} noValidate {...form}>
       <FormError message={view.formError === undefined ? undefined : errorMessage(locale, view.formError, PASSWORD_LIMITS)} />
       <TextField
         id="reset-new-password"

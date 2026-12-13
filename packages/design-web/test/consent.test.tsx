@@ -37,6 +37,14 @@ function renderConsent(view: ConsentView, locale: Locale = "en") {
   return render(<ConsentForm view={view} locale={locale} appName={APP_NAME} />);
 }
 
+function announced(text: string): HTMLElement {
+  const message = screen.getByText(text);
+  const region = message.closest("[aria-live]");
+  expect(region?.getAttribute("aria-live")).toBe("polite");
+  expect(region?.getAttribute("aria-atomic")).toBe("true");
+  return message;
+}
+
 function button(locale: Locale, key: "consent.approve" | "consent.deny"): HTMLElement {
   return screen.getByRole("button", { name: messages[locale][key] });
 }
@@ -54,8 +62,8 @@ describe("ConsentForm states", () => {
   it("shows only the expired texts without buttons", () => {
     for (const locale of LOCALES) {
       renderConsent(consentView({ status: "expired" }), locale);
-      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(APP_NAME);
-      expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(messages[locale]["consent.expired"]);
+      expect(screen.queryByRole("heading", { name: APP_NAME })).toBeNull();
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(messages[locale]["consent.expired"]);
       expect(screen.getByText(messages[locale]["consent.expired_hint"]).className).toBe(styles.text);
       expect(screen.queryByRole("button")).toBeNull();
       expect(screen.queryByText("Example Agent")).toBeNull();
@@ -66,7 +74,7 @@ describe("ConsentForm states", () => {
   it("shows the redirecting text when done", () => {
     for (const locale of LOCALES) {
       renderConsent(consentView({ status: "done" }), locale);
-      expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(messages[locale]["consent.title"]);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(messages[locale]["consent.title"]);
       expect(screen.getByRole("status").textContent).toBe(messages[locale]["consent.redirecting"]);
       expect(screen.queryByRole("button")).toBeNull();
       cleanup();
@@ -76,16 +84,16 @@ describe("ConsentForm states", () => {
   it("shows the localized error without buttons", () => {
     for (const locale of LOCALES) {
       renderConsent(consentView({ status: "error", formError: "oauth_unavailable" }), locale);
-      expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(messages[locale]["consent.title"]);
-      expect(screen.getByRole("alert").textContent).toBe(messages[locale]["error.oauth_unavailable"]);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(messages[locale]["consent.title"]);
+      announced(messages[locale]["error.oauth_unavailable"]);
       expect(screen.queryByRole("button")).toBeNull();
       cleanup();
     }
   });
 
-  it("shows no alert for an error without a code", () => {
-    renderConsent(consentView({ status: "error" }));
-    expect(screen.queryByRole("alert")).toBeNull();
+  it("keeps the live region empty for an error without a code", () => {
+    const { container } = renderConsent(consentView({ status: "error" }));
+    expect(container.querySelector('[aria-live="polite"]')?.textContent).toBe("");
   });
 });
 
@@ -94,7 +102,7 @@ describe("ConsentForm ready", () => {
     for (const locale of LOCALES) {
       const { container } = renderConsent(consentView(), locale);
       const text = messages[locale];
-      expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(text["consent.title"]);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(text["consent.title"]);
       expect([...container.querySelectorAll("dt")].map((term) => term.textContent)).toEqual([
         text["consent.client"],
         text["consent.redirect_host"],
@@ -125,8 +133,9 @@ describe("ConsentForm ready", () => {
       expect(button(locale, "consent.approve").hasAttribute("disabled")).toBe(false);
       expect(button(locale, "consent.deny").hasAttribute("disabled")).toBe(false);
       expect(button(locale, "consent.approve").className).toBe(buttonStyles.button);
+      expect(button(locale, "consent.deny").className).toBe(`${buttonStyles.button} ${buttonStyles.secondary}`);
       expect(screen.queryByLabelText(text["field.password"])).toBeNull();
-      expect(screen.queryByRole("alert")).toBeNull();
+      expect(container.querySelector('[aria-live="polite"]')?.textContent).toBe("");
       cleanup();
     }
   });
@@ -176,12 +185,30 @@ describe("ConsentForm ready", () => {
     }
   });
 
-  it("disables both buttons while submitting", () => {
-    renderConsent(consentView({ submitting: true }));
+  it("keeps both busy buttons focusable but inactive while submitting", async () => {
+    const view = consentView({ submitting: true });
+    renderConsent(view);
     for (const key of ["consent.approve", "consent.deny"] as const) {
-      expect(button("en", key).hasAttribute("disabled")).toBe(true);
+      expect(button("en", key).hasAttribute("disabled")).toBe(false);
+      expect(button("en", key).getAttribute("aria-disabled")).toBe("true");
       expect(button("en", key).getAttribute("aria-busy")).toBe("true");
     }
+    const user = userEvent.setup();
+    await user.click(button("en", "consent.approve"));
+    await user.click(button("en", "consent.deny"));
+    expect(view.approve).not.toHaveBeenCalled();
+    expect(view.deny).not.toHaveBeenCalled();
+  });
+
+  it("moves focus to the password field when re-authentication is asked", () => {
+    const view = consentView();
+    const { rerender } = renderConsent(view);
+    expect(document.activeElement).toBe(document.body);
+    rerender(<ConsentForm view={{ ...view, needsPassword: true }} locale="en" appName={APP_NAME} />);
+    expect(document.activeElement).toBe(screen.getByLabelText("Password"));
+    button("en", "consent.deny").focus();
+    rerender(<ConsentForm view={{ ...view, needsPassword: true, password: "x" }} locale="en" appName={APP_NAME} />);
+    expect(document.activeElement).toBe(button("en", "consent.deny"));
   });
 
   it("sends approve and deny to the view without navigating", async () => {
@@ -219,9 +246,8 @@ describe("ConsentForm ready", () => {
   it("shows the form error in the locale", () => {
     for (const locale of LOCALES) {
       renderConsent(consentView({ formError: "current_password_invalid" }), locale);
-      const alert = screen.getByRole("alert");
-      expect(alert.textContent).toBe(messages[locale]["error.current_password_invalid"]);
-      expect(within(alert.parentElement ?? alert).getByRole("button").textContent).toBe(
+      const message = announced(messages[locale]["error.current_password_invalid"]);
+      expect(within(message.closest("form") ?? message).getByRole("button").textContent).toBe(
         messages[locale]["consent.approve"],
       );
       cleanup();

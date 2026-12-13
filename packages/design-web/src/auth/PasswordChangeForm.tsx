@@ -1,5 +1,6 @@
 import { errorMessage, t, type Locale } from "@app/i18n";
 import { PASSWORD_LIMITS, type ErrorCode, type LogoutView, type PasswordChangeView } from "@app/logic";
+import { useInvalidFocus } from "../focus";
 import { Button } from "../primitives/Button";
 import { FormError } from "../primitives/FormError";
 import { TextField } from "../primitives/TextField";
@@ -21,17 +22,11 @@ function messageOf(locale: Locale, code: ErrorCode): string {
 
 export function PasswordChangeForm({ view, logout, locale, appName }: PasswordChangeFormProps) {
   const messages = (codes: ErrorCode[] = []) => codes.map((code) => messageOf(locale, code));
+  const form = useInvalidFocus(view.fieldErrors, view.submit);
   return (
     <AuthLayout appName={appName} title={t(locale, "password_change.title")}>
       <p className={styles.text}>{t(locale, "password_change.required_notice")}</p>
-      <form
-        className={styles.form}
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          view.submit();
-        }}
-      >
+      <form className={styles.form} noValidate {...form}>
         <FormError message={view.formError === undefined ? undefined : errorMessage(locale, view.formError, PASSWORD_LIMITS)} />
         <TextField
           id="change-current-password"

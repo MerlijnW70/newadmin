@@ -9,7 +9,7 @@ export const tokens = {
       "text-muted": "#475569",
       "text-inverse": "#f8fafc",
       "border": "#e2e8f0",
-      "border-strong": "#94a3b8",
+      "border-strong": "#8092ab",
       "accent": "#2563eb",
       "accent-hover": "#1d4ed8",
       "accent-contrast": "#ffffff",

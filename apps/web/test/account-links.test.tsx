@@ -84,7 +84,7 @@ function renderApp(routes: Record<string, Respond>, locale: Locale = "en") {
 }
 
 function title(): string | null {
-  return screen.getByRole("heading", { level: 2 }).textContent;
+  return screen.getByRole("heading", { level: 1 }).textContent;
 }
 
 afterEach(() => {
@@ -172,8 +172,8 @@ describe("reset-password route (R2, R5)", () => {
     visit(`/reset-password#token=${TOKEN}`);
     const { count } = renderApp({ [SESSION]: () => session(false) }, "nl");
     await waitFor(() => expect(count(SESSION)).toBe(1));
-    expect(title()).toBe(messages.nl["reset.confirm.title"]);
-    expect(screen.queryByRole("button", { name: messages.nl["shell.sign_out"] })).toBeNull();
+    await waitFor(() => expect(title()).toBe(messages.en["reset.confirm.title"]));
+    expect(screen.queryByRole("button", { name: messages.en["shell.sign_out"] })).toBeNull();
   });
 
   it("offers a new link for an invalid token and goes back to the home page (E1)", async () => {
@@ -228,7 +228,9 @@ describe("login and shell (R4, R6)", () => {
     const button = within(notice).getByRole("button", { name: messages.en["verify.notice.resend"] });
     await userEvent.setup().click(button);
     await waitFor(() => expect(within(notice).getByRole("status").textContent).toBe(messages.en["verify.notice.sent"]));
-    expect(button.hasAttribute("disabled")).toBe(true);
+    expect(button.hasAttribute("disabled")).toBe(false);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(button);
     expect(count(RESEND)).toBe(1);
   });
 

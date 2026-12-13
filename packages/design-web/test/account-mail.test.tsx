@@ -61,14 +61,25 @@ function renderConfirm(view: ResetConfirmView, locale: Locale = "en") {
 }
 
 function title(): string | null {
-  return screen.getByRole("heading", { level: 2 }).textContent;
+  expect(screen.queryByRole("heading", { name: APP_NAME })).toBeNull();
+  return screen.getByRole("heading", { level: 1 }).textContent;
+}
+
+function announced(text: string) {
+  const message = screen.getByText(text);
+  const region = message.closest("[aria-live]");
+  expect(region?.getAttribute("aria-live")).toBe("polite");
+  expect(region?.getAttribute("aria-atomic")).toBe("true");
+}
+
+function silent() {
+  expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe("");
 }
 
 describe("ResetRequestForm (R4)", () => {
   it.each(LOCALES)("shows the email form in %s", async (locale) => {
     const view = requestView({ email: "owner@example.com" });
     renderRequest(view, locale);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(APP_NAME);
     expect(title()).toBe(messages[locale]["reset.request.title"]);
     const email = screen.getByLabelText<HTMLInputElement>(messages[locale]["field.email"]);
     expect(email.value).toBe("owner@example.com");
@@ -79,7 +90,7 @@ describe("ResetRequestForm (R4)", () => {
     expect(screen.getByRole("button", { name: messages[locale]["auth.back_to_login"] }).className).toBe(
       formStyles.switch,
     );
-    expect(screen.queryByRole("alert")).toBeNull();
+    silent();
     await userEvent.setup().click(submit);
     expect(view.submit).toHaveBeenCalledTimes(1);
   });
@@ -98,7 +109,7 @@ describe("ResetRequestForm (R4)", () => {
     const { onBackToLogin } = renderRequest(view, "nl");
     const email = screen.getByLabelText(messages.nl["field.email"]);
     expect(descriptionOf(email)).toEqual([messages.nl["error.invalid_email"]]);
-    expect(screen.getByRole("alert").textContent).toBe(messages.nl["error.unavailable"]);
+    announced(messages.nl["error.unavailable"]);
     const user = userEvent.setup();
     await user.type(email, "a");
     expect(view.setEmail).toHaveBeenCalledWith("a");
@@ -107,10 +118,11 @@ describe("ResetRequestForm (R4)", () => {
     expect(view.submit).not.toHaveBeenCalled();
   });
 
-  it("disables the busy submit button while submitting", () => {
+  it("keeps the busy submit button focusable while submitting", () => {
     renderRequest(requestView({ submitting: true }));
     const submit = screen.getByRole("button", { name: messages.en["reset.request.submit"] });
-    expect(submit.hasAttribute("disabled")).toBe(true);
+    expect(submit.hasAttribute("disabled")).toBe(false);
+    expect(submit.getAttribute("aria-disabled")).toBe("true");
     expect(submit.getAttribute("aria-busy")).toBe("true");
   });
 });
@@ -148,7 +160,7 @@ describe("ResetConfirmForm (R5)", () => {
       messages[locale]["reset.password_mismatch"],
       messages[locale]["error.required"],
     ]);
-    expect(screen.getByRole("alert").textContent).toBe(messages[locale]["error.rate_limited"]);
+    announced(messages[locale]["error.rate_limited"]);
   });
 
   it("passes typed text to the view", async () => {
@@ -161,10 +173,11 @@ describe("ResetConfirmForm (R5)", () => {
     expect(view.setRepeat).toHaveBeenCalledExactlyOnceWith("b");
   });
 
-  it("disables the busy submit button while submitting", () => {
+  it("keeps the busy submit button focusable while submitting", () => {
     renderConfirm(confirmView({ submitting: true }));
     const submit = screen.getByRole("button", { name: messages.en["reset.confirm.submit"] });
-    expect(submit.hasAttribute("disabled")).toBe(true);
+    expect(submit.hasAttribute("disabled")).toBe(false);
+    expect(submit.getAttribute("aria-disabled")).toBe("true");
     expect(submit.getAttribute("aria-busy")).toBe("true");
   });
 
@@ -210,8 +223,7 @@ describe("VerifyEmailResult (R3)", () => {
     (locale, status, key, role) => {
       const view: VerifyEmailView = { status, continueToApp: vi.fn() };
       render(<VerifyEmailResult view={view} locale={locale} appName={APP_NAME} />);
-      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(APP_NAME);
-      expect(title()).toBe(messages[locale]["verify.title"]);
+        expect(title()).toBe(messages[locale]["verify.title"]);
       const text = screen.getByRole(role);
       expect(text.textContent).toBe(messages[locale][key]);
       expect(text.className).toBe(formStyles.text);
@@ -230,7 +242,8 @@ describe("VerifyEmailResult (R3)", () => {
     render(<VerifyEmailResult view={{ ...view, status: "verifying" }} locale="en" appName={APP_NAME} />);
     const busy = screen.getByRole("button", { name: messages.en["verify.continue"] });
     expect(busy.getAttribute("aria-busy")).toBe("true");
-    expect(busy.hasAttribute("disabled")).toBe(true);
+    expect(busy.getAttribute("aria-disabled")).toBe("true");
+    expect(busy.hasAttribute("disabled")).toBe(false);
   });
 });
 
@@ -242,33 +255,42 @@ describe("VerifyNotice (R6)", () => {
     expect(notice.className).toBe(noticeStyles.notice);
     expect(screen.getByText(messages[locale]["verify.notice"]).className).toBe(noticeStyles.text);
     expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.queryByRole("alert")).toBeNull();
+    silent();
     const button = screen.getByRole("button", { name: messages[locale]["verify.notice.resend"] });
     expect(button.hasAttribute("disabled")).toBe(false);
+    expect(button.hasAttribute("aria-disabled")).toBe(false);
     expect(button.closest("form")?.className).toBe(noticeStyles.form);
     await userEvent.setup().click(button);
     expect(view.resend).toHaveBeenCalledTimes(1);
   });
 
-  it.each(LOCALES)("shows the sent state with a disabled button in %s", (locale) => {
-    render(<VerifyNotice view={resendView({ sent: true })} locale={locale} />);
+  it.each(LOCALES)("shows the sent state with a focusable inactive button in %s", async (locale) => {
+    const view = resendView({ sent: true });
+    render(<VerifyNotice view={view} locale={locale} />);
     const status = screen.getByRole("status");
     expect(status.textContent).toBe(messages[locale]["verify.notice.sent"]);
     expect(status.className).toBe(noticeStyles.text);
     const button = screen.getByRole("button", { name: messages[locale]["verify.notice.resend"] });
-    expect(button.hasAttribute("disabled")).toBe(true);
+    expect(button.hasAttribute("disabled")).toBe(false);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
     expect(button.hasAttribute("aria-busy")).toBe(false);
+    const user = userEvent.setup();
+    await user.click(button);
+    expect(button).toBe(document.activeElement);
+    await user.keyboard("{Enter}");
+    expect(view.resend).not.toHaveBeenCalled();
   });
 
   it.each(LOCALES)("shows the form error in %s", (locale) => {
     render(<VerifyNotice view={resendView({ formError: "rate_limited" })} locale={locale} />);
-    expect(screen.getByRole("alert").textContent).toBe(messages[locale]["error.rate_limited"]);
+    announced(messages[locale]["error.rate_limited"]);
   });
 
-  it("disables the busy button while submitting", () => {
+  it("keeps the busy button focusable while submitting", () => {
     render(<VerifyNotice view={resendView({ submitting: true })} locale="en" />);
     const button = screen.getByRole("button", { name: messages.en["verify.notice.resend"] });
-    expect(button.hasAttribute("disabled")).toBe(true);
+    expect(button.hasAttribute("disabled")).toBe(false);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
     expect(button.getAttribute("aria-busy")).toBe("true");
   });
 });

@@ -40,7 +40,7 @@ oauth = { path = "crates/oauth" }
 api = { path = "crates/api" }
 evals = { path = "crates/evals" }
 axum = "0.8"
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "time"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "time", "fs"] }
 tower = "0.5"
 tower-http = { version = "0.6", features = ["limit", "timeout", "trace", "set-header", "request-id", "catch-panic"] }
 serde = { version = "1", features = ["derive"] }

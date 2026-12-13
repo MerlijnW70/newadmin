@@ -1,4 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import layoutStyles from "../src/auth/AuthLayout.module.css";
@@ -71,6 +73,21 @@ describe("TextField", () => {
     expect(input.hasAttribute("aria-describedby")).toBe(false);
   });
 
+  it("turns off capitalisation, correction and spell checking for email only", () => {
+    const { input } = field({ type: "email" });
+    expect(input.getAttribute("autocapitalize")).toBe("none");
+    expect(input.getAttribute("autocorrect")).toBe("off");
+    expect(input.getAttribute("spellcheck")).toBe("false");
+    cleanup();
+    for (const type of ["text", "password"] as const) {
+      const other = field({ type }).input;
+      expect(other.hasAttribute("autocapitalize")).toBe(false);
+      expect(other.hasAttribute("autocorrect")).toBe(false);
+      expect(other.hasAttribute("spellcheck")).toBe(false);
+      cleanup();
+    }
+  });
+
   it("reports the new value on change", async () => {
     const { input, onChange } = field({ value: "" });
     await userEvent.setup().type(input, "x");
@@ -88,39 +105,102 @@ describe("Button", () => {
     return screen.getByRole<HTMLButtonElement>("button", { name: "Go" });
   }
 
-  it("renders an enabled button of the given type", () => {
+  function submitted(props: Partial<Parameters<typeof Button>[0]>) {
+    const onSubmit = vi.fn((event: { preventDefault(): void }) => event.preventDefault());
+    render(
+      <form onSubmit={onSubmit}>
+        <Button type="submit" disabled={false} busy={false} {...props}>
+          Go
+        </Button>
+      </form>,
+    );
+    return { onSubmit, element: screen.getByRole<HTMLButtonElement>("button", { name: "Go" }) };
+  }
+
+  it("renders an enabled primary button of the given type", () => {
     const element = button({ type: "button" });
     expect(element.type).toBe("button");
     expect(element.disabled).toBe(false);
     expect(element.hasAttribute("aria-busy")).toBe(false);
+    expect(element.hasAttribute("aria-disabled")).toBe(false);
     expect(element.className).toBe(buttonStyles.button);
+    cleanup();
+    expect(button({ variant: "primary" }).className).toBe(buttonStyles.button);
   });
 
-  it("disables without busy", () => {
+  it("adds the secondary class for the secondary variant", () => {
+    const element = button({ variant: "secondary" });
+    expect(element.className).toBe(`${buttonStyles.button} ${buttonStyles.secondary}`);
+    expect(buttonStyles.secondary).not.toBe(buttonStyles.button);
+  });
+
+  it("disables natively only for its disabled prop", () => {
     const element = button({ disabled: true });
     expect(element.type).toBe("submit");
     expect(element.disabled).toBe(true);
     expect(element.hasAttribute("aria-busy")).toBe(false);
+    expect(element.hasAttribute("aria-disabled")).toBe(false);
   });
 
-  it("is busy and disabled while busy", () => {
-    const element = button({ busy: true });
-    expect(element.disabled).toBe(true);
+  it("stays focusable and ignores activation while busy", async () => {
+    const { onSubmit, element } = submitted({ busy: true });
+    expect(element.disabled).toBe(false);
     expect(element.getAttribute("aria-busy")).toBe("true");
+    expect(element.getAttribute("aria-disabled")).toBe("true");
+    const user = userEvent.setup();
+    await user.click(element);
+    expect(document.activeElement).toBe(element);
+    await user.keyboard("{Enter}");
+    await user.keyboard(" ");
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("stays focusable and ignores activation while inactive, without being busy", async () => {
+    const { onSubmit, element } = submitted({ inactive: true });
+    expect(element.disabled).toBe(false);
+    expect(element.hasAttribute("aria-busy")).toBe(false);
+    expect(element.getAttribute("aria-disabled")).toBe("true");
+    await userEvent.setup().click(element);
+    expect(document.activeElement).toBe(element);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("submits when neither busy nor inactive", async () => {
+    const { onSubmit, element } = submitted({ inactive: false });
+    await userEvent.setup().click(element);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("FormError", () => {
-  it("renders nothing without a message", () => {
+  it("renders an empty polite live region without a message", () => {
     const { container } = render(<FormError />);
-    expect(container.innerHTML).toBe("");
+    const region = container.firstElementChild;
+    expect(region?.tagName).toBe("DIV");
+    expect(region?.className).toBe(errorStyles.region);
+    expect(region?.getAttribute("aria-live")).toBe("polite");
+    expect(region?.getAttribute("aria-atomic")).toBe("true");
+    expect(region?.childElementCount).toBe(0);
+    expect(region?.textContent).toBe("");
+    expect(container.childElementCount).toBe(1);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("renders an alert with the message", () => {
-    render(<FormError message="Failed" />);
-    const alert = screen.getByRole("alert");
-    expect(alert.textContent).toBe("Failed");
-    expect(alert.className).toBe(errorStyles.alert);
+  it("takes the empty region out of the flex flow only while empty", () => {
+    const css = readFileSync(join(import.meta.dirname, "..", "src", "primitives", "FormError.module.css"), "utf8");
+    expect(css).toContain(".region:empty {\n  position: absolute;\n}");
+    expect(errorStyles.region).not.toBe(errorStyles.alert);
+  });
+
+  it("renders the message inside the polite live region", () => {
+    const { container } = render(<FormError message="Failed" />);
+    const message = screen.getByText("Failed");
+    expect(message.className).toBe(errorStyles.alert);
+    expect(message.parentElement).toBe(container.firstElementChild);
+    expect(message.parentElement?.className).toBe(errorStyles.region);
+    expect(message.parentElement?.getAttribute("aria-live")).toBe("polite");
+    expect(message.parentElement?.getAttribute("aria-atomic")).toBe("true");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 
@@ -131,16 +211,39 @@ describe("AuthLayout", () => {
         <p>Body</p>
       </AuthLayout>,
     );
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("App");
-    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Title");
+    expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual(["Title"]);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Title");
+    expect(screen.getByText("App").tagName).toBe("P");
     expect(screen.getByRole("main").className).toBe(layoutStyles.page);
     const card = container.querySelector("section");
     expect(card?.className).toBe(layoutStyles.card);
     expect(card?.textContent).toBe("AppTitleBodyFoot");
     expect(container.querySelector("footer")?.className).toBe(layoutStyles.footer);
     expect(container.querySelector("header")?.className).toBe(layoutStyles.header);
-    expect(screen.getByRole("heading", { level: 1 }).className).toBe(layoutStyles.appName);
-    expect(screen.getByRole("heading", { level: 2 }).className).toBe(layoutStyles.title);
+    expect(screen.getByText("App").className).toBe(layoutStyles.appName);
+    expect(screen.getByRole("heading", { level: 1 }).className).toBe(layoutStyles.title);
+  });
+
+  it("sets the document title to the screen title and the app name", () => {
+    document.title = "before";
+    const { rerender } = render(
+      <AuthLayout appName="App" title="Title">
+        <p>Body</p>
+      </AuthLayout>,
+    );
+    expect(document.title).toBe("Title · App");
+    rerender(
+      <AuthLayout appName="Other" title="Title">
+        <p>Body</p>
+      </AuthLayout>,
+    );
+    expect(document.title).toBe("Title · Other");
+    rerender(
+      <AuthLayout appName="Other" title="Next">
+        <p>Body</p>
+      </AuthLayout>,
+    );
+    expect(document.title).toBe("Next · Other");
   });
 
   it("omits the footer when none is given", () => {

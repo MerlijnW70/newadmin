@@ -1,5 +1,6 @@
 import { errorMessage, t, type Locale } from "@app/i18n";
 import type { MfaFormView } from "@app/logic";
+import { useInvalidFocus } from "../focus";
 import { Button } from "../primitives/Button";
 import { FormError } from "../primitives/FormError";
 import { TextField } from "../primitives/TextField";
@@ -14,16 +15,10 @@ export interface MfaFormProps {
 
 export function MfaForm({ view, locale, appName }: MfaFormProps) {
   const errors = (view.fieldErrors.code ?? []).map((code) => errorMessage(locale, code));
+  const form = useInvalidFocus(view.fieldErrors, view.submit);
   return (
     <AuthLayout appName={appName} title={t(locale, "mfa.title")}>
-      <form
-        className={styles.form}
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          view.submit();
-        }}
-      >
+      <form className={styles.form} noValidate {...form}>
         <FormError message={view.formError === undefined ? undefined : errorMessage(locale, view.formError)} />
         {view.recovery ? (
           <TextField
@@ -52,7 +47,7 @@ export function MfaForm({ view, locale, appName }: MfaFormProps) {
         <button type="button" className={styles.switch} onClick={view.toggleRecovery}>
           {t(locale, view.recovery ? "mfa.code_label" : "mfa.use_recovery")}
         </button>
-        <Button type="submit" disabled={!view.canSubmit} busy={view.submitting}>
+        <Button type="submit" disabled={false} busy={view.submitting} inactive={!view.canSubmit}>
           {t(locale, "mfa.submit")}
         </Button>
       </form>

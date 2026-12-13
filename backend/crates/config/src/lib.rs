@@ -9,6 +9,7 @@ pub mod outbox;
 pub mod peppol;
 pub mod secrets;
 pub mod settings;
+pub mod web;
 pub mod webauthn;
 
 use std::path::PathBuf;
@@ -23,6 +24,7 @@ pub use outbox::OutboxSettings;
 pub use peppol::PeppolSettings;
 pub use secrets::DataKey;
 pub use settings::{Environment, SecretUrl, Settings};
+pub use web::WebSettings;
 pub use webauthn::WebauthnSettings;
 
 #[derive(Debug, thiserror::Error)]

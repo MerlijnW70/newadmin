@@ -1,5 +1,6 @@
 import { errorMessage, t, type Locale } from "@app/i18n";
 import { PASSWORD_LIMITS, type RegisterFormView } from "@app/logic";
+import { useInvalidFocus } from "../focus";
 import { Button } from "../primitives/Button";
 import { FormError } from "../primitives/FormError";
 import { TextField } from "../primitives/TextField";
@@ -15,6 +16,7 @@ export interface RegisterFormProps {
 
 export function RegisterForm({ view, locale, appName, onSwitchToLogin }: RegisterFormProps) {
   const messages = (codes: string[] = []) => codes.map((code) => errorMessage(locale, code, PASSWORD_LIMITS));
+  const form = useInvalidFocus(view.fieldErrors, view.submit);
   const switchToLogin = (
     <button type="button" className={styles.switch} onClick={onSwitchToLogin}>
       {t(locale, "auth.register.switch_to_login")}
@@ -36,14 +38,7 @@ export function RegisterForm({ view, locale, appName, onSwitchToLogin }: Registe
   }
   return (
     <AuthLayout appName={appName} title={t(locale, "auth.register.title")} footer={switchToLogin}>
-      <form
-        className={styles.form}
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          view.submit();
-        }}
-      >
+      <form className={styles.form} noValidate {...form}>
         <FormError message={view.formError === undefined ? undefined : errorMessage(locale, view.formError, PASSWORD_LIMITS)} />
         <TextField
           id="register-email"
@@ -86,7 +81,7 @@ export function RegisterForm({ view, locale, appName, onSwitchToLogin }: Registe
           errors={messages(view.fieldErrors.organizationName)}
           required
         />
-        <Button type="submit" disabled={!view.canSubmit} busy={view.submitting}>
+        <Button type="submit" disabled={false} busy={view.submitting} inactive={!view.canSubmit}>
           {t(locale, "auth.register.submit")}
         </Button>
       </form>

@@ -14,6 +14,17 @@ const TEXT_PAIRS: ReadonlyArray<readonly [ColorToken, ColorToken]> = [
   ["success-contrast", "success"],
   ["warning-contrast", "warning"],
   ["text-inverse", "text"],
+  ["danger", "surface-sunken"],
+  ["danger", "surface-raised"],
+  ["accent", "surface-raised"],
+];
+const NON_TEXT_PAIRS: ReadonlyArray<readonly [ColorToken, ColorToken]> = [
+  ["border-strong", "surface-raised"],
+  ["border-strong", "surface"],
+  ["focus", "surface-raised"],
+  ["focus", "surface"],
+  ["danger", "surface-raised"],
+  ["danger", "surface"],
 ];
 const THEMES = ["light", "dark"] as const;
 
@@ -58,7 +69,7 @@ describe.each(THEMES)("%s theme contrast", (theme) => {
     expect(contrastRatio(colors[foreground], colors[background])).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("focus against surface reaches 3:1", () => {
-    expect(contrastRatio(colors.focus, colors.surface)).toBeGreaterThanOrEqual(3);
+  it.each(NON_TEXT_PAIRS)("%s on %s reaches 3:1 for non-text UI", (foreground, background) => {
+    expect(contrastRatio(colors[foreground], colors[background])).toBeGreaterThanOrEqual(3);
   });
 });

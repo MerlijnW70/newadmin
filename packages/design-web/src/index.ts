@@ -13,3 +13,4 @@ export { ResetRequestForm, type ResetRequestFormProps } from "./auth/ResetReques
 export { ResetConfirmForm, type ResetConfirmFormProps } from "./auth/ResetConfirmForm";
 export { VerifyEmailResult, type VerifyEmailResultProps } from "./auth/VerifyEmailResult";
 export { VerifyNotice, type VerifyNoticeProps } from "./shell/VerifyNotice";
+export { focusFirstInvalid, useInvalidFocus, type InvalidFocusForm } from "./focus";

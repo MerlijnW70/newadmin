@@ -12,7 +12,6 @@ if (container === null) throw new Error("missing #root element");
 
 const client = createApiClient({ baseUrl: "" });
 const locale = negotiateLocale(navigator.languages);
-document.documentElement.lang = locale;
 
 createRoot(container).render(
   <StrictMode>

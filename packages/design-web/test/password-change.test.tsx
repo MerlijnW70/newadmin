@@ -2,6 +2,7 @@ import { errorMessage, messages, t } from "@app/i18n";
 import { PASSWORD_LIMITS, type LogoutView, type PasswordChangeView } from "@app/logic";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import formStyles from "../src/auth/Form.module.css";
 import { PasswordChangeForm } from "../src/index";
@@ -27,6 +28,29 @@ function logoutView(overrides: Partial<LogoutView> = {}): LogoutView {
   return { logout: vi.fn(), loggingOut: false, formError: undefined, ...overrides };
 }
 
+function announced(text: string) {
+  const region = screen.getByText(text).closest("[aria-live]");
+  expect(region?.getAttribute("aria-live")).toBe("polite");
+  expect(region?.getAttribute("aria-atomic")).toBe("true");
+  return region;
+}
+
+function renderFailing(view: PasswordChangeView) {
+  function Stateful() {
+    const [fieldErrors, setFieldErrors] = useState<PasswordChangeView["fieldErrors"]>({});
+    const current: PasswordChangeView = {
+      ...view,
+      fieldErrors,
+      submit: () => {
+        view.submit();
+        setFieldErrors({ repeat: ["password_mismatch"], password: ["password_length"] });
+      },
+    };
+    return <PasswordChangeForm view={current} logout={logoutView()} locale="en" appName={APP_NAME} />;
+  }
+  return render(<Stateful />);
+}
+
 function renderChange(view: PasswordChangeView, logout: LogoutView = logoutView(), locale: "en" | "nl" = "en") {
   return render(<PasswordChangeForm view={view} logout={logout} locale={locale} appName={APP_NAME} />);
 }
@@ -38,7 +62,7 @@ describe("PasswordChangeForm", () => {
       logoutView(),
       "nl",
     );
-    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(messages.nl["password_change.title"]);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(messages.nl["password_change.title"]);
     expect(screen.getByText(messages.nl["password_change.required_notice"]).className).toBe(formStyles.text);
     const fields = [
       [messages.nl["password_change.current_label"], "change-current-password", "current-password", "a"],
@@ -62,7 +86,7 @@ describe("PasswordChangeForm", () => {
     expect(forms[0]?.className).toBe(formStyles.form);
     expect(screen.getByRole("button", { name: messages.nl["reset.confirm.submit"] }).getAttribute("type")).toBe("submit");
     expect(screen.getByRole("button", { name: messages.nl["shell.sign_out"] }).getAttribute("type")).toBe("submit");
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect([...container.querySelectorAll('[aria-live="polite"]')].map((region) => region.textContent)).toEqual(["", ""]);
   });
 
   it("shows field errors, the mismatch text and the form error", () => {
@@ -86,7 +110,15 @@ describe("PasswordChangeForm", () => {
     expect(descriptionOf(screen.getByLabelText(messages.en["field.repeat_password"]))).toEqual([
       messages.en["reset.password_mismatch"],
     ]);
-    expect(screen.getByRole("alert").textContent).toBe(messages.en["error.rate_limited"]);
+    announced(messages.en["error.rate_limited"]);
+  });
+
+  it("moves focus to the first invalid field after a failed submit", async () => {
+    const view = changeView();
+    renderFailing(view);
+    await userEvent.setup().click(screen.getByRole("button", { name: messages.en["reset.confirm.submit"] }));
+    expect(view.submit).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(screen.getByLabelText(messages.en["field.new_password"]));
   });
 
   it("types and submits through the view", async () => {
@@ -113,7 +145,8 @@ describe("PasswordChangeForm", () => {
     const signOut = screen.getByRole("button", { name: messages.en["shell.sign_out"] });
     const signOutForm = container.querySelectorAll("form")[1];
     if (signOutForm === undefined) throw new Error("no sign-out form");
-    expect(within(signOutForm).getByRole("alert").textContent).toBe(messages.en["error.unavailable"]);
+    expect(announced(messages.en["error.unavailable"])?.closest("form")).toBe(signOutForm);
+    expect(within(signOutForm).getByText(messages.en["error.unavailable"])).toBeTruthy();
     await userEvent.setup().click(signOut);
     expect(logout.logout).toHaveBeenCalledTimes(1);
     expect(view.submit).not.toHaveBeenCalled();

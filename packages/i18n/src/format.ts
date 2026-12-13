@@ -6,7 +6,7 @@ interface NumberOptions {
   readonly maxDecimals?: number;
 }
 
-const CENTS_PER_UNIT = 100n;
+const DECIMAL_BASE = 10n;
 const DECIMAL = /^-?\d+(?:\.\d+)?$/;
 const INVALID_CENTS = "cents must be a safe integer";
 const INVALID_DECIMAL = "value must be a plain dot-decimal string";
@@ -41,12 +41,14 @@ export function formatNumber(
 
 export function formatMoney(locale: Locale, cents: bigint | number, currency: string): string {
   const total = typeof cents === "bigint" ? cents : safeCents(cents);
+  const format = new Intl.NumberFormat(intlTag(locale), { style: "currency", currency });
+  const digits = format.resolvedOptions().maximumFractionDigits ?? 0;
+  const scale = DECIMAL_BASE ** BigInt(digits);
   const negative = total < 0n;
   const magnitude = negative ? -total : total;
-  const fraction = (magnitude % CENTS_PER_UNIT).toString().padStart(2, "0");
-  const amount = `${negative ? "-" : ""}${magnitude / CENTS_PER_UNIT}.${fraction}`;
-  const format = new Intl.NumberFormat(intlTag(locale), { style: "currency", currency, minimumFractionDigits: 2 });
-  return format.format(decimal(amount));
+  const units = `${negative ? "-" : ""}${magnitude / scale}`;
+  const fraction = (magnitude % scale).toString().padStart(digits, "0");
+  return format.format(decimal(`${units}.${fraction}`));
 }
 
 export function formatDecimal(locale: Locale, value: string): string {

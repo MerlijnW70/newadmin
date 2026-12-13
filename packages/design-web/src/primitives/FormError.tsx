@@ -5,10 +5,9 @@ export interface FormErrorProps {
 }
 
 export function FormError({ message }: FormErrorProps) {
-  if (message === undefined) return null;
   return (
-    <p role="alert" className={styles.alert}>
-      {message}
-    </p>
+    <div className={styles.region} aria-live="polite" aria-atomic="true">
+      {message === undefined ? null : <p className={styles.alert}>{message}</p>}
+    </div>
   );
 }

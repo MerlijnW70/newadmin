@@ -97,31 +97,34 @@ describe("SignedIn", () => {
     expect(onLogout).toHaveBeenCalledTimes(1);
   });
 
-  it("makes the sign-out button busy and disabled while logging out", async () => {
+  it("keeps the busy sign-out button focusable while logging out", async () => {
     const { onLogout } = renderSignedIn({ loggingOut: true });
     const button = screen.getByRole("button", { name: messages.en["shell.sign_out"] });
     expect(button.getAttribute("aria-busy")).toBe("true");
-    expect(button.hasAttribute("disabled")).toBe(true);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.hasAttribute("disabled")).toBe(false);
     await userEvent.setup().click(button);
     expect(onLogout).not.toHaveBeenCalled();
   });
 });
 
 describe("SignedIn sign-out error", () => {
-  it("shows a failed sign-out as an alert in the sign-out form", () => {
+  it("announces a failed sign-out politely in the sign-out form", () => {
     renderSignedIn({ logoutError: "unavailable", locale: "nl" });
-    const alert = screen.getByRole("alert");
-    expect(alert.textContent).toBe(messages.nl["error.unavailable"]);
-    expect(alert.closest("form")?.className).toBe(signedInStyles.signOut);
+    const message = screen.getByText(messages.nl["error.unavailable"]);
+    expect(message.closest("[aria-live]")?.getAttribute("aria-live")).toBe("polite");
+    expect(message.closest("form")?.className).toBe(signedInStyles.signOut);
   });
 
   it("shows the generic text for a code without a text", () => {
     renderSignedIn({ logoutError: "no_such_code" });
-    expect(screen.getByRole("alert").textContent).toBe(messages.en["error.unknown_error"]);
+    const message = screen.getByText(messages.en["error.unknown_error"]);
+    expect(message.closest("[aria-live]")?.getAttribute("aria-atomic")).toBe("true");
   });
 
-  it("shows no alert without a sign-out error", () => {
-    renderSignedIn();
+  it("keeps an empty live region without a sign-out error", () => {
+    const { container } = renderSignedIn();
+    expect(container.querySelector('[aria-live="polite"]')?.textContent).toBe("");
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });

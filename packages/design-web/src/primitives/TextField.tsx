@@ -29,6 +29,7 @@ export function TextField({
   const errorIds = errors.map((_, index) => `${id}-error-${index}`);
   const describedBy = [...(hint === undefined ? [] : [hintId]), ...errorIds];
   const invalid = errors.length > 0;
+  const email = type === "email";
   return (
     <div className={styles.field}>
       <label className={styles.label} htmlFor={id}>
@@ -42,6 +43,9 @@ export function TextField({
         autoComplete={autoComplete}
         required={required}
         inputMode={inputMode}
+        autoCapitalize={email ? "none" : undefined}
+        autoCorrect={email ? "off" : undefined}
+        spellCheck={email ? false : undefined}
         aria-invalid={invalid ? true : undefined}
         aria-describedby={describedBy.length > 0 ? describedBy.join(" ") : undefined}
         onChange={(event) => onChange(event.target.value)}

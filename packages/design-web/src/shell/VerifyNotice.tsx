@@ -20,7 +20,7 @@ export function VerifyNotice({ view, locale }: VerifyNoticeProps) {
           view.resend();
         }}
       >
-        <Button type="submit" disabled={view.sent} busy={view.submitting}>
+        <Button type="submit" disabled={false} busy={view.submitting} inactive={view.sent}>
           {t(locale, "verify.notice.resend")}
         </Button>
       </form>

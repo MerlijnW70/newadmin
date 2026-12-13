@@ -32,3 +32,20 @@ Every organization has a daily budget of AI tokens: the input plus output tokens
 - The budget is checked before every model call: each round of a chat, reconcile or quote-drafting turn, and each inbox extraction call.
 - At or over the budget the request is refused with HTTP 429 and code `ai_budget_exhausted`, and no model is called. A turn that reaches the budget after a round records that round's usage, stops, and creates no proposal.
 - The budget resets at midnight Europe/Amsterdam. The eval CLI (`server eval`) is not subject to the budget.
+
+## Serving the web app
+
+In production the server serves the built web app itself, from the same origin as the API:
+
+1. Build the app: `pnpm install --frozen-lockfile` and `pnpm --filter @app/web run build`. This writes `apps/web/dist`.
+2. Point `APP_WEB_DIST_DIR` at that directory, for example `APP_WEB_DIST_DIR=/srv/app/apps/web/dist`, and start the server.
+
+With the setting:
+
+- Files under the directory are served with their content type. Files under `assets/` have content-hashed names and get `Cache-Control: public, max-age=31536000, immutable`; every other file gets `no-cache`.
+- Any other `GET` returns `index.html` with `no-cache`, so client-side routes such as `/oauth/consent` work after a reload.
+- The API keeps its paths: `/api/`, `/mcp`, the OAuth endpoints (`/oauth/authorize`, `/oauth/token`, `/oauth/register`, `/oauth/revoke`), `/.well-known/`, `/health` and `/ready` never return the web app, and unknown paths there keep the API's JSON 404.
+- Paths are resolved inside the directory only: `..`, absolute paths and links that lead outside it fall back to `index.html`.
+- Every web-app response carries `Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff` and a `Permissions-Policy` that denies camera, microphone and geolocation. API responses keep their own stricter headers.
+
+Without the setting the server serves only the API, as before.

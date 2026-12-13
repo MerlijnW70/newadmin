@@ -8,6 +8,7 @@ pub mod request_id;
 pub mod routes;
 pub mod security;
 pub mod session;
+pub mod web_app;
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -147,7 +148,8 @@ pub fn build_router(state: AppState) -> Router {
         .merge(xlsx)
         .merge(chat)
         .merge(mcp)
-        .merge(oauth)
+        .merge(oauth);
+    let router = web_app::reserve(router)
         .layer(middleware::from_fn_with_state(
             state.clone(),
             session::csrf::require_csrf,
@@ -201,7 +203,8 @@ fn shared_layers(router: Router, state: &AppState) -> Router {
         .layer(DefaultBodyLimit::disable())
         .layer(CatchPanicLayer::custom(error_response::panic_response))
         .layer(middleware::from_fn(error_response::render_errors));
-    security::apply_headers(router, &state.settings)
+    let router = security::apply_headers(router, &state.settings);
+    web_app::serve(router, &state.settings.web)
         .layer(
             TraceLayer::new_for_http()
                 .make_span_with(request_span)

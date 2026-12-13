@@ -1,5 +1,6 @@
 import { errorMessage, t, type Locale, type MessageKey } from "@app/i18n";
 import type { ConsentScope, ConsentView } from "@app/logic";
+import { useEffect, useRef } from "react";
 import { AuthLayout } from "../auth/AuthLayout";
 import { Button } from "../primitives/Button";
 import { FormError } from "../primitives/FormError";
@@ -106,9 +107,14 @@ function RequestDetails({ view, locale }: SectionProps) {
 }
 
 function Decision({ view, locale }: SectionProps) {
+  const approveForm = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (view.needsPassword) approveForm.current?.querySelector<HTMLInputElement>("#consent-password")?.focus();
+  }, [view.needsPassword]);
   return (
     <>
       <form
+        ref={approveForm}
         className={styles.form}
         noValidate
         onSubmit={(event) => {
@@ -141,7 +147,7 @@ function Decision({ view, locale }: SectionProps) {
           view.deny();
         }}
       >
-        <Button type="submit" disabled={false} busy={view.submitting}>
+        <Button type="submit" disabled={false} busy={view.submitting} variant="secondary">
           {t(locale, "consent.deny")}
         </Button>
       </form>

@@ -14,3 +14,7 @@ DROP DATABASE "test_template_<id>";
 ```
 
 Each test process keeps one admin connection, named `test_admin_<process id>`, for building the template and for every `CREATE DATABASE` and `DROP DATABASE`, so a test opens few connections and the machine does not run out of local ports.
+
+## Web app
+
+Development keeps the Vite server: run `pnpm dev` in `apps/web` (or `pnpm --filter @app/web dev` from the repository root). It serves the app on http://localhost:5180 and proxies the API paths to the backend (`APP_BACKEND_URL`, default http://127.0.0.1:8080). Leave `APP_WEB_DIST_DIR` empty during development; serving the built app from the server is the production layout described in `operations.md`.

@@ -1,5 +1,5 @@
 import { createApiClient, type components } from "@app/api-client";
-import { messages, type Locale } from "@app/i18n";
+import { DEFAULT_LOCALE, messages, type Locale } from "@app/i18n";
 import { ApiProvider } from "@app/logic";
 import { QueryClient } from "@tanstack/react-query";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
@@ -26,10 +26,10 @@ const REGISTER = "POST /api/v1/auth/register";
 const META_NAME = "Meta Name";
 
 const account: Account = {
-  user: { id: "u1", email: "owner@example.test", display_name: "Owner Person", locale: "nl" },
+  user: { id: "u1", email: "owner@example.test", display_name: "Owner Person", locale: "en" },
   organizations: [
-    { id: "o1", name: "First Org", slug: "first", role: "owner", default_locale: "nl" },
-    { id: "o2", name: "Second Org", slug: "second", role: "member", default_locale: "nl" },
+    { id: "o1", name: "First Org", slug: "first", role: "owner", default_locale: "en" },
+    { id: "o2", name: "Second Org", slug: "second", role: "member", default_locale: "en" },
   ],
 };
 
@@ -85,6 +85,10 @@ function heading(level: number): string | null {
   return screen.getByRole("heading", { level }).textContent;
 }
 
+function announced(text: string) {
+  expect(screen.getByText(text).closest("[aria-live]")?.getAttribute("aria-live")).toBe("polite");
+}
+
 beforeEach(() => {
   document.title = "before";
 });
@@ -101,10 +105,10 @@ describe("App session gate", () => {
 
   it("shows login with the meta name as heading and document title on a 401 (E3)", async () => {
     const { server } = renderApp({ [SESSION]: () => failure(401, "unauthorized"), [META]: meta });
-    await waitFor(() => expect(heading(1)).toBe(META_NAME));
-    expect(heading(2)).toBe(messages.en["auth.login.title"]);
-    expect(document.title).toBe(META_NAME);
-    expect(screen.queryByRole("alert")).toBeNull();
+    await waitFor(() => expect(screen.getByText(META_NAME).tagName).toBe("P"));
+    expect(heading(1)).toBe(messages.en["auth.login.title"]);
+    expect(document.title).toBe(`${messages.en["auth.login.title"]} · ${META_NAME}`);
+    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe("");
     expect(server.paths().sort()).toEqual([SESSION, META]);
   });
 
@@ -112,10 +116,10 @@ describe("App session gate", () => {
     renderApp({ [SESSION]: () => failure(401, "unauthorized"), [META]: meta });
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: messages.en["auth.login.switch_to_register"] }));
-    expect(heading(2)).toBe(messages.en["auth.register.title"]);
+    expect(heading(1)).toBe(messages.en["auth.register.title"]);
     expect(screen.getByLabelText(messages.en["field.organization_name"])).toBeTruthy();
     await user.click(screen.getByRole("button", { name: messages.en["auth.register.switch_to_login"] }));
-    expect(heading(2)).toBe(messages.en["auth.login.title"]);
+    expect(heading(1)).toBe(messages.en["auth.login.title"]);
     expect(screen.queryByLabelText(messages.en["field.organization_name"])).toBeNull();
   });
 
@@ -139,12 +143,12 @@ describe("App session gate", () => {
       [REGISTER]: () => new Response(null, { status: 202, headers: { "content-length": "0" } }),
     });
     const user = await register();
-    await waitFor(() => expect(heading(2)).toBe(messages.en["auth.register.pending.title"]));
+    await waitFor(() => expect(heading(1)).toBe(messages.en["auth.register.pending.title"]));
     expect(screen.getByRole("status").textContent).toBe(messages.en["auth.register.pending"]);
     expect(server.paths().filter((path) => path === REGISTER)).toHaveLength(1);
     expect(server.paths().filter((path) => path === SESSION)).toHaveLength(1);
     await user.click(screen.getByRole("button", { name: messages.en["auth.back_to_login"] }));
-    expect(heading(2)).toBe(messages.en["auth.login.title"]);
+    expect(heading(1)).toBe(messages.en["auth.login.title"]);
   });
 
   it("signs in after a 201 from register", async () => {
@@ -163,11 +167,12 @@ describe("App session gate", () => {
     expect(screen.queryByRole("heading", { name: messages.en["auth.register.pending.title"] })).toBeNull();
   });
 
-  it("uses the neutral fallback name and leaves the title alone until meta is known", async () => {
+  it("uses the neutral fallback name in the layout and the title until meta is known", async () => {
     renderApp({ [SESSION]: () => failure(401, "unauthorized"), [META]: () => failure(500, "internal") }, "nl");
-    await waitFor(() => expect(heading(2)).toBe(messages.nl["auth.login.title"]));
-    expect(heading(1)).toBe(messages.nl["shell.app_name_fallback"]);
-    expect(document.title).toBe("before");
+    await waitFor(() => expect(heading(1)).toBe(messages.nl["auth.login.title"]));
+    expect(screen.getByText(messages.nl["shell.app_name_fallback"]).tagName).toBe("P");
+    const fallback = `${messages.nl["auth.login.title"]} · ${messages.nl["shell.app_name_fallback"]}`;
+    expect(document.title).toBe(fallback);
   });
 
   it("signs in, shows the active organization and signs out with the CSRF header (E4)", async () => {
@@ -197,7 +202,7 @@ describe("App session gate", () => {
     const loginRequest = server.requests.find((request) => new URL(request.url).pathname === "/api/v1/auth/login");
     expect(await loginRequest?.clone().json()).toEqual({ email: "owner@example.test", password: "correct horse battery" });
     await user.click(screen.getByRole("button", { name: messages.en["shell.sign_out"] }));
-    await waitFor(() => expect(heading(2)).toBe(messages.en["auth.login.title"]));
+    await waitFor(() => expect(heading(1)).toBe(messages.en["auth.login.title"]));
     const logout = server.requests.find((request) => new URL(request.url).pathname === "/api/v1/auth/logout");
     expect(logout?.method).toBe("POST");
     expect(logout?.headers.get("x-csrf-token")).toBe("test-csrf");
@@ -216,7 +221,8 @@ describe("App session gate", () => {
     expect(button.hasAttribute("aria-busy")).toBe(false);
     await user.click(button);
     await waitFor(() => expect(button.getAttribute("aria-busy")).toBe("true"));
-    expect(button.hasAttribute("disabled")).toBe(true);
+    expect(button.hasAttribute("disabled")).toBe(false);
+    expect(document.activeElement).toBe(button);
   });
 
   it("shows the signed-in shell and loads no consent request outside the consent path (R2)", async () => {
@@ -231,16 +237,16 @@ describe("App session gate", () => {
     renderApp({ [SESSION]: () => json(200, { account, active_organization_id: null }), [META]: meta }, "nl");
     const header = await screen.findByRole("banner");
     expect(within(header).getAllByRole("definition").map((value) => value.textContent)).toEqual(["Owner Person"]);
-    expect(screen.getByRole("button").textContent).toBe(messages.nl["shell.sign_out"]);
+    expect(screen.getByRole("button").textContent).toBe(messages.en["shell.sign_out"]);
   });
 
   it("shows login with the localized unavailable alert when the session fails (E5)", async () => {
     renderApp({ [SESSION]: () => failure(503, "unavailable"), [META]: meta }, "nl");
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toBe(messages.nl["error.unavailable"]);
-    expect(heading(2)).toBe(messages.nl["auth.login.title"]);
+    await screen.findByText(messages.nl["error.unavailable"]);
+    announced(messages.nl["error.unavailable"]);
+    expect(heading(1)).toBe(messages.nl["auth.login.title"]);
     await userEvent.setup().type(screen.getByLabelText(messages.nl["field.email"]), "a");
-    expect(screen.getByRole("alert").textContent).toBe(messages.nl["error.unavailable"]);
+    announced(messages.nl["error.unavailable"]);
   });
 
   it("prefers the login form's own error over the unavailable fallback", async () => {
@@ -253,7 +259,8 @@ describe("App session gate", () => {
     await user.type(await screen.findByLabelText(messages.en["field.email"]), "owner@example.test");
     await user.type(screen.getByLabelText(messages.en["field.password"]), "wrong password");
     await user.click(screen.getByRole("button", { name: messages.en["auth.login.submit"] }));
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe(messages.en["error.invalid_credentials"]));
+    await screen.findByText(messages.en["error.invalid_credentials"]);
+    announced(messages.en["error.invalid_credentials"]);
   });
 });
 
@@ -273,7 +280,7 @@ describe("App sign-in flows (046)", () => {
     });
     const user = userEvent.setup();
     const current = await screen.findByLabelText(messages.en["password_change.current_label"]);
-    expect(heading(2)).toBe(messages.en["password_change.title"]);
+    expect(heading(1)).toBe(messages.en["password_change.title"]);
     expect(screen.getByText(messages.en["password_change.required_notice"])).toBeTruthy();
     expect(screen.queryByText(messages.en["shell.user"])).toBeNull();
     expect(screen.queryByText(messages.en["shell.signed_in"])).toBeNull();
@@ -300,7 +307,7 @@ describe("App sign-in flows (046)", () => {
       [LOGOUT]: () => new Response(null, { status: 204 }),
     });
     await userEvent.setup().click(await screen.findByRole("button", { name: messages.en["shell.sign_out"] }));
-    await waitFor(() => expect(heading(2)).toBe(messages.en["auth.login.title"]));
+    await waitFor(() => expect(heading(1)).toBe(messages.en["auth.login.title"]));
   });
 
   it("shows a failed sign-out in the shell", async () => {
@@ -310,7 +317,8 @@ describe("App sign-in flows (046)", () => {
       [LOGOUT]: () => failure(503, "unavailable"),
     });
     await userEvent.setup().click(await screen.findByRole("button", { name: messages.en["shell.sign_out"] }));
-    expect((await screen.findByRole("alert")).textContent).toBe(messages.en["error.unavailable"]);
+    await screen.findByText(messages.en["error.unavailable"]);
+    announced(messages.en["error.unavailable"]);
     expect(screen.getByRole("banner")).toBeTruthy();
   });
 
@@ -321,7 +329,7 @@ describe("App sign-in flows (046)", () => {
       "POST /api/v1/account/verify-email/resend": () => failure(401, "unauthorized"),
     });
     await userEvent.setup().click(await screen.findByRole("button", { name: messages.en["verify.notice.resend"] }));
-    await waitFor(() => expect(heading(2)).toBe(messages.en["auth.login.title"]));
+    await waitFor(() => expect(heading(1)).toBe(messages.en["auth.login.title"]));
     expect(screen.queryByText(messages.en["shell.signed_in"])).toBeNull();
   });
 
@@ -366,9 +374,9 @@ describe("main", () => {
     await act(async () => {
       await import("../src/main");
     });
-    await waitFor(() => expect(within(container).getByRole("heading", { level: 1 }).textContent).toBe(META_NAME));
+    await waitFor(() => expect(within(container).getByText(META_NAME).tagName).toBe("P"));
     expect(document.documentElement.lang).toBe("en");
-    expect(within(container).getByRole("heading", { level: 2 }).textContent).toBe(messages.en["auth.login.title"]);
+    expect(within(container).getByRole("heading", { level: 1 }).textContent).toBe(messages.en["auth.login.title"]);
     expect(server.requests.map((request) => new URL(request.url).origin)).toEqual(
       server.requests.map(() => window.location.origin),
     );
@@ -422,7 +430,7 @@ describe("build output (E6)", () => {
     }
   });
 
-  it("has no inline script or style and no fixed lang in index.html", () => {
+  it("has no inline script or style and the default lang in index.html", () => {
     for (const html of [readFileSync(join(WEB_ROOT, "index.html"), "utf8"), readFileSync(join(DIST, "index.html"), "utf8")]) {
       const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
       expect(scripts.length).toBeGreaterThan(0);
@@ -430,7 +438,8 @@ describe("build output (E6)", () => {
         expect(tag).toMatch(/\bsrc="/);
         expect(body.trim()).toBe("");
       }
-      expect(html).not.toMatch(/<style\b|\bstyle\s*=|\blang\s*=/);
+      expect(html).not.toMatch(/<style\b|\bstyle\s*=/);
+      expect([...html.matchAll(/\blang\s*=\s*"([^"]*)"/g)].map((match) => match[1])).toEqual([DEFAULT_LOCALE]);
     }
   });
 });

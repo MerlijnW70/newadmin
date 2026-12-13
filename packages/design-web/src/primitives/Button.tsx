@@ -5,12 +5,24 @@ export interface ButtonProps {
   type: "submit" | "button";
   disabled: boolean;
   busy: boolean;
+  inactive?: boolean;
+  variant?: "primary" | "secondary";
   children: ReactNode;
 }
 
-export function Button({ type, disabled, busy, children }: ButtonProps) {
+export function Button({ type, disabled, busy, inactive = false, variant = "primary", children }: ButtonProps) {
+  const held = busy || inactive;
   return (
-    <button className={styles.button} type={type} disabled={disabled || busy} aria-busy={busy ? true : undefined}>
+    <button
+      className={variant === "secondary" ? `${styles.button} ${styles.secondary}` : styles.button}
+      type={type}
+      disabled={disabled}
+      aria-disabled={held ? true : undefined}
+      aria-busy={busy ? true : undefined}
+      onClick={(event) => {
+        if (held) event.preventDefault();
+      }}
+    >
       {children}
     </button>
   );

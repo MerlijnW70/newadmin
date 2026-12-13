@@ -1,21 +1,50 @@
 import { messages } from "@app/i18n";
-import { cleanup, screen } from "@testing-library/react";
+import type { LoginFormView } from "@app/logic";
+import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import formStyles from "../src/auth/Form.module.css";
+import { LoginForm } from "../src/index";
 import { APP_NAME, descriptionOf, loginView, renderControlledLogin, renderLogin } from "./helpers";
 
 afterEach(cleanup);
 
+function announced(text: string) {
+  const region = screen.getByText(text).closest("[aria-live]");
+  expect(region?.getAttribute("aria-live")).toBe("polite");
+  expect(region?.getAttribute("aria-atomic")).toBe("true");
+}
+
+function renderSubmitting(view: LoginFormView, fieldErrors: LoginFormView["fieldErrors"] = {}) {
+  function Stateful() {
+    const [state, setState] = useState({ submitting: false, fieldErrors: {} });
+    const current: LoginFormView = {
+      ...view,
+      ...state,
+      submit: () => {
+        view.submit();
+        setState({ submitting: Object.keys(fieldErrors).length === 0, fieldErrors: { ...fieldErrors } });
+      },
+    };
+    return <LoginForm view={current} locale="en" appName={APP_NAME} onSwitchToRegister={vi.fn()} onForgotPassword={vi.fn()} />;
+  }
+  return render(<Stateful />);
+}
+
 describe("LoginForm", () => {
   it("renders the layout, labelled fields and actions in the locale", () => {
     const { container } = renderLogin(loginView(), "nl");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(APP_NAME);
-    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(messages.nl["auth.login.title"]);
+    expect(screen.queryByRole("heading", { name: APP_NAME })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(messages.nl["auth.login.title"]);
+    expect(document.title).toBe(`${messages.nl["auth.login.title"]} · ${APP_NAME}`);
     const email = screen.getByLabelText(messages.nl["field.email"]);
     const password = screen.getByLabelText(messages.nl["field.password"]);
     expect(email.getAttribute("type")).toBe("email");
     expect(email.getAttribute("autocomplete")).toBe("email");
+    expect(email.getAttribute("autocapitalize")).toBe("none");
+    expect(email.getAttribute("autocorrect")).toBe("off");
+    expect(email.getAttribute("spellcheck")).toBe("false");
     expect(email.hasAttribute("required")).toBe(true);
     expect(password.getAttribute("type")).toBe("password");
     expect(password.getAttribute("autocomplete")).toBe("current-password");
@@ -24,10 +53,11 @@ describe("LoginForm", () => {
     expect(submit.getAttribute("type")).toBe("submit");
     expect(submit.hasAttribute("disabled")).toBe(false);
     expect(submit.hasAttribute("aria-busy")).toBe(false);
+    expect(submit.hasAttribute("aria-disabled")).toBe(false);
     const form = container.querySelector("form");
     expect(form?.noValidate).toBe(true);
     expect(form?.className).toBe(formStyles.form);
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(container.querySelector('[aria-live="polite"]')?.textContent).toBe("");
   });
 
   it("shows the current values of the view", () => {
@@ -79,38 +109,66 @@ describe("LoginForm", () => {
     expect(window.location.href).toBe(before);
   });
 
-  it("disables the busy submit button while submitting", () => {
+  it("keeps the busy submit button focusable while submitting", () => {
     renderLogin(loginView({ submitting: true, canSubmit: false }));
     const submit = screen.getByRole("button", { name: "Sign in" });
-    expect(submit.hasAttribute("disabled")).toBe(true);
+    expect(submit.hasAttribute("disabled")).toBe(false);
+    expect(submit.getAttribute("aria-disabled")).toBe("true");
     expect(submit.getAttribute("aria-busy")).toBe("true");
   });
 
-  it("disables the submit button when the view cannot submit", () => {
+  it("marks the submit button inactive when the view cannot submit", () => {
     renderLogin(loginView({ canSubmit: false }));
     const submit = screen.getByRole("button", { name: "Sign in" });
-    expect(submit.hasAttribute("disabled")).toBe(true);
+    expect(submit.hasAttribute("disabled")).toBe(false);
+    expect(submit.getAttribute("aria-disabled")).toBe("true");
     expect(submit.hasAttribute("aria-busy")).toBe(false);
   });
 
   it("marks the button busy from submitting alone", () => {
     renderLogin(loginView({ submitting: true }));
     const submit = screen.getByRole("button", { name: "Sign in" });
-    expect(submit.hasAttribute("disabled")).toBe(true);
+    expect(submit.getAttribute("aria-disabled")).toBe("true");
     expect(submit.getAttribute("aria-busy")).toBe("true");
+  });
+
+  it("keeps focus on the submit button while busy and ignores a second activation (E1)", async () => {
+    const view = loginView();
+    renderSubmitting(view);
+    const user = userEvent.setup();
+    const submit = screen.getByRole("button", { name: "Sign in" });
+    await user.click(submit);
+    expect(view.submit).toHaveBeenCalledTimes(1);
+    expect(submit.getAttribute("aria-busy")).toBe("true");
+    expect(document.activeElement).toBe(submit);
+    await user.click(submit);
+    await user.keyboard("{Enter}");
+    expect(view.submit).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(submit);
+  });
+
+  it("moves focus to the first invalid field after a failed submit", async () => {
+    const view = loginView();
+    renderSubmitting(view, { password: ["required"], email: ["required"] });
+    await userEvent.setup().click(screen.getByRole("button", { name: "Sign in" }));
+    expect(document.activeElement).toBe(screen.getByLabelText("Email address"));
+    cleanup();
+    renderSubmitting(loginView(), { password: ["required"] });
+    await userEvent.setup().click(screen.getByRole("button", { name: "Sign in" }));
+    expect(document.activeElement).toBe(screen.getByLabelText("Password"));
   });
 
   it("announces the localized form error in both locales", () => {
     renderLogin(loginView({ formError: "rate_limited" }), "nl");
-    expect(screen.getByRole("alert").textContent).toBe(messages.nl["error.rate_limited"]);
+    announced(messages.nl["error.rate_limited"]);
     cleanup();
     renderLogin(loginView({ formError: "rate_limited" }), "en");
-    expect(screen.getByRole("alert").textContent).toBe(messages.en["error.rate_limited"]);
+    announced(messages.en["error.rate_limited"]);
   });
 
   it("announces unknown form errors with the fallback text", () => {
     renderLogin(loginView({ formError: "teapot" }));
-    expect(screen.getByRole("alert").textContent).toBe(messages.en["error.unknown_error"]);
+    announced(messages.en["error.unknown_error"]);
   });
 
   it("switches to register from a link-style button", async () => {

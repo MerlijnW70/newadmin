@@ -31,3 +31,4 @@ export {
   type ResetConfirmView,
   type ResetRequestView,
 } from "./password_reset";
+export { resolveLocale, useLocale, type AccountLocale, type LocaleSources } from "./locale";
