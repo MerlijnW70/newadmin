@@ -31,6 +31,7 @@ Ground rules, as before:
 
 ```lightjob-scope
 packages/design-web/src/primitives/FormError.tsx
+packages/design-web/src/primitives/FormError.module.css
 packages/design-web/src/auth/MfaForm.tsx
 packages/design-web/src/auth/PasswordChangeForm.tsx
 packages/design-web/test/account-mail.test.tsx
