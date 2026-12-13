@@ -152,7 +152,7 @@ impl World {
         let id: Uuid = query.fetch_one(&mut *tx).await.unwrap();
         Self::line(&mut tx, id, price, "S", 2100).await;
         let number = format!("C-{:04}", self.numbers);
-        Self::finalize(&mut tx, id, &number, "2026-02-01").await;
+        Self::finalize(&mut tx, id, &number, "2026-01-05").await;
         tx.commit().await.unwrap();
     }
 

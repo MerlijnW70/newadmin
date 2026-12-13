@@ -120,14 +120,14 @@ impl World {
         let invoice = document(db, invoice, &invoice_lines).await;
         let second = doc(studio, "invoice", "issued", "F-2026-0002", "2026-03-01");
         let second = document(db, second, &[("Advies telefonisch", "day", "600", "item")]).await;
-        let sent = doc(studio, "quote", "sent", "O-2026-0001", "2026-04-01");
-        let sent = document(db, sent, &[("Advies op afstand", "hour", "90", "item")]).await;
         let accepted = doc(bakery, "quote", "accepted", "O-2026-0002", "2026-02-01");
         let accepted_lines = [
             ("Advies", "hour", "80", "item"),
             ("Ontwerp logo", "lump_sum", "300", "item"),
         ];
         let accepted = document(db, accepted, &accepted_lines).await;
+        let sent = doc(studio, "quote", "sent", "O-2026-0001", "2026-04-01");
+        let sent = document(db, sent, &[("Advies op afstand", "hour", "90", "item")]).await;
         let draft = doc(bakery, "invoice", "draft", "", "");
         document(db, draft, &[("Advies concept", "hour", "70", "item")]).await;
         let declined = doc(bakery, "quote", "declined", "O-2026-0003", "2026-05-02");
