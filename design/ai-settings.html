@@ -117,7 +117,7 @@
             <div id="global-search-box" hidden class="absolute right-0 top-0 z-20 w-[min(24rem,80vw)]">
               <label class="sr-only" for="global-search">Zoeken</label>
               <svg class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
-              <input id="global-search" type="search" placeholder="Zoek klant, factuur of bedrag…" class="w-full h-9 rounded-md border border-slate-200 bg-white pl-8 pr-3 text-[0.875rem] shadow-sm placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+              <input id="global-search" type="search" placeholder="Zoeken…" class="w-full h-9 rounded-md border border-slate-200 bg-white pl-8 pr-3 text-[0.875rem] shadow-sm placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
             </div>
           </div>
           <details data-menu class="relative">
@@ -131,8 +131,6 @@
       </header>
       <main class="w-full max-w-[120rem] mx-auto px-4 sm:px-8 xl:px-12 py-6">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
-        <p class="mb-5 text-[0.875rem] text-slate-500">Bepaal per onderdeel hoeveel de AI zelf mag doen. Handmatig werken blijft altijd mogelijk.</p>
-
         <div class="lg:grid lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-8">
           <nav aria-label="Instellingen" class="-mx-4 px-4 lg:mx-0 lg:px-0 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 text-[0.875rem]">
             <a href="settings-organization.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Organisatie</a>
@@ -146,9 +144,9 @@
         <form class="min-w-0 mt-4 lg:mt-0 space-y-6" onsubmit="return false">
           <!-- Autonomie -->
           <section class="bg-white rounded-xl border border-slate-200 shadow-sm" aria-labelledby="auto-title">
-            <div class="border-b border-slate-100 px-4 sm:px-5 py-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 sm:px-5 py-4">
               <h2 id="auto-title" class="text-[0.9375rem] font-semibold">Autonomie per onderdeel</h2>
-              <p class="mt-0.5 text-[0.875rem] text-slate-500">Versturen naar klanten en betalingen vragen altijd jouw bevestiging, ook bij automatisch.</p>
+              <span class="rounded-full bg-slate-100 text-slate-600 text-[0.75rem] font-medium px-2 py-0.5">Versturen en betalen: altijd bevestigen</span>
             </div>
             <div id="groups" class="divide-y divide-slate-100"></div>
           </section>
@@ -178,16 +176,12 @@
               </div>
               <label class="flex items-center gap-2 sm:mt-6"><input type="checkbox" checked class="rounded border-slate-300 text-indigo-600" /> Waarschuw mij bij 80%</label>
             </div>
-            <p class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[0.8125rem] text-amber-800">Is het budget op, dan pauzeert de AI. Alle schermen werken gewoon handmatig verder.</p>
           </section>
 
           <!-- Agents en koppelingen -->
           <section class="bg-white rounded-xl border border-slate-200 shadow-sm" aria-labelledby="agents-title">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 sm:px-5 py-4">
-              <div>
-                <h2 id="agents-title" class="text-[0.9375rem] font-semibold">Agents en koppelingen</h2>
-                <p class="mt-0.5 text-[0.875rem] text-slate-500">Apps en agents met toegang via OAuth. Ze volgen dezelfde autonomie-instellingen als hierboven.</p>
-              </div>
+              <h2 id="agents-title" class="text-[0.9375rem] font-semibold">Agents en koppelingen</h2>
               <a href="auth-consent.html" class="h-9 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Agent koppelen</a>
             </div>
             <ul class="divide-y divide-slate-100">
@@ -233,7 +227,7 @@
 
         <template id="group-tpl">
           <div class="grid gap-3 px-4 sm:px-5 py-4 lg:grid-cols-[13.75rem_minmax(0,1fr)]">
-            <div><h3 class="g-name text-[0.875rem] font-medium text-slate-900"></h3><p class="g-desc text-[0.8125rem] text-slate-500"></p></div>
+            <h3 class="g-name text-[0.875rem] font-medium text-slate-900"></h3>
             <div class="space-y-3">
               <div class="g-levels inline-flex flex-wrap rounded-lg bg-slate-200/70 p-0.5 text-xs" role="radiogroup"></div>
               <div class="g-limits grid gap-3 sm:grid-cols-3 items-end text-[0.875rem]">
@@ -248,19 +242,18 @@
           (function () {
             const LEVELS = [['voorstel', 'Alleen voorstellen'], ['auto', 'Automatisch met limiet'], ['uit', 'Uit']];
             const GROUPS = [
-              ['facturen', 'Facturen en offertes', 'Concepten maken en regels invullen', 'voorstel', '2.500,00', '20', true],
-              ['inbox', 'Inkoop-inbox', 'Velden herkennen en inkoop boeken', 'auto', '250,00', '10', false],
-              ['bank', 'Bank en betalingen', 'Betalingen koppelen aan facturen', 'voorstel', '1.000,00', '25', true],
-              ['herinneringen', 'Herinneringen', 'Betaalherinneringen klaarzetten', 'auto', '0,00', '5', true],
-              ['klanten', 'Klanten', 'Klantgegevens aanvullen', 'uit', '', '', false]
+              ['facturen', 'Facturen en offertes', 'voorstel', '2.500,00', '20', true],
+              ['inbox', 'Inkoop-inbox', 'auto', '250,00', '10', false],
+              ['bank', 'Bank en betalingen', 'voorstel', '1.000,00', '25', true],
+              ['herinneringen', 'Herinneringen', 'auto', '0,00', '5', true],
+              ['klanten', 'Klanten', 'uit', '', '', false]
             ];
             const tpl = document.getElementById('group-tpl');
             const host = document.getElementById('groups');
-            GROUPS.forEach(([key, name, desc, level, max, day, step]) => {
+            GROUPS.forEach(([key, name, level, max, day, step]) => {
               const n = tpl.content.cloneNode(true);
               n.querySelector('.g-name').textContent = name;
               n.querySelector('.g-name').id = 'g-' + key;
-              n.querySelector('.g-desc').textContent = desc;
               const lv = n.querySelector('.g-levels');
               lv.setAttribute('aria-labelledby', 'g-' + key);
               LEVELS.forEach(([v, label]) => {

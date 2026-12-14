@@ -25,7 +25,6 @@
     <div class="w-full max-w-sm">
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
         <h1 class="text-xl font-semibold tracking-tight">Account aanmaken</h1>
-        <p class="mt-1 text-[0.875rem] text-slate-500">Start met je eigen administratie. Je kunt later collega's uitnodigen.</p>
 
         <form class="mt-5 space-y-4" action="auth-verify-email.html" method="post" onsubmit="location.href=this.getAttribute('action'); return false;" novalidate>
           <div>
@@ -37,7 +36,6 @@
             <label for="reg-org" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">Naam organisatie</label>
             <input id="reg-org" name="organization" type="text" autocomplete="organization" value="Voorbeeld Studio"
               class="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
-            <p class="mt-1 text-[0.75rem] text-slate-500">Dit komt op je offertes en facturen. Later aan te passen.</p>
           </div>
           <div>
             <label for="reg-email" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">E-mailadres</label>
@@ -67,14 +65,13 @@
                 </li>
                 <li class="flex items-center gap-1.5 text-emerald-700">
                   <span class="w-3.5 text-center" aria-hidden="true">✓</span>
-                  <span>Niet gevonden in lijsten met gelekte wachtwoorden <span class="sr-only">(voldaan)</span></span>
+                  <span>Niet gelekt <span class="sr-only">(voldaan)</span></span>
                 </li>
                 <li class="flex items-center gap-1.5 text-emerald-700">
                   <span class="w-3.5 text-center" aria-hidden="true">✓</span>
-                  <span>Bevat niet je naam of e-mailadres <span class="sr-only">(voldaan)</span></span>
+                  <span>Geen naam of e-mailadres <span class="sr-only">(voldaan)</span></span>
                 </li>
               </ul>
-              <p class="mt-1.5 text-slate-400">Tip: een zin van een paar woorden is sterk én makkelijk te onthouden.</p>
             </div>
           </div>
 
@@ -84,11 +81,10 @@
           </label>
 
           <button type="submit" class="w-full h-9 rounded-md bg-indigo-600 text-[0.875rem] font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">Account aanmaken</button>
-          <p class="text-[0.75rem] text-slate-400 text-center">We sturen je een e-mail om je adres te bevestigen.</p>
         </form>
       </div>
       <p class="mt-4 text-center text-[0.875rem] text-slate-500">
-        Heb je al een account? <a href="auth-login.html" class="font-medium text-indigo-600 hover:text-indigo-800">Inloggen</a>
+        <a href="auth-login.html" class="font-medium text-indigo-600 hover:text-indigo-800">Inloggen</a>
       </p>
     </div>
   </main>

@@ -29,7 +29,6 @@
         <div class="mb-2 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Staat: inloggen</div>
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
           <h1 id="login-title" class="text-xl font-semibold tracking-tight">Inloggen</h1>
-          <p class="mt-1 text-[0.875rem] text-slate-500">Welkom terug. Log in om verder te gaan.</p>
 
           <form class="mt-5 space-y-4" action="home.html" method="post" onsubmit="location.href=this.getAttribute('action'); return false;" novalidate>
             <div>
@@ -58,7 +57,7 @@
           </a>
         </div>
         <p class="mt-4 text-center text-[0.875rem] text-slate-500">
-          Nog geen account? <a href="auth-register.html" class="font-medium text-indigo-600 hover:text-indigo-800">Account aanmaken</a>
+          <a href="auth-register.html" class="font-medium text-indigo-600 hover:text-indigo-800">Account aanmaken</a>
         </p>
       </section>
 
@@ -74,14 +73,13 @@
           <form class="mt-4 space-y-4" action="home.html" method="post" onsubmit="location.href=this.getAttribute('action'); return false;" novalidate>
             <div>
               <label for="err-email" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">E-mailadres</label>
-              <input id="err-email" type="email" value="sanne@example.com" aria-invalid="true" aria-describedby="err-help"
+              <input id="err-email" type="email" value="sanne@example.com" aria-invalid="true"
                 class="w-full h-9 rounded-md border border-rose-400 bg-rose-50/40 px-3 text-[0.875rem] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
             </div>
             <div>
               <label for="err-password" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">Wachtwoord</label>
-              <input id="err-password" type="password" value="••••••••••••" aria-invalid="true" aria-describedby="err-help"
+              <input id="err-password" type="password" value="••••••••••••" aria-invalid="true"
                 class="w-full h-9 rounded-md border border-rose-400 bg-rose-50/40 px-3 text-[0.875rem] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
-              <p id="err-help" class="mt-1 text-[0.75rem] text-slate-500">Bij te veel pogingen moet je even wachten voordat je het opnieuw probeert.</p>
             </div>
             <button type="submit" class="w-full h-9 rounded-md bg-indigo-600 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Opnieuw proberen</button>
           </form>
@@ -93,7 +91,6 @@
         <div class="mb-2 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Staat: tweestapsverificatie</div>
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
           <h2 id="mfa-title" class="text-xl font-semibold tracking-tight">Tweestapsverificatie</h2>
-          <p class="mt-1 text-[0.875rem] text-slate-500">Vul de 6-cijferige code in uit je authenticator-app.</p>
           <form class="mt-5 space-y-4" action="home.html" method="post" onsubmit="location.href=this.getAttribute('action'); return false;" novalidate>
             <div>
               <label for="mfa-code" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">Verificatiecode</label>

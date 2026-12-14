@@ -121,7 +121,7 @@
             <div id="global-search-box" hidden class="absolute right-0 top-0 z-20 w-[min(24rem,80vw)]">
               <label class="sr-only" for="global-search">Zoeken</label>
               <svg class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
-              <input id="global-search" type="search" placeholder="Zoek klant, factuur of bedrag…" class="w-full h-9 rounded-md border border-slate-200 bg-white pl-8 pr-3 text-[0.875rem] shadow-sm placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+              <input id="global-search" type="search" placeholder="Zoeken…" class="w-full h-9 rounded-md border border-slate-200 bg-white pl-8 pr-3 text-[0.875rem] shadow-sm placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
             </div>
           </div>
           <details data-menu class="relative">
@@ -135,7 +135,11 @@
       </header>
       <main class="w-full max-w-[120rem] mx-auto px-4 sm:px-8 xl:px-12 py-6">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
-        <p class="mb-5 text-[0.875rem] text-slate-500">Testbedrijf Noord BV · <span class="tabular-nums">€ 1.815,00</span> · resterend <span class="tabular-nums">€ 1.331,00</span></p>
+        <dl class="mb-5 flex flex-wrap gap-x-8 gap-y-2 text-[0.875rem]">
+          <div><dt class="text-[0.75rem] text-slate-500">Klant</dt><dd class="tabular-nums font-medium text-slate-900">Testbedrijf Noord BV</dd></div>
+          <div><dt class="text-[0.75rem] text-slate-500">Totaal</dt><dd class="tabular-nums font-medium text-slate-900">€ 1.815,00</dd></div>
+          <div><dt class="text-[0.75rem] text-slate-500">Resterend</dt><dd class="tabular-nums font-medium text-slate-900">€ 1.331,00</dd></div>
+        </dl>
 
         <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] items-start">
           <section class="min-w-0 rounded-xl border border-slate-200 bg-white">
@@ -146,7 +150,7 @@
 
             <!-- E-mail -->
             <form data-panel="mail" role="tabpanel" class="p-4 sm:p-5 space-y-3 text-[0.875rem]" onsubmit="backToDocument(null, { text: 'Verstuurd naar facturen@example.com' }); return false">
-              <div class="rounded-md bg-indigo-50/70 px-3 py-2 text-[0.8125rem] text-indigo-800"><span class="font-semibold">AI</span> · concepttekst opgesteld door de assistent. Pas gerust aan voor je verstuurt.</div>
+              <div><span class="inline-flex rounded-full bg-indigo-50 px-2 py-0.5 text-[0.75rem] font-medium text-indigo-700">AI-concept</span></div>
               <div class="grid sm:grid-cols-[5rem_minmax(0,1fr)] sm:items-center gap-1 sm:gap-3">
                 <label for="m-to" class="text-[0.8125rem] font-medium text-slate-700">Aan</label>
                 <div class="flex flex-wrap items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1.5 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/15">
@@ -182,7 +186,7 @@ Voorbeeld Studio</textarea>
                 </ul>
               </div>
               <label class="flex items-center gap-2 text-[0.875rem] text-slate-600"><input type="checkbox" checked class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" /> Kopie naar mijzelf</label>
-              <p class="pt-2 border-t border-slate-100 text-[0.8125rem] text-slate-500">Versturen kun je niet terughalen: de klant ontvangt de factuur direct. Corrigeren kan daarna met een creditnota.</p>
+              <p class="pt-2 border-t border-slate-100 text-[0.8125rem] text-slate-500">Versturen is definitief.</p>
               <div class="flex justify-end gap-2">
                 <a href="document.html" class="h-9 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Annuleren</a>
                 <button type="submit" class="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">E-mail versturen</button>
@@ -196,7 +200,7 @@ Voorbeeld Studio</textarea>
                 <button type="button" data-found="no" class="found-btn px-2.5 py-1 rounded-md font-medium">Niet gevonden</button>
               </div>
               <div>
-                <label for="p-id" class="block text-[0.8125rem] font-medium text-slate-700">Peppol-ID van de ontvanger</label>
+                <label for="p-id" class="block text-[0.8125rem] font-medium text-slate-700">Peppol-ID</label>
                 <div class="mt-1 flex gap-2">
                   <input id="p-id" type="text" value="0106:12345678" class="flex-1 min-w-0 h-9 rounded-md border border-slate-200 px-3 tabular-nums focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
                   <button type="button" class="h-9 shrink-0 rounded-md border border-slate-200 bg-white px-3 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50">Opnieuw opzoeken</button>
@@ -204,11 +208,10 @@ Voorbeeld Studio</textarea>
               </div>
               <div data-found-panel="yes" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-emerald-800" role="status">
                 <div class="font-medium">Ontvanger gevonden</div>
-                <div class="text-[0.8125rem]">Testbedrijf Noord BV ontvangt facturen en creditnota's via Peppol (UBL).</div>
+                <div class="text-[0.8125rem]">Testbedrijf Noord BV · UBL</div>
               </div>
               <div data-found-panel="no" class="hidden rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-amber-800" role="status">
-                <div class="font-medium">Niet gevonden in het Peppol-netwerk</div>
-                <div class="text-[0.8125rem]">Controleer het ID bij de klant of verstuur per e-mail met UBL als bijlage.</div>
+                <div class="font-medium">Niet gevonden</div>
               </div>
               <div class="flex justify-end gap-2">
                 <button type="button" data-tab-go="mail" class="h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Toch per e-mail</button>
@@ -219,7 +222,7 @@ Voorbeeld Studio</textarea>
                 <ol class="mt-3 relative border-l border-slate-200 ml-1.5 space-y-3">
                   <li class="pl-4 relative"><span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-4 ring-white"></span><div class="font-medium">UBL aangemaakt en gevalideerd</div><div class="text-[0.8125rem] text-slate-500">14 dec, 10:02</div></li>
                   <li class="pl-4 relative"><span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-4 ring-white"></span><div class="font-medium">Afgegeven aan toegangspunt</div><div class="text-[0.8125rem] text-slate-500">14 dec, 10:02</div></li>
-                  <li class="pl-4 relative"><span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-amber-400 ring-4 ring-white"></span><div class="font-medium">Wacht op ontvangstbevestiging</div><div class="text-[0.8125rem] text-slate-500">Meestal binnen enkele minuten</div></li>
+                  <li class="pl-4 relative"><span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-amber-400 ring-4 ring-white"></span><div class="font-medium">Wacht op ontvangstbevestiging</div></li>
                   <li class="pl-4 relative text-slate-400"><span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-slate-200 ring-4 ring-white"></span><div class="font-medium">Afgeleverd bij ontvanger</div></li>
                 </ol>
               </div>
@@ -239,7 +242,7 @@ Voorbeeld Studio</textarea>
                 <li class="rounded-lg border border-slate-100 px-3 py-2.5">
                   <div class="flex items-center justify-between gap-2"><span class="font-medium">E-mail · poging 2</span><span class="rounded-full bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[0.75rem] font-medium">Afgeleverd</span></div>
                   <div class="mt-0.5 text-[0.8125rem] text-slate-500">facturen@example.com · 2 nov, 15:05</div>
-                  <div class="text-[0.8125rem] text-slate-500">Geopend op 3 nov, 08:41</div>
+                  <div class="text-[0.8125rem] text-slate-500">Geopend 3 nov, 08:41</div>
                 </li>
                 <li class="rounded-lg border border-slate-100 px-3 py-2.5">
                   <div class="flex items-center justify-between gap-2"><span class="font-medium">Peppol · poging 1</span><span class="rounded-full bg-amber-50 text-amber-700 px-2 py-0.5 text-[0.75rem] font-medium">Onderweg</span></div>

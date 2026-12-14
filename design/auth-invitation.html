@@ -30,23 +30,22 @@
           <!-- Uitnodigingskop -->
           <div class="flex items-start gap-3 rounded-lg bg-indigo-50 px-3 py-3">
             <span class="h-9 w-9 shrink-0 rounded-full bg-white text-[0.8125rem] font-semibold text-indigo-700 flex items-center justify-center ring-1 ring-indigo-100" aria-hidden="true">SV</span>
-            <p class="text-[0.875rem] text-slate-700 leading-snug">
-              Je bent uitgenodigd door <span class="font-semibold text-slate-900">Sanne de Vries</span> voor <span class="font-semibold text-slate-900">Voorbeeld Studio</span> als <span class="inline-flex rounded-full bg-white px-1.5 text-[0.75rem] font-medium text-indigo-700 ring-1 ring-indigo-100">Boekhouder</span>
-            </p>
+            <div class="min-w-0 text-[0.875rem] leading-snug">
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="font-semibold text-slate-900">Voorbeeld Studio</span><span class="inline-flex rounded-full bg-white px-1.5 text-[0.75rem] font-medium text-indigo-700 ring-1 ring-indigo-100">Boekhouder</span></div>
+              <div class="mt-0.5 text-[0.8125rem] text-slate-500">Uitnodiging van Sanne de Vries</div>
+            </div>
           </div>
-          <p class="mt-3 text-[0.8125rem] text-slate-500">Als Boekhouder kun je facturen, betalingen en de bank inzien en verwerken. Instellingen en gebruikers beheren kan niet.</p>
-
+          
           <h1 id="new-title" class="mt-5 text-[1rem] font-semibold">Maak je account aan</h1>
           <form class="mt-3 space-y-4" action="home.html" method="post" onsubmit="location.href=this.getAttribute('action'); return false;" novalidate>
             <div>
               <label for="inv-email" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">E-mailadres</label>
-              <input id="inv-email" type="email" value="ruben@example.com" readonly aria-describedby="inv-email-hint"
+              <input id="inv-email" type="email" value="ruben@example.com" readonly
                 class="w-full h-9 rounded-md border border-slate-200 bg-slate-50 px-3 text-[0.875rem] text-slate-600" />
-              <p id="inv-email-hint" class="mt-1 text-[0.75rem] text-slate-400">De uitnodiging is aan dit adres gekoppeld.</p>
             </div>
             <div>
               <label for="inv-name" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">Je naam</label>
-              <input id="inv-name" name="name" type="text" autocomplete="name" placeholder="Voor- en achternaam"
+              <input id="inv-name" name="name" type="text" autocomplete="name" placeholder="Ruben Jansen"
                 class="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
             </div>
             <div>
@@ -62,7 +61,7 @@
             <button type="submit" class="w-full h-9 rounded-md bg-indigo-600 text-[0.875rem] font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">Account aanmaken en accepteren</button>
           </form>
           <p class="mt-4 text-center text-[0.8125rem] text-slate-500">
-            Al een account? <a href="#bestaand" class="font-medium text-indigo-600 hover:text-indigo-800">Inloggen en accepteren</a>
+            <a href="#bestaand" class="font-medium text-indigo-600 hover:text-indigo-800">Inloggen en accepteren</a>
           </p>
         </div>
       </section>
@@ -73,13 +72,13 @@
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
           <div class="flex items-start gap-3 rounded-lg bg-indigo-50 px-3 py-3">
             <span class="h-9 w-9 shrink-0 rounded-full bg-white text-[0.8125rem] font-semibold text-indigo-700 flex items-center justify-center ring-1 ring-indigo-100" aria-hidden="true">SV</span>
-            <p class="text-[0.875rem] text-slate-700 leading-snug">
-              Je bent uitgenodigd door <span class="font-semibold text-slate-900">Sanne de Vries</span> voor <span class="font-semibold text-slate-900">Voorbeeld Studio</span> als <span class="inline-flex rounded-full bg-white px-1.5 text-[0.75rem] font-medium text-indigo-700 ring-1 ring-indigo-100">Boekhouder</span>
-            </p>
+            <div class="min-w-0 text-[0.875rem] leading-snug">
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="font-semibold text-slate-900">Voorbeeld Studio</span><span class="inline-flex rounded-full bg-white px-1.5 text-[0.75rem] font-medium text-indigo-700 ring-1 ring-indigo-100">Boekhouder</span></div>
+              <div class="mt-0.5 text-[0.8125rem] text-slate-500">Uitnodiging van Sanne de Vries</div>
+            </div>
           </div>
 
-          <h2 id="exist-title" class="mt-5 text-[1rem] font-semibold">Log in om te accepteren</h2>
-          <p class="mt-1 text-[0.8125rem] text-slate-500">Voorbeeld Studio verschijnt daarna naast je andere organisaties.</p>
+          <h2 id="exist-title" class="mt-5 text-[1rem] font-semibold">Inloggen</h2>
           <form class="mt-3 space-y-4" action="home.html" method="post" onsubmit="location.href=this.getAttribute('action'); return false;" novalidate>
             <div>
               <label for="ex-email" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">E-mailadres</label>

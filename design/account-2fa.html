@@ -117,7 +117,7 @@
             <div id="global-search-box" hidden class="absolute right-0 top-0 z-20 w-[min(24rem,80vw)]">
               <label class="sr-only" for="global-search">Zoeken</label>
               <svg class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
-              <input id="global-search" type="search" placeholder="Zoek klant, factuur of bedrag…" class="w-full h-9 rounded-md border border-slate-200 bg-white pl-8 pr-3 text-[0.875rem] shadow-sm placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+              <input id="global-search" type="search" placeholder="Zoeken…" class="w-full h-9 rounded-md border border-slate-200 bg-white pl-8 pr-3 text-[0.875rem] shadow-sm placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
             </div>
           </div>
           <details data-menu class="relative">
@@ -131,7 +131,6 @@
       </header>
       <main class="w-full max-w-[120rem] mx-auto px-4 sm:px-8 xl:px-12 py-6">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
-        <p class="mb-5 text-[0.875rem] text-slate-500">Naast je wachtwoord vragen we een code uit een authenticator-app.</p>
         <div class="lg:grid lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-8">
           <nav aria-label="Mijn account" class="-mx-4 px-4 lg:mx-0 lg:px-0 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 text-[0.875rem]">
             <a href="account-profile.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Profiel en taal</a>
@@ -156,14 +155,14 @@
                 <div class="space-y-4 min-w-0">
                   <div>
                     <div class="text-[0.875rem] font-semibold text-slate-900">1. Scan de QR-code</div>
-                    <p class="mt-0.5 text-[0.8125rem] text-slate-500">Open je authenticator-app en scan de code. Lukt scannen niet? Voer dan deze sleutel in:</p>
+                    <div class="mt-2 text-[0.8125rem] font-medium text-slate-700">Sleutel</div>
                     <div class="mt-2 flex flex-wrap items-center gap-2">
                       <code class="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[0.875rem] font-medium tracking-wider tabular-nums text-slate-800 break-all">JBSW Y3DP EHPK 3PXP</code>
                       <button type="button" class="h-8 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-2.5 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50">Kopiëren</button>
                     </div>
                   </div>
                   <div>
-                    <label for="totp" class="text-[0.875rem] font-semibold text-slate-900">2. Voer de code uit de app in</label>
+                    <label for="totp" class="text-[0.875rem] font-semibold text-slate-900">2. Code uit de app</label>
                     <div class="mt-2 flex flex-wrap gap-2">
                       <input id="totp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" class="h-9 w-36 rounded-md border border-slate-200 bg-white px-3 text-[1rem] tracking-[0.3em] tabular-nums text-slate-900 placeholder:text-slate-300 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
                       <button type="button" data-goto="codes" class="h-9 inline-flex items-center justify-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">Bevestigen</button>
@@ -177,7 +176,7 @@
               <div class="px-5 py-4 border-b border-slate-100"><h2 class="text-[0.9375rem] font-semibold">Herstelcodes</h2></div>
               <div class="p-5 space-y-4">
                 <div class="rounded-lg border border-amber-200/80 bg-amber-50/60 px-3 py-2.5 text-[0.8125rem] text-amber-800">
-                  Deze codes zie je maar één keer. Bewaar ze op een veilige plek; elke code werkt één keer als je je telefoon kwijt bent.
+                  Eenmalig zichtbaar
                 </div>
                 <ul class="grid grid-cols-2 sm:grid-cols-5 gap-2 rounded-xl bg-slate-50 border border-slate-200 p-3 font-mono text-[0.875rem] tabular-nums text-slate-800" aria-label="Herstelcodes">
                     <li class="rounded-md bg-white border border-slate-200 px-2 py-1.5 text-center">7F3K-92QD</li>
@@ -197,7 +196,7 @@
                 </div>
                 <label class="flex items-start gap-2 text-[0.875rem] text-slate-700">
                   <input id="saved" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-                  <span>Ik heb de herstelcodes veilig opgeslagen</span>
+                  <span>Herstelcodes opgeslagen</span>
                 </label>
                 <div class="flex justify-end"><button type="button" id="finish" data-goto="on" disabled class="h-9 inline-flex items-center justify-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 disabled:opacity-40 disabled:cursor-not-allowed">Afronden</button></div>
               </div>
@@ -218,8 +217,7 @@
                   <dd class="flex items-center gap-3"><span class="tabular-nums text-slate-900">8 van 10 over</span><button type="button" class="h-8 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-2.5 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50">Nieuwe codes maken</button></dd>
                 </div>
               </dl>
-              <div class="px-5 py-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <p class="text-[0.8125rem] text-slate-500">Uitschakelen vraagt om je wachtwoord. Beheerders krijgen een melding.</p>
+              <div class="px-5 py-4 border-t border-slate-100 flex justify-end gap-3">
                 <button type="button" class="h-9 inline-flex items-center justify-center rounded-md border border-rose-200 bg-white px-3 text-[0.875rem] font-medium text-rose-600 hover:bg-rose-50">Uitschakelen</button>
               </div>
             </section>

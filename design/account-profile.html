@@ -117,7 +117,7 @@
             <div id="global-search-box" hidden class="absolute right-0 top-0 z-20 w-[min(24rem,80vw)]">
               <label class="sr-only" for="global-search">Zoeken</label>
               <svg class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
-              <input id="global-search" type="search" placeholder="Zoek klant, factuur of bedrag…" class="w-full h-9 rounded-md border border-slate-200 bg-white pl-8 pr-3 text-[0.875rem] shadow-sm placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+              <input id="global-search" type="search" placeholder="Zoeken…" class="w-full h-9 rounded-md border border-slate-200 bg-white pl-8 pr-3 text-[0.875rem] shadow-sm placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
             </div>
           </div>
           <details data-menu class="relative">
@@ -131,7 +131,6 @@
       </header>
       <main class="w-full max-w-[120rem] mx-auto px-4 sm:px-8 xl:px-12 py-6">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
-        <p class="mb-5 text-[0.875rem] text-slate-500">Je persoonlijke gegevens. Deze gelden alleen voor jou, niet voor de organisatie.</p>
         <div class="lg:grid lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-8">
           <nav aria-label="Mijn account" class="-mx-4 px-4 lg:mx-0 lg:px-0 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 text-[0.875rem]">
             <a href="account-profile.html" aria-current="page" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 bg-indigo-50 text-indigo-700 font-medium">Profiel en taal</a>
@@ -145,7 +144,6 @@
               <div class="p-5 space-y-4">
                 <div class="flex items-center gap-3">
                   <span class="h-12 w-12 rounded-full bg-slate-100 text-[1rem] font-semibold text-slate-700 flex items-center justify-center" aria-hidden="true">SV</span>
-                  <div class="text-[0.8125rem] text-slate-500">Je initialen worden gebruikt als avatar.</div>
                 </div>
                 <div class="sm:max-w-md">
                   <label for="name" class="block text-[0.8125rem] font-medium text-slate-700">Naam</label>
@@ -157,7 +155,6 @@
                     <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[0.75rem] font-medium text-emerald-700">✓ Geverifieerd</span>
                   </div>
                   <input id="email" type="email" value="sanne@example.com" autocomplete="email" class="mt-1 w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
-                  <p class="mt-1 text-[0.8125rem] text-slate-500">Wijzig je het adres, dan sturen we eerst een bevestigingslink naar het nieuwe adres. Tot je klikt blijft het oude actief.</p>
                 </div>
               </div>
             </section>
@@ -165,7 +162,6 @@
             <section class="bg-white rounded-xl border border-slate-200 shadow-sm">
               <div class="px-5 py-4 border-b border-slate-100">
                 <h2 class="text-[0.9375rem] font-semibold">Taal van de app</h2>
-                <p class="mt-0.5 text-[0.8125rem] text-slate-500">Alleen voor jouw scherm. De taal van offertes en facturen stel je in bij Organisatie.</p>
               </div>
               <fieldset class="p-5">
                 <legend class="sr-only">Taal van de app</legend>
@@ -173,12 +169,12 @@
                   <label class="cursor-pointer rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-300 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60 has-[:checked]:ring-1 has-[:checked]:ring-indigo-600/20 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500/40">
                     <input type="radio" name="ui-lang" value="nl" class="sr-only" checked />
                     <span class="block text-[0.875rem] font-semibold text-slate-900">Nederlands</span>
-                    <span class="mt-0.5 block text-[0.8125rem] text-slate-500">Datums als 14 dec. 2026</span>
+                    <span class="mt-0.5 block text-[0.8125rem] text-slate-500">14 dec. 2026</span>
                   </label>
                   <label class="cursor-pointer rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-300 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60 has-[:checked]:ring-1 has-[:checked]:ring-indigo-600/20 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500/40">
                     <input type="radio" name="ui-lang" value="en" class="sr-only" lang="en" />
                     <span class="block text-[0.875rem] font-semibold text-slate-900" lang="en">English</span>
-                    <span class="mt-0.5 block text-[0.8125rem] text-slate-500">Engelstalige schermen</span>
+                    <span class="mt-0.5 block text-[0.8125rem] text-slate-500" lang="en">Dec 14, 2026</span>
                   </label>
                 </div>
               </fieldset>

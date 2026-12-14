@@ -113,7 +113,7 @@
             <div id="global-search-box" hidden class="absolute right-0 top-0 z-20 w-[min(24rem,80vw)]">
               <label class="sr-only" for="global-search">Zoeken</label>
               <svg class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
-              <input id="global-search" type="search" placeholder="Zoek klant, factuur of bedrag…" class="w-full h-9 rounded-md border border-slate-200 bg-white pl-8 pr-3 text-[0.875rem] shadow-sm placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+              <input id="global-search" type="search" placeholder="Zoeken…" class="w-full h-9 rounded-md border border-slate-200 bg-white pl-8 pr-3 text-[0.875rem] shadow-sm placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
             </div>
           </div>
           <details data-menu class="relative">
@@ -127,11 +127,9 @@
       </header>
       <main class="w-full max-w-[120rem] mx-auto px-4 sm:px-8 xl:px-12 py-6">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
-        <p class="mb-5 text-[0.875rem] text-slate-500">Alles wat de AI of een gekoppelde agent wil doen. Niets wordt uitgevoerd zonder jouw goedkeuring.</p>
-
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="inline-flex flex-wrap rounded-lg bg-slate-200/70 p-0.5 text-xs" role="group" aria-label="Filter op status">
-            <button type="button" aria-pressed="true" class="px-2.5 py-1 rounded-md font-medium bg-white text-slate-900 shadow-sm">Open <span class="tabular-nums text-slate-400">2</span></button>
+            <button type="button" aria-pressed="true" class="px-2.5 py-1 rounded-md font-medium bg-white text-slate-900 shadow-sm">Open</button>
             <button type="button" aria-pressed="false" class="px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-800">Goedgekeurd</button>
             <button type="button" aria-pressed="false" class="px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-800">Afgewezen</button>
             <button type="button" aria-pressed="false" class="px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-800">Verlopen</button>
@@ -175,7 +173,7 @@
               <div>
                 <div class="flex items-center gap-2"><span class="rounded bg-indigo-50 text-indigo-700 text-[0.75rem] font-semibold px-1.5 py-0.5">Voorstel</span><span class="rounded bg-slate-100 text-slate-600 text-[0.75rem] font-medium px-1.5 py-0.5">chat</span></div>
                 <h2 id="d-title" class="mt-1.5 text-[1rem] font-semibold">Factuur aanmaken voor Voorbeeld Drukwerk BV</h2>
-                <p class="text-[0.8125rem] text-slate-500">Model demo · gevraagd door Sanne de Vries · zekerheid <span class="tabular-nums">92%</span></p>
+                <dl class="mt-2 flex flex-wrap gap-x-8 gap-y-1 text-[0.875rem] text-slate-700"><div><dt class="text-[0.75rem] text-slate-500">Model</dt><dd class="tabular-nums font-medium">demo</dd></div><div><dt class="text-[0.75rem] text-slate-500">Gevraagd door</dt><dd class="tabular-nums font-medium">Sanne de Vries</dd></div><div><dt class="text-[0.75rem] text-slate-500">Zekerheid</dt><dd class="tabular-nums font-medium">92%</dd></div></dl>
               </div>
               <span class="rounded-full bg-amber-50 text-amber-800 text-[0.75rem] font-medium px-2 py-0.5">Open · verloopt 21-12-2026</span>
             </header>
@@ -197,7 +195,7 @@
                 </li>
                 <li class="rounded-lg border border-slate-200 p-3">
                   <div class="text-[0.875rem] font-medium text-slate-900">3. Regel toevoegen</div>
-                  <div class="mt-1.5 text-[0.875rem] tabular-nums"><span class="rounded bg-indigo-50 px-1 font-medium text-indigo-700">+ 6 uur · Ontwerp · € 85,00 · 21% · € 510,00</span></div>
+                  <dl class="mt-1.5 inline-flex flex-wrap gap-x-8 gap-y-1 rounded bg-indigo-50 px-2 py-1 text-[0.875rem] text-indigo-700"><div><dt class="text-[0.75rem] text-slate-500">Omschrijving</dt><dd class="tabular-nums font-medium">+ Ontwerp</dd></div><div><dt class="text-[0.75rem] text-slate-500">Aantal</dt><dd class="tabular-nums font-medium">6 uur</dd></div><div><dt class="text-[0.75rem] text-slate-500">Prijs</dt><dd class="tabular-nums font-medium">€ 85,00</dd></div><div><dt class="text-[0.75rem] text-slate-500">Btw</dt><dd class="tabular-nums font-medium">21%</dd></div><div><dt class="text-[0.75rem] text-slate-500">Bedrag</dt><dd class="tabular-nums font-medium">€ 510,00</dd></div></dl>
                 </li>
                 <li class="rounded-lg border border-slate-200 p-3">
                   <div class="text-[0.875rem] font-medium text-slate-900">4. Totalen</div>
@@ -210,9 +208,12 @@
               </ol>
             </section>
 
-            <section class="border-t border-slate-100 px-4 sm:px-5 py-4" aria-label="Waarom">
-              <h3 class="text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400">Waarom</h3>
-              <p class="mt-1 text-[0.875rem] text-slate-700">Uurtarief uit de laatste drie facturen aan deze klant; betaaltermijn 14 dagen uit de klantinstellingen.</p>
+            <section class="border-t border-slate-100 px-4 sm:px-5 py-4" aria-label="Bron">
+              <h3 class="text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400">Bron</h3>
+              <dl class="mt-1.5 grid grid-cols-[6.875rem_minmax(0,1fr)] gap-y-1 text-[0.875rem]">
+                <dt class="text-slate-500">Uurtarief</dt><dd class="text-slate-700">laatste 3 facturen</dd>
+                <dt class="text-slate-500">Betaaltermijn</dt><dd class="text-slate-700">klantinstelling</dd>
+              </dl>
             </section>
 
             <section class="border-t border-slate-100 px-4 sm:px-5 py-4" aria-label="Controles">

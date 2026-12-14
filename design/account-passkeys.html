@@ -117,7 +117,7 @@
             <div id="global-search-box" hidden class="absolute right-0 top-0 z-20 w-[min(24rem,80vw)]">
               <label class="sr-only" for="global-search">Zoeken</label>
               <svg class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
-              <input id="global-search" type="search" placeholder="Zoek klant, factuur of bedrag…" class="w-full h-9 rounded-md border border-slate-200 bg-white pl-8 pr-3 text-[0.875rem] shadow-sm placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+              <input id="global-search" type="search" placeholder="Zoeken…" class="w-full h-9 rounded-md border border-slate-200 bg-white pl-8 pr-3 text-[0.875rem] shadow-sm placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
             </div>
           </div>
           <details data-menu class="relative">
@@ -131,8 +131,7 @@
       </header>
       <main class="w-full max-w-[120rem] mx-auto px-4 sm:px-8 xl:px-12 py-6">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
-        <div class="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <p class="min-w-0 text-[0.875rem] text-slate-500">Inloggen zonder wachtwoord, met je vingerafdruk, gezicht of een beveiligingssleutel.</p>
+        <div class="mb-5 flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="add-open" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Passkey toevoegen</button>
           </div>
@@ -147,11 +146,10 @@
           <div class="min-w-0 mt-4 lg:mt-0 space-y-6">
             <section id="add-panel" hidden class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-5">
               <h2 class="text-[0.9375rem] font-semibold text-indigo-900">Passkey toevoegen</h2>
-              <p class="mt-0.5 text-[0.8125rem] text-indigo-800">Geef de passkey een naam zodat je hem later herkent. Daarna vraagt je browser om te bevestigen.</p>
               <div class="mt-3 flex flex-col sm:flex-row sm:items-end gap-2">
                 <div class="flex-1 sm:max-w-sm">
                   <label for="pk-name" class="block text-[0.8125rem] font-medium text-slate-700">Naam</label>
-                  <input id="pk-name" type="text" placeholder="Bijv. Thuiscomputer" class="mt-1 w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+                  <input id="pk-name" type="text" placeholder="Thuiscomputer" class="mt-1 w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
                 </div>
                 <button type="button" class="h-9 inline-flex items-center justify-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">Doorgaan</button>
                 <button type="button" id="add-cancel" class="h-9 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">Annuleren</button>
@@ -187,7 +185,7 @@
                 <li data-key class="px-5 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                   <div class="min-w-0 flex-1">
                     <div class="font-medium text-slate-900">Beveiligingssleutel</div>
-                    <div class="text-[0.8125rem] text-slate-500">Toegevoegd 5 dec. 2026 · laatst gebruikt: Nog niet gebruikt</div>
+                    <div class="text-[0.8125rem] text-slate-500">Toegevoegd 5 dec. 2026 · nog niet gebruikt</div>
                   </div>
                   <div class="flex gap-1.5">
                     <button type="button" class="h-8 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-2.5 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50" aria-label="Beveiligingssleutel hernoemen">Hernoemen</button>
@@ -195,7 +193,6 @@
                   </div>
                 </li>
               </ul>
-              <div class="px-5 py-3 border-t border-slate-100 text-[0.8125rem] text-slate-500">Je wachtwoord blijft werken als reserve. Verwijderen vraagt om bevestiging met je wachtwoord.</div>
             </section>
           </div>
         </div>
