@@ -27,6 +27,7 @@ packages/design-web/src/document/LineWrite.tsx
 packages/design-web/src/document/TiersPanel.tsx
 packages/design-web/test/decimal-input.test.tsx
 packages/design-web/test/lines-write.test.tsx
+apps/web/test/app.test.tsx
 ```
 
 ```lightjob-gate
@@ -55,6 +56,8 @@ R4: Tests.
 - `logic/test/line_preview.test.ts`: `isZeroText` for each case in R1.
 - `design-web/test/decimal-input.test.tsx`: E1 to E4.
 - `design-web/test/lines-write.test.tsx`: E5.
+
+R5 (v2): `apps/web/test/app.test.tsx`, test "app sources have no CSS files and no inline styles", walks the whole package folder including `node_modules` and `dist` and only then filters them out. Under load it passes its 5-second limit (it failed the gate of delivery 1). It lists the top level of the package, skips `node_modules` and `dist` there, and walks only the remaining entries; what it asserts is unchanged. No timeout is raised.
 
 ## Edge cases
 E1: Value "0": focus shows an empty field; typing "95" shows "95" and reports "95"; blur keeps "95".
