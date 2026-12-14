@@ -27,7 +27,12 @@
       gap: 1.5rem;
       align-items: start;
     }
-    @media (min-width: 1120px) {
+    /* Measured against the block's own width (rem follows the root size), so the
+       summary card only goes beside the lines when the lines keep their full width */
+    .workspace-host {
+      container-type: inline-size;
+    }
+    @container (min-width: 65rem) {
       .workspace-grid {
         grid-template-columns: minmax(0, 1fr) 18.5rem;
       }
@@ -71,13 +76,31 @@
     .field-input:focus {
       outline: none;
     }
+    /* Embedded (iframe or ?embed=1): the host screen owns the switchers; fill the frame.
+       The small padding keeps the cards' shadows inside the frame. */
+    html.is-embedded body {
+      min-height: 0;
+    }
+    html.is-embedded [data-preview-switchers] {
+      display: none;
+    }
+    html.is-embedded main.workspace-host {
+      max-width: none;
+      margin: 0;
+      padding: 0.25rem;
+    }
   </style>
+  <script>
+    if (window.self !== window.top || new URLSearchParams(location.search).get('embed') === '1') {
+      document.documentElement.classList.add('is-embedded');
+    }
+  </script>
   <style>html{font-size:clamp(16px,calc(16px + (100vw - 1440px) * 0.003571),20px)}</style>
 </head>
 <body class="min-h-screen text-slate-900">
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+  <main class="workspace-host max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
     <!-- Minimal view & document type switcher (to preview all supported states) -->
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <div data-preview-switchers class="mb-4 flex flex-wrap items-center justify-between gap-2">
       <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-xs" role="tablist" aria-label="Weergave">
         <button type="button" data-mode="scan" class="mode-btn px-2.5 py-1 rounded-md font-medium transition-all">Scan-stand</button>
         <button type="button" data-mode="write" class="mode-btn px-2.5 py-1 rounded-md font-medium transition-all">Schrijf-stand</button>
@@ -193,9 +216,18 @@
         }
       ];
 
+      /* Embedded mode: the host screen passes ?embed=1&kind=quote|invoice[&number=…][&mode=…] */
+      const params = new URLSearchParams(location.search);
+      const embed = {
+        on: document.documentElement.classList.contains('is-embedded'),
+        kind: ['quote', 'invoice'].includes(params.get('kind')) ? params.get('kind') : null,
+        number: params.get('number'),
+        mode: ['scan', 'write', 'client'].includes(params.get('mode')) ? params.get('mode') : null
+      };
+
       const state = {
-        docType: 'quote',        // 'quote' | 'invoice'
-        mode: 'write',           // 'scan' | 'write' | 'client'
+        docType: (embed.on && embed.kind) || 'quote',  // 'quote' | 'invoice'
+        mode: (embed.on && embed.mode) || 'write',     // 'scan' | 'write' | 'client'
         lines: initialLines,
         activeIdx: 0,
         panel: 'tiers',          // null | 'details' | 'tiers' | 'date'
@@ -1136,10 +1168,16 @@
         draft: null
       };
 
-      function documentLabel() {
+      function documentLabelDefault() {
         return state.docType === 'quote'
           ? { kind: 'Offerte', number: 'O-2026-0012' }
           : { kind: 'Factuur', number: 'F-2026-0042' };
+      }
+
+      function documentLabel() {
+        const label = documentLabelDefault();
+        if (embed.on && embed.number) label.number = escapeHtml(embed.number);
+        return label;
       }
 
       function clientField(key, label, attrs) {
@@ -1171,7 +1209,7 @@
         if (!host) return;
         const d = client.data;
         const doc = documentLabel();
-        const issued = state.docType === 'invoice';
+        const issued = state.docType === 'invoice' && !(embed.on && embed.number === 'Concept');
         const summary = `
           <button type="button" data-client-toggle aria-expanded="${client.open}"
             class="w-full flex items-center gap-3 px-4 h-12 text-left rounded-2xl hover:bg-slate-50/80 transition-colors">
@@ -1274,6 +1312,10 @@
             active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'
           }`;
         });
+        // Embedded: the host screen shows the view switch, so tell it the current mode
+        if (embed.on && window.parent !== window) {
+          window.parent.postMessage({ type: 'regelblok:mode', mode: state.mode }, '/');
+        }
       }
 
       function renderAll(focusTarget) {
@@ -1708,6 +1750,15 @@
             state.menuOpen = false;
             renderAll();
           }
+        });
+
+        // Embedded: the host screen's view switch sets the mode
+        window.addEventListener('message', (e) => {
+          if (e.source !== window.parent || !e.data || e.data.type !== 'regelblok:set-mode') return;
+          if (!['scan', 'write', 'client'].includes(e.data.mode) || e.data.mode === state.mode) return;
+          state.mode = e.data.mode;
+          state.menuOpen = false;
+          renderAll();
         });
 
         bindClientCard();

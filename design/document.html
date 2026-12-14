@@ -80,15 +80,35 @@
           </details>
         </div>
       </header>
-      <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <main class="w-full max-w-[120rem] mx-auto px-4 sm:px-8 xl:px-12 pt-4 sm:pt-5">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
-        <!-- Demo: wissel tussen documentstatussen -->
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <nav aria-label="Kruimelpad" class="text-[0.8125rem] text-slate-500"><a href="documents.html" class="hover:text-indigo-700">Offertes &amp; facturen</a> <span class="text-slate-300">/</span> <span class="text-slate-700" data-show="uitgegeven">F-2026-0012</span><span class="text-slate-700" data-show="concept">Concept</span><span class="text-slate-700" data-show="offerte">OF-2026-0003</span></nav>
-          <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-xs" role="group" aria-label="Voorbeeldstatus">
-            <button type="button" data-state="concept" class="state-btn px-2.5 py-1 rounded-md font-medium">Concept</button>
-            <button type="button" data-state="uitgegeven" class="state-btn px-2.5 py-1 rounded-md font-medium">Uitgegeven</button>
-            <button type="button" data-state="offerte" class="state-btn px-2.5 py-1 rounded-md font-medium">Offerte</button>
+        <!-- Kopregel: kruimelpad, status, en rechts de acties van dit scherm -->
+        <div class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <nav aria-label="Kruimelpad" class="flex items-center gap-2 min-w-0 text-[0.875rem]">
+            <a href="documents.html" class="text-slate-500 hover:text-indigo-700">Offertes &amp; facturen</a>
+            <span class="text-slate-300" aria-hidden="true">/</span>
+            <h1 class="font-semibold text-slate-900 tabular-nums"><span data-show="uitgegeven">F-2026-0012</span><span data-show="concept">Concept</span><span data-show="offerte">OF-2026-0003</span></h1>
+          </nav>
+          <span data-show="concept" class="rounded-full bg-slate-100 text-slate-600 px-2 py-0.5 text-[0.75rem] font-medium">Concept · nummer volgt bij uitgeven</span>
+          <span data-show="uitgegeven" class="rounded-full bg-rose-50 text-rose-700 px-2 py-0.5 text-[0.75rem] font-medium tabular-nums">Te laat · 12 dagen · € 1.331,00 open</span>
+          <span data-show="offerte" class="rounded-full bg-indigo-50 text-indigo-700 px-2 py-0.5 text-[0.75rem] font-medium">Verstuurd · wacht op klant</span>
+
+          <div class="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-[0.75rem]" role="group" aria-label="Weergave van de regels">
+              <button type="button" data-mode="scan" class="mode-btn px-2.5 py-1 rounded-md font-medium">Scan</button>
+              <button type="button" data-mode="write" class="mode-btn px-2.5 py-1 rounded-md font-medium">Schrijf</button>
+              <button type="button" data-mode="client" class="mode-btn px-2.5 py-1 rounded-md font-medium">Klantweergave</button>
+            </div>
+            <button type="button" id="history-open" aria-haspopup="dialog" aria-controls="history" aria-expanded="false" class="text-[0.875rem] font-medium text-slate-600 hover:text-slate-900">Geschiedenis</button>
+            <!-- Demo: wissel tussen documentstatussen (alleen in dit ontwerp) -->
+            <div class="flex items-center gap-1.5 pl-4 border-l border-slate-200">
+              <span class="text-[0.75rem] text-slate-400" aria-hidden="true">Voorbeeld</span>
+              <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-[0.75rem]" role="group" aria-label="Voorbeeldstatus">
+                <button type="button" data-state="concept" class="state-btn px-2.5 py-1 rounded-md font-medium">Concept</button>
+                <button type="button" data-state="uitgegeven" class="state-btn px-2.5 py-1 rounded-md font-medium">Uitgegeven</button>
+                <button type="button" data-state="offerte" class="state-btn px-2.5 py-1 rounded-md font-medium">Offerte</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -98,128 +118,125 @@
           <button type="button" class="font-medium text-amber-900 underline underline-offset-2 hover:no-underline">Opnieuw laden</button>
         </div>
 
-        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18.75rem] items-start">
-          <div class="min-w-0 space-y-5">
-            <!-- Kopkaart -->
-            <section class="rounded-xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="doc-title">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="rounded-md bg-slate-100 text-slate-700 text-[0.75rem] font-semibold uppercase tracking-wide px-1.5 py-0.5" data-show="concept uitgegeven">Factuur</span>
-                <span class="rounded-md bg-slate-100 text-slate-700 text-[0.75rem] font-semibold uppercase tracking-wide px-1.5 py-0.5" data-show="offerte">Offerte</span>
-                <h1 id="doc-title" class="text-xl font-semibold tracking-tight">
-                  <span data-show="uitgegeven">F-2026-0012</span><span data-show="concept" class="text-slate-500 italic">Concept</span><span data-show="offerte">OF-2026-0003</span>
-                </h1>
-                <span data-show="concept" class="rounded-full bg-slate-100 text-slate-600 px-2 py-0.5 text-[0.75rem] font-medium">Concept · nummer volgt bij uitgeven</span>
-                <span data-show="uitgegeven" class="rounded-full bg-rose-50 text-rose-700 px-2 py-0.5 text-[0.75rem] font-medium">Te laat · 12 dagen</span>
-                <span data-show="offerte" class="rounded-full bg-indigo-50 text-indigo-700 px-2 py-0.5 text-[0.75rem] font-medium">Verstuurd · wacht op klant</span>
+        <!-- Documentgegevens: één regel, opent naar de velden (zelfde patroon als de klantkaart in het regelblok) -->
+        <section id="meta" class="mb-3 bg-white rounded-2xl border border-slate-200/90 shadow-sm" aria-label="Documentgegevens">
+          <button type="button" id="meta-toggle" aria-expanded="false" aria-controls="meta-fields" class="w-full flex items-center gap-3 px-4 h-12 text-left rounded-2xl hover:bg-slate-50/80 transition-colors">
+            <span id="meta-summary" class="min-w-0 flex-1 truncate text-[0.875rem] text-slate-500 tabular-nums"></span>
+            <svg id="meta-chevron" class="h-4 w-4 shrink-0 text-slate-400 transition-transform" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+            </svg>
+          </button>
+          <div id="meta-fields" hidden class="border-t border-slate-100 p-4">
+            <div class="grid gap-x-4 gap-y-3 text-[0.875rem] [grid-template-columns:repeat(auto-fill,minmax(12rem,1fr))]">
+              <div>
+                <label for="d-date" class="block text-[0.75rem] font-medium text-slate-500 mb-1">Datum</label>
+                <input id="d-date" type="date" value="2026-11-02" class="w-full h-9 rounded-md border border-slate-200 px-3 tabular-nums focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
               </div>
-
-              <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-4 gap-y-3 text-[0.875rem]">
-                <div class="sm:col-span-2 xl:col-span-1">
-                  <span class="block text-[0.8125rem] font-medium text-slate-700" id="client-lbl">Klant</span>
-                  <button type="button" aria-labelledby="client-lbl client-val" class="mt-1 w-full h-9 flex items-center justify-between rounded-md border border-slate-200 bg-white px-3 text-left hover:border-slate-300">
-                    <span id="client-val" class="truncate font-medium">Testbedrijf Noord BV</span><span class="text-slate-400 text-[0.75rem]">Wijzigen</span>
-                  </button>
-                </div>
-                <div>
-                  <label for="d-date" class="block text-[0.8125rem] font-medium text-slate-700">Datum</label>
-                  <input id="d-date" type="date" value="2026-11-02" class="mt-1 w-full h-9 rounded-md border border-slate-200 px-3 tabular-nums focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
-                </div>
-                <div>
-                  <label for="d-due" class="block text-[0.8125rem] font-medium text-slate-700"><span data-show="concept uitgegeven">Vervaldatum</span><span data-show="offerte">Geldig tot</span></label>
-                  <input id="d-due" type="date" value="2026-12-02" class="mt-1 w-full h-9 rounded-md border border-slate-200 px-3 tabular-nums focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
-                </div>
-                <div>
-                  <label for="d-ref" class="block text-[0.8125rem] font-medium text-slate-700">Referentie</label>
-                  <input id="d-ref" type="text" value="Inkooporder 2026-118" class="mt-1 w-full h-9 rounded-md border border-slate-200 px-3 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
-                </div>
-                <div>
-                  <label for="d-disc" class="block text-[0.8125rem] font-medium text-slate-700">Documentkorting</label>
-                  <div class="mt-1 flex">
-                    <input id="d-disc" type="text" inputmode="decimal" value="5" class="w-full min-w-0 h-9 rounded-l-md border border-slate-200 px-3 text-right tabular-nums text-emerald-700 font-medium focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
-                    <label for="d-disc-kind" class="sr-only">Soort korting</label>
-                    <select id="d-disc-kind" class="h-9 rounded-r-md border border-l-0 border-slate-200 bg-slate-50 px-2 text-[0.8125rem] text-slate-600"><option>%</option><option>€</option></select>
-                  </div>
-                </div>
-                <div>
-                  <label for="d-lang" class="block text-[0.8125rem] font-medium text-slate-700">Taal</label>
-                  <select id="d-lang" class="mt-1 w-full h-9 rounded-md border border-slate-200 bg-white px-2 focus:outline-none focus:border-indigo-500"><option>Nederlands</option><option>Engels</option></select>
-                </div>
-                <div class="sm:col-span-2 xl:col-span-3">
-                  <label for="d-notes" class="block text-[0.8125rem] font-medium text-slate-700">Notities <span class="font-normal text-slate-400">· zichtbaar op het document</span></label>
-                  <textarea id="d-notes" rows="2" class="mt-1 w-full rounded-md border border-slate-200 px-3 py-2 text-[0.875rem] leading-relaxed focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15">Graag bij betaling het factuurnummer vermelden. Bedankt voor de prettige samenwerking.</textarea>
+              <div>
+                <label for="d-due" class="block text-[0.75rem] font-medium text-slate-500 mb-1"><span data-show="concept uitgegeven">Vervaldatum</span><span data-show="offerte">Geldig tot</span></label>
+                <input id="d-due" type="date" value="2026-12-02" class="w-full h-9 rounded-md border border-slate-200 px-3 tabular-nums focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+              </div>
+              <div>
+                <label for="d-ref" class="block text-[0.75rem] font-medium text-slate-500 mb-1">Referentie</label>
+                <input id="d-ref" type="text" value="Inkooporder 2026-118" class="w-full h-9 rounded-md border border-slate-200 px-3 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+              </div>
+              <div>
+                <label for="d-disc" class="block text-[0.75rem] font-medium text-slate-500 mb-1">Documentkorting</label>
+                <div class="flex">
+                  <input id="d-disc" type="text" inputmode="decimal" value="5" class="w-full min-w-0 h-9 rounded-l-md border border-slate-200 px-3 text-right tabular-nums text-emerald-700 font-medium focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+                  <label for="d-disc-kind" class="sr-only">Soort korting</label>
+                  <select id="d-disc-kind" class="h-9 rounded-r-md border border-l-0 border-slate-200 bg-slate-50 px-2 text-[0.8125rem] text-slate-600"><option>%</option><option>€</option></select>
                 </div>
               </div>
-            </section>
-
-            <!-- Regelblok: ontwerp eigenaar (body.html), ingesloten; hoogte volgt de inhoud -->
-            <iframe id="regels" src="body.html" title="Regels" scrolling="no" class="block w-full border-0"></iframe>
-
-            <!-- Actiebalk per status -->
-            <div class="sticky bottom-0 z-[5] -mx-4 sm:mx-0 border-t sm:border border-slate-200 bg-white/95 backdrop-blur sm:rounded-xl px-4 py-3 flex flex-wrap items-center gap-2">
-              <div data-show="concept" class="contents">
-                <button type="button" class="h-9 rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Uitgeven</button>
-                <span class="text-[0.8125rem] text-slate-500">Krijgt dan nummer F-2026-0014 en is niet meer te wijzigen.</span>
-                <button type="button" class="ml-auto h-9 rounded-md border border-rose-200 bg-white px-3 text-[0.875rem] font-medium text-rose-600 hover:bg-rose-50">Verwijderen</button>
+              <div>
+                <label for="d-lang" class="block text-[0.75rem] font-medium text-slate-500 mb-1">Taal</label>
+                <select id="d-lang" class="w-full h-9 rounded-md border border-slate-200 bg-white px-2 focus:outline-none focus:border-indigo-500"><option>Nederlands</option><option>Engels</option></select>
               </div>
-              <div data-show="uitgegeven" class="contents">
-                <a href="document-send.html" class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Versturen</a>
-                <a href="document-payment.html" class="h-9 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Betaling registreren</a>
-                <button type="button" class="h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">PDF</button>
-                <button type="button" class="h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">UBL</button>
-                <a href="document-payment.html#credit" class="ml-auto h-9 inline-flex items-center rounded-md border border-rose-200 bg-white px-3 text-[0.875rem] font-medium text-rose-600 hover:bg-rose-50">Creditnota</a>
-              </div>
-              <div data-show="offerte" class="contents">
-                <button type="button" class="h-9 rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Omzetten naar factuur</button>
-                <button type="button" class="h-9 rounded-md border border-emerald-200 bg-emerald-50 px-3 text-[0.875rem] font-medium text-emerald-700 hover:bg-emerald-100">Accepteren</button>
-                <button type="button" class="h-9 rounded-md border border-rose-200 bg-white px-3 text-[0.875rem] font-medium text-rose-600 hover:bg-rose-50">Afwijzen</button>
-                <a href="document-send.html" class="ml-auto h-9 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Versturen</a>
+              <div class="col-span-full">
+                <label for="d-notes" class="block text-[0.75rem] font-medium text-slate-500 mb-1">Notities <span class="font-normal text-slate-400">· zichtbaar op het document</span></label>
+                <textarea id="d-notes" rows="2" class="w-full max-w-[64rem] block rounded-md border border-slate-200 px-3 py-2 text-[0.875rem] leading-relaxed focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15">Graag bij betaling het factuurnummer vermelden. Bedankt voor de prettige samenwerking.</textarea>
               </div>
             </div>
           </div>
+        </section>
 
-          <!-- Rechterkolom -->
-          <aside class="min-w-0 space-y-4">
-            <section class="rounded-xl border border-slate-200 bg-white p-5" aria-labelledby="tl-title">
-              <h2 id="tl-title" class="text-sm font-semibold">Status</h2>
-              <ol class="mt-3 relative border-l border-slate-200 ml-1.5 space-y-3.5 text-[0.875rem]">
-                <li class="pl-4 relative"><span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-slate-300 ring-4 ring-white"></span><div class="font-medium">Concept aangemaakt</div><div class="text-[0.8125rem] text-slate-500">Sanne de Vries · 2 nov, 13:58</div></li>
-                <li class="pl-4 relative" data-show="uitgegeven"><span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-slate-300 ring-4 ring-white"></span><div class="font-medium">Uitgegeven als F-2026-0012</div><div class="text-[0.8125rem] text-slate-500">Sanne de Vries · 2 nov, 14:19</div></li>
-                <li class="pl-4 relative" data-show="uitgegeven offerte"><span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-slate-300 ring-4 ring-white"></span><div class="font-medium">Verstuurd per e-mail</div><div class="text-[0.8125rem] text-slate-500">facturen@example.com · 2 nov, 14:20</div></li>
-                <li class="pl-4 relative" data-show="uitgegeven"><span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-4 ring-white"></span><div class="font-medium">Deelbetaling ontvangen</div><div class="text-[0.8125rem] text-slate-500">25 nov</div></li>
-                <li class="pl-4 relative" data-show="uitgegeven"><span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-rose-500 ring-4 ring-white"></span><div class="font-medium text-rose-700">Vervallen</div><div class="text-[0.8125rem] text-slate-500">2 dec</div></li>
-              </ol>
-            </section>
+        <!-- Regelblok: ontwerp eigenaar (body.html), ingesloten; vult de breedte, hoogte volgt de inhoud.
+             De rand van 0,25rem in het regelblok valt weg tegen de negatieve marge. -->
+        <iframe id="regels" src="body.html?embed=1&amp;kind=invoice&amp;number=F-2026-0012" title="Regels" scrolling="no" class="block w-[calc(100%+0.5rem)] -mx-1 border-0"></iframe>
 
-            <section class="rounded-xl border border-slate-200 bg-white p-5" aria-labelledby="pay-title" data-show="uitgegeven">
-              <div class="flex items-center justify-between">
-                <h2 id="pay-title" class="text-sm font-semibold">Betalingen</h2>
-                <a href="document-payment.html" class="text-[0.8125rem] font-medium text-indigo-600 hover:text-indigo-800">+ Registreren</a>
-              </div>
-              <ul class="mt-3 space-y-2 text-[0.875rem]">
-                <li class="flex justify-between gap-3"><span class="text-slate-600">25 nov · overschrijving</span><span class="tabular-nums font-medium text-emerald-700">€ 484,00</span></li>
-              </ul>
-              <dl class="mt-3 pt-3 border-t border-slate-200 space-y-1.5 text-[0.875rem]">
-                <div class="flex justify-between"><dt class="text-slate-500">Totaal factuur</dt><dd class="tabular-nums">€ 1.815,00</dd></div>
-                <div class="flex justify-between"><dt class="text-slate-500">Betaald</dt><dd class="tabular-nums">€ 484,00</dd></div>
-                <div class="flex justify-between font-semibold"><dt>Resterend</dt><dd class="tabular-nums text-rose-600">€ 1.331,00</dd></div>
-              </dl>
-            </section>
-
-            <section class="rounded-xl border border-slate-200 bg-white p-5" aria-labelledby="rem-title" data-show="uitgegeven">
-              <h2 id="rem-title" class="text-sm font-semibold">Herinneringen</h2>
-              <ul class="mt-3 space-y-2.5 text-[0.875rem]">
-                <li class="flex items-start justify-between gap-3">
-                  <span><span class="block font-medium">1e herinnering</span><span class="block text-[0.8125rem] text-slate-500">Gepland · 16 dec 2026</span></span>
-                  <span class="rounded-full bg-amber-50 text-amber-700 px-2 py-0.5 text-[0.75rem] font-medium">Klaar</span>
-                </li>
-                <li class="rounded-md bg-indigo-50/70 px-2.5 py-2 text-[0.8125rem] text-indigo-800"><span class="font-semibold">AI</span> · de assistent stelt voor om nu al te sturen. <a href="ai-proposals.html" class="font-medium underline underline-offset-2">Bekijken</a></li>
-              </ul>
-              <a href="reminders.html" class="mt-3 inline-flex text-[0.8125rem] font-medium text-indigo-600 hover:text-indigo-800">Herinnering handmatig sturen</a>
-            </section>
-          </aside>
+        <!-- Actiebalk per status: plakt onderaan, over de volle breedte van het werkvlak -->
+        <div class="sticky bottom-0 z-[5] mt-6 -mx-4 sm:-mx-8 xl:-mx-12 border-t border-slate-200 bg-white/95 backdrop-blur px-4 sm:px-8 xl:px-12 py-3 flex flex-wrap items-center gap-2">
+          <div data-show="concept" class="contents">
+            <button type="button" class="h-9 rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Uitgeven</button>
+            <span class="text-[0.8125rem] text-slate-500">Krijgt dan nummer F-2026-0014 en is niet meer te wijzigen.</span>
+            <button type="button" class="ml-auto h-9 rounded-md border border-rose-200 bg-white px-3 text-[0.875rem] font-medium text-rose-600 hover:bg-rose-50">Verwijderen</button>
+          </div>
+          <div data-show="uitgegeven" class="contents">
+            <a href="document-send.html" class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Versturen</a>
+            <a href="document-payment.html" class="h-9 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Betaling registreren</a>
+            <button type="button" class="h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">PDF</button>
+            <button type="button" class="h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">UBL</button>
+            <a href="document-payment.html#credit" class="ml-auto h-9 inline-flex items-center rounded-md border border-rose-200 bg-white px-3 text-[0.875rem] font-medium text-rose-600 hover:bg-rose-50">Creditnota</a>
+          </div>
+          <div data-show="offerte" class="contents">
+            <button type="button" class="h-9 rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Omzetten naar factuur</button>
+            <button type="button" class="h-9 rounded-md border border-emerald-200 bg-emerald-50 px-3 text-[0.875rem] font-medium text-emerald-700 hover:bg-emerald-100">Accepteren</button>
+            <button type="button" class="h-9 rounded-md border border-rose-200 bg-white px-3 text-[0.875rem] font-medium text-rose-600 hover:bg-rose-50">Afwijzen</button>
+            <a href="document-send.html" class="ml-auto h-9 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Versturen</a>
+          </div>
         </div>
       </main>
     </div>
+  </div>
+
+  <!-- Geschiedenis: paneel van rechts over de pagina; status, betalingen en herinneringen -->
+  <div id="history" class="fixed inset-0 z-30 hidden">
+    <div data-history-close class="absolute inset-0 bg-slate-900/20"></div>
+    <aside role="dialog" aria-modal="true" aria-labelledby="history-title" class="absolute inset-y-0 right-0 w-full max-w-[26rem] flex flex-col bg-white border-l border-slate-200 shadow-xl">
+      <div class="h-14 shrink-0 flex items-center justify-between px-5 border-b border-slate-100">
+        <h2 id="history-title" class="text-[0.9375rem] font-semibold">Geschiedenis</h2>
+        <button type="button" data-history-close class="h-8 w-8 rounded-md text-[1.25rem] leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800" aria-label="Geschiedenis sluiten">×</button>
+      </div>
+      <div class="flex-1 overflow-y-auto px-5 py-5 space-y-7">
+        <section aria-labelledby="tl-title">
+          <h3 id="tl-title" class="text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Status</h3>
+          <ol class="mt-3 relative border-l border-slate-200 ml-1.5 space-y-3.5 text-[0.875rem]">
+            <li class="pl-4 relative"><span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-slate-300 ring-4 ring-white"></span><div class="font-medium">Concept aangemaakt</div><div class="text-[0.8125rem] text-slate-500">Sanne de Vries · 2 nov, 13:58</div></li>
+            <li class="pl-4 relative" data-show="uitgegeven"><span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-slate-300 ring-4 ring-white"></span><div class="font-medium">Uitgegeven als F-2026-0012</div><div class="text-[0.8125rem] text-slate-500">Sanne de Vries · 2 nov, 14:19</div></li>
+            <li class="pl-4 relative" data-show="uitgegeven offerte"><span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-slate-300 ring-4 ring-white"></span><div class="font-medium">Verstuurd per e-mail</div><div class="text-[0.8125rem] text-slate-500">facturen@example.com · 2 nov, 14:20</div></li>
+            <li class="pl-4 relative" data-show="uitgegeven"><span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-4 ring-white"></span><div class="font-medium">Deelbetaling ontvangen</div><div class="text-[0.8125rem] text-slate-500">25 nov</div></li>
+            <li class="pl-4 relative" data-show="uitgegeven"><span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-rose-500 ring-4 ring-white"></span><div class="font-medium text-rose-700">Vervallen</div><div class="text-[0.8125rem] text-slate-500">2 dec</div></li>
+          </ol>
+        </section>
+
+        <section aria-labelledby="pay-title" data-show="uitgegeven">
+          <div class="flex items-center justify-between">
+            <h3 id="pay-title" class="text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Betalingen</h3>
+            <a href="document-payment.html" class="text-[0.8125rem] font-medium text-indigo-600 hover:text-indigo-800">+ Registreren</a>
+          </div>
+          <ul class="mt-3 space-y-2 text-[0.875rem]">
+            <li class="flex justify-between gap-3"><span class="text-slate-600">25 nov · overschrijving</span><span class="tabular-nums font-medium text-emerald-700">€ 484,00</span></li>
+          </ul>
+          <dl class="mt-3 pt-3 border-t border-slate-200 space-y-1.5 text-[0.875rem]">
+            <div class="flex justify-between"><dt class="text-slate-500">Totaal factuur</dt><dd class="tabular-nums">€ 1.815,00</dd></div>
+            <div class="flex justify-between"><dt class="text-slate-500">Betaald</dt><dd class="tabular-nums">€ 484,00</dd></div>
+            <div class="flex justify-between font-semibold"><dt>Resterend</dt><dd class="tabular-nums text-rose-600">€ 1.331,00</dd></div>
+          </dl>
+        </section>
+
+        <section aria-labelledby="rem-title" data-show="uitgegeven">
+          <h3 id="rem-title" class="text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Herinneringen</h3>
+          <ul class="mt-3 space-y-2.5 text-[0.875rem]">
+            <li class="flex items-start justify-between gap-3">
+              <span><span class="block font-medium">1e herinnering</span><span class="block text-[0.8125rem] text-slate-500">Gepland · 16 dec 2026</span></span>
+              <span class="rounded-full bg-amber-50 text-amber-700 px-2 py-0.5 text-[0.75rem] font-medium">Klaar</span>
+            </li>
+            <li class="rounded-md bg-indigo-50/70 px-2.5 py-2 text-[0.8125rem] text-indigo-800"><span class="font-semibold">AI</span> · de assistent stelt voor om nu al te sturen. <a href="ai-proposals.html" class="font-medium underline underline-offset-2">Bekijken</a></li>
+          </ul>
+          <a href="reminders.html" class="mt-3 inline-flex text-[0.8125rem] font-medium text-indigo-600 hover:text-indigo-800">Herinnering handmatig sturen</a>
+        </section>
+      </div>
+    </aside>
   </div>
   <script>
     const current = document.body.dataset.nav;
@@ -249,22 +266,107 @@
     }
   </script>
   <script>
+    // Regelblok (body.html) in een iframe: soort en nummer komen van dit scherm, de weergave wordt hier gekozen
+    const regels = document.getElementById("regels");
+    const DOCS = {
+      concept: { kind: "invoice", number: "Concept" },
+      uitgegeven: { kind: "invoice", number: "F-2026-0012" },
+      offerte: { kind: "quote", number: "OF-2026-0003" },
+    };
+    let viewMode = "write";
+    let shownDoc = "uitgegeven"; // past bij de src in de HTML
+
+    function renderModeBtns() {
+      for (const b of document.querySelectorAll(".mode-btn")) {
+        const on = b.dataset.mode === viewMode;
+        b.className = "mode-btn px-2.5 py-1 rounded-md font-medium " + (on ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800");
+        b.setAttribute("aria-pressed", on);
+      }
+    }
+    for (const b of document.querySelectorAll(".mode-btn")) b.addEventListener("click", () => {
+      viewMode = b.dataset.mode;
+      renderModeBtns();
+      if (regels.contentWindow) regels.contentWindow.postMessage({ type: "regelblok:set-mode", mode: viewMode }, "/");
+    });
+    // Het regelblok meldt zijn weergave (bijv. een klik op een regel opent de schrijf-stand)
+    addEventListener("message", (e) => {
+      if (e.source !== regels.contentWindow || !e.data || e.data.type !== "regelblok:mode") return;
+      if (e.data.mode !== viewMode) { viewMode = e.data.mode; renderModeBtns(); }
+    });
+
+    function showDoc(s) {
+      if (s === shownDoc) return;
+      shownDoc = s;
+      const d = DOCS[s];
+      regels.src = "body.html?embed=1&kind=" + d.kind + "&number=" + encodeURIComponent(d.number) + "&mode=" + viewMode;
+    }
+
+    // Documentstatus (demo): #concept, #uitgegeven of #offerte (o.a. vanuit + Nieuw en de documentenlijst)
+    let currentState = "uitgegeven";
     function setState(s) {
+      currentState = s;
       for (const el of document.querySelectorAll("[data-show]")) el.classList.toggle("hidden", !el.dataset.show.split(" ").includes(s));
       for (const b of document.querySelectorAll(".state-btn")) b.className = "state-btn px-2.5 py-1 rounded-md font-medium " + (b.dataset.state === s ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800");
+      showDoc(s);
+      renderMeta();
     }
     for (const b of document.querySelectorAll(".state-btn")) b.addEventListener("click", () => setState(b.dataset.state));
-    // Startstatus via #concept, #uitgegeven of #offerte (o.a. vanuit + Nieuw en de documentenlijst)
     function stateFromHash() {
       const s = location.hash.slice(1);
       setState(["concept", "uitgegeven", "offerte"].includes(s) ? s : "uitgegeven");
     }
+
+    // Documentgegevens: samenvatting op één regel, klik opent de velden
+    const metaToggle = document.getElementById("meta-toggle");
+    const metaFields = document.getElementById("meta-fields");
+    const fmtDate = (iso) => {
+      const [y, m, d] = iso.split("-").map(Number);
+      return y ? new Date(y, m - 1, d).toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric" }) : "";
+    };
+    const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    function renderMeta() {
+      const val = (id) => document.getElementById(id).value.trim();
+      const parts = [];
+      const date = fmtDate(val("d-date"));
+      if (date) parts.push('<span class="font-medium text-slate-900">' + esc(date) + "</span>");
+      const due = fmtDate(val("d-due"));
+      if (due) parts.push(esc((currentState === "offerte" ? "geldig tot " : "vervalt ") + due));
+      if (val("d-ref")) parts.push(esc("ref. " + val("d-ref")));
+      const disc = val("d-disc");
+      if (disc && parseFloat(disc.replace(",", ".")) > 0) parts.push(esc(val("d-disc-kind") === "%" ? disc + "% korting" : "€ " + disc + " korting"));
+      if (val("d-lang") !== "Nederlands") parts.push(esc(val("d-lang")));
+      if (val("d-notes")) parts.push("notitie");
+      document.getElementById("meta-summary").innerHTML = parts.join(' <span class="text-slate-300">·</span> ');
+    }
+    function setMetaOpen(open) {
+      metaFields.hidden = !open;
+      metaToggle.setAttribute("aria-expanded", open);
+      document.getElementById("meta-chevron").classList.toggle("rotate-180", open);
+      if (open) document.getElementById("d-date").focus();
+    }
+    metaToggle.addEventListener("click", () => setMetaOpen(metaFields.hidden));
+    metaFields.addEventListener("input", renderMeta);
+    metaFields.addEventListener("change", renderMeta);
+    metaFields.addEventListener("keydown", (e) => { if (e.key === "Escape") { setMetaOpen(false); metaToggle.focus(); } });
+
+    // Geschiedenis: paneel van rechts; sluit met de knop, een klik ernaast of Escape
+    const historyPanel = document.getElementById("history");
+    const historyOpen = document.getElementById("history-open");
+    function setHistoryOpen(open) {
+      historyPanel.classList.toggle("hidden", !open);
+      historyOpen.setAttribute("aria-expanded", open);
+      if (open) historyPanel.querySelector("button[data-history-close]").focus();
+      else historyOpen.focus();
+    }
+    historyOpen.addEventListener("click", () => setHistoryOpen(true));
+    for (const el of historyPanel.querySelectorAll("[data-history-close]")) el.addEventListener("click", () => setHistoryOpen(false));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !historyPanel.classList.contains("hidden")) setHistoryOpen(false); });
+
     addEventListener("hashchange", stateFromHash);
+    renderModeBtns();
     stateFromHash();
-  </script>
-  <script>
-    // Regelblok (body.html) in een iframe: zelfde lettergrootte als dit scherm, hoogte gelijk aan de inhoud
-    const regels = document.getElementById("regels");
+
+    // Regelblok: zelfde lettergrootte als dit scherm, hoogte gelijk aan de inhoud
     function fitRegels() {
       const doc = regels.contentDocument;
       if (!doc || !doc.body) return;
