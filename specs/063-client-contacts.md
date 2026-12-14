@@ -35,6 +35,8 @@ backend/crates/reminders/**
 backend/crates/tools/**
 backend/crates/api/**
 backend/crates/importer/**
+backend/crates/rompslomp/tests/mock.rs
+backend/crates/auth/tests/security.rs
 contract/openapi.json
 packages/api-client/**
 packages/i18n/src/messages/**
@@ -55,7 +57,7 @@ node tools/check-file-size.mjs
 
 ## Requirements
 
-**R1: Table.** A new migration creates `client_contacts` with these columns:
+R1: Table. A new migration creates `client_contacts` with these columns:
 - `id` (uuid);
 - `organization_id`;
 - `client_id`, referencing clients;
@@ -74,9 +76,9 @@ Rules for the table:
 - RLS is enabled and forced with the same tenant policy as `clients`.
 - Grants to `app_tenant` are SELECT, INSERT, UPDATE and DELETE.
 
-**R2: Model and validation.** The `clients` crate gets `Contact`, `ContactInput` and `ValidContact`, and validates them with the existing contact validators: email, phone and lengths. A role flag on a contact without an email is refused with a new code `contact_role_needs_email`.
+R2: Model and validation. The `clients` crate gets `Contact`, `ContactInput` and `ValidContact`, and validates them with the existing contact validators: email, phone and lengths. A role flag on a contact without an email is refused with a new code `contact_role_needs_email`.
 
-**R3: Commands, each in the audit log like the client commands:**
+R3: Commands, each in the audit log like the client commands:
 - `AddContact { client_id, input }`. Refused on an archived client with the existing `already_archived`. The first contact of a client becomes primary automatically.
 - `UpdateContact { id, expected_version, input }`.
 - `RemoveContact { id, expected_version }`. Removing the primary contact while other contacts exist is refused with a new code `primary_contact_required`. Removing the only contact is allowed.
@@ -84,13 +86,13 @@ Rules for the table:
 
 All four take the permissions the client write commands take. Each is registered in `tools/src/registry.rs` as a write tool needing approval, with a description in the style of the existing ones.
 
-**R4: Reads.**
+R4: Reads.
 - `list_contacts(client_id)` returns the client's contacts, primary first, then by `seq`.
 - `Client` gets a `contacts` field on `get_client`. `list_clients` does not get it, so list pages stay small.
 - HTTP routes sit under `/clients/{id}/contacts`, following the client routes. The read tool `ContactsList` is in the registry.
 - The OpenAPI contract and the generated api-client are regenerated.
 
-**R5: Recipients.** One function in the `clients` crate, `recipients(conn, client_id, purpose)`, where `purpose` is an enum `Invoice | Quote | Reminder`. It returns the deduplicated `to` list, in contact order:
+R5: Recipients. One function in the `clients` crate, `recipients(conn, client_id, purpose)`, where `purpose` is an enum `Invoice | Quote | Reminder`. It returns the deduplicated `to` list, in contact order:
 - Invoice: the contacts with `receives_invoices`; otherwise the client's `email`.
 - Quote: the contacts with `receives_quotes`; otherwise the primary contact's email; otherwise the Invoice result.
 - Reminder: the contacts with `receives_reminders`; otherwise the Invoice result.
@@ -99,15 +101,15 @@ Both callers use it:
 - `mail::query::draft_for` picks the purpose from the document kind: invoice and credit note use Invoice, quote uses Quote.
 - `reminders::send::compose` uses Reminder. `NO_RECIPIENT` is refused only when the list is empty.
 
-**R6: Search.** `list_clients` with `q` also matches a client when one of its contacts' `name` or `email` matches, through an `EXISTS` subquery. Each client appears once, and the paging order is unchanged.
+R6: Search. `list_clients` with `q` also matches a client when one of its contacts' `name` or `email` matches, through an `EXISTS` subquery. Each client appears once, and the paging order is unchanged.
 
-**R7: Importer.** Imports keep writing the client `email` only and create no contacts. Existing tests stay green.
+R7: Importer. Imports keep writing the client `email` only and create no contacts. Existing tests stay green.
 
 ## Edge cases
-- **E1:** Two concurrent `MakePrimaryContact` calls on different contacts of one client leave exactly one primary contact. The unique index and the transaction ensure it, and a test covers it.
-- **E2:** A contact in another tenant is invisible: get, update and remove answer NotFound, and the RLS test pattern of the clients tests is reused.
-- **E3:** A client with no contacts and no email: the mail draft has an empty `to`, and the reminder is refused with `NO_RECIPIENT`, as today.
-- **E4:** The same address on two contacts with the same role appears once in `to`.
-- **E5:** Clearing the email of a contact that has a role is refused with `contact_role_needs_email`, not with a database error.
+E1: Two concurrent `MakePrimaryContact` calls on different contacts of one client leave exactly one primary contact. The unique index and the transaction ensure it, and a test covers it.
+E2: A contact in another tenant is invisible: get, update and remove answer NotFound, and the RLS test pattern of the clients tests is reused.
+E3: A client with no contacts and no email: the mail draft has an empty `to`, and the reminder is refused with `NO_RECIPIENT`, as today.
+E4: The same address on two contacts with the same role appears once in `to`.
+E5: Clearing the email of a contact that has a role is refused with `contact_role_needs_email`, not with a database error.
 
 ## Deviations
