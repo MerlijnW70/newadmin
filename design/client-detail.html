@@ -131,52 +131,19 @@
       </header>
       <main class="w-full max-w-[120rem] mx-auto px-4 sm:px-8 xl:px-12 py-6">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
-        <!-- Klantpagina, van boven naar beneden: (1) hoe staan we ervoor en moet ik iets doen, (2) gegevens die je hier direct wijzigt,
-             (3) historie om in op te zoeken. Eén kolom over de volle breedte; zeldzame acties zitten achter "⋯".
+        <!-- Klantpagina: bovenaan alleen wat aandacht vraagt, daaronder één blok met tabs (klantgegevens, vestigingen, documenten,
+             betalingen, tijdlijn). De gekozen tab staat in de URL (?tab=…), net als filter, sortering, zoekterm, periode en pagina
+             van de documentenlijst; terugkomen van een document opent dus weer de lijst zoals je hem achterliet.
              Een klant kan honderden documenten hebben: lijsten tonen 25 regels per keer; sorteren, filteren en zoeken werken op de hele set
-             (in de echte app op de server). -->
-        <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <p id="identity" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.9375rem] text-slate-600">
-            <span class="font-medium text-slate-900 tabular-nums">K-1001</span>
-            <span class="text-slate-300" aria-hidden="true">·</span>
-            <span>Bedrijf</span>
-            <span class="text-slate-300" aria-hidden="true">·</span>
-            <button type="button" data-goto-branches class="hover:text-slate-900 underline decoration-slate-300 underline-offset-2"><span data-main-city>Groningen</span> (<span data-branch-count>2 vestigingen</span>)</button>
-            <span class="text-slate-300" aria-hidden="true">·</span>
-            <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true"></span>Peppol bereikbaar</span>
-            <span id="archived-badge" hidden class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-600">Gearchiveerd</span>
-          </p>
-          <div class="flex items-center gap-2">
-            <a href="document.html?van=klant#concept" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Factuur</a>
-            <a href="document.html?van=klant#offerte" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Offerte</a>
-            <details data-menu class="relative">
-              <summary aria-label="Meer acties" title="Meer acties" class="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 cursor-pointer list-none [&::-webkit-details-marker]:hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">
-                <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="10" r="1.6" /><circle cx="10" cy="10" r="1.6" /><circle cx="16" cy="10" r="1.6" /></svg>
-              </summary>
-              <div class="absolute right-0 z-20 mt-1 w-80 rounded-lg border border-slate-200 bg-white py-1 text-[0.875rem] shadow-lg">
-                <button type="button" id="archive-btn" class="block w-full px-3 py-2 text-left text-slate-700 hover:bg-slate-50"><span data-archive-label>Archiveren</span><span class="block text-[0.75rem] text-slate-500">Verdwijnt uit de klantenlijst; documenten blijven bewaard</span></button>
-                <button type="button" disabled class="block w-full px-3 py-2 text-left text-slate-400 cursor-not-allowed">Klant verwijderen<span class="block text-[0.75rem]">Kan niet: deze klant heeft documenten. Archiveer de klant in plaats daarvan.</span></button>
-              </div>
-            </details>
-          </div>
-        </div>
-
-        <!-- Stand in één regel; bedragen blijven op één regel, ook bij grote getallen -->
-        <dl class="mt-2 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-[0.9375rem]">
-          <div class="whitespace-nowrap"><dt class="inline text-slate-500">Openstaand</dt> <dd class="inline font-semibold tabular-nums" data-stat="open"></dd></div>
-          <div class="whitespace-nowrap"><dt class="inline text-slate-500">waarvan te laat</dt> <dd class="inline"><button type="button" data-goto-late class="font-semibold tabular-nums text-rose-600 hover:underline" data-stat="late"></button></dd></div>
-          <div class="whitespace-nowrap"><dt class="inline text-slate-500">gefactureerd 2026</dt> <dd class="inline font-semibold tabular-nums" data-stat="year"></dd></div>
-          <div class="whitespace-nowrap"><dt class="inline text-slate-500">sinds 2021</dt> <dd class="inline font-semibold tabular-nums" data-stat="total"></dd></div>
-          <div class="whitespace-nowrap"><dt class="inline text-slate-500">gemiddeld betaald na</dt> <dd class="inline font-semibold tabular-nums" data-stat="days"></dd></div>
-        </dl>
+             (in de echte app op de server). Voorbeeld van een klant met één vestiging: ?vestigingen=1 -->
 
         <!-- Aandacht: alleen zichtbaar als er iets te doen is; elke regel met zijn actie -->
-        <section id="attention" aria-labelledby="attention-title" class="mt-5 rounded-xl border border-slate-200 bg-white">
+        <section id="attention" aria-labelledby="attention-title" class="rounded-xl border border-slate-200 bg-white">
           <h2 id="attention-title" class="px-5 pt-3 pb-1 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Aandacht</h2>
           <ul class="divide-y divide-slate-100 text-[0.9375rem]">
             <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-2.5">
               <span class="h-2 w-2 shrink-0 rounded-full bg-rose-500" aria-hidden="true"></span>
-              <span class="min-w-0 flex-1"><a href="document.html?van=klant&amp;nr=F-2026-0012&amp;filter=open&amp;sort=datum-desc" class="font-medium text-slate-900 hover:text-indigo-700 tabular-nums">F-2026-0012</a> <span class="text-slate-400">·</span> <span class="tabular-nums">€ 1.331,00 open</span> <span class="text-slate-400">·</span> <span class="text-rose-700">12 dagen te laat</span></span>
+              <span class="min-w-0 flex-1"><a href="document.html?van=klant&amp;nr=F-2026-0012&amp;filter=open&amp;sort=datum-desc" class="font-medium text-slate-900 hover:text-indigo-700 tabular-nums">F-2026-0012</a> <span class="text-slate-400">·</span> <span class="tabular-nums">€ 1.331,00 open</span> <span class="text-slate-400">·</span> <button type="button" data-goto-late title="Toon alle te late documenten" class="text-rose-700 hover:underline">12 dagen te laat</button></span>
               <a href="reminders.html" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" /></svg>Herinnering sturen</a>
             </li>
             <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-2.5">
@@ -187,41 +154,47 @@
           </ul>
         </section>
 
-        <!-- Gegevens: klik op een waarde (of het potlood) om die ter plekke te wijzigen. Enter of Opslaan bewaart, Escape of Annuleren annuleert.
-             Er staat steeds maar één veld open. -->
-        <section aria-labelledby="data-title" class="mt-6 rounded-xl border border-slate-200 bg-white">
-          <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 pt-4">
-            <h2 id="data-title" class="text-[0.9375rem] font-semibold">Gegevens</h2>
-            <p class="text-[0.8125rem] text-slate-400">Klik op een waarde om die te wijzigen</p>
+        <!-- Eén blok met tabs. Tabs volgen het WAI-ARIA-patroon: ←/→ (en Home/End) wisselen van tab.
+             Klantgegevens en vestigingen: klik op een waarde (of het potlood) om die ter plekke te wijzigen. Enter of Opslaan bewaart,
+             Escape of Annuleren annuleert. Er staat steeds maar één veld open. -->
+        <section id="client-tabs" aria-label="Klant" class="mt-6 first:mt-0 rounded-xl border border-slate-200 bg-white">
+          <div role="tablist" aria-label="Klant" class="flex flex-wrap gap-x-6 border-b border-slate-200 px-5 text-[0.9375rem]">
+            <button type="button" role="tab" id="tab-gegevens" aria-controls="panel-gegevens" data-tab="gegevens" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700">Klantgegevens</button>
+            <button type="button" role="tab" id="tab-vestigingen" aria-controls="panel-vestigingen" data-tab="vestigingen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700">Vestigingen <span data-count="vestigingen" class="tabular-nums text-slate-400"></span></button>
+            <button type="button" role="tab" id="tab-documenten" aria-controls="panel-documenten" data-tab="documenten" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700">Documenten <span data-count="documenten" class="tabular-nums text-slate-400"></span></button>
+            <button type="button" role="tab" id="tab-betalingen" aria-controls="panel-betalingen" data-tab="betalingen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700">Betalingen <span data-count="betalingen" class="tabular-nums text-slate-400"></span></button>
+            <button type="button" role="tab" id="tab-tijdlijn" aria-controls="panel-tijdlijn" data-tab="tijdlijn" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700">Tijdlijn <span data-count="tijdlijn" class="tabular-nums text-slate-400"></span></button>
           </div>
-          <dl id="fields" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-x-8 gap-y-4 px-5 py-4"></dl>
-          <div class="border-t border-slate-100 px-5 py-4" id="branches-block">
-            <div class="flex items-center justify-between gap-4">
-              <h3 class="text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Vestigingen <span data-branch-total class="normal-case tracking-normal"></span></h3>
-              <button type="button" id="add-branch" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Vestiging</button>
+
+          <div id="panel-gegevens" data-panel="gegevens" role="tabpanel" aria-labelledby="tab-gegevens" tabindex="0" class="focus:outline-none">
+            <p class="px-5 pt-4 text-[0.8125rem] text-slate-400">Klik op een waarde om die te wijzigen</p>
+            <dl id="fields" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-x-8 gap-y-4 px-5 py-4"></dl>
+            <p class="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-slate-100 px-5 py-3 text-[0.875rem] text-slate-600">
+              <span class="font-medium text-slate-900">Peppol:</span>
+              <span class="inline-flex items-center gap-1.5 text-emerald-700"><span class="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true"></span>bereikbaar</span>
+              <span class="text-slate-300" aria-hidden="true">·</span><span class="tabular-nums">0106:12345678</span>
+              <span class="text-slate-300" aria-hidden="true">·</span><span>ontvangt facturen en creditnota's (UBL)</span>
+              <span class="text-slate-300" aria-hidden="true">·</span><span>gecontroleerd <span id="peppol-checked" title="12 dec 2026, 07:55">2 dagen geleden</span></span>
+              <span class="text-slate-300" aria-hidden="true">·</span><button type="button" id="peppol-recheck" class="text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-900">Opnieuw controleren</button>
+            </p>
+            <!-- Zeldzame acties: rustig onderaan, als tekst -->
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 px-5 py-3 text-[0.8125rem]">
+              <button type="button" id="archive-btn" title="Verdwijnt uit de klantenlijst; documenten blijven bewaard" class="text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-900"><span data-archive-label>Archiveren</span></button>
+              <span id="archived-badge" hidden class="rounded-full bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-600">Gearchiveerd</span>
+              <span title="Kan niet: deze klant heeft documenten. Archiveer de klant in plaats daarvan."><button type="button" disabled aria-describedby="delete-reason" class="text-slate-400 cursor-not-allowed">Klant verwijderen</button><span id="delete-reason" class="sr-only">Kan niet: deze klant heeft documenten. Archiveer de klant in plaats daarvan.</span></span>
             </div>
-            <ul id="branches" class="mt-2 divide-y divide-slate-100 text-[0.9375rem]"></ul>
-          </div>
-          <p class="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-slate-100 px-5 py-3 text-[0.875rem] text-slate-600">
-            <span class="font-medium text-slate-900">Peppol:</span>
-            <span class="inline-flex items-center gap-1.5 text-emerald-700"><span class="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true"></span>bereikbaar</span>
-            <span class="text-slate-300" aria-hidden="true">·</span><span class="tabular-nums">0106:12345678</span>
-            <span class="text-slate-300" aria-hidden="true">·</span><span>ontvangt facturen en creditnota's (UBL)</span>
-            <span class="text-slate-300" aria-hidden="true">·</span><span>gecontroleerd <span id="peppol-checked" title="12 dec 2026, 07:55">2 dagen geleden</span></span>
-            <span class="text-slate-300" aria-hidden="true">·</span><button type="button" id="peppol-recheck" class="text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-900">Opnieuw controleren</button>
-          </p>
-          <p id="saved-status" class="sr-only" aria-live="polite"></p>
-        </section>
-
-        <!-- Historie: documenten, betalingen en tijdlijn in één sectie met tabs -->
-        <section aria-label="Historie" class="mt-6 rounded-xl border border-slate-200 bg-white">
-          <div role="tablist" aria-label="Historie" class="flex gap-6 border-b border-slate-200 px-5 text-[0.9375rem]">
-            <button type="button" role="tab" data-tab="docs" class="tab-btn -mb-px border-b-2 py-3">Documenten <span data-count="docs" class="tabular-nums text-slate-400"></span></button>
-            <button type="button" role="tab" data-tab="pays" class="tab-btn -mb-px border-b-2 py-3">Betalingen <span data-count="pays" class="tabular-nums text-slate-400"></span></button>
-            <button type="button" role="tab" data-tab="log" class="tab-btn -mb-px border-b-2 py-3">Tijdlijn <span data-count="log" class="tabular-nums text-slate-400"></span></button>
+            <p id="saved-status" class="sr-only" aria-live="polite"></p>
           </div>
 
-          <div data-panel="docs" role="tabpanel">
+          <div id="panel-vestigingen" data-panel="vestigingen" role="tabpanel" aria-labelledby="tab-vestigingen" tabindex="0" hidden class="focus:outline-none">
+            <div class="flex flex-wrap items-center justify-between gap-4 px-5 pt-4">
+              <p class="text-[0.8125rem] text-slate-400">Klik op een vestiging om die te wijzigen</p>
+              <button type="button" id="add-branch" data-add-branch class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Vestiging</button>
+            </div>
+            <ul id="branches" class="divide-y divide-slate-100 px-5 py-2 text-[0.9375rem]"></ul>
+          </div>
+
+          <div id="panel-documenten" data-panel="documenten" role="tabpanel" aria-labelledby="tab-documenten" tabindex="0" hidden class="focus:outline-none">
             <div class="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 pt-4">
               <div id="doc-chips" class="flex flex-wrap items-center gap-2" role="group" aria-label="Snelfilter"></div>
               <div class="ml-auto flex flex-wrap items-center gap-2">
@@ -232,6 +205,8 @@
                 </div>
                 <label for="doc-period" class="sr-only">Periode</label>
                 <select id="doc-period" data-period class="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-[0.875rem] text-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15"></select>
+                <a href="document.html?van=klant#concept" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Factuur</a>
+                <a href="document.html?van=klant#offerte" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Offerte</a>
               </div>
             </div>
             <p id="doc-summary" class="px-5 pt-3 pb-2 text-[0.8125rem] text-slate-500 tabular-nums" aria-live="polite"></p>
@@ -245,7 +220,7 @@
             <div id="doc-foot" class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-[0.8125rem] text-slate-500"></div>
           </div>
 
-          <div data-panel="pays" role="tabpanel" hidden>
+          <div id="panel-betalingen" data-panel="betalingen" role="tabpanel" aria-labelledby="tab-betalingen" tabindex="0" hidden class="focus:outline-none">
             <div class="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 pt-4">
               <p id="pay-summary" class="text-[0.8125rem] text-slate-500 tabular-nums" aria-live="polite"></p>
               <label for="pay-period" class="sr-only">Periode</label>
@@ -261,7 +236,7 @@
             <div id="pay-foot" class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-[0.8125rem] text-slate-500"></div>
           </div>
 
-          <div data-panel="log" role="tabpanel" hidden>
+          <div id="panel-tijdlijn" data-panel="tijdlijn" role="tabpanel" aria-labelledby="tab-tijdlijn" tabindex="0" hidden class="focus:outline-none">
             <div class="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 pt-4">
               <div id="log-chips" class="flex flex-wrap items-center gap-2" role="group" aria-label="Soort gebeurtenis"></div>
             </div>
@@ -436,20 +411,6 @@
     const evKey = (e) => e.date + " " + pad(e.time, 5);
     EVENTS.sort((a, b) => evKey(b).localeCompare(evKey(a)));
 
-    // ---------- Stand ----------
-    const invoices = DOCS.filter(isInvoice);
-    const openSum = invoices.reduce((s, d) => s + d.open, 0);
-    const lateSum = invoices.filter((d) => d.status === "Te laat").reduce((s, d) => s + d.open, 0);
-    const paidInv = invoices.filter((d) => d.paid);
-    const avgDays = Math.round(paidInv.reduce((s, d) => s + dnum(d.paid) - dnum(d.date), 0) / paidInv.length);
-    const stat = (k) => document.querySelector(`[data-stat="${k}"]`);
-    stat("open").textContent = eur(openSum);
-    stat("late").textContent = eur(lateSum);
-    stat("year").textContent = eur(invoices.filter((d) => d.date.startsWith(String(THIS_YEAR))).reduce((s, d) => s + d.amount, 0));
-    stat("total").textContent = eur(invoices.reduce((s, d) => s + d.amount, 0));
-    stat("days").textContent = avgDays + " dagen";
-    stat("days").title = `Gemiddelde over ${paidInv.length} betaalde facturen`;
-
     // ---------- Gedeeld: sorteerbare kolomkoppen (klik: oplopend of aflopend, nogmaals: omgekeerd, derde keer: standaard) ----------
     const SORT_ICON = '<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg>';
     function headRow(cols, st) {
@@ -506,7 +467,12 @@
       { key: "status", label: "Status", type: "text", get: (d) => d.status },
     ];
     // Standaard: wat aandacht vraagt eerst (Open als er iets open staat), nieuwste bovenaan. Stand komt uit de URL (terugkomen = zelfde weergave).
+    // Tab ook uit de URL; zonder tab maar met lijst-parameters (terug van een document) opent Documenten, anders Klantgegevens.
     const params = new URLSearchParams(location.search);
+    const TABS = ["gegevens", "vestigingen", "documenten", "betalingen", "tijdlijn"];
+    const DOC_PARAMS = ["filter", "sort", "q", "periode", "pagina"];
+    let tab = TABS.includes(params.get("tab")) ? params.get("tab") : DOC_PARAMS.some((k) => params.has(k)) ? "documenten" : "gegevens";
+    const ONE_BRANCH_DEMO = params.get("vestigingen") === "1";
     const docSt = { filter: DOCS.some((d) => d.open > 0) ? "open" : "alle", q: "", period: "alle", sortKey: null, sortDir: -1, pages: 1 };
     if (CHIPS.some(([k]) => k === params.get("filter"))) docSt.filter = params.get("filter");
     if (params.get("q")) docSt.q = params.get("q");
@@ -517,6 +483,8 @@
     const sortToken = (st) => st.sortKey ? `${st.sortKey}-${st.sortDir > 0 ? "asc" : "desc"}` : "datum-desc";
     function syncUrl() {
       const p = new URLSearchParams();
+      p.set("tab", tab);
+      if (ONE_BRANCH_DEMO) p.set("vestigingen", "1");
       p.set("filter", docSt.filter);
       p.set("sort", sortToken(docSt));
       if (docSt.q) p.set("q", docSt.q);
@@ -654,7 +622,7 @@
       }
       document.getElementById("timeline").innerHTML = html;
       footer(document.getElementById("log-foot"), shown, set.length, ["gebeurtenis", "gebeurtenissen"], true);
-      document.querySelector('[data-count="log"]').textContent = EVENTS.length;
+      document.querySelector('[data-count="tijdlijn"]').textContent = `(${EVENTS.length})`;
     }
     document.getElementById("log-chips").addEventListener("click", (e) => { const b = e.target.closest("[data-log-type]"); if (b) { logSt.type = b.dataset.logType; logSt.pages = 1; renderLog(); } });
     document.getElementById("log-foot").addEventListener("click", (e) => { if (e.target.closest("[data-more]")) { logSt.pages++; renderLog(); } });
@@ -663,24 +631,6 @@
       EVENTS.unshift({ date: TODAY, time: `${d.getHours()}:${pad(d.getMinutes())}`, type, text, by: "Door " + ME, now: true });
       renderLog();
     }
-
-    // ---------- Tabs ----------
-    document.querySelector('[data-count="docs"]').textContent = DOCS.length;
-    document.querySelector('[data-count="pays"]').textContent = PAYS.length;
-    function showTab(key) {
-      for (const b of document.querySelectorAll(".tab-btn")) {
-        const on = b.dataset.tab === key;
-        b.setAttribute("aria-selected", on);
-        b.classList.toggle("border-slate-900", on); b.classList.toggle("font-medium", on); b.classList.toggle("text-slate-900", on);
-        b.classList.toggle("border-transparent", !on); b.classList.toggle("text-slate-500", !on);
-      }
-      for (const p of document.querySelectorAll("[data-panel]")) p.hidden = p.dataset.panel !== key;
-    }
-    for (const b of document.querySelectorAll(".tab-btn")) b.addEventListener("click", () => showTab(b.dataset.tab));
-    document.querySelector("[data-goto-late]").addEventListener("click", () => {
-      showTab("docs"); docSt.filter = "te-laat"; docSt.pages = 1; renderDocs();
-      document.querySelector('[data-panel="docs"]').scrollIntoView({ behavior: "smooth", block: "start" });
-    });
 
     // ---------- Gegevens: direct bewerken, één veld tegelijk ----------
     const FIELDS = [
@@ -692,12 +642,16 @@
       { key: "vat", label: "Btw-nummer", type: "text", value: "", placeholder: "NL000000000B00" },
       { key: "lang", label: "Documenttaal", type: "select", options: ["Nederlands", "Engels", "Duits", "Frans"], value: "Nederlands" },
       { key: "name", label: "Naam", type: "text", value: "Testbedrijf Noord BV" },
+      { key: "addr", label: "Adres", type: "address" }, // alleen bij precies één vestiging; anders staan adressen onder Vestigingen
+      { key: "number", label: "Klantnummer", readonly: true, value: "K-1001", title: "Vast nummer, toegekend bij aanmaken" },
+      { key: "kind", label: "Soort", readonly: true, value: "Bedrijf" },
       { key: "note", label: "Interne notitie", type: "text", value: "Factuur altijd met inkoopnummer (PO) van de klant; bij vragen Femke bellen.", wide: true, hint: "Alleen intern, komt niet op documenten" },
     ];
     const BRANCHES = [
       { name: "Kantoor Groningen", street: "Voorbeeldstraat 12", zip: "9711 AA", city: "Groningen", country: "Nederland", email: "" },
       { name: "Werkplaats Assen", street: "Stationsplein 4", zip: "9401 LB", city: "Assen", country: "Nederland", email: "werkplaats.assen@example.com" },
     ];
+    if (ONE_BRANCH_DEMO) BRANCHES.length = 1;
     let editing = null, justSaved = null, savedTimer = null;
     const PENCIL = '<svg class="h-3.5 w-3.5 shrink-0 text-slate-400 opacity-0 group-hover/val:opacity-100 group-focus-visible/val:opacity-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z" /></svg>';
     const SAVED = '<span class="font-normal text-emerald-700">· Opgeslagen</span>';
@@ -705,9 +659,30 @@
     const saveBtn = '<button type="submit" class="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900">Opslaan</button>';
     const cancelBtn = '<button type="button" data-cancel class="h-9 px-2 text-[0.875rem] text-slate-500 hover:text-slate-800">Annuleren</button>';
     const display = (f) => f.suffix ? `${f.value} ${f.suffix}` : f.value;
+    const addrLine = (b) => `${b.street}, ${b.zip} ${b.city}${b.country && b.country !== "Nederland" ? ", " + b.country : ""}`;
+    const branchInput = (b, k, label, extra = "", ph = "") => `<label class="block min-w-0 ${extra}"><span class="text-[0.75rem] font-medium text-slate-500">${label}</span><input data-b="${k}" type="${k === "email" ? "email" : "text"}" value="${esc(b[k])}" placeholder="${ph}" class="${inputCls} mt-1 w-full" /></label>`;
+    const valueBtn = (key, label, inner) => `<button type="button" data-edit="${key}" aria-label="${label} wijzigen" class="group/val -ml-1.5 inline-flex max-w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-[0.9375rem] hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">${inner}${PENCIL}</button>`;
 
+    // Adres (klant met één vestiging): ter plekke wijzigen; "Vestiging toevoegen" maakt er een klant met meerdere vestigingen van
+    function renderAddr(f) {
+      const b = BRANCHES[0];
+      if (editing === "addr") return `<div class="min-w-0 sm:col-span-2">
+          <dt class="text-[0.75rem] font-medium text-slate-500">${f.label}</dt>
+          <dd><form data-edit-form="addr" novalidate class="mt-1">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${branchInput(b, "street", "Straat en huisnummer", "sm:col-span-2")}${branchInput(b, "zip", "Postcode")}${branchInput(b, "city", "Plaats")}${branchInput(b, "country", "Land")}</div>
+            <div class="mt-2 flex flex-wrap items-center gap-2">${saveBtn}${cancelBtn}<p data-error class="hidden text-[0.8125rem] text-rose-700"></p></div>
+          </form></dd></div>`;
+      return `<div class="min-w-0">
+          <dt class="flex flex-wrap items-center gap-1.5 text-[0.75rem] font-medium text-slate-500">${f.label}${justSaved === "addr" ? SAVED : ""}<button type="button" data-add-branch class="font-normal text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-slate-800">Vestiging toevoegen</button></dt>
+          <dd class="mt-0.5">${valueBtn("addr", f.label, `<span class="min-w-0 break-words">${esc(addrLine(b))}</span>`)}</dd>
+        </div>`;
+    }
     function renderFields() {
-      document.getElementById("fields").innerHTML = FIELDS.map((f) => {
+      document.getElementById("fields").innerHTML = FIELDS.filter((f) => f.key !== "addr" || BRANCHES.length === 1).map((f) => {
+        if (f.key === "addr") return renderAddr(f);
+        if (f.readonly) return `<div class="min-w-0">
+          <dt class="text-[0.75rem] font-medium text-slate-500">${f.label}</dt>
+          <dd class="mt-0.5 py-1 text-[0.9375rem] text-slate-600 tabular-nums"${f.title ? ` title="${f.title}"` : ""}>${esc(f.value)}</dd></div>`;
         const wide = f.wide ? "col-span-full" : "";
         if (editing === f.key) {
           const ctl = f.type === "select"
@@ -720,22 +695,19 @@
         }
         return `<div class="min-w-0 ${wide}">
           <dt class="flex items-center gap-1.5 text-[0.75rem] font-medium text-slate-500">${f.label}${f.hint ? `<span class="font-normal text-slate-400">· ${f.hint}</span>` : ""}${justSaved === f.key ? SAVED : ""}</dt>
-          <dd class="mt-0.5"><button type="button" data-edit="${f.key}" aria-label="${f.label} wijzigen" class="group/val -ml-1.5 inline-flex max-w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-[0.9375rem] hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">
-            ${f.value ? `<span class="min-w-0 break-words ${f.type === "number" || f.key === "kvk" || f.key === "phone" ? "tabular-nums" : ""}">${esc(display(f))}</span>` : '<span class="text-slate-500 underline decoration-slate-300 underline-offset-2">Toevoegen</span>'}${PENCIL}</button></dd>
+          <dd class="mt-0.5">${valueBtn(f.key, f.label, f.value ? `<span class="min-w-0 break-words ${f.type === "number" || f.key === "kvk" || f.key === "phone" ? "tabular-nums" : ""}">${esc(display(f))}</span>` : '<span class="text-slate-500 underline decoration-slate-300 underline-offset-2">Toevoegen</span>')}</dd>
         </div>`;
       }).join("");
     }
-    const addrLine = (b) => `${b.street}, ${b.zip} ${b.city}${b.country && b.country !== "Nederland" ? ", " + b.country : ""}`;
     function renderBranches() {
       const mainEmail = FIELDS.find((f) => f.key === "email").value;
       document.getElementById("branches").innerHTML = BRANCHES.map((b, i) => {
         const key = "branch:" + i;
         if (editing === key) {
-          const inp = (k, label, extra = "", ph = "") => `<label class="block min-w-0 ${extra}"><span class="text-[0.75rem] font-medium text-slate-500">${label}</span><input data-b="${k}" type="${k === "email" ? "email" : "text"}" value="${esc(b[k])}" placeholder="${ph}" class="${inputCls} mt-1 w-full" /></label>`;
           return `<li class="py-3"><form data-edit-form="${key}" novalidate>
             <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-3">
-              ${inp("name", "Naam vestiging", "xl:col-span-2")}${inp("street", "Straat en huisnummer", "xl:col-span-2")}${inp("zip", "Postcode")}${inp("city", "Plaats")}
-              ${inp("country", "Land")}${inp("email", "Eigen e-mail voor facturen (optioneel)", "xl:col-span-3", "Leeg: " + mainEmail)}
+              ${branchInput(b, "name", "Naam vestiging", "xl:col-span-2")}${branchInput(b, "street", "Straat en huisnummer", "xl:col-span-2")}${branchInput(b, "zip", "Postcode")}${branchInput(b, "city", "Plaats")}
+              ${branchInput(b, "country", "Land")}${branchInput(b, "email", "Eigen e-mail voor facturen (optioneel)", "xl:col-span-3", "Leeg: " + mainEmail)}
               ${i > 0 ? `<label class="flex items-end gap-2 pb-2 text-[0.875rem] text-slate-700 xl:col-span-2"><input data-b="main" type="checkbox" class="h-4 w-4 rounded border-slate-300" /> Hoofdvestiging maken</label>` : ""}
             </div>
             <div class="mt-3 flex items-center gap-2">${saveBtn}${cancelBtn}<p data-error class="hidden text-[0.8125rem] text-rose-700"></p></div>
@@ -747,10 +719,10 @@
           <span class="min-w-0 truncate text-[0.875rem] ${b.email ? "text-slate-600" : "text-slate-400"}">${b.email ? "Facturen naar " + esc(b.email) : "Facturen naar " + esc(mainEmail)}</span>
           ${PENCIL}</button></li>`;
       }).join("");
-      const n = BRANCHES.length;
-      document.querySelector("[data-branch-total]").textContent = `(${n})`;
-      document.querySelector("[data-branch-count]").textContent = n === 1 ? "1 vestiging" : `${n} vestigingen`;
-      document.querySelector("[data-main-city]").textContent = BRANCHES[0].city;
+      // De tab Vestigingen bestaat alleen bij meer dan één vestiging
+      document.querySelector('[data-count="vestigingen"]').textContent = `(${BRANCHES.length})`;
+      document.getElementById("tab-vestigingen").hidden = BRANCHES.length < 2;
+      if (BRANCHES.length < 2 && tab === "vestigingen") showTab("gegevens");
     }
     function renderData() {
       renderFields(); renderBranches();
@@ -764,7 +736,8 @@
       editing = null;
       renderData();
       const btn = was && document.querySelector(`[data-edit="${was}"]`);
-      if (btn) btn.focus();
+      if (btn && btn.offsetParent) btn.focus();
+      else if (was) document.querySelector(`[data-tab="${tab}"]`).focus();
     }
     function flashSaved(key, label) {
       justSaved = key;
@@ -790,6 +763,17 @@
       }
       stopEdit(f.key);
     }
+    function saveAddr(form) {
+      const b = BRANCHES[0];
+      const val = (k) => form.querySelector(`[data-b="${k}"]`).value.trim();
+      const next = { street: val("street"), zip: val("zip"), city: val("city"), country: val("country") || "Nederland" };
+      if (!next.street || !next.city) return showError(form, "Straat en plaats zijn verplicht");
+      const old = addrLine(b);
+      Object.assign(b, next);
+      editing = null;
+      if (addrLine(b) !== old) { addEvent(`Adres gewijzigd van ${old} naar ${addrLine(b)}`); flashSaved("addr", "Adres"); }
+      stopEdit("addr");
+    }
     function saveBranch(form) {
       const i = +form.dataset.editForm.split(":")[1], b = BRANCHES[i];
       const val = (k) => form.querySelector(`[data-b="${k}"]`).value.trim();
@@ -808,42 +792,77 @@
       if (wasNew || changed || makeMain) flashSaved(key, "Vestiging");
       stopEdit(key);
     }
-    const dataSection = document.getElementById("data-title").closest("section");
-    dataSection.addEventListener("click", (e) => {
+    const tabsSection = document.getElementById("client-tabs");
+    tabsSection.addEventListener("click", (e) => {
+      if (e.target.closest("[data-add-branch]")) return addBranch();
       const ed = e.target.closest("[data-edit]");
       if (ed) return startEdit(ed.dataset.edit);
       if (e.target.closest("[data-cancel]")) stopEdit();
     });
-    dataSection.addEventListener("submit", (e) => {
+    tabsSection.addEventListener("submit", (e) => {
       e.preventDefault();
-      const form = e.target;
-      if (form.dataset.editForm.startsWith("branch:")) saveBranch(form); else saveField(form);
+      const form = e.target, key = form.dataset.editForm;
+      if (key.startsWith("branch:")) saveBranch(form); else if (key === "addr") saveAddr(form); else saveField(form);
     });
-    dataSection.addEventListener("keydown", (e) => { if (e.key === "Escape" && editing) { e.preventDefault(); stopEdit(); } });
-    document.getElementById("add-branch").addEventListener("click", () => {
+    tabsSection.addEventListener("keydown", (e) => { if (e.key === "Escape" && editing) { e.preventDefault(); stopEdit(); } });
+    // Nieuwe vestiging: altijd op de tab Vestigingen (die verschijnt zodra er een tweede vestiging bij komt; Annuleren haalt hem weer weg)
+    function addBranch() {
       stopEdit();
       BRANCHES.push({ name: "", street: "", zip: "", city: "", country: "Nederland", email: "", isNew: true });
       editing = "branch:" + (BRANCHES.length - 1);
+      showTab("vestigingen");
       renderData();
-    });
-    document.querySelector("[data-goto-branches]").addEventListener("click", () => document.getElementById("branches-block").scrollIntoView({ behavior: "smooth", block: "center" }));
+    }
     document.getElementById("peppol-recheck").addEventListener("click", () => {
       const el = document.getElementById("peppol-checked");
       el.textContent = "zojuist"; el.title = "";
       addEvent("Peppol-bereikbaarheid gecontroleerd: bereikbaar");
     });
 
-    // ---------- Meer acties (⋯) ----------
+    // ---------- Archiveren (onderaan Klantgegevens; nogmaals klikken zet terug) ----------
     let archived = false;
     document.getElementById("archive-btn").addEventListener("click", () => {
       archived = !archived;
       document.getElementById("archived-badge").hidden = !archived;
       document.querySelector("[data-archive-label]").textContent = archived ? "Terugzetten uit archief" : "Archiveren";
       addEvent(archived ? "Klant gearchiveerd" : "Klant teruggezet uit archief");
-      document.getElementById("archive-btn").closest("details").open = false;
     });
 
-    renderData(); renderDocs(); renderPays(); renderLog(); showTab("docs");
+    // ---------- Tabs (WAI-ARIA: ←/→, Home/End; de gekozen tab staat in de URL) ----------
+    document.querySelector('[data-count="documenten"]').textContent = `(${DOCS.length})`;
+    document.querySelector('[data-count="betalingen"]').textContent = `(${PAYS.length})`;
+    const tabBtns = () => [...document.querySelectorAll(".tab-btn")].filter((b) => !b.hidden);
+    function showTab(key) {
+      tab = key;
+      for (const b of document.querySelectorAll(".tab-btn")) {
+        const on = b.dataset.tab === key;
+        b.setAttribute("aria-selected", on);
+        b.tabIndex = on ? 0 : -1;
+        b.classList.toggle("border-slate-900", on); b.classList.toggle("font-medium", on); b.classList.toggle("text-slate-900", on);
+        b.classList.toggle("border-transparent", !on); b.classList.toggle("text-slate-500", !on);
+      }
+      for (const p of document.querySelectorAll("[data-panel]")) p.hidden = p.dataset.panel !== key;
+      syncUrl();
+    }
+    const tablist = document.querySelector('[role="tablist"]');
+    tablist.addEventListener("click", (e) => { const b = e.target.closest(".tab-btn"); if (b) showTab(b.dataset.tab); });
+    tablist.addEventListener("keydown", (e) => {
+      const list = tabBtns(), i = list.indexOf(document.activeElement);
+      if (i < 0) return;
+      const next = { ArrowRight: list[(i + 1) % list.length], ArrowLeft: list[(i - 1 + list.length) % list.length], Home: list[0], End: list[list.length - 1] }[e.key];
+      if (!next) return;
+      e.preventDefault();
+      showTab(next.dataset.tab);
+      next.focus();
+    });
+    // "te laat" (in Aandacht) opent Documenten met het filter Te laat
+    for (const el of document.querySelectorAll("[data-goto-late]")) el.addEventListener("click", () => {
+      docSt.filter = "te-laat"; docSt.pages = 1; showTab("documenten"); renderDocs();
+      tabsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    if (tab === "vestigingen" && BRANCHES.length < 2) tab = "gegevens";
+    renderDocs(); renderPays(); renderLog(); showTab(tab); renderData();
   </script>
 </body>
 </html>
