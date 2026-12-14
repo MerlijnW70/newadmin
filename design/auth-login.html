@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inloggen · NewAdmin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background-color: #F8FAFC; color: #0F172A; -webkit-font-smoothing: antialiased; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="min-h-screen text-slate-900">
+  <main class="min-h-screen flex flex-col items-center px-4 py-10 sm:py-16">
+    <!-- Merk -->
+    <div class="flex items-center gap-2 mb-6">
+      <span class="h-7 w-7 rounded-lg bg-indigo-600 text-white text-[13px] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
+      <span class="text-[15px] font-semibold tracking-tight">NewAdmin</span>
+    </div>
+
+    <div class="w-full max-w-sm space-y-8">
+      <!-- STAAT: standaard inloggen -->
+      <section aria-labelledby="login-title">
+        <div class="mb-2 text-[11px] font-medium uppercase tracking-wide text-slate-400">Staat: inloggen</div>
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+          <h1 id="login-title" class="text-xl font-semibold tracking-tight">Inloggen</h1>
+          <p class="mt-1 text-[13px] text-slate-500">Welkom terug. Log in om verder te gaan.</p>
+
+          <form class="mt-5 space-y-4" action="#" method="post" novalidate>
+            <div>
+              <label for="login-email" class="block text-[12px] font-medium text-slate-700 mb-1">E-mailadres</label>
+              <input id="login-email" name="email" type="email" autocomplete="username" placeholder="naam@example.com"
+                class="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[13px] placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="login-password" class="block text-[12px] font-medium text-slate-700">Wachtwoord</label>
+                <a href="auth-reset.html" class="text-[12px] font-medium text-indigo-600 hover:text-indigo-800">Wachtwoord vergeten?</a>
+              </div>
+              <input id="login-password" name="password" type="password" autocomplete="current-password"
+                class="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[13px] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+            </div>
+            <button type="submit" class="w-full h-9 rounded-md bg-indigo-600 text-[13px] font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">Inloggen</button>
+          </form>
+
+          <div class="my-5 flex items-center gap-3 text-[11px] text-slate-400" aria-hidden="true">
+            <span class="h-px flex-1 bg-slate-200"></span>of<span class="h-px flex-1 bg-slate-200"></span>
+          </div>
+
+          <button type="button" class="w-full h-9 inline-flex items-center justify-center gap-2 rounded-md border border-slate-200 bg-white text-[13px] font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+            <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/></svg>
+            Inloggen met passkey
+          </button>
+        </div>
+        <p class="mt-4 text-center text-[13px] text-slate-500">
+          Nog geen account? <a href="auth-register.html" class="font-medium text-indigo-600 hover:text-indigo-800">Account aanmaken</a>
+        </p>
+      </section>
+
+      <!-- STAAT: foutmelding -->
+      <section aria-labelledby="login-error-title">
+        <div class="mb-2 text-[11px] font-medium uppercase tracking-wide text-slate-400">Staat: foutmelding</div>
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+          <h2 id="login-error-title" class="text-xl font-semibold tracking-tight">Inloggen</h2>
+          <div role="alert" class="mt-4 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12.5px] text-rose-700">
+            <svg class="w-4 h-4 mt-px shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+            <span>E-mailadres of wachtwoord klopt niet.</span>
+          </div>
+          <form class="mt-4 space-y-4" action="#" method="post" novalidate>
+            <div>
+              <label for="err-email" class="block text-[12px] font-medium text-slate-700 mb-1">E-mailadres</label>
+              <input id="err-email" type="email" value="sanne@example.com" aria-invalid="true" aria-describedby="err-help"
+                class="w-full h-9 rounded-md border border-rose-400 bg-rose-50/40 px-3 text-[13px] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+            </div>
+            <div>
+              <label for="err-password" class="block text-[12px] font-medium text-slate-700 mb-1">Wachtwoord</label>
+              <input id="err-password" type="password" value="••••••••••••" aria-invalid="true" aria-describedby="err-help"
+                class="w-full h-9 rounded-md border border-rose-400 bg-rose-50/40 px-3 text-[13px] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+              <p id="err-help" class="mt-1 text-[11px] text-slate-500">Bij te veel pogingen moet je even wachten voordat je het opnieuw probeert.</p>
+            </div>
+            <button type="submit" class="w-full h-9 rounded-md bg-indigo-600 text-[13px] font-medium text-white hover:bg-indigo-700">Opnieuw proberen</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- STAAT: tweestapsverificatie -->
+      <section aria-labelledby="mfa-title">
+        <div class="mb-2 text-[11px] font-medium uppercase tracking-wide text-slate-400">Staat: tweestapsverificatie</div>
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+          <h2 id="mfa-title" class="text-xl font-semibold tracking-tight">Tweestapsverificatie</h2>
+          <p class="mt-1 text-[13px] text-slate-500">Vul de 6-cijferige code in uit je authenticator-app.</p>
+          <form class="mt-5 space-y-4" action="#" method="post" novalidate>
+            <div>
+              <label for="mfa-code" class="block text-[12px] font-medium text-slate-700 mb-1">Verificatiecode</label>
+              <input id="mfa-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000"
+                class="w-full h-11 rounded-md border border-slate-200 bg-white px-3 text-center text-[20px] font-semibold tracking-[0.5em] tabular-nums placeholder:text-slate-300 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+            </div>
+            <label class="flex items-center gap-2 text-[12.5px] text-slate-600">
+              <input type="checkbox" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              Dit apparaat 30 dagen onthouden
+            </label>
+            <button type="submit" class="w-full h-9 rounded-md bg-indigo-600 text-[13px] font-medium text-white hover:bg-indigo-700">Bevestigen</button>
+          </form>
+          <div class="mt-4 flex items-center justify-between text-[12px]">
+            <a href="#" class="font-medium text-indigo-600 hover:text-indigo-800">Herstelcode gebruiken</a>
+            <a href="#" class="text-slate-500 hover:text-slate-800">Terug naar inloggen</a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

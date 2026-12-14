@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Overzicht · wat vraagt mijn aandacht</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background-color: #F8FAFC; color: #0F172A; -webkit-font-smoothing: antialiased; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="min-h-screen text-slate-900" data-nav="home">
+  <!-- APP-FRAME: kopieer alles tussen APP-FRAME START en APP-FRAME END naar elk ingelogd scherm. -->
+  <!-- APP-FRAME START -->
+  <div class="min-h-screen lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+    <aside class="hidden lg:flex lg:flex-col border-r border-slate-200 bg-white">
+      <div class="h-14 flex items-center gap-2 px-5 border-b border-slate-100">
+        <span class="h-7 w-7 rounded-lg bg-indigo-600 text-white text-[13px] font-semibold flex items-center justify-center">N</span>
+        <span class="text-[15px] font-semibold tracking-tight">NewAdmin</span>
+      </div>
+      <nav class="flex-1 overflow-y-auto px-3 py-4 text-[13px]" aria-label="Hoofdnavigatie">
+        <a href="home.html" data-nav="home" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
+          <span>Overzicht</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-medium px-1.5 tabular-nums">9</span>
+        </a>
+        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Verkoop</div>
+        <a href="clients.html" data-nav="clients" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Klanten</a>
+        <a href="documents.html" data-nav="documents" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Offertes &amp; facturen</a>
+        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Geld</div>
+        <a href="receivables.html" data-nav="receivables" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Openstaand</a>
+        <a href="bank.html" data-nav="bank" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
+          <span>Bank</span><span class="rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium px-1.5 tabular-nums">3</span>
+        </a>
+        <a href="reminders.html" data-nav="reminders" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Herinneringen</a>
+        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Inkoop</div>
+        <a href="inbox.html" data-nav="inbox" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
+          <span>Inbox</span><span class="rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium px-1.5 tabular-nums">2</span>
+        </a>
+        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Assistent</div>
+        <a href="ai-chat.html" data-nav="ai-chat" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Chat</a>
+        <a href="ai-proposals.html" data-nav="ai-proposals" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
+          <span>Voorstellen</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-medium px-1.5 tabular-nums">2</span>
+        </a>
+        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Instellingen</div>
+        <a href="settings-organization.html" data-nav="settings" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Organisatie</a>
+        <a href="account-profile.html" data-nav="account" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Mijn account</a>
+      </nav>
+      <div class="border-t border-slate-100 px-5 py-3 text-[12px]">
+        <div class="font-medium text-slate-800">Voorbeeld Studio</div>
+        <div class="text-slate-500">Sanne de Vries</div>
+      </div>
+    </aside>
+    <div class="min-w-0 flex flex-col">
+      <header class="h-14 sticky top-0 z-10 flex items-center gap-3 border-b border-slate-200 bg-white/90 backdrop-blur px-4 sm:px-6">
+        <button class="lg:hidden h-8 w-8 rounded-md border border-slate-200 text-slate-600" aria-label="Menu openen">≡</button>
+        <div class="flex-1 max-w-md">
+          <label class="sr-only" for="global-search">Zoeken</label>
+          <input id="global-search" type="search" placeholder="Zoek klant, factuur of bedrag…" class="w-full h-9 rounded-md border border-slate-200 bg-slate-50 px-3 text-[13px] placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <a href="documents.html" class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[13px] font-medium text-white hover:bg-indigo-700">+ Nieuw</a>
+          <button class="h-9 w-9 rounded-full bg-slate-100 text-[12px] font-semibold text-slate-700" aria-label="Accountmenu">SV</button>
+        </div>
+      </header>
+      <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-semibold tracking-tight">Overzicht</h1>
+            <p class="mt-1 text-[13px] text-slate-500">Wat vraagt mijn aandacht · maandag 14 december 2026</p>
+          </div>
+          <span class="rounded-full bg-indigo-50 text-indigo-700 text-[12px] font-medium px-2.5 py-1 tabular-nums">9 punten open</span>
+        </div>
+
+        <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
+          <!-- Werklijst -->
+          <section aria-labelledby="todo-title" class="min-w-0 rounded-xl border border-slate-200 bg-white">
+            <h2 id="todo-title" class="sr-only">Te doen</h2>
+
+            <!-- AI-voorstellen -->
+            <div class="px-4 sm:px-5 pt-4 pb-1 text-[11px] font-medium uppercase tracking-wide text-slate-400">Voorstellen van de assistent · 2</div>
+            <ul class="divide-y divide-slate-100">
+              <li class="px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
+                <span class="shrink-0 self-start rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-semibold px-1.5 py-0.5">AI</span>
+                <div class="min-w-0 flex-1">
+                  <div class="text-[13.5px] font-medium text-slate-900">Herinnering sturen voor F-2026-0012 aan Testbedrijf Noord BV</div>
+                  <div class="mt-0.5 text-[12px] text-slate-500">Factuur is 12 dagen te laat · concepttekst staat klaar</div>
+                </div>
+                <div class="flex gap-2 shrink-0">
+                  <a href="ai-proposals.html" class="h-8 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[12px] font-medium text-slate-700 hover:bg-slate-50">Bekijken</a>
+                  <button type="button" class="h-8 rounded-md bg-indigo-600 px-3 text-[12px] font-medium text-white hover:bg-indigo-700">Goedkeuren</button>
+                </div>
+              </li>
+              <li class="px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
+                <span class="shrink-0 self-start rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-semibold px-1.5 py-0.5">AI</span>
+                <div class="min-w-0 flex-1">
+                  <div class="text-[13.5px] font-medium text-slate-900">Betaling <span class="tabular-nums">€ 1.250,00</span> koppelen aan F-2026-0009</div>
+                  <div class="mt-0.5 text-[12px] text-slate-500">Bedrag en kenmerk komen overeen · zekerheid hoog</div>
+                </div>
+                <div class="flex gap-2 shrink-0">
+                  <a href="ai-proposals.html" class="h-8 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[12px] font-medium text-slate-700 hover:bg-slate-50">Bekijken</a>
+                  <button type="button" class="h-8 rounded-md bg-indigo-600 px-3 text-[12px] font-medium text-white hover:bg-indigo-700">Goedkeuren</button>
+                </div>
+              </li>
+            </ul>
+
+            <!-- Inbox -->
+            <div class="border-t border-slate-100 px-4 sm:px-5 pt-4 pb-1 text-[11px] font-medium uppercase tracking-wide text-slate-400">Inbox controleren · 2</div>
+            <ul class="divide-y divide-slate-100">
+              <li class="px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
+                <span class="shrink-0 self-start rounded-md bg-slate-100 text-slate-600 text-[11px] font-medium px-1.5 py-0.5">Inkoop</span>
+                <div class="min-w-0 flex-1">
+                  <div class="text-[13.5px] font-medium text-slate-900">Factuur van Voorbeeld Drukwerk BV · <span class="tabular-nums">€ 387,20</span></div>
+                  <div class="mt-0.5 text-[12px] text-amber-700">Automatisch uitgelezen · btw-bedrag wijkt af, controleer dit</div>
+                </div>
+                <a href="inbox.html" class="shrink-0 h-8 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-[12px] font-medium text-slate-700 hover:bg-slate-50">Controleren</a>
+              </li>
+              <li class="px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
+                <span class="shrink-0 self-start rounded-md bg-slate-100 text-slate-600 text-[11px] font-medium px-1.5 py-0.5">Bon</span>
+                <div class="min-w-0 flex-1">
+                  <div class="text-[13.5px] font-medium text-slate-900">Bonnetje kantoorartikelen · <span class="tabular-nums">€ 42,35</span></div>
+                  <div class="mt-0.5 text-[12px] text-slate-500">Geüpload via telefoon · 12 dec</div>
+                </div>
+                <a href="inbox.html" class="shrink-0 h-8 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-[12px] font-medium text-slate-700 hover:bg-slate-50">Controleren</a>
+              </li>
+            </ul>
+
+            <!-- Herinnering -->
+            <div class="border-t border-slate-100 px-4 sm:px-5 pt-4 pb-1 text-[11px] font-medium uppercase tracking-wide text-slate-400">Herinnering klaar · 1</div>
+            <div class="px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
+              <span class="shrink-0 self-start rounded-md bg-amber-50 text-amber-700 text-[11px] font-medium px-1.5 py-0.5">2e herinnering</span>
+              <div class="min-w-0 flex-1">
+                <div class="text-[13.5px] font-medium text-slate-900">F-2026-0007 · Bakkerij Zuid VOF · <span class="tabular-nums">€ 2.178,00</span></div>
+                <div class="mt-0.5 text-[12px] text-slate-500">Eerste herinnering verstuurd op 30 nov · geen reactie</div>
+              </div>
+              <div class="flex gap-2 shrink-0">
+                <a href="reminders.html" class="h-8 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[12px] font-medium text-slate-700 hover:bg-slate-50">Bekijken</a>
+                <button type="button" class="h-8 rounded-md bg-indigo-600 px-3 text-[12px] font-medium text-white hover:bg-indigo-700">Versturen</button>
+              </div>
+            </div>
+
+            <!-- Bank -->
+            <div class="border-t border-slate-100 px-4 sm:px-5 pt-4 pb-1 text-[11px] font-medium uppercase tracking-wide text-slate-400">Banktransacties zonder koppeling · 3</div>
+            <ul class="divide-y divide-slate-100">
+              <li class="px-4 sm:px-5 py-2.5 flex items-center gap-3">
+                <span class="w-14 shrink-0 text-[12px] text-slate-500 tabular-nums">11 dec</span>
+                <div class="min-w-0 flex-1">
+                  <div class="text-[13px] text-slate-800 truncate">Sanne de Vries · "betaling factuur 10"</div>
+                </div>
+                <span class="text-[13px] font-semibold tabular-nums text-emerald-700 whitespace-nowrap">+ € 617,80</span>
+                <a href="bank.html" class="shrink-0 h-8 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[12px] font-medium text-slate-700 hover:bg-slate-50">Koppelen</a>
+              </li>
+              <li class="px-4 sm:px-5 py-2.5 flex items-center gap-3">
+                <span class="w-14 shrink-0 text-[12px] text-slate-500 tabular-nums">10 dec</span>
+                <div class="min-w-0 flex-1">
+                  <div class="text-[13px] text-slate-800 truncate">Onbekende afzender · zonder omschrijving</div>
+                </div>
+                <span class="text-[13px] font-semibold tabular-nums text-emerald-700 whitespace-nowrap">+ € 95,00</span>
+                <a href="bank.html" class="shrink-0 h-8 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[12px] font-medium text-slate-700 hover:bg-slate-50">Koppelen</a>
+              </li>
+              <li class="px-4 sm:px-5 py-2.5 flex items-center gap-3">
+                <span class="w-14 shrink-0 text-[12px] text-slate-500 tabular-nums">9 dec</span>
+                <div class="min-w-0 flex-1">
+                  <div class="text-[13px] text-slate-800 truncate">Voorbeeld Hosting · abonnement december</div>
+                </div>
+                <span class="text-[13px] font-semibold tabular-nums text-slate-900 whitespace-nowrap">− € 24,20</span>
+                <a href="bank.html" class="shrink-0 h-8 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[12px] font-medium text-slate-700 hover:bg-slate-50">Koppelen</a>
+              </li>
+            </ul>
+
+            <!-- Mislukte bezorging -->
+            <div class="border-t border-slate-100 px-4 sm:px-5 pt-4 pb-1 text-[11px] font-medium uppercase tracking-wide text-slate-400">Bezorging mislukt · 1</div>
+            <div class="m-3 sm:mx-4 rounded-lg border border-rose-200 bg-rose-50/60 px-3 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="text-[13.5px] font-medium text-rose-800">F-2026-0013 niet afgeleverd bij info@example.com</div>
+                <div class="mt-0.5 text-[12px] text-rose-700">Mailbox bestaat niet · 13 dec, 09:14</div>
+              </div>
+              <div class="flex gap-2 shrink-0">
+                <a href="document-send.html" class="h-8 inline-flex items-center rounded-md border border-rose-200 bg-white px-3 text-[12px] font-medium text-rose-700 hover:bg-rose-50">Adres wijzigen</a>
+                <a href="document-send.html" class="h-8 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[12px] font-medium text-white hover:bg-indigo-700">Opnieuw versturen</a>
+              </div>
+            </div>
+          </section>
+
+          <!-- Openstaand -->
+          <aside class="min-w-0 space-y-4" aria-labelledby="recv-title">
+            <div class="rounded-xl border border-slate-200 bg-white p-5">
+              <div class="flex items-center justify-between">
+                <h2 id="recv-title" class="text-sm font-semibold text-slate-900">Openstaand</h2>
+                <a href="receivables.html" class="text-[12px] font-medium text-indigo-600 hover:text-indigo-800">Alles bekijken</a>
+              </div>
+              <dl class="mt-4 grid grid-cols-2 gap-3">
+                <div class="rounded-lg bg-slate-50 px-3 py-2.5">
+                  <dt class="text-[11px] font-medium text-slate-500">Totaal open</dt>
+                  <dd class="mt-0.5 text-[15px] font-semibold tabular-nums text-slate-900">€ 14.380,50</dd>
+                  <dd class="text-[11px] text-slate-500">9 facturen</dd>
+                </div>
+                <div class="rounded-lg bg-rose-50 px-3 py-2.5">
+                  <dt class="text-[11px] font-medium text-rose-700">Te laat</dt>
+                  <dd class="mt-0.5 text-[15px] font-semibold tabular-nums text-rose-700">€ 4.126,80</dd>
+                  <dd class="text-[11px] text-rose-600">3 facturen</dd>
+                </div>
+              </dl>
+              <h3 class="mt-5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Langst te laat</h3>
+              <ul class="mt-2 divide-y divide-slate-100">
+                <li>
+                  <a href="document.html" class="flex items-center justify-between gap-3 py-2.5 hover:bg-slate-50 -mx-2 px-2 rounded-md">
+                    <span class="min-w-0">
+                      <span class="block text-[13px] font-medium text-slate-900">F-2026-0007</span>
+                      <span class="block text-[12px] text-slate-500 truncate">Bakkerij Zuid VOF</span>
+                    </span>
+                    <span class="text-right shrink-0">
+                      <span class="block text-[13px] font-semibold tabular-nums">€ 2.178,00</span>
+                      <span class="block text-[11px] font-medium text-rose-600 tabular-nums">34 dagen te laat</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="document.html" class="flex items-center justify-between gap-3 py-2.5 hover:bg-slate-50 -mx-2 px-2 rounded-md">
+                    <span class="min-w-0">
+                      <span class="block text-[13px] font-medium text-slate-900">F-2026-0012</span>
+                      <span class="block text-[12px] text-slate-500 truncate">Testbedrijf Noord BV</span>
+                    </span>
+                    <span class="text-right shrink-0">
+                      <span class="block text-[13px] font-semibold tabular-nums">€ 1.331,00</span>
+                      <span class="block text-[11px] font-medium text-rose-600 tabular-nums">12 dagen te laat</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="document.html" class="flex items-center justify-between gap-3 py-2.5 hover:bg-slate-50 -mx-2 px-2 rounded-md">
+                    <span class="min-w-0">
+                      <span class="block text-[13px] font-medium text-slate-900">F-2026-0010</span>
+                      <span class="block text-[12px] text-slate-500 truncate">Sanne de Vries</span>
+                    </span>
+                    <span class="text-right shrink-0">
+                      <span class="block text-[13px] font-semibold tabular-nums">€ 617,80</span>
+                      <span class="block text-[11px] font-medium text-amber-700 tabular-nums">5 dagen te laat</span>
+                    </span>
+                  </a>
+                </li>
+              </ul>
+            </div>
+            <p class="px-1 text-[12px] text-slate-500">Voorstellen van de assistent voer je pas uit na jouw goedkeuring. Alles kan ook handmatig via het menu.</p>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script>
+    const current = document.body.dataset.nav;
+    for (const link of document.querySelectorAll("nav [data-nav]")) {
+      if (link.dataset.nav === current) {
+        link.classList.add("bg-indigo-50", "text-indigo-700", "font-medium");
+        link.setAttribute("aria-current", "page");
+      }
+    }
+  </script>
+</body>
+</html>

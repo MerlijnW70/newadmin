@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Versturen · F-2026-0012</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background-color: #F8FAFC; color: #0F172A; -webkit-font-smoothing: antialiased; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="min-h-screen text-slate-900" data-nav="documents">
+  <!-- APP-FRAME: kopieer alles tussen APP-FRAME START en APP-FRAME END naar elk ingelogd scherm. -->
+  <!-- APP-FRAME START -->
+  <div class="min-h-screen lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+    <aside class="hidden lg:flex lg:flex-col border-r border-slate-200 bg-white">
+      <div class="h-14 flex items-center gap-2 px-5 border-b border-slate-100">
+        <span class="h-7 w-7 rounded-lg bg-indigo-600 text-white text-[13px] font-semibold flex items-center justify-center">N</span>
+        <span class="text-[15px] font-semibold tracking-tight">NewAdmin</span>
+      </div>
+      <nav class="flex-1 overflow-y-auto px-3 py-4 text-[13px]" aria-label="Hoofdnavigatie">
+        <a href="home.html" data-nav="home" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
+          <span>Overzicht</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-medium px-1.5 tabular-nums">9</span>
+        </a>
+        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Verkoop</div>
+        <a href="clients.html" data-nav="clients" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Klanten</a>
+        <a href="documents.html" data-nav="documents" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Offertes &amp; facturen</a>
+        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Geld</div>
+        <a href="receivables.html" data-nav="receivables" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Openstaand</a>
+        <a href="bank.html" data-nav="bank" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
+          <span>Bank</span><span class="rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium px-1.5 tabular-nums">3</span>
+        </a>
+        <a href="reminders.html" data-nav="reminders" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Herinneringen</a>
+        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Inkoop</div>
+        <a href="inbox.html" data-nav="inbox" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
+          <span>Inbox</span><span class="rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium px-1.5 tabular-nums">2</span>
+        </a>
+        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Assistent</div>
+        <a href="ai-chat.html" data-nav="ai-chat" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Chat</a>
+        <a href="ai-proposals.html" data-nav="ai-proposals" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
+          <span>Voorstellen</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-medium px-1.5 tabular-nums">2</span>
+        </a>
+        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Instellingen</div>
+        <a href="settings-organization.html" data-nav="settings" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Organisatie</a>
+        <a href="account-profile.html" data-nav="account" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Mijn account</a>
+      </nav>
+      <div class="border-t border-slate-100 px-5 py-3 text-[12px]">
+        <div class="font-medium text-slate-800">Voorbeeld Studio</div>
+        <div class="text-slate-500">Sanne de Vries</div>
+      </div>
+    </aside>
+    <div class="min-w-0 flex flex-col">
+      <header class="h-14 sticky top-0 z-10 flex items-center gap-3 border-b border-slate-200 bg-white/90 backdrop-blur px-4 sm:px-6">
+        <button class="lg:hidden h-8 w-8 rounded-md border border-slate-200 text-slate-600" aria-label="Menu openen">≡</button>
+        <div class="flex-1 max-w-md">
+          <label class="sr-only" for="global-search">Zoeken</label>
+          <input id="global-search" type="search" placeholder="Zoek klant, factuur of bedrag…" class="w-full h-9 rounded-md border border-slate-200 bg-slate-50 px-3 text-[13px] placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <a href="documents.html" class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[13px] font-medium text-white hover:bg-indigo-700">+ Nieuw</a>
+          <button class="h-9 w-9 rounded-full bg-slate-100 text-[12px] font-semibold text-slate-700" aria-label="Accountmenu">SV</button>
+        </div>
+      </header>
+      <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
+        <nav aria-label="Kruimelpad" class="text-[12px] text-slate-500"><a href="documents.html" class="hover:text-indigo-700">Offertes &amp; facturen</a> <span class="text-slate-300">/</span> <a href="document.html" class="hover:text-indigo-700">F-2026-0012</a> <span class="text-slate-300">/</span> <span class="text-slate-700">Versturen</span></nav>
+        <div class="mt-2 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-semibold tracking-tight">F-2026-0012 versturen</h1>
+            <p class="mt-1 text-[13px] text-slate-500">Testbedrijf Noord BV · <span class="tabular-nums">€ 1.815,00</span> · resterend <span class="tabular-nums">€ 1.331,00</span></p>
+          </div>
+        </div>
+
+        <div class="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
+          <section class="min-w-0 rounded-xl border border-slate-200 bg-white">
+            <div class="flex gap-1 border-b border-slate-200 px-3" role="tablist" aria-label="Verzendkanaal">
+              <button type="button" role="tab" data-tab="mail" class="tab-btn px-3 py-3 text-[13px] font-medium border-b-2 -mb-px">E-mail</button>
+              <button type="button" role="tab" data-tab="peppol" class="tab-btn px-3 py-3 text-[13px] font-medium border-b-2 -mb-px">Peppol</button>
+            </div>
+
+            <!-- E-mail -->
+            <form data-panel="mail" role="tabpanel" class="p-4 sm:p-5 space-y-3 text-[13px]" onsubmit="return false">
+              <div class="rounded-md bg-indigo-50/70 px-3 py-2 text-[12px] text-indigo-800"><span class="font-semibold">AI</span> · concepttekst opgesteld door de assistent. Pas gerust aan voor je verstuurt.</div>
+              <div class="grid sm:grid-cols-[80px_minmax(0,1fr)] sm:items-center gap-1 sm:gap-3">
+                <label for="m-to" class="text-[12px] font-medium text-slate-700">Aan</label>
+                <div class="flex flex-wrap items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1.5 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/15">
+                  <span class="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-[12px]">facturen@example.com <button type="button" class="text-slate-400 hover:text-rose-600" aria-label="facturen@example.com verwijderen">×</button></span>
+                  <input id="m-to" type="email" class="flex-1 min-w-[120px] h-6 text-[13px] focus:outline-none" />
+                </div>
+              </div>
+              <div class="grid sm:grid-cols-[80px_minmax(0,1fr)] sm:items-center gap-1 sm:gap-3">
+                <label for="m-cc" class="text-[12px] font-medium text-slate-700">Cc</label>
+                <input id="m-cc" type="email" placeholder="Optioneel" class="h-9 rounded-md border border-slate-200 px-3 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+              </div>
+              <div class="grid sm:grid-cols-[80px_minmax(0,1fr)] sm:items-center gap-1 sm:gap-3">
+                <label for="m-subj" class="text-[12px] font-medium text-slate-700">Onderwerp</label>
+                <input id="m-subj" type="text" value="Factuur F-2026-0012 van Voorbeeld Studio" class="h-9 rounded-md border border-slate-200 px-3 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+              </div>
+              <div>
+                <label for="m-body" class="block text-[12px] font-medium text-slate-700">Bericht</label>
+                <textarea id="m-body" rows="8" class="mt-1 w-full rounded-md border border-slate-200 px-3 py-2 text-[13px] leading-relaxed focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15">Beste heer, mevrouw,
+
+In de bijlage vindt u factuur F-2026-0012 van 2 november 2026. Het openstaande bedrag is € 1.331,00. Wilt u dit overmaken naar BE68539007547034 onder vermelding van het factuurnummer?
+
+Heeft u vragen? Dan hoor ik het graag.
+
+Met vriendelijke groet,
+Sanne de Vries
+Voorbeeld Studio</textarea>
+              </div>
+              <div>
+                <span class="block text-[12px] font-medium text-slate-700">Bijlagen</span>
+                <ul class="mt-1.5 flex flex-wrap gap-2">
+                  <li class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[12px]"><span class="rounded bg-rose-50 text-rose-700 text-[10px] font-semibold px-1">PDF</span>F-2026-0012.pdf <span class="text-slate-400 tabular-nums">84 kB</span><button type="button" class="text-slate-400 hover:text-rose-600" aria-label="PDF-bijlage verwijderen">×</button></li>
+                  <li class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[12px]"><span class="rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold px-1">UBL</span>F-2026-0012.xml <span class="text-slate-400 tabular-nums">12 kB</span><button type="button" class="text-slate-400 hover:text-rose-600" aria-label="UBL-bijlage verwijderen">×</button></li>
+                </ul>
+              </div>
+              <label class="flex items-center gap-2 text-[12.5px] text-slate-600"><input type="checkbox" checked class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" /> Kopie naar mijzelf</label>
+              <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <a href="document.html" class="h-9 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-700 hover:bg-slate-50">Annuleren</a>
+                <button type="submit" class="h-9 rounded-md bg-indigo-600 px-3 text-[13px] font-medium text-white hover:bg-indigo-700">E-mail versturen</button>
+              </div>
+            </form>
+
+            <!-- Peppol -->
+            <div data-panel="peppol" role="tabpanel" class="hidden p-4 sm:p-5 space-y-4 text-[13px]">
+              <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-xs" role="group" aria-label="Voorbeeld opzoekresultaat">
+                <button type="button" data-found="yes" class="found-btn px-2.5 py-1 rounded-md font-medium">Gevonden</button>
+                <button type="button" data-found="no" class="found-btn px-2.5 py-1 rounded-md font-medium">Niet gevonden</button>
+              </div>
+              <div>
+                <label for="p-id" class="block text-[12px] font-medium text-slate-700">Peppol-ID van de ontvanger</label>
+                <div class="mt-1 flex gap-2">
+                  <input id="p-id" type="text" value="0106:12345678" class="flex-1 min-w-0 h-9 rounded-md border border-slate-200 px-3 tabular-nums focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+                  <button type="button" class="h-9 shrink-0 rounded-md border border-slate-200 bg-white px-3 text-[12px] font-medium text-slate-700 hover:bg-slate-50">Opnieuw opzoeken</button>
+                </div>
+              </div>
+              <div data-found-panel="yes" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-emerald-800" role="status">
+                <div class="font-medium">Ontvanger gevonden</div>
+                <div class="text-[12px]">Testbedrijf Noord BV ontvangt facturen en creditnota's via Peppol (UBL).</div>
+              </div>
+              <div data-found-panel="no" class="hidden rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-amber-800" role="status">
+                <div class="font-medium">Niet gevonden in het Peppol-netwerk</div>
+                <div class="text-[12px]">Controleer het ID bij de klant of verstuur per e-mail met UBL als bijlage.</div>
+              </div>
+              <div class="flex justify-end gap-2">
+                <button type="button" data-tab-go="mail" class="h-9 rounded-md border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-700 hover:bg-slate-50">Toch per e-mail</button>
+                <button type="button" id="p-send" class="h-9 rounded-md bg-indigo-600 px-3 text-[13px] font-medium text-white hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed">Via Peppol versturen</button>
+              </div>
+              <div class="pt-4 border-t border-slate-100">
+                <h2 class="text-[12px] font-semibold text-slate-700">Bezorgstatus</h2>
+                <ol class="mt-3 relative border-l border-slate-200 ml-1.5 space-y-3">
+                  <li class="pl-4 relative"><span class="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-4 ring-white"></span><div class="font-medium">UBL aangemaakt en gevalideerd</div><div class="text-[12px] text-slate-500">14 dec, 10:02</div></li>
+                  <li class="pl-4 relative"><span class="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-4 ring-white"></span><div class="font-medium">Afgegeven aan toegangspunt</div><div class="text-[12px] text-slate-500">14 dec, 10:02</div></li>
+                  <li class="pl-4 relative"><span class="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-amber-400 ring-4 ring-white"></span><div class="font-medium">Wacht op ontvangstbevestiging</div><div class="text-[12px] text-slate-500">Meestal binnen enkele minuten</div></li>
+                  <li class="pl-4 relative text-slate-400"><span class="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-slate-200 ring-4 ring-white"></span><div class="font-medium">Afgeleverd bij ontvanger</div></li>
+                </ol>
+              </div>
+            </div>
+          </section>
+
+          <!-- Verzendlog -->
+          <aside class="min-w-0">
+            <section class="rounded-xl border border-slate-200 bg-white p-5" aria-labelledby="log-title">
+              <h2 id="log-title" class="text-sm font-semibold">Verzendlog</h2>
+              <ol class="mt-3 space-y-3 text-[13px]">
+                <li class="rounded-lg border border-slate-100 px-3 py-2.5">
+                  <div class="flex items-center justify-between gap-2"><span class="font-medium">E-mail · poging 1</span><span class="rounded-full bg-rose-50 text-rose-700 px-2 py-0.5 text-[11px] font-medium">Niet afgeleverd</span></div>
+                  <div class="mt-0.5 text-[12px] text-slate-500">info@example.com · 2 nov, 14:20</div>
+                  <div class="text-[12px] text-rose-600">Mailbox bestaat niet</div>
+                </li>
+                <li class="rounded-lg border border-slate-100 px-3 py-2.5">
+                  <div class="flex items-center justify-between gap-2"><span class="font-medium">E-mail · poging 2</span><span class="rounded-full bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[11px] font-medium">Afgeleverd</span></div>
+                  <div class="mt-0.5 text-[12px] text-slate-500">facturen@example.com · 2 nov, 15:05</div>
+                  <div class="text-[12px] text-slate-500">Geopend op 3 nov, 08:41</div>
+                </li>
+                <li class="rounded-lg border border-slate-100 px-3 py-2.5">
+                  <div class="flex items-center justify-between gap-2"><span class="font-medium">Peppol · poging 1</span><span class="rounded-full bg-amber-50 text-amber-700 px-2 py-0.5 text-[11px] font-medium">Onderweg</span></div>
+                  <div class="mt-0.5 text-[12px] text-slate-500">0106:12345678 · 14 dec, 10:02</div>
+                </li>
+              </ol>
+            </section>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script>
+    const current = document.body.dataset.nav;
+    for (const link of document.querySelectorAll("nav [data-nav]")) {
+      if (link.dataset.nav === current) {
+        link.classList.add("bg-indigo-50", "text-indigo-700", "font-medium");
+        link.setAttribute("aria-current", "page");
+      }
+    }
+  </script>
+  <script>
+    function showTab(key) {
+      for (const b of document.querySelectorAll(".tab-btn")) {
+        const on = b.dataset.tab === key; b.setAttribute("aria-selected", on);
+        b.className = "tab-btn px-3 py-3 text-[13px] font-medium border-b-2 -mb-px " + (on ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-500 hover:text-slate-800");
+      }
+      for (const p of document.querySelectorAll("[data-panel]")) p.classList.toggle("hidden", p.dataset.panel !== key);
+    }
+    function showFound(v) {
+      for (const p of document.querySelectorAll("[data-found-panel]")) p.classList.toggle("hidden", p.dataset.foundPanel !== v);
+      for (const b of document.querySelectorAll(".found-btn")) b.className = "found-btn px-2.5 py-1 rounded-md font-medium " + (b.dataset.found === v ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800");
+      document.getElementById("p-send").disabled = v !== "yes";
+    }
+    for (const b of document.querySelectorAll(".tab-btn")) b.addEventListener("click", () => showTab(b.dataset.tab));
+    for (const b of document.querySelectorAll("[data-tab-go]")) b.addEventListener("click", () => showTab(b.dataset.tabGo));
+    for (const b of document.querySelectorAll(".found-btn")) b.addEventListener("click", () => showFound(b.dataset.found));
+    showTab("mail"); showFound("yes");
+  </script>
+</body>
+</html>

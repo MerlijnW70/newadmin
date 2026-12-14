@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gebruikers · NewAdmin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background-color: #F8FAFC; color: #0F172A; -webkit-font-smoothing: antialiased; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body data-nav="settings" class="min-h-screen text-slate-900">
+  <!-- APP-FRAME START -->
+  <div class="min-h-screen lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+    <aside class="hidden lg:flex lg:flex-col border-r border-slate-200 bg-white">
+      <div class="h-14 flex items-center gap-2 px-5 border-b border-slate-100">
+        <span class="h-7 w-7 rounded-lg bg-indigo-600 text-white text-[13px] font-semibold flex items-center justify-center">N</span>
+        <span class="text-[15px] font-semibold tracking-tight">NewAdmin</span>
+      </div>
+      <nav class="flex-1 overflow-y-auto px-3 py-4 text-[13px]" aria-label="Hoofdnavigatie">
+        <a href="home.html" data-nav="home" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
+          <span>Overzicht</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-medium px-1.5 tabular-nums">9</span>
+        </a>
+        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Verkoop</div>
+        <a href="clients.html" data-nav="clients" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Klanten</a>
+        <a href="documents.html" data-nav="documents" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Offertes &amp; facturen</a>
+        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Geld</div>
+        <a href="receivables.html" data-nav="receivables" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Openstaand</a>
+        <a href="bank.html" data-nav="bank" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
+          <span>Bank</span><span class="rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium px-1.5 tabular-nums">3</span>
+        </a>
+        <a href="reminders.html" data-nav="reminders" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Herinneringen</a>
+        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Inkoop</div>
+        <a href="inbox.html" data-nav="inbox" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
+          <span>Inbox</span><span class="rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium px-1.5 tabular-nums">2</span>
+        </a>
+        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Assistent</div>
+        <a href="ai-chat.html" data-nav="ai-chat" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Chat</a>
+        <a href="ai-proposals.html" data-nav="ai-proposals" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
+          <span>Voorstellen</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-medium px-1.5 tabular-nums">2</span>
+        </a>
+        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Instellingen</div>
+        <a href="settings-organization.html" data-nav="settings" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Organisatie</a>
+        <a href="account-profile.html" data-nav="account" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Mijn account</a>
+      </nav>
+      <div class="border-t border-slate-100 px-5 py-3 text-[12px]">
+        <div class="font-medium text-slate-800">Voorbeeld Studio</div>
+        <div class="text-slate-500">Sanne de Vries</div>
+      </div>
+    </aside>
+    <div class="min-w-0 flex flex-col">
+      <header class="h-14 sticky top-0 z-10 flex items-center gap-3 border-b border-slate-200 bg-white/90 backdrop-blur px-4 sm:px-6">
+        <button class="lg:hidden h-8 w-8 rounded-md border border-slate-200 text-slate-600" aria-label="Menu openen">≡</button>
+        <div class="flex-1 max-w-md">
+          <label class="sr-only" for="global-search">Zoeken</label>
+          <input id="global-search" type="search" placeholder="Zoek klant, factuur of bedrag…" class="w-full h-9 rounded-md border border-slate-200 bg-slate-50 px-3 text-[13px] placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <a href="documents.html" class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[13px] font-medium text-white hover:bg-indigo-700">+ Nieuw</a>
+          <button class="h-9 w-9 rounded-full bg-slate-100 text-[12px] font-semibold text-slate-700" aria-label="Accountmenu">SV</button>
+        </div>
+      </header>
+      <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
+        <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div class="text-[12px] font-medium text-slate-500">Instellingen</div>
+            <h1 class="text-xl font-semibold tracking-tight">Gebruikers</h1>
+            <p class="mt-1 text-[13px] text-slate-500">Wie heeft toegang tot de administratie van Voorbeeld Studio.</p>
+          </div>
+        </div>
+        <div class="lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-8">
+          <nav aria-label="Instellingen" class="-mx-4 px-4 lg:mx-0 lg:px-0 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 text-[13px]">
+            <a href="settings-organization.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Organisatie</a>
+            <a href="settings-numbering.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Nummering</a>
+            <a href="settings-members.html" aria-current="page" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 bg-indigo-50 text-indigo-700 font-medium">Gebruikers</a>
+            <a href="settings-imports.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Importeren</a>
+            <a href="settings-audit.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Auditlog</a>
+            <a href="settings-deliveries.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Verzendingen</a>
+            <a href="ai-settings.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Assistent</a>
+          </nav>
+          <div class="min-w-0 mt-4 lg:mt-0 space-y-6">
+            <section class="bg-white rounded-xl border border-slate-200 shadow-sm">
+              <div class="px-5 py-4 border-b border-slate-100">
+                <h2 class="text-[14px] font-semibold">Iemand uitnodigen</h2>
+                <p class="mt-0.5 text-[12px] text-slate-500">De uitnodiging is 7 dagen geldig.</p>
+              </div>
+              <form class="p-5 flex flex-col sm:flex-row sm:items-end gap-3" onsubmit="return false">
+                <div class="flex-1">
+                  <label for="inv-email" class="block text-[12px] font-medium text-slate-700">E-mailadres</label>
+                  <input id="inv-email" type="email" placeholder="naam@example.com" required class="mt-1 w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+                </div>
+                <div class="sm:w-48">
+                  <label for="inv-role" class="block text-[12px] font-medium text-slate-700">Rol</label>
+                  <select id="inv-role" class="mt-1 w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15"><option>Beheerder</option><option selected>Boekhouder</option><option>Alleen lezen</option></select>
+                </div>
+                <button type="submit" class="h-9 inline-flex items-center justify-center rounded-md bg-indigo-600 px-3 text-[13px] font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">Uitnodiging sturen</button>
+              </form>
+              <details class="border-t border-slate-100 px-5 py-3 text-[12px] text-slate-600">
+                <summary class="cursor-pointer font-medium text-slate-700">Wat mag elke rol?</summary>
+                <dl class="mt-2 grid gap-x-4 gap-y-1.5 sm:grid-cols-[110px_minmax(0,1fr)]">
+                  <dt class="font-medium text-slate-800">Eigenaar</dt><dd>Alles, ook gebruikers, IBAN en het opzeggen van het account.</dd>
+                  <dt class="font-medium text-slate-800">Beheerder</dt><dd>Alles behalve eigenaarschap overdragen.</dd>
+                  <dt class="font-medium text-slate-800">Boekhouder</dt><dd>Facturen, betalingen en bank. Geen instellingen.</dd>
+                  <dt class="font-medium text-slate-800">Alleen lezen</dt><dd>Kan alles bekijken en exporteren, niets wijzigen.</dd>
+                </dl>
+              </details>
+            </section>
+
+            <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h2 class="text-[14px] font-semibold">Leden</h2>
+                <span class="text-[12px] text-slate-500 tabular-nums">4 personen</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full min-w-[640px] text-[13px]">
+                  <thead class="bg-slate-50/80 border-b border-slate-200/80">
+                    <tr><th scope="col" class="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400">Naam</th><th scope="col" class="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400">E-mail</th><th scope="col" class="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400">Rol</th><th scope="col" class="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400">Laatst actief</th><th scope="col" class="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400"><span class="sr-only">Acties</span></th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                  <tr>
+                    <td class="px-4 py-3 align-top"><div class="flex items-center gap-2.5"><span class="h-8 w-8 shrink-0 rounded-full bg-slate-100 text-[11px] font-semibold text-slate-700 flex items-center justify-center" aria-hidden="true">SV</span><span class="font-medium text-slate-900">Sanne de Vries</span> <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-medium text-slate-500">jij</span></div></td>
+                    <td class="px-4 py-3 align-top text-slate-600">sanne@example.com</td>
+                    <td class="px-4 py-3 align-top"><span class="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">Eigenaar</span></td>
+                    <td class="px-4 py-3 align-top text-slate-500 whitespace-nowrap">Nu actief</td>
+                    <td class="px-4 py-3 align-top text-right"><span class="text-[12px] text-slate-400">—</span></td>
+                  </tr>
+                  <tr>
+                    <td class="px-4 py-3 align-top"><div class="flex items-center gap-2.5"><span class="h-8 w-8 shrink-0 rounded-full bg-slate-100 text-[11px] font-semibold text-slate-700 flex items-center justify-center" aria-hidden="true">JB</span><span class="font-medium text-slate-900">Jeroen Bakker</span></div></td>
+                    <td class="px-4 py-3 align-top text-slate-600">jeroen@example.com</td>
+                    <td class="px-4 py-3 align-top"><label for="role-1" class="sr-only">Rol van Jeroen Bakker</label><select id="role-1" class="h-8 rounded-md border border-slate-200 bg-white px-2 text-[12.5px] text-slate-700 focus:outline-none focus:border-indigo-500"><option selected>Beheerder</option><option>Boekhouder</option><option>Alleen lezen</option></select></td>
+                    <td class="px-4 py-3 align-top text-slate-500 whitespace-nowrap">2 uur geleden</td>
+                    <td class="px-4 py-3 align-top text-right"><button type="button" class="h-8 inline-flex items-center justify-center rounded-md px-2.5 text-[12px] font-medium text-rose-600 hover:bg-rose-50" aria-label="Jeroen Bakker verwijderen">Verwijderen</button></td>
+                  </tr>
+                  <tr>
+                    <td class="px-4 py-3 align-top"><div class="flex items-center gap-2.5"><span class="h-8 w-8 shrink-0 rounded-full bg-slate-100 text-[11px] font-semibold text-slate-700 flex items-center justify-center" aria-hidden="true">FE</span><span class="font-medium text-slate-900">Fatima El Amrani</span></div></td>
+                    <td class="px-4 py-3 align-top text-slate-600">fatima@example.com</td>
+                    <td class="px-4 py-3 align-top"><label for="role-2" class="sr-only">Rol van Fatima El Amrani</label><select id="role-2" class="h-8 rounded-md border border-slate-200 bg-white px-2 text-[12.5px] text-slate-700 focus:outline-none focus:border-indigo-500"><option>Beheerder</option><option selected>Boekhouder</option><option>Alleen lezen</option></select></td>
+                    <td class="px-4 py-3 align-top text-slate-500 whitespace-nowrap">Gisteren</td>
+                    <td class="px-4 py-3 align-top text-right"><button type="button" class="h-8 inline-flex items-center justify-center rounded-md px-2.5 text-[12px] font-medium text-rose-600 hover:bg-rose-50" aria-label="Fatima El Amrani verwijderen">Verwijderen</button></td>
+                  </tr>
+                  <tr>
+                    <td class="px-4 py-3 align-top"><div class="flex items-center gap-2.5"><span class="h-8 w-8 shrink-0 rounded-full bg-slate-100 text-[11px] font-semibold text-slate-700 flex items-center justify-center" aria-hidden="true">PJ</span><span class="font-medium text-slate-900">Pieter Jansen</span></div></td>
+                    <td class="px-4 py-3 align-top text-slate-600">pieter@example.com</td>
+                    <td class="px-4 py-3 align-top"><label for="role-3" class="sr-only">Rol van Pieter Jansen</label><select id="role-3" class="h-8 rounded-md border border-slate-200 bg-white px-2 text-[12.5px] text-slate-700 focus:outline-none focus:border-indigo-500"><option>Beheerder</option><option>Boekhouder</option><option selected>Alleen lezen</option></select></td>
+                    <td class="px-4 py-3 align-top text-slate-500 whitespace-nowrap">12 nov. 2026</td>
+                    <td class="px-4 py-3 align-top text-right"><button type="button" class="h-8 inline-flex items-center justify-center rounded-md px-2.5 text-[12px] font-medium text-rose-600 hover:bg-rose-50" aria-label="Pieter Jansen verwijderen">Verwijderen</button></td>
+                  </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="bg-white rounded-xl border border-slate-200 shadow-sm">
+              <div class="px-5 py-4 border-b border-slate-100">
+                <h2 class="text-[14px] font-semibold">Openstaande uitnodigingen</h2>
+              </div>
+              <ul class="divide-y divide-slate-100 text-[13px]">
+                <li class="px-5 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <div class="min-w-0 flex-1">
+                    <div class="font-medium text-slate-900">lisa@example.com</div>
+                    <div class="text-[12px] text-slate-500">Boekhouder · verstuurd 10 dec. 2026 · verloopt over 3 dagen</div>
+                  </div>
+                  <div class="flex gap-1.5">
+                    <button type="button" class="h-8 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-2.5 text-[12px] font-medium text-slate-700 hover:bg-slate-50">Opnieuw sturen</button>
+                    <button type="button" class="h-8 inline-flex items-center justify-center rounded-md px-2.5 text-[12px] font-medium text-rose-600 hover:bg-rose-50">Intrekken</button>
+                  </div>
+                </li>
+                <li class="px-5 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2"><span class="font-medium text-slate-900">tom@example.com</span><span class="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">Verlopen</span></div>
+                    <div class="text-[12px] text-slate-500">Alleen lezen · verstuurd 28 nov. 2026</div>
+                  </div>
+                  <div class="flex gap-1.5">
+                    <button type="button" class="h-8 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-2.5 text-[12px] font-medium text-slate-700 hover:bg-slate-50">Opnieuw sturen</button>
+                    <button type="button" class="h-8 inline-flex items-center justify-center rounded-md px-2.5 text-[12px] font-medium text-rose-600 hover:bg-rose-50">Intrekken</button>
+                  </div>
+                </li>
+              </ul>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script>
+    const current = document.body.dataset.nav;
+    for (const link of document.querySelectorAll("nav [data-nav]")) {
+      if (link.dataset.nav === current) {
+        link.classList.add("bg-indigo-50", "text-indigo-700", "font-medium");
+        link.setAttribute("aria-current", "page");
+      }
+    }
+  </script>
+</body>
+</html>
