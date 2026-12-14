@@ -17,6 +17,7 @@ Ground rules, as before:
 - Wire values (JSON, database, audit, events, evals) stay exactly the same strings as today.
 
 ```lightjob-scope
+backend/Cargo.lock
 backend/crates/documents/**
 backend/crates/invoicing/**
 backend/crates/payments/**
