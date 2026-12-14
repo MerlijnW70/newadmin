@@ -13,40 +13,41 @@
     body { background-color: #F8FAFC; color: #0F172A; -webkit-font-smoothing: antialiased; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
   </style>
+  <style>html{font-size:clamp(16px,calc(16px + (100vw - 1440px) * 0.003571),20px)}</style>
 </head>
 <body class="min-h-screen text-slate-900">
   <main class="min-h-screen flex flex-col items-center px-4 py-10 sm:py-16">
     <div class="flex items-center gap-2 mb-6">
-      <span class="h-7 w-7 rounded-lg bg-indigo-600 text-white text-[13px] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
-      <span class="text-[15px] font-semibold tracking-tight">NewAdmin</span>
+      <span class="h-7 w-7 rounded-lg bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
+      <span class="text-[1rem] font-semibold tracking-tight">NewAdmin</span>
     </div>
 
     <div class="w-full max-w-sm">
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
         <h1 class="text-xl font-semibold tracking-tight">Account aanmaken</h1>
-        <p class="mt-1 text-[13px] text-slate-500">Start met je eigen administratie. Je kunt later collega's uitnodigen.</p>
+        <p class="mt-1 text-[0.875rem] text-slate-500">Start met je eigen administratie. Je kunt later collega's uitnodigen.</p>
 
         <form class="mt-5 space-y-4" action="#" method="post" novalidate>
           <div>
-            <label for="reg-name" class="block text-[12px] font-medium text-slate-700 mb-1">Je naam</label>
+            <label for="reg-name" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">Je naam</label>
             <input id="reg-name" name="name" type="text" autocomplete="name" value="Sanne de Vries"
-              class="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[13px] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+              class="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
           </div>
           <div>
-            <label for="reg-org" class="block text-[12px] font-medium text-slate-700 mb-1">Naam organisatie</label>
+            <label for="reg-org" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">Naam organisatie</label>
             <input id="reg-org" name="organization" type="text" autocomplete="organization" value="Voorbeeld Studio"
-              class="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[13px] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
-            <p class="mt-1 text-[11px] text-slate-500">Dit komt op je offertes en facturen. Later aan te passen.</p>
+              class="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+            <p class="mt-1 text-[0.75rem] text-slate-500">Dit komt op je offertes en facturen. Later aan te passen.</p>
           </div>
           <div>
-            <label for="reg-email" class="block text-[12px] font-medium text-slate-700 mb-1">E-mailadres</label>
+            <label for="reg-email" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">E-mailadres</label>
             <input id="reg-email" name="email" type="email" autocomplete="email" value="sanne@example.com"
-              class="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[13px] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+              class="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
           </div>
           <div>
-            <label for="reg-password" class="block text-[12px] font-medium text-slate-700 mb-1">Wachtwoord</label>
+            <label for="reg-password" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">Wachtwoord</label>
             <input id="reg-password" name="password" type="password" autocomplete="new-password" value="voorbeeldww" aria-describedby="pw-req"
-              class="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[13px] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+              class="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
             <!-- Sterkte-indicator (voorbeeld: 11 tekens, nog net te kort) -->
             <div class="mt-2 grid grid-cols-4 gap-1" aria-hidden="true">
               <span class="h-1 rounded-full bg-amber-400"></span>
@@ -54,7 +55,7 @@
               <span class="h-1 rounded-full bg-slate-200"></span>
               <span class="h-1 rounded-full bg-slate-200"></span>
             </div>
-            <div id="pw-req" class="mt-1.5 text-[11px]">
+            <div id="pw-req" class="mt-1.5 text-[0.75rem]">
               <div class="flex items-center justify-between">
                 <span class="font-medium text-amber-700">Redelijk</span>
                 <span class="tabular-nums text-slate-400">11 / 12 tekens</span>
@@ -77,16 +78,16 @@
             </div>
           </div>
 
-          <label class="flex items-start gap-2 text-[12.5px] text-slate-600 leading-snug">
+          <label class="flex items-start gap-2 text-[0.875rem] text-slate-600 leading-snug">
             <input type="checkbox" name="terms" required class="mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 shrink-0" />
             <span>Ik ga akkoord met de <a href="#" class="font-medium text-indigo-600 hover:text-indigo-800">algemene voorwaarden</a> en de <a href="#" class="font-medium text-indigo-600 hover:text-indigo-800">privacyverklaring</a>.</span>
           </label>
 
-          <button type="submit" class="w-full h-9 rounded-md bg-indigo-600 text-[13px] font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">Account aanmaken</button>
-          <p class="text-[11px] text-slate-400 text-center">We sturen je een e-mail om je adres te bevestigen.</p>
+          <button type="submit" class="w-full h-9 rounded-md bg-indigo-600 text-[0.875rem] font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">Account aanmaken</button>
+          <p class="text-[0.75rem] text-slate-400 text-center">We sturen je een e-mail om je adres te bevestigen.</p>
         </form>
       </div>
-      <p class="mt-4 text-center text-[13px] text-slate-500">
+      <p class="mt-4 text-center text-[0.875rem] text-slate-500">
         Heb je al een account? <a href="auth-login.html" class="font-medium text-indigo-600 hover:text-indigo-800">Inloggen</a>
       </p>
     </div>

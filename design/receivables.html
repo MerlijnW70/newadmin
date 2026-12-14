@@ -13,42 +13,43 @@
     body { background-color: #F8FAFC; color: #0F172A; -webkit-font-smoothing: antialiased; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
   </style>
+  <style>html{font-size:clamp(16px,calc(16px + (100vw - 1440px) * 0.003571),20px)}</style>
 </head>
 <body class="min-h-screen text-slate-900" data-nav="receivables">
   <!-- APP-FRAME START -->
-  <div class="min-h-screen lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+  <div class="min-h-screen lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
     <aside class="hidden lg:flex lg:flex-col border-r border-slate-200 bg-white">
       <div class="h-14 flex items-center gap-2 px-5 border-b border-slate-100">
-        <span class="h-7 w-7 rounded-lg bg-indigo-600 text-white text-[13px] font-semibold flex items-center justify-center">N</span>
-        <span class="text-[15px] font-semibold tracking-tight">NewAdmin</span>
+        <span class="h-7 w-7 rounded-lg bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center">N</span>
+        <span class="text-[1rem] font-semibold tracking-tight">NewAdmin</span>
       </div>
-      <nav class="flex-1 overflow-y-auto px-3 py-4 text-[13px]" aria-label="Hoofdnavigatie">
+      <nav class="flex-1 overflow-y-auto px-3 py-4 text-[0.875rem]" aria-label="Hoofdnavigatie">
         <a href="home.html" data-nav="home" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
-          <span>Overzicht</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-medium px-1.5 tabular-nums">9</span>
+          <span>Overzicht</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[0.75rem] font-medium px-1.5 tabular-nums">9</span>
         </a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Verkoop</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Verkoop</div>
         <a href="clients.html" data-nav="clients" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Klanten</a>
         <a href="documents.html" data-nav="documents" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Offertes &amp; facturen</a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Geld</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Geld</div>
         <a href="receivables.html" data-nav="receivables" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Openstaand</a>
         <a href="bank.html" data-nav="bank" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
-          <span>Bank</span><span class="rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium px-1.5 tabular-nums">3</span>
+          <span>Bank</span><span class="rounded-full bg-slate-100 text-slate-600 text-[0.75rem] font-medium px-1.5 tabular-nums">3</span>
         </a>
         <a href="reminders.html" data-nav="reminders" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Herinneringen</a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Inkoop</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Inkoop</div>
         <a href="inbox.html" data-nav="inbox" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
-          <span>Inbox</span><span class="rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium px-1.5 tabular-nums">2</span>
+          <span>Inbox</span><span class="rounded-full bg-slate-100 text-slate-600 text-[0.75rem] font-medium px-1.5 tabular-nums">2</span>
         </a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Assistent</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Assistent</div>
         <a href="ai-chat.html" data-nav="ai-chat" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Chat</a>
         <a href="ai-proposals.html" data-nav="ai-proposals" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
-          <span>Voorstellen</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-medium px-1.5 tabular-nums">2</span>
+          <span>Voorstellen</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[0.75rem] font-medium px-1.5 tabular-nums">2</span>
         </a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Instellingen</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Instellingen</div>
         <a href="settings-organization.html" data-nav="settings" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Organisatie</a>
         <a href="account-profile.html" data-nav="account" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Mijn account</a>
       </nav>
-      <div class="border-t border-slate-100 px-5 py-3 text-[12px]">
+      <div class="border-t border-slate-100 px-5 py-3 text-[0.8125rem]">
         <div class="font-medium text-slate-800">Voorbeeld Studio</div>
         <div class="text-slate-500">Sanne de Vries</div>
       </div>
@@ -58,11 +59,11 @@
         <button class="lg:hidden h-8 w-8 rounded-md border border-slate-200 text-slate-600" aria-label="Menu openen">≡</button>
         <div class="flex-1 max-w-md">
           <label class="sr-only" for="global-search">Zoeken</label>
-          <input id="global-search" type="search" placeholder="Zoek klant, factuur of bedrag…" class="w-full h-9 rounded-md border border-slate-200 bg-slate-50 px-3 text-[13px] placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+          <input id="global-search" type="search" placeholder="Zoek klant, factuur of bedrag…" class="w-full h-9 rounded-md border border-slate-200 bg-slate-50 px-3 text-[0.875rem] placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
         </div>
         <div class="ml-auto flex items-center gap-2">
-          <a href="documents.html" class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[13px] font-medium text-white hover:bg-indigo-700">+ Nieuw</a>
-          <button class="h-9 w-9 rounded-full bg-slate-100 text-[12px] font-semibold text-slate-700" aria-label="Accountmenu">SV</button>
+          <a href="documents.html" class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">+ Nieuw</a>
+          <button class="h-9 w-9 rounded-full bg-slate-100 text-[0.8125rem] font-semibold text-slate-700" aria-label="Accountmenu">SV</button>
         </div>
       </header>
       <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
@@ -70,30 +71,30 @@
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 class="text-xl font-semibold tracking-tight">Openstaand</h1>
-            <p class="mt-1 text-[13px] text-slate-500">Verstuurde facturen die nog (deels) betaald moeten worden. Stand per 14 dec 2026.</p>
+            <p class="mt-1 text-[0.875rem] text-slate-500">Verstuurde facturen die nog (deels) betaald moeten worden. Stand per 14 dec 2026.</p>
           </div>
           <div class="flex items-center gap-2">
-            <button type="button" class="h-9 rounded-md border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-700 hover:bg-slate-50">Exporteren (CSV)</button>
-            <a href="reminders.html" class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[13px] font-medium text-white hover:bg-indigo-700">Herinneringen bekijken</a>
+            <button type="button" class="h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Exporteren (CSV)</button>
+            <a href="reminders.html" class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Herinneringen bekijken</a>
           </div>
         </div>
 
         <!-- Samenvatting -->
         <section aria-label="Samenvatting" class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="rounded-xl border border-slate-200 bg-white p-4">
-            <div class="text-[12px] font-medium text-slate-500">Openstaand</div>
+            <div class="text-[0.8125rem] font-medium text-slate-500">Openstaand</div>
             <div class="mt-1 text-2xl font-semibold tabular-nums">€ 18.462,35</div>
-            <div class="mt-1 text-[12px] text-slate-500 tabular-nums">14 facturen · 9 klanten</div>
+            <div class="mt-1 text-[0.8125rem] text-slate-500 tabular-nums">14 facturen · 9 klanten</div>
           </div>
           <div class="rounded-xl border border-rose-200 bg-white p-4">
-            <div class="text-[12px] font-medium text-rose-700">Te laat</div>
+            <div class="text-[0.8125rem] font-medium text-rose-700">Te laat</div>
             <div class="mt-1 text-2xl font-semibold tabular-nums text-rose-700">€ 7.915,60</div>
-            <div class="mt-1 text-[12px] text-slate-500 tabular-nums">6 facturen · 43% van openstaand</div>
+            <div class="mt-1 text-[0.8125rem] text-slate-500 tabular-nums">6 facturen · 43% van openstaand</div>
           </div>
           <div class="rounded-xl border border-slate-200 bg-white p-4">
-            <div class="text-[12px] font-medium text-slate-500">Gemiddeld dagen te laat</div>
-            <div class="mt-1 text-2xl font-semibold tabular-nums">27 <span class="text-[13px] font-medium text-slate-500">dagen</span></div>
-            <div class="mt-1 text-[12px] text-emerald-700 tabular-nums">4 dagen korter dan vorige maand</div>
+            <div class="text-[0.8125rem] font-medium text-slate-500">Gemiddeld dagen te laat</div>
+            <div class="mt-1 text-2xl font-semibold tabular-nums">27 <span class="text-[0.875rem] font-medium text-slate-500">dagen</span></div>
+            <div class="mt-1 text-[0.8125rem] text-emerald-700 tabular-nums">4 dagen korter dan vorige maand</div>
           </div>
         </section>
 
@@ -101,7 +102,7 @@
         <section aria-labelledby="aging-title" class="mt-4 rounded-xl border border-slate-200 bg-white p-4">
           <div class="flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="aging-title" class="text-sm font-semibold">Ouderdom te late facturen</h2>
-            <span class="text-[12px] text-slate-500">Dagen na vervaldatum</span>
+            <span class="text-[0.8125rem] text-slate-500">Dagen na vervaldatum</span>
           </div>
           <div class="mt-3 flex h-3 w-full overflow-hidden rounded-full bg-slate-100" role="img" aria-label="0–30 dagen 52%, 31–60 dagen 26%, 61–90 dagen 14%, meer dan 90 dagen 8%">
             <div class="bg-amber-300" style="width:52%"></div>
@@ -109,7 +110,7 @@
             <div class="bg-rose-400" style="width:14%"></div>
             <div class="bg-rose-600" style="width:8%"></div>
           </div>
-          <dl class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-[12px]">
+          <dl class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-[0.8125rem]">
             <div class="flex items-start gap-2"><span class="mt-1 h-2.5 w-2.5 rounded-sm bg-amber-300 shrink-0"></span><div><dt class="text-slate-500">0–30 dagen</dt><dd class="font-semibold tabular-nums text-slate-900">€ 4.116,10 <span class="font-normal text-slate-400">· 3</span></dd></div></div>
             <div class="flex items-start gap-2"><span class="mt-1 h-2.5 w-2.5 rounded-sm bg-amber-500 shrink-0"></span><div><dt class="text-slate-500">31–60 dagen</dt><dd class="font-semibold tabular-nums text-slate-900">€ 2.057,50 <span class="font-normal text-slate-400">· 1</span></dd></div></div>
             <div class="flex items-start gap-2"><span class="mt-1 h-2.5 w-2.5 rounded-sm bg-rose-400 shrink-0"></span><div><dt class="text-slate-500">61–90 dagen</dt><dd class="font-semibold tabular-nums text-slate-900">€ 1.108,00 <span class="font-normal text-slate-400">· 1</span></dd></div></div>
@@ -120,7 +121,7 @@
         <!-- Filters -->
         <section aria-label="Filters" class="mt-6 flex flex-wrap items-end gap-3">
           <div>
-            <span class="block text-[11px] font-medium text-slate-500 mb-1" id="status-label">Status</span>
+            <span class="block text-[0.75rem] font-medium text-slate-500 mb-1" id="status-label">Status</span>
             <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-xs" role="tablist" aria-labelledby="status-label">
               <button type="button" role="tab" data-filter="all" aria-selected="true" class="filter-btn px-2.5 py-1 rounded-md font-medium">Alles <span class="tabular-nums">14</span></button>
               <button type="button" role="tab" data-filter="overdue" aria-selected="false" class="filter-btn px-2.5 py-1 rounded-md font-medium">Te laat <span class="tabular-nums">6</span></button>
@@ -128,8 +129,8 @@
             </div>
           </div>
           <div>
-            <label for="client-filter" class="block text-[11px] font-medium text-slate-500 mb-1">Klant</label>
-            <select id="client-filter" class="h-8 rounded-md border border-slate-200 bg-white px-2 text-[13px] text-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15">
+            <label for="client-filter" class="block text-[0.75rem] font-medium text-slate-500 mb-1">Klant</label>
+            <select id="client-filter" class="h-8 rounded-md border border-slate-200 bg-white px-2 text-[0.875rem] text-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15">
               <option>Alle klanten</option>
               <option>Voorbeeld Drukwerk BV</option>
               <option>Testbedrijf Noord BV</option>
@@ -137,14 +138,14 @@
               <option>Proefbakkerij Oost VOF</option>
             </select>
           </div>
-          <div class="ml-auto text-[12px] text-slate-500">Gesorteerd op dagen te laat</div>
+          <div class="ml-auto text-[0.8125rem] text-slate-500">Gesorteerd op dagen te laat</div>
         </section>
 
         <!-- Tabel -->
         <section class="mt-3 rounded-xl border border-slate-200 bg-white overflow-x-auto">
-          <table class="w-full min-w-[860px] text-[13px]">
+          <table class="w-full min-w-[53.75rem] text-[0.875rem]">
             <caption class="sr-only">Openstaande facturen</caption>
-            <thead class="bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <thead class="bg-slate-50/80 text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400">
               <tr class="border-b border-slate-200">
                 <th scope="col" class="px-4 py-2.5 text-left">Factuur</th>
                 <th scope="col" class="px-3 py-2.5 text-left">Klant</th>
@@ -160,77 +161,77 @@
                 <td class="px-4 py-3 font-medium"><a href="documents.html" class="text-indigo-700 hover:underline">F-2026-0007</a></td>
                 <td class="px-3 py-3 text-slate-700">Proefbakkerij Oost VOF</td>
                 <td class="px-3 py-3 tabular-nums text-slate-600">29 aug 2026</td>
-                <td class="px-3 py-3 text-right"><span class="rounded bg-rose-50 px-1.5 py-0.5 text-[12px] font-semibold tabular-nums text-rose-700">107</span></td>
+                <td class="px-3 py-3 text-right"><span class="rounded bg-rose-50 px-1.5 py-0.5 text-[0.8125rem] font-semibold tabular-nums text-rose-700">107</span></td>
                 <td class="px-3 py-3 text-right font-semibold tabular-nums">€ 634,00</td>
                 <td class="px-3 py-3 text-slate-600">Aanmaning · 20 nov</td>
-                <td class="px-4 py-3 text-right"><button type="button" class="rounded-md border border-slate-200 px-2.5 py-1 text-[12px] font-medium text-slate-700 hover:bg-slate-50">Bekijken</button></td>
+                <td class="px-4 py-3 text-right"><button type="button" class="rounded-md border border-slate-200 px-2.5 py-1 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50">Bekijken</button></td>
               </tr>
               <tr data-status="overdue" class="hover:bg-slate-50/80">
                 <td class="px-4 py-3 font-medium"><a href="documents.html" class="text-indigo-700 hover:underline">F-2026-0009</a></td>
                 <td class="px-3 py-3 text-slate-700">Atelier Zonnebloem</td>
                 <td class="px-3 py-3 tabular-nums text-slate-600">30 sep 2026</td>
-                <td class="px-3 py-3 text-right"><span class="rounded bg-rose-50 px-1.5 py-0.5 text-[12px] font-semibold tabular-nums text-rose-700">75</span></td>
+                <td class="px-3 py-3 text-right"><span class="rounded bg-rose-50 px-1.5 py-0.5 text-[0.8125rem] font-semibold tabular-nums text-rose-700">75</span></td>
                 <td class="px-3 py-3 text-right font-semibold tabular-nums">€ 1.108,00</td>
                 <td class="px-3 py-3 text-slate-600">2e herinnering · 28 nov</td>
-                <td class="px-4 py-3 text-right"><button type="button" class="rounded-md bg-indigo-600 px-2.5 py-1 text-[12px] font-medium text-white hover:bg-indigo-700">Aanmaning klaarzetten</button></td>
+                <td class="px-4 py-3 text-right"><button type="button" class="rounded-md bg-indigo-600 px-2.5 py-1 text-[0.8125rem] font-medium text-white hover:bg-indigo-700">Aanmaning klaarzetten</button></td>
               </tr>
               <tr data-status="overdue" class="hover:bg-slate-50/80">
                 <td class="px-4 py-3 font-medium"><a href="documents.html" class="text-indigo-700 hover:underline">F-2026-0011</a></td>
                 <td class="px-3 py-3 text-slate-700">Testbedrijf Noord BV</td>
                 <td class="px-3 py-3 tabular-nums text-slate-600">31 okt 2026</td>
-                <td class="px-3 py-3 text-right"><span class="rounded bg-amber-50 px-1.5 py-0.5 text-[12px] font-semibold tabular-nums text-amber-700">44</span></td>
+                <td class="px-3 py-3 text-right"><span class="rounded bg-amber-50 px-1.5 py-0.5 text-[0.8125rem] font-semibold tabular-nums text-amber-700">44</span></td>
                 <td class="px-3 py-3 text-right font-semibold tabular-nums">€ 2.057,50</td>
                 <td class="px-3 py-3 text-slate-600">1e herinnering · 14 nov</td>
-                <td class="px-4 py-3 text-right"><button type="button" class="rounded-md bg-indigo-600 px-2.5 py-1 text-[12px] font-medium text-white hover:bg-indigo-700">2e herinnering</button></td>
+                <td class="px-4 py-3 text-right"><button type="button" class="rounded-md bg-indigo-600 px-2.5 py-1 text-[0.8125rem] font-medium text-white hover:bg-indigo-700">2e herinnering</button></td>
               </tr>
               <tr data-status="overdue" class="hover:bg-slate-50/80">
                 <td class="px-4 py-3 font-medium"><a href="documents.html" class="text-indigo-700 hover:underline">F-2026-0012</a></td>
                 <td class="px-3 py-3 text-slate-700">Voorbeeld Drukwerk BV</td>
                 <td class="px-3 py-3 tabular-nums text-slate-600">20 nov 2026</td>
-                <td class="px-3 py-3 text-right"><span class="rounded bg-amber-50 px-1.5 py-0.5 text-[12px] font-semibold tabular-nums text-amber-700">24</span></td>
+                <td class="px-3 py-3 text-right"><span class="rounded bg-amber-50 px-1.5 py-0.5 text-[0.8125rem] font-semibold tabular-nums text-amber-700">24</span></td>
                 <td class="px-3 py-3 text-right font-semibold tabular-nums">€ 2.420,00</td>
                 <td class="px-3 py-3 text-slate-600">1e herinnering · 5 dec</td>
-                <td class="px-4 py-3 text-right"><button type="button" class="rounded-md border border-slate-200 px-2.5 py-1 text-[12px] font-medium text-slate-700 hover:bg-slate-50">Bekijken</button></td>
+                <td class="px-4 py-3 text-right"><button type="button" class="rounded-md border border-slate-200 px-2.5 py-1 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50">Bekijken</button></td>
               </tr>
               <tr data-status="overdue" class="hover:bg-slate-50/80">
                 <td class="px-4 py-3 font-medium"><a href="documents.html" class="text-indigo-700 hover:underline">F-2026-0014</a></td>
                 <td class="px-3 py-3 text-slate-700">Studio Kade 12</td>
                 <td class="px-3 py-3 tabular-nums text-slate-600">1 dec 2026</td>
-                <td class="px-3 py-3 text-right"><span class="rounded bg-amber-50 px-1.5 py-0.5 text-[12px] font-semibold tabular-nums text-amber-700">13</span></td>
-                <td class="px-3 py-3 text-right tabular-nums"><span class="font-semibold">€ 1.211,10</span><div class="text-[11px] text-slate-400">van € 1.815,00 · deels betaald</div></td>
+                <td class="px-3 py-3 text-right"><span class="rounded bg-amber-50 px-1.5 py-0.5 text-[0.8125rem] font-semibold tabular-nums text-amber-700">13</span></td>
+                <td class="px-3 py-3 text-right tabular-nums"><span class="font-semibold">€ 1.211,10</span><div class="text-[0.75rem] text-slate-400">van € 1.815,00 · deels betaald</div></td>
                 <td class="px-3 py-3 text-slate-400">—</td>
-                <td class="px-4 py-3 text-right"><button type="button" class="rounded-md bg-indigo-600 px-2.5 py-1 text-[12px] font-medium text-white hover:bg-indigo-700">1e herinnering</button></td>
+                <td class="px-4 py-3 text-right"><button type="button" class="rounded-md bg-indigo-600 px-2.5 py-1 text-[0.8125rem] font-medium text-white hover:bg-indigo-700">1e herinnering</button></td>
               </tr>
               <tr data-status="overdue" class="hover:bg-slate-50/80">
                 <td class="px-4 py-3 font-medium"><a href="documents.html" class="text-indigo-700 hover:underline">F-2026-0015</a></td>
                 <td class="px-3 py-3 text-slate-700">Testbedrijf Noord BV</td>
                 <td class="px-3 py-3 tabular-nums text-slate-600">9 dec 2026</td>
-                <td class="px-3 py-3 text-right"><span class="rounded bg-amber-50 px-1.5 py-0.5 text-[12px] font-semibold tabular-nums text-amber-700">5</span></td>
+                <td class="px-3 py-3 text-right"><span class="rounded bg-amber-50 px-1.5 py-0.5 text-[0.8125rem] font-semibold tabular-nums text-amber-700">5</span></td>
                 <td class="px-3 py-3 text-right font-semibold tabular-nums">€ 485,00</td>
                 <td class="px-3 py-3 text-slate-400">—</td>
-                <td class="px-4 py-3 text-right"><button type="button" class="rounded-md border border-slate-200 px-2.5 py-1 text-[12px] font-medium text-slate-700 hover:bg-slate-50">Bekijken</button></td>
+                <td class="px-4 py-3 text-right"><button type="button" class="rounded-md border border-slate-200 px-2.5 py-1 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50">Bekijken</button></td>
               </tr>
               <tr data-status="due" class="hover:bg-slate-50/80">
                 <td class="px-4 py-3 font-medium"><a href="documents.html" class="text-indigo-700 hover:underline">F-2026-0016</a></td>
                 <td class="px-3 py-3 text-slate-700">Voorbeeld Drukwerk BV</td>
                 <td class="px-3 py-3 tabular-nums text-slate-600">22 dec 2026</td>
-                <td class="px-3 py-3 text-right text-[12px] text-slate-400">over 8 dagen</td>
+                <td class="px-3 py-3 text-right text-[0.8125rem] text-slate-400">over 8 dagen</td>
                 <td class="px-3 py-3 text-right font-semibold tabular-nums">€ 6.534,00</td>
                 <td class="px-3 py-3 text-slate-400">—</td>
-                <td class="px-4 py-3 text-right"><button type="button" class="rounded-md border border-slate-200 px-2.5 py-1 text-[12px] font-medium text-slate-700 hover:bg-slate-50">Bekijken</button></td>
+                <td class="px-4 py-3 text-right"><button type="button" class="rounded-md border border-slate-200 px-2.5 py-1 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50">Bekijken</button></td>
               </tr>
               <tr data-status="due" class="hover:bg-slate-50/80">
                 <td class="px-4 py-3 font-medium"><a href="documents.html" class="text-indigo-700 hover:underline">F-2026-0017</a></td>
                 <td class="px-3 py-3 text-slate-700">Atelier Zonnebloem</td>
                 <td class="px-3 py-3 tabular-nums text-slate-600">4 jan 2027</td>
-                <td class="px-3 py-3 text-right text-[12px] text-slate-400">over 21 dagen</td>
+                <td class="px-3 py-3 text-right text-[0.8125rem] text-slate-400">over 21 dagen</td>
                 <td class="px-3 py-3 text-right font-semibold tabular-nums">€ 4.012,75</td>
                 <td class="px-3 py-3 text-slate-400">—</td>
-                <td class="px-4 py-3 text-right"><button type="button" class="rounded-md border border-slate-200 px-2.5 py-1 text-[12px] font-medium text-slate-700 hover:bg-slate-50">Bekijken</button></td>
+                <td class="px-4 py-3 text-right"><button type="button" class="rounded-md border border-slate-200 px-2.5 py-1 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50">Bekijken</button></td>
               </tr>
             </tbody>
           </table>
-          <div class="border-t border-slate-100 px-4 py-2.5 text-[12px] text-slate-500">8 van 14 facturen getoond · <button type="button" class="font-medium text-indigo-700 hover:underline">Meer laden</button></div>
+          <div class="border-t border-slate-100 px-4 py-2.5 text-[0.8125rem] text-slate-500">8 van 14 facturen getoond · <button type="button" class="font-medium text-indigo-700 hover:underline">Meer laden</button></div>
         </section>
       </main>
     </div>

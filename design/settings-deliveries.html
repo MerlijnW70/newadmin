@@ -13,42 +13,43 @@
     body { background-color: #F8FAFC; color: #0F172A; -webkit-font-smoothing: antialiased; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
   </style>
+  <style>html{font-size:clamp(16px,calc(16px + (100vw - 1440px) * 0.003571),20px)}</style>
 </head>
 <body data-nav="settings" class="min-h-screen text-slate-900">
   <!-- APP-FRAME START -->
-  <div class="min-h-screen lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+  <div class="min-h-screen lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
     <aside class="hidden lg:flex lg:flex-col border-r border-slate-200 bg-white">
       <div class="h-14 flex items-center gap-2 px-5 border-b border-slate-100">
-        <span class="h-7 w-7 rounded-lg bg-indigo-600 text-white text-[13px] font-semibold flex items-center justify-center">N</span>
-        <span class="text-[15px] font-semibold tracking-tight">NewAdmin</span>
+        <span class="h-7 w-7 rounded-lg bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center">N</span>
+        <span class="text-[1rem] font-semibold tracking-tight">NewAdmin</span>
       </div>
-      <nav class="flex-1 overflow-y-auto px-3 py-4 text-[13px]" aria-label="Hoofdnavigatie">
+      <nav class="flex-1 overflow-y-auto px-3 py-4 text-[0.875rem]" aria-label="Hoofdnavigatie">
         <a href="home.html" data-nav="home" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
-          <span>Overzicht</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-medium px-1.5 tabular-nums">9</span>
+          <span>Overzicht</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[0.75rem] font-medium px-1.5 tabular-nums">9</span>
         </a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Verkoop</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Verkoop</div>
         <a href="clients.html" data-nav="clients" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Klanten</a>
         <a href="documents.html" data-nav="documents" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Offertes &amp; facturen</a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Geld</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Geld</div>
         <a href="receivables.html" data-nav="receivables" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Openstaand</a>
         <a href="bank.html" data-nav="bank" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
-          <span>Bank</span><span class="rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium px-1.5 tabular-nums">3</span>
+          <span>Bank</span><span class="rounded-full bg-slate-100 text-slate-600 text-[0.75rem] font-medium px-1.5 tabular-nums">3</span>
         </a>
         <a href="reminders.html" data-nav="reminders" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Herinneringen</a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Inkoop</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Inkoop</div>
         <a href="inbox.html" data-nav="inbox" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
-          <span>Inbox</span><span class="rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium px-1.5 tabular-nums">2</span>
+          <span>Inbox</span><span class="rounded-full bg-slate-100 text-slate-600 text-[0.75rem] font-medium px-1.5 tabular-nums">2</span>
         </a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Assistent</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Assistent</div>
         <a href="ai-chat.html" data-nav="ai-chat" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Chat</a>
         <a href="ai-proposals.html" data-nav="ai-proposals" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
-          <span>Voorstellen</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-medium px-1.5 tabular-nums">2</span>
+          <span>Voorstellen</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[0.75rem] font-medium px-1.5 tabular-nums">2</span>
         </a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Instellingen</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Instellingen</div>
         <a href="settings-organization.html" data-nav="settings" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Organisatie</a>
         <a href="account-profile.html" data-nav="account" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Mijn account</a>
       </nav>
-      <div class="border-t border-slate-100 px-5 py-3 text-[12px]">
+      <div class="border-t border-slate-100 px-5 py-3 text-[0.8125rem]">
         <div class="font-medium text-slate-800">Voorbeeld Studio</div>
         <div class="text-slate-500">Sanne de Vries</div>
       </div>
@@ -58,24 +59,24 @@
         <button class="lg:hidden h-8 w-8 rounded-md border border-slate-200 text-slate-600" aria-label="Menu openen">≡</button>
         <div class="flex-1 max-w-md">
           <label class="sr-only" for="global-search">Zoeken</label>
-          <input id="global-search" type="search" placeholder="Zoek klant, factuur of bedrag…" class="w-full h-9 rounded-md border border-slate-200 bg-slate-50 px-3 text-[13px] placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+          <input id="global-search" type="search" placeholder="Zoek klant, factuur of bedrag…" class="w-full h-9 rounded-md border border-slate-200 bg-slate-50 px-3 text-[0.875rem] placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
         </div>
         <div class="ml-auto flex items-center gap-2">
-          <a href="documents.html" class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[13px] font-medium text-white hover:bg-indigo-700">+ Nieuw</a>
-          <button class="h-9 w-9 rounded-full bg-slate-100 text-[12px] font-semibold text-slate-700" aria-label="Accountmenu">SV</button>
+          <a href="documents.html" class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">+ Nieuw</a>
+          <button class="h-9 w-9 rounded-full bg-slate-100 text-[0.8125rem] font-semibold text-slate-700" aria-label="Accountmenu">SV</button>
         </div>
       </header>
       <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
         <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <div class="text-[12px] font-medium text-slate-500">Instellingen</div>
+            <div class="text-[0.8125rem] font-medium text-slate-500">Instellingen</div>
             <h1 class="text-xl font-semibold tracking-tight">Verzendingen</h1>
-            <p class="mt-1 text-[13px] text-slate-500">Uitgaande e-mails, Peppol-berichten en webhooks. Mislukte verzendingen worden automatisch tot 5 keer opnieuw geprobeerd.</p>
+            <p class="mt-1 text-[0.875rem] text-slate-500">Uitgaande e-mails, Peppol-berichten en webhooks. Mislukte verzendingen worden automatisch tot 5 keer opnieuw geprobeerd.</p>
           </div>
         </div>
-        <div class="lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-8">
-          <nav aria-label="Instellingen" class="-mx-4 px-4 lg:mx-0 lg:px-0 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 text-[13px]">
+        <div class="lg:grid lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-8">
+          <nav aria-label="Instellingen" class="-mx-4 px-4 lg:mx-0 lg:px-0 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 text-[0.875rem]">
             <a href="settings-organization.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Organisatie</a>
             <a href="settings-numbering.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Nummering</a>
             <a href="settings-members.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Gebruikers</a>
@@ -86,9 +87,9 @@
           </nav>
           <div class="min-w-0 mt-4 lg:mt-0 space-y-6">
             <div class="grid grid-cols-3 gap-3">
-              <div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3"><div class="text-[12px] text-slate-500">Afgeleverd (7 dagen)</div><div class="mt-0.5 text-[20px] font-semibold tabular-nums">21</div></div>
-              <div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3"><div class="text-[12px] text-slate-500">Mislukt</div><div class="mt-0.5 text-[20px] font-semibold tabular-nums text-rose-600">2</div></div>
-              <div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3"><div class="text-[12px] text-slate-500">Wacht op poging</div><div class="mt-0.5 text-[20px] font-semibold tabular-nums text-amber-700">2</div></div>
+              <div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3"><div class="text-[0.8125rem] text-slate-500">Afgeleverd (7 dagen)</div><div class="mt-0.5 text-[1.25rem] font-semibold tabular-nums">21</div></div>
+              <div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3"><div class="text-[0.8125rem] text-slate-500">Mislukt</div><div class="mt-0.5 text-[1.25rem] font-semibold tabular-nums text-rose-600">2</div></div>
+              <div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3"><div class="text-[0.8125rem] text-slate-500">Wacht op poging</div><div class="mt-0.5 text-[1.25rem] font-semibold tabular-nums text-amber-700">2</div></div>
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -99,72 +100,72 @@
                 <button type="button" aria-pressed="false" class="px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-800">Afgeleverd</button>
               </div>
               <div class="flex items-center gap-2">
-                <label for="channel" class="text-[12px] font-medium text-slate-700">Kanaal</label>
-                <select id="channel" class="h-8 rounded-md border border-slate-200 bg-white px-2 text-[12.5px] text-slate-700 focus:outline-none focus:border-indigo-500"><option>Alle kanalen</option><option>E-mail</option><option>Peppol</option><option>Webhooks</option></select>
+                <label for="channel" class="text-[0.8125rem] font-medium text-slate-700">Kanaal</label>
+                <select id="channel" class="h-8 rounded-md border border-slate-200 bg-white px-2 text-[0.875rem] text-slate-700 focus:outline-none focus:border-indigo-500"><option>Alle kanalen</option><option>E-mail</option><option>Peppol</option><option>Webhooks</option></select>
               </div>
             </div>
 
             <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
               <div class="overflow-x-auto">
-                <table class="w-full min-w-[820px] text-[13px]">
+                <table class="w-full min-w-[51.25rem] text-[0.875rem]">
                   <thead class="bg-slate-50/80 border-b border-slate-200/80">
-                    <tr><th scope="col" class="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400">Kanaal</th><th scope="col" class="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400">Onderwerp en ontvanger</th><th scope="col" class="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400">Status</th><th scope="col" class="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400 !text-right">Pogingen</th><th scope="col" class="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400">Laatste fout</th><th scope="col" class="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400"><span class="sr-only">Acties</span></th></tr>
+                    <tr><th scope="col" class="px-4 py-2.5 text-left text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400">Kanaal</th><th scope="col" class="px-4 py-2.5 text-left text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400">Onderwerp en ontvanger</th><th scope="col" class="px-4 py-2.5 text-left text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400">Status</th><th scope="col" class="px-4 py-2.5 text-left text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400 !text-right">Pogingen</th><th scope="col" class="px-4 py-2.5 text-left text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400">Laatste fout</th><th scope="col" class="px-4 py-2.5 text-left text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400"><span class="sr-only">Acties</span></th></tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100">
                     <tr>
-                      <td class="px-4 py-3 align-top"><span class="rounded-full px-2 py-0.5 text-[11px] font-medium bg-indigo-50 text-indigo-700">Peppol</span></td>
-                      <td class="px-4 py-3 align-top"><div class="font-medium text-slate-900 tabular-nums">F-2026-0040</div><div class="text-[12px] text-slate-500 break-all">Atelier Noord · 0106:12345678</div></td>
-                      <td class="px-4 py-3 align-top"><span id="st-0" class="whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium bg-rose-50 text-rose-700">Mislukt</span><div class="mt-1 text-[11.5px] text-slate-400 tabular-nums">13 dec. 17:02</div></td>
+                      <td class="px-4 py-3 align-top"><span class="rounded-full px-2 py-0.5 text-[0.75rem] font-medium bg-indigo-50 text-indigo-700">Peppol</span></td>
+                      <td class="px-4 py-3 align-top"><div class="font-medium text-slate-900 tabular-nums">F-2026-0040</div><div class="text-[0.8125rem] text-slate-500 break-all">Atelier Noord · 0106:12345678</div></td>
+                      <td class="px-4 py-3 align-top"><span id="st-0" class="whitespace-nowrap rounded-full px-2 py-0.5 text-[0.75rem] font-medium bg-rose-50 text-rose-700">Mislukt</span><div class="mt-1 text-[0.8125rem] text-slate-400 tabular-nums">13 dec. 17:02</div></td>
                       <td class="px-4 py-3 align-top text-right tabular-nums text-slate-600">5/5</td>
-                      <td class="px-4 py-3 align-top text-[12px] text-rose-600">Ontvanger niet gevonden in het Peppol-netwerk.</td>
-                      <td class="px-4 py-3 align-top text-right"><button type="button" data-retry="0" class="h-8 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-2.5 text-[12px] font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap">Opnieuw proberen</button></td>
+                      <td class="px-4 py-3 align-top text-[0.8125rem] text-rose-600">Ontvanger niet gevonden in het Peppol-netwerk.</td>
+                      <td class="px-4 py-3 align-top text-right"><button type="button" data-retry="0" class="h-8 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-2.5 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap">Opnieuw proberen</button></td>
                     </tr>
                     <tr>
-                      <td class="px-4 py-3 align-top"><span class="rounded-full px-2 py-0.5 text-[11px] font-medium bg-slate-100 text-slate-700">E-mail</span></td>
-                      <td class="px-4 py-3 align-top"><div class="font-medium text-slate-900 tabular-nums">Herinnering F-2026-0031</div><div class="text-[12px] text-slate-500 break-all">boekhouding@example.com</div></td>
-                      <td class="px-4 py-3 align-top"><span id="st-1" class="whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium bg-rose-50 text-rose-700">Mislukt</span><div class="mt-1 text-[11.5px] text-slate-400 tabular-nums">13 dec. 09:15</div></td>
+                      <td class="px-4 py-3 align-top"><span class="rounded-full px-2 py-0.5 text-[0.75rem] font-medium bg-slate-100 text-slate-700">E-mail</span></td>
+                      <td class="px-4 py-3 align-top"><div class="font-medium text-slate-900 tabular-nums">Herinnering F-2026-0031</div><div class="text-[0.8125rem] text-slate-500 break-all">boekhouding@example.com</div></td>
+                      <td class="px-4 py-3 align-top"><span id="st-1" class="whitespace-nowrap rounded-full px-2 py-0.5 text-[0.75rem] font-medium bg-rose-50 text-rose-700">Mislukt</span><div class="mt-1 text-[0.8125rem] text-slate-400 tabular-nums">13 dec. 09:15</div></td>
                       <td class="px-4 py-3 align-top text-right tabular-nums text-slate-600">2/5</td>
-                      <td class="px-4 py-3 align-top text-[12px] text-rose-600">Mailbox van ontvanger is vol (552).</td>
-                      <td class="px-4 py-3 align-top text-right"><button type="button" data-retry="1" class="h-8 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-2.5 text-[12px] font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap">Opnieuw proberen</button></td>
+                      <td class="px-4 py-3 align-top text-[0.8125rem] text-rose-600">Mailbox van ontvanger is vol (552).</td>
+                      <td class="px-4 py-3 align-top text-right"><button type="button" data-retry="1" class="h-8 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-2.5 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap">Opnieuw proberen</button></td>
                     </tr>
                     <tr>
-                      <td class="px-4 py-3 align-top"><span class="rounded-full px-2 py-0.5 text-[11px] font-medium bg-slate-100 text-slate-700">Webhook</span></td>
-                      <td class="px-4 py-3 align-top"><div class="font-medium text-slate-900 tabular-nums">factuur.betaald</div><div class="text-[12px] text-slate-500 break-all">https://hooks.example.com/admin</div></td>
-                      <td class="px-4 py-3 align-top"><span id="st-2" class="whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium bg-amber-50 text-amber-800">Nieuwe poging 14:30</span><div class="mt-1 text-[11.5px] text-slate-400 tabular-nums">14 dec. 13:30</div></td>
+                      <td class="px-4 py-3 align-top"><span class="rounded-full px-2 py-0.5 text-[0.75rem] font-medium bg-slate-100 text-slate-700">Webhook</span></td>
+                      <td class="px-4 py-3 align-top"><div class="font-medium text-slate-900 tabular-nums">factuur.betaald</div><div class="text-[0.8125rem] text-slate-500 break-all">https://hooks.example.com/admin</div></td>
+                      <td class="px-4 py-3 align-top"><span id="st-2" class="whitespace-nowrap rounded-full px-2 py-0.5 text-[0.75rem] font-medium bg-amber-50 text-amber-800">Nieuwe poging 14:30</span><div class="mt-1 text-[0.8125rem] text-slate-400 tabular-nums">14 dec. 13:30</div></td>
                       <td class="px-4 py-3 align-top text-right tabular-nums text-slate-600">3/5</td>
-                      <td class="px-4 py-3 align-top text-[12px] text-rose-600">HTTP 503: dienst tijdelijk niet beschikbaar.</td>
-                      <td class="px-4 py-3 align-top text-right"><button type="button" data-retry="2" class="h-8 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-2.5 text-[12px] font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap">Opnieuw proberen</button></td>
+                      <td class="px-4 py-3 align-top text-[0.8125rem] text-rose-600">HTTP 503: dienst tijdelijk niet beschikbaar.</td>
+                      <td class="px-4 py-3 align-top text-right"><button type="button" data-retry="2" class="h-8 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-2.5 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap">Opnieuw proberen</button></td>
                     </tr>
                     <tr>
-                      <td class="px-4 py-3 align-top"><span class="rounded-full px-2 py-0.5 text-[11px] font-medium bg-slate-100 text-slate-700">E-mail</span></td>
-                      <td class="px-4 py-3 align-top"><div class="font-medium text-slate-900 tabular-nums">O-2026-0017</div><div class="text-[12px] text-slate-500 break-all">inkoop@example.com</div></td>
-                      <td class="px-4 py-3 align-top"><span id="st-3" class="whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium bg-slate-100 text-slate-600">In wachtrij</span><div class="mt-1 text-[11.5px] text-slate-400 tabular-nums">14 dec. 10:44</div></td>
+                      <td class="px-4 py-3 align-top"><span class="rounded-full px-2 py-0.5 text-[0.75rem] font-medium bg-slate-100 text-slate-700">E-mail</span></td>
+                      <td class="px-4 py-3 align-top"><div class="font-medium text-slate-900 tabular-nums">O-2026-0017</div><div class="text-[0.8125rem] text-slate-500 break-all">inkoop@example.com</div></td>
+                      <td class="px-4 py-3 align-top"><span id="st-3" class="whitespace-nowrap rounded-full px-2 py-0.5 text-[0.75rem] font-medium bg-slate-100 text-slate-600">In wachtrij</span><div class="mt-1 text-[0.8125rem] text-slate-400 tabular-nums">14 dec. 10:44</div></td>
                       <td class="px-4 py-3 align-top text-right tabular-nums text-slate-600">0/5</td>
-                      <td class="px-4 py-3 align-top text-[12px] text-slate-400">—</td>
+                      <td class="px-4 py-3 align-top text-[0.8125rem] text-slate-400">—</td>
                       <td class="px-4 py-3 align-top text-right"></td>
                     </tr>
                     <tr>
-                      <td class="px-4 py-3 align-top"><span class="rounded-full px-2 py-0.5 text-[11px] font-medium bg-slate-100 text-slate-700">E-mail</span></td>
-                      <td class="px-4 py-3 align-top"><div class="font-medium text-slate-900 tabular-nums">F-2026-0041</div><div class="text-[12px] text-slate-500 break-all">administratie@example.com</div></td>
-                      <td class="px-4 py-3 align-top"><span id="st-4" class="whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium bg-emerald-50 text-emerald-700">Afgeleverd</span><div class="mt-1 text-[11.5px] text-slate-400 tabular-nums">13 dec. 16:20</div></td>
+                      <td class="px-4 py-3 align-top"><span class="rounded-full px-2 py-0.5 text-[0.75rem] font-medium bg-slate-100 text-slate-700">E-mail</span></td>
+                      <td class="px-4 py-3 align-top"><div class="font-medium text-slate-900 tabular-nums">F-2026-0041</div><div class="text-[0.8125rem] text-slate-500 break-all">administratie@example.com</div></td>
+                      <td class="px-4 py-3 align-top"><span id="st-4" class="whitespace-nowrap rounded-full px-2 py-0.5 text-[0.75rem] font-medium bg-emerald-50 text-emerald-700">Afgeleverd</span><div class="mt-1 text-[0.8125rem] text-slate-400 tabular-nums">13 dec. 16:20</div></td>
                       <td class="px-4 py-3 align-top text-right tabular-nums text-slate-600">1/5</td>
-                      <td class="px-4 py-3 align-top text-[12px] text-slate-400">—</td>
+                      <td class="px-4 py-3 align-top text-[0.8125rem] text-slate-400">—</td>
                       <td class="px-4 py-3 align-top text-right"></td>
                     </tr>
                     <tr>
-                      <td class="px-4 py-3 align-top"><span class="rounded-full px-2 py-0.5 text-[11px] font-medium bg-indigo-50 text-indigo-700">Peppol</span></td>
-                      <td class="px-4 py-3 align-top"><div class="font-medium text-slate-900 tabular-nums">F-2026-0039</div><div class="text-[12px] text-slate-500 break-all">Bureau Zuid · 0106:87654321</div></td>
-                      <td class="px-4 py-3 align-top"><span id="st-5" class="whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium bg-emerald-50 text-emerald-700">Afgeleverd</span><div class="mt-1 text-[11.5px] text-slate-400 tabular-nums">12 dec. 11:03</div></td>
+                      <td class="px-4 py-3 align-top"><span class="rounded-full px-2 py-0.5 text-[0.75rem] font-medium bg-indigo-50 text-indigo-700">Peppol</span></td>
+                      <td class="px-4 py-3 align-top"><div class="font-medium text-slate-900 tabular-nums">F-2026-0039</div><div class="text-[0.8125rem] text-slate-500 break-all">Bureau Zuid · 0106:87654321</div></td>
+                      <td class="px-4 py-3 align-top"><span id="st-5" class="whitespace-nowrap rounded-full px-2 py-0.5 text-[0.75rem] font-medium bg-emerald-50 text-emerald-700">Afgeleverd</span><div class="mt-1 text-[0.8125rem] text-slate-400 tabular-nums">12 dec. 11:03</div></td>
                       <td class="px-4 py-3 align-top text-right tabular-nums text-slate-600">2/5</td>
-                      <td class="px-4 py-3 align-top text-[12px] text-slate-400">—</td>
+                      <td class="px-4 py-3 align-top text-[0.8125rem] text-slate-400">—</td>
                       <td class="px-4 py-3 align-top text-right"></td>
                     </tr>
                     <tr>
-                      <td class="px-4 py-3 align-top"><span class="rounded-full px-2 py-0.5 text-[11px] font-medium bg-slate-100 text-slate-700">Webhook</span></td>
-                      <td class="px-4 py-3 align-top"><div class="font-medium text-slate-900 tabular-nums">offerte.geaccepteerd</div><div class="text-[12px] text-slate-500 break-all">https://hooks.example.com/admin</div></td>
-                      <td class="px-4 py-3 align-top"><span id="st-6" class="whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium bg-emerald-50 text-emerald-700">Afgeleverd</span><div class="mt-1 text-[11.5px] text-slate-400 tabular-nums">11 dec. 15:48</div></td>
+                      <td class="px-4 py-3 align-top"><span class="rounded-full px-2 py-0.5 text-[0.75rem] font-medium bg-slate-100 text-slate-700">Webhook</span></td>
+                      <td class="px-4 py-3 align-top"><div class="font-medium text-slate-900 tabular-nums">offerte.geaccepteerd</div><div class="text-[0.8125rem] text-slate-500 break-all">https://hooks.example.com/admin</div></td>
+                      <td class="px-4 py-3 align-top"><span id="st-6" class="whitespace-nowrap rounded-full px-2 py-0.5 text-[0.75rem] font-medium bg-emerald-50 text-emerald-700">Afgeleverd</span><div class="mt-1 text-[0.8125rem] text-slate-400 tabular-nums">11 dec. 15:48</div></td>
                       <td class="px-4 py-3 align-top text-right tabular-nums text-slate-600">1/5</td>
-                      <td class="px-4 py-3 align-top text-[12px] text-slate-400">—</td>
+                      <td class="px-4 py-3 align-top text-[0.8125rem] text-slate-400">—</td>
                       <td class="px-4 py-3 align-top text-right"></td>
                     </tr>
                   </tbody>
@@ -190,7 +191,7 @@
       btn.addEventListener('click', () => {
         const st = document.getElementById('st-' + btn.dataset.retry);
         st.textContent = 'In wachtrij';
-        st.className = 'whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium bg-slate-100 text-slate-600';
+        st.className = 'whitespace-nowrap rounded-full px-2 py-0.5 text-[0.75rem] font-medium bg-slate-100 text-slate-600';
         btn.disabled = true;
         btn.textContent = 'Ingepland';
       });

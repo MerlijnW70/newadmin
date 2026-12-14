@@ -16,62 +16,63 @@
     .spin { animation: spin 0.9s linear infinite; }
     @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
   </style>
+  <style>html{font-size:clamp(16px,calc(16px + (100vw - 1440px) * 0.003571),20px)}</style>
 </head>
 <body class="min-h-screen text-slate-900">
   <main class="min-h-screen flex flex-col items-center px-4 py-10 sm:py-16">
     <div class="flex items-center gap-2 mb-6">
-      <span class="h-7 w-7 rounded-lg bg-indigo-600 text-white text-[13px] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
-      <span class="text-[15px] font-semibold tracking-tight">NewAdmin</span>
+      <span class="h-7 w-7 rounded-lg bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
+      <span class="text-[1rem] font-semibold tracking-tight">NewAdmin</span>
     </div>
 
     <div class="w-full max-w-sm space-y-8">
       <!-- STAAT 1: bezig met bevestigen -->
       <section aria-labelledby="busy-title">
-        <div class="mb-2 text-[11px] font-medium uppercase tracking-wide text-slate-400">Staat: bezig met bevestigen</div>
+        <div class="mb-2 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Staat: bezig met bevestigen</div>
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 text-center" role="status" aria-live="polite">
           <div class="mx-auto h-10 w-10 flex items-center justify-center" aria-hidden="true">
             <span class="spin h-7 w-7 rounded-full border-2 border-slate-200 border-t-indigo-600"></span>
           </div>
-          <h1 id="busy-title" class="mt-3 text-[15px] font-semibold">E-mailadres bevestigen…</h1>
-          <p class="mt-1 text-[13px] text-slate-500">Een moment, we controleren je link.</p>
+          <h1 id="busy-title" class="mt-3 text-[1rem] font-semibold">E-mailadres bevestigen…</h1>
+          <p class="mt-1 text-[0.875rem] text-slate-500">Een moment, we controleren je link.</p>
         </div>
       </section>
 
       <!-- STAAT 2: bevestigd -->
       <section aria-labelledby="ok-title">
-        <div class="mb-2 text-[11px] font-medium uppercase tracking-wide text-slate-400">Staat: bevestigd</div>
+        <div class="mb-2 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Staat: bevestigd</div>
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 text-center">
           <div class="mx-auto h-10 w-10 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center" aria-hidden="true">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
           </div>
-          <h2 id="ok-title" class="mt-3 text-[15px] font-semibold">E-mailadres bevestigd</h2>
-          <p class="mt-1 text-[13px] text-slate-500 leading-relaxed">
+          <h2 id="ok-title" class="mt-3 text-[1rem] font-semibold">E-mailadres bevestigd</h2>
+          <p class="mt-1 text-[0.875rem] text-slate-500 leading-relaxed">
             <span class="font-medium text-slate-800">sanne@example.com</span> is bevestigd. Je kunt nu aan de slag met Voorbeeld Studio.
           </p>
-          <a href="home.html" class="mt-5 h-9 w-full inline-flex items-center justify-center rounded-md bg-indigo-600 text-[13px] font-medium text-white hover:bg-indigo-700">Naar mijn overzicht</a>
+          <a href="home.html" class="mt-5 h-9 w-full inline-flex items-center justify-center rounded-md bg-indigo-600 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Naar mijn overzicht</a>
         </div>
       </section>
 
       <!-- STAAT 3: link verlopen -->
       <section aria-labelledby="exp-title">
-        <div class="mb-2 text-[11px] font-medium uppercase tracking-wide text-slate-400">Staat: link verlopen</div>
+        <div class="mb-2 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Staat: link verlopen</div>
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 text-center">
           <div class="mx-auto h-10 w-10 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center" aria-hidden="true">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v5l3 2"/></svg>
           </div>
-          <h2 id="exp-title" class="mt-3 text-[15px] font-semibold">Deze link is verlopen</h2>
-          <p class="mt-1 text-[13px] text-slate-500 leading-relaxed">
+          <h2 id="exp-title" class="mt-3 text-[1rem] font-semibold">Deze link is verlopen</h2>
+          <p class="mt-1 text-[0.875rem] text-slate-500 leading-relaxed">
             Bevestigingslinks zijn <span class="tabular-nums">24</span> uur geldig, en elke link werkt maar één keer. Vraag een nieuwe aan.
           </p>
           <form class="mt-5 space-y-3 text-left" action="#" method="post" novalidate>
             <div>
-              <label for="exp-email" class="block text-[12px] font-medium text-slate-700 mb-1">E-mailadres</label>
+              <label for="exp-email" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">E-mailadres</label>
               <input id="exp-email" name="email" type="email" autocomplete="email" value="sanne@example.com"
-                class="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[13px] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+                class="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
             </div>
-            <button type="submit" class="w-full h-9 rounded-md bg-indigo-600 text-[13px] font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">Nieuwe link sturen</button>
+            <button type="submit" class="w-full h-9 rounded-md bg-indigo-600 text-[0.875rem] font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">Nieuwe link sturen</button>
           </form>
-          <p class="mt-4 text-[13px] text-slate-500">
+          <p class="mt-4 text-[0.875rem] text-slate-500">
             <a href="auth-login.html" class="font-medium text-indigo-600 hover:text-indigo-800">Terug naar inloggen</a>
           </p>
         </div>

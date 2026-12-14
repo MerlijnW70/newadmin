@@ -13,43 +13,44 @@
     body { background-color: #F8FAFC; color: #0F172A; -webkit-font-smoothing: antialiased; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
   </style>
+  <style>html{font-size:clamp(16px,calc(16px + (100vw - 1440px) * 0.003571),20px)}</style>
 </head>
 <body class="min-h-screen text-slate-900" data-nav="inbox">
   <!-- APP-FRAME: kopieer alles tussen APP-FRAME START en APP-FRAME END naar elk ingelogd scherm. -->
   <!-- APP-FRAME START -->
-  <div class="min-h-screen lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+  <div class="min-h-screen lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
     <aside class="hidden lg:flex lg:flex-col border-r border-slate-200 bg-white">
       <div class="h-14 flex items-center gap-2 px-5 border-b border-slate-100">
-        <span class="h-7 w-7 rounded-lg bg-indigo-600 text-white text-[13px] font-semibold flex items-center justify-center">N</span>
-        <span class="text-[15px] font-semibold tracking-tight">NewAdmin</span>
+        <span class="h-7 w-7 rounded-lg bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center">N</span>
+        <span class="text-[1rem] font-semibold tracking-tight">NewAdmin</span>
       </div>
-      <nav class="flex-1 overflow-y-auto px-3 py-4 text-[13px]" aria-label="Hoofdnavigatie">
+      <nav class="flex-1 overflow-y-auto px-3 py-4 text-[0.875rem]" aria-label="Hoofdnavigatie">
         <a href="home.html" data-nav="home" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
-          <span>Overzicht</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-medium px-1.5 tabular-nums">9</span>
+          <span>Overzicht</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[0.75rem] font-medium px-1.5 tabular-nums">9</span>
         </a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Verkoop</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Verkoop</div>
         <a href="clients.html" data-nav="clients" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Klanten</a>
         <a href="documents.html" data-nav="documents" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Offertes &amp; facturen</a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Geld</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Geld</div>
         <a href="receivables.html" data-nav="receivables" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Openstaand</a>
         <a href="bank.html" data-nav="bank" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
-          <span>Bank</span><span class="rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium px-1.5 tabular-nums">3</span>
+          <span>Bank</span><span class="rounded-full bg-slate-100 text-slate-600 text-[0.75rem] font-medium px-1.5 tabular-nums">3</span>
         </a>
         <a href="reminders.html" data-nav="reminders" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Herinneringen</a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Inkoop</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Inkoop</div>
         <a href="inbox.html" data-nav="inbox" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
-          <span>Inbox</span><span class="rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium px-1.5 tabular-nums">2</span>
+          <span>Inbox</span><span class="rounded-full bg-slate-100 text-slate-600 text-[0.75rem] font-medium px-1.5 tabular-nums">2</span>
         </a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Assistent</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Assistent</div>
         <a href="ai-chat.html" data-nav="ai-chat" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Chat</a>
         <a href="ai-proposals.html" data-nav="ai-proposals" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
-          <span>Voorstellen</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-medium px-1.5 tabular-nums">2</span>
+          <span>Voorstellen</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[0.75rem] font-medium px-1.5 tabular-nums">2</span>
         </a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Instellingen</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Instellingen</div>
         <a href="settings-organization.html" data-nav="settings" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Organisatie</a>
         <a href="account-profile.html" data-nav="account" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Mijn account</a>
       </nav>
-      <div class="border-t border-slate-100 px-5 py-3 text-[12px]">
+      <div class="border-t border-slate-100 px-5 py-3 text-[0.8125rem]">
         <div class="font-medium text-slate-800">Voorbeeld Studio</div>
         <div class="text-slate-500">Sanne de Vries</div>
       </div>
@@ -59,21 +60,21 @@
         <button class="lg:hidden h-8 w-8 rounded-md border border-slate-200 text-slate-600" aria-label="Menu openen">≡</button>
         <div class="flex-1 max-w-md">
           <label class="sr-only" for="global-search">Zoeken</label>
-          <input id="global-search" type="search" placeholder="Zoek klant, factuur of bedrag…" class="w-full h-9 rounded-md border border-slate-200 bg-slate-50 px-3 text-[13px] placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+          <input id="global-search" type="search" placeholder="Zoek klant, factuur of bedrag…" class="w-full h-9 rounded-md border border-slate-200 bg-slate-50 px-3 text-[0.875rem] placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
         </div>
         <div class="ml-auto flex items-center gap-2">
-          <a href="documents.html" class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[13px] font-medium text-white hover:bg-indigo-700">+ Nieuw</a>
-          <button class="h-9 w-9 rounded-full bg-slate-100 text-[12px] font-semibold text-slate-700" aria-label="Accountmenu">SV</button>
+          <a href="documents.html" class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">+ Nieuw</a>
+          <button class="h-9 w-9 rounded-full bg-slate-100 text-[0.8125rem] font-semibold text-slate-700" aria-label="Accountmenu">SV</button>
         </div>
       </header>
       <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
-        <nav class="text-[12px] text-slate-500" aria-label="Kruimelpad"><a href="inbox.html" class="hover:text-slate-800">Inbox</a> <span class="text-slate-300">/</span> <span class="text-slate-700">TZ/88213</span></nav>
+        <nav class="text-[0.8125rem] text-slate-500" aria-label="Kruimelpad"><a href="inbox.html" class="hover:text-slate-800">Inbox</a> <span class="text-slate-300">/</span> <span class="text-slate-700">TZ/88213</span></nav>
         <div class="mt-1 flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-xl font-semibold tracking-tight">Testleverancier Zuid BV · TZ/88213</h1>
-            <span class="rounded-full bg-amber-50 text-amber-800 text-[11px] font-medium px-2 py-0.5">Te controleren</span>
-            <span class="rounded bg-slate-100 text-slate-600 text-[11px] font-medium px-1.5 py-0.5">Upload</span>
+            <span class="rounded-full bg-amber-50 text-amber-800 text-[0.75rem] font-medium px-2 py-0.5">Te controleren</span>
+            <span class="rounded bg-slate-100 text-slate-600 text-[0.75rem] font-medium px-1.5 py-0.5">Upload</span>
           </div>
           <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-xs" role="group" aria-label="Demo-weergave">
             <button type="button" data-state="manual" class="state-btn px-2.5 py-1 rounded-md font-medium">Handmatig</button>
@@ -84,14 +85,14 @@
         <div class="mt-5 grid gap-6 lg:grid-cols-2 items-start">
           <!-- Documentvoorbeeld -->
           <section aria-label="Documentvoorbeeld" class="rounded-xl border border-slate-200 bg-slate-100 p-3 sm:p-5 lg:sticky lg:top-20">
-            <div class="mb-2 flex items-center justify-between text-[12px] text-slate-500">
+            <div class="mb-2 flex items-center justify-between text-[0.8125rem] text-slate-500">
               <span>factuur-TZ-88213.pdf · pagina 1 van 2</span>
               <button type="button" class="rounded px-2 py-0.5 hover:bg-white">Pagina 2 →</button>
             </div>
-            <div class="mx-auto max-w-[520px] bg-white shadow-sm rounded-sm px-5 py-6 sm:px-8 sm:py-8 text-[11px] leading-relaxed text-slate-600">
+            <div class="mx-auto max-w-[32.5rem] bg-white shadow-sm rounded-sm px-5 py-6 sm:px-8 sm:py-8 text-[0.75rem] leading-relaxed text-slate-600">
               <div class="flex justify-between gap-4">
-                <div><div class="text-[14px] font-semibold text-slate-800">Testleverancier Zuid BV</div><div>Voorbeeldlaan 12</div><div>1234 AB Voorbeeldstad</div><div>info@example.com</div></div>
-                <div class="text-right"><div class="text-[13px] font-semibold text-slate-800">FACTUUR</div><div>Nr. TZ/88213</div><div>Datum 11-12-2026</div><div>Vervaldatum 25-12-2026</div></div>
+                <div><div class="text-[0.9375rem] font-semibold text-slate-800">Testleverancier Zuid BV</div><div>Voorbeeldlaan 12</div><div>1234 AB Voorbeeldstad</div><div>info@example.com</div></div>
+                <div class="text-right"><div class="text-[0.875rem] font-semibold text-slate-800">FACTUUR</div><div>Nr. TZ/88213</div><div>Datum 11-12-2026</div><div>Vervaldatum 25-12-2026</div></div>
               </div>
               <div class="mt-5"><div class="text-slate-400">Aan</div><div class="text-slate-700">Voorbeeld Studio · t.a.v. Sanne de Vries</div></div>
               <table class="mt-5 w-full tabular-nums">
@@ -116,14 +117,14 @@
             <section id="ai-panel" class="hidden bg-white rounded-xl border border-indigo-200 shadow-sm" aria-labelledby="ai-title">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
                 <div class="flex items-center gap-2">
-                  <span class="rounded bg-indigo-50 text-indigo-700 text-[11px] font-semibold px-1.5 py-0.5">AI-voorstel</span>
-                  <h2 id="ai-title" class="text-[14px] font-semibold">Velden aanvullen en corrigeren</h2>
+                  <span class="rounded bg-indigo-50 text-indigo-700 text-[0.75rem] font-semibold px-1.5 py-0.5">AI-voorstel</span>
+                  <h2 id="ai-title" class="text-[0.9375rem] font-semibold">Velden aanvullen en corrigeren</h2>
                 </div>
-                <span class="text-[11.5px] text-slate-500">Model: <span class="font-medium text-slate-700">demo</span> · zekerheid <span class="font-medium tabular-nums text-slate-700">86%</span></span>
+                <span class="text-[0.8125rem] text-slate-500">Model: <span class="font-medium text-slate-700">demo</span> · zekerheid <span class="font-medium tabular-nums text-slate-700">86%</span></span>
               </div>
               <div class="overflow-x-auto">
-                <table class="w-full text-[12.5px]">
-                  <thead class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 bg-slate-50/80"><tr><th scope="col" class="px-4 py-2 text-left">Veld</th><th scope="col" class="px-2 py-2 text-left">Nu</th><th scope="col" class="px-2 py-2 text-left">Voorstel</th><th scope="col" class="px-4 py-2 text-right">Zekerheid</th></tr></thead>
+                <table class="w-full text-[0.875rem]">
+                  <thead class="text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400 bg-slate-50/80"><tr><th scope="col" class="px-4 py-2 text-left">Veld</th><th scope="col" class="px-2 py-2 text-left">Nu</th><th scope="col" class="px-2 py-2 text-left">Voorstel</th><th scope="col" class="px-4 py-2 text-right">Zekerheid</th></tr></thead>
                   <tbody class="divide-y divide-slate-100 tabular-nums">
                     <tr><td class="px-4 py-2 text-slate-500">Factuurnummer</td><td class="px-2 py-2 text-slate-400 line-through">TZ/8821</td><td class="px-2 py-2"><span class="rounded bg-indigo-50 px-1 text-indigo-700 font-medium">TZ/88213</span></td><td class="px-4 py-2 text-right text-slate-600">97%</td></tr>
                     <tr><td class="px-4 py-2 text-slate-500">Vervaldatum</td><td class="px-2 py-2 text-slate-400">leeg</td><td class="px-2 py-2"><span class="rounded bg-indigo-50 px-1 text-indigo-700 font-medium">25-12-2026</span></td><td class="px-4 py-2 text-right text-slate-600">93%</td></tr>
@@ -132,30 +133,30 @@
                   </tbody>
                 </table>
               </div>
-              <div class="px-4 py-3 text-[12px] text-slate-600 border-t border-slate-100">
+              <div class="px-4 py-3 text-[0.8125rem] text-slate-600 border-t border-slate-100">
                 <span class="font-medium text-slate-800">Waarom:</span> op pagina 2 staat een derde regel. Daarmee komen regels en subtotaal overeen. Lage zekerheid: controleer pagina 2 zelf.
               </div>
               <div class="flex flex-wrap gap-2 border-t border-slate-100 px-4 py-3">
-                <button type="button" class="h-9 rounded-md bg-indigo-600 px-3 text-[13px] font-medium text-white hover:bg-indigo-700">Goedkeuren</button>
-                <button type="button" class="h-9 rounded-md border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-700 hover:bg-slate-50">Aanpassen</button>
-                <button type="button" class="h-9 rounded-md border border-rose-200 bg-white px-3 text-[13px] font-medium text-rose-700 hover:bg-rose-50">Afwijzen</button>
+                <button type="button" class="h-9 rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Goedkeuren</button>
+                <button type="button" class="h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Aanpassen</button>
+                <button type="button" class="h-9 rounded-md border border-rose-200 bg-white px-3 text-[0.875rem] font-medium text-rose-700 hover:bg-rose-50">Afwijzen</button>
               </div>
             </section>
 
             <!-- Velden -->
             <form class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5" aria-labelledby="fields-title" onsubmit="return false">
-              <h2 id="fields-title" class="text-[14px] font-semibold">Gegevens</h2>
-              <div class="mt-4 grid gap-3 sm:grid-cols-2 text-[13px]">
-                <div class="sm:col-span-2"><label for="f-lev" class="block text-[12px] font-medium text-slate-600">Leverancier</label><input id="f-lev" value="Testleverancier Zuid BV" class="mt-1 w-full h-9 rounded-md border border-slate-200 px-2.5 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" /></div>
-                <div><label for="f-nr" class="block text-[12px] font-medium text-slate-600">Factuurnummer</label><input id="f-nr" value="TZ/8821" class="mt-1 w-full h-9 rounded-md border border-slate-200 px-2.5 tabular-nums focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" /></div>
-                <div><label for="f-iban" class="block text-[12px] font-medium text-slate-600">IBAN</label><input id="f-iban" value="BE68539007547034" class="mt-1 w-full h-9 rounded-md border border-slate-200 px-2.5 tabular-nums focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" /></div>
-                <div><label for="f-dat" class="block text-[12px] font-medium text-slate-600">Factuurdatum</label><input id="f-dat" type="date" value="2026-12-11" class="mt-1 w-full h-9 rounded-md border border-slate-200 px-2.5 focus:outline-none focus:border-indigo-500" /></div>
-                <div><label for="f-ver" class="block text-[12px] font-medium text-slate-600">Vervaldatum</label><input id="f-ver" type="date" class="mt-1 w-full h-9 rounded-md border border-slate-200 px-2.5 focus:outline-none focus:border-indigo-500" /></div>
-                <div><label for="f-excl" class="block text-[12px] font-medium text-slate-600">Bedrag excl. btw</label><input id="f-excl" value="€ 918,00" inputmode="decimal" aria-invalid="true" aria-describedby="chk-total" class="mt-1 w-full h-9 rounded-md border border-rose-400 bg-rose-50/40 px-2.5 text-right tabular-nums focus:outline-none" /></div>
-                <div><label for="f-btw" class="block text-[12px] font-medium text-slate-600">Btw</label><input id="f-btw" value="€ 214,26" inputmode="decimal" class="mt-1 w-full h-9 rounded-md border border-slate-200 px-2.5 text-right tabular-nums focus:outline-none focus:border-indigo-500" /></div>
-                <div><label for="f-incl" class="block text-[12px] font-medium text-slate-600">Bedrag incl. btw</label><input id="f-incl" value="€ 1.234,56" inputmode="decimal" class="mt-1 w-full h-9 rounded-md border border-slate-200 px-2.5 text-right font-semibold tabular-nums focus:outline-none focus:border-indigo-500" /></div>
-                <fieldset><legend class="block text-[12px] font-medium text-slate-600">Btw-tarieven</legend>
-                  <div class="mt-1 flex gap-3 h-9 items-center text-[12.5px]">
+              <h2 id="fields-title" class="text-[0.9375rem] font-semibold">Gegevens</h2>
+              <div class="mt-4 grid gap-3 sm:grid-cols-2 text-[0.875rem]">
+                <div class="sm:col-span-2"><label for="f-lev" class="block text-[0.8125rem] font-medium text-slate-600">Leverancier</label><input id="f-lev" value="Testleverancier Zuid BV" class="mt-1 w-full h-9 rounded-md border border-slate-200 px-2.5 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" /></div>
+                <div><label for="f-nr" class="block text-[0.8125rem] font-medium text-slate-600">Factuurnummer</label><input id="f-nr" value="TZ/8821" class="mt-1 w-full h-9 rounded-md border border-slate-200 px-2.5 tabular-nums focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" /></div>
+                <div><label for="f-iban" class="block text-[0.8125rem] font-medium text-slate-600">IBAN</label><input id="f-iban" value="BE68539007547034" class="mt-1 w-full h-9 rounded-md border border-slate-200 px-2.5 tabular-nums focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" /></div>
+                <div><label for="f-dat" class="block text-[0.8125rem] font-medium text-slate-600">Factuurdatum</label><input id="f-dat" type="date" value="2026-12-11" class="mt-1 w-full h-9 rounded-md border border-slate-200 px-2.5 focus:outline-none focus:border-indigo-500" /></div>
+                <div><label for="f-ver" class="block text-[0.8125rem] font-medium text-slate-600">Vervaldatum</label><input id="f-ver" type="date" class="mt-1 w-full h-9 rounded-md border border-slate-200 px-2.5 focus:outline-none focus:border-indigo-500" /></div>
+                <div><label for="f-excl" class="block text-[0.8125rem] font-medium text-slate-600">Bedrag excl. btw</label><input id="f-excl" value="€ 918,00" inputmode="decimal" aria-invalid="true" aria-describedby="chk-total" class="mt-1 w-full h-9 rounded-md border border-rose-400 bg-rose-50/40 px-2.5 text-right tabular-nums focus:outline-none" /></div>
+                <div><label for="f-btw" class="block text-[0.8125rem] font-medium text-slate-600">Btw</label><input id="f-btw" value="€ 214,26" inputmode="decimal" class="mt-1 w-full h-9 rounded-md border border-slate-200 px-2.5 text-right tabular-nums focus:outline-none focus:border-indigo-500" /></div>
+                <div><label for="f-incl" class="block text-[0.8125rem] font-medium text-slate-600">Bedrag incl. btw</label><input id="f-incl" value="€ 1.234,56" inputmode="decimal" class="mt-1 w-full h-9 rounded-md border border-slate-200 px-2.5 text-right font-semibold tabular-nums focus:outline-none focus:border-indigo-500" /></div>
+                <fieldset><legend class="block text-[0.8125rem] font-medium text-slate-600">Btw-tarieven</legend>
+                  <div class="mt-1 flex gap-3 h-9 items-center text-[0.875rem]">
                     <label class="inline-flex items-center gap-1.5"><input type="checkbox" checked class="rounded border-slate-300 text-indigo-600" /> 21%</label>
                     <label class="inline-flex items-center gap-1.5"><input type="checkbox" class="rounded border-slate-300 text-indigo-600" /> 9%</label>
                     <label class="inline-flex items-center gap-1.5"><input type="checkbox" class="rounded border-slate-300 text-indigo-600" /> 0%</label>
@@ -164,9 +165,9 @@
               </div>
 
               <div class="mt-5">
-                <h3 class="text-[12px] font-semibold text-slate-700">Controles</h3>
-                <ul class="mt-2 space-y-1.5 text-[12.5px]">
-                  <li id="chk-total" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-rose-700"><span class="font-medium">Totaal komt niet overeen met de regels</span><span class="block text-[12px] tabular-nums">Regels € 918,00, document € 1.020,30 excl. btw (verschil € 102,30)</span></li>
+                <h3 class="text-[0.8125rem] font-semibold text-slate-700">Controles</h3>
+                <ul class="mt-2 space-y-1.5 text-[0.875rem]">
+                  <li id="chk-total" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-rose-700"><span class="font-medium">Totaal komt niet overeen met de regels</span><span class="block text-[0.8125rem] tabular-nums">Regels € 918,00, document € 1.020,30 excl. btw (verschil € 102,30)</span></li>
                   <li class="rounded-lg bg-amber-50 px-3 py-2 text-amber-800">Vervaldatum ontbreekt</li>
                   <li class="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-700">IBAN-controlecijfer klopt</li>
                   <li class="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-700">Btw is 21% van het subtotaal op het document</li>
@@ -175,11 +176,11 @@
               </div>
 
               <div class="mt-5 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
-                <button type="button" id="btn-ai" class="h-9 rounded-md border border-indigo-200 bg-indigo-50 px-3 text-[13px] font-medium text-indigo-700 hover:bg-indigo-100">Velden laten voorstellen door AI</button>
-                <button type="submit" class="h-9 rounded-md bg-indigo-600 px-3 text-[13px] font-medium text-white hover:bg-indigo-700">Opslaan</button>
-                <button type="button" class="h-9 ml-auto rounded-md px-3 text-[13px] font-medium text-rose-700 hover:bg-rose-50">Document afwijzen</button>
+                <button type="button" id="btn-ai" class="h-9 rounded-md border border-indigo-200 bg-indigo-50 px-3 text-[0.875rem] font-medium text-indigo-700 hover:bg-indigo-100">Velden laten voorstellen door AI</button>
+                <button type="submit" class="h-9 rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Opslaan</button>
+                <button type="button" class="h-9 ml-auto rounded-md px-3 text-[0.875rem] font-medium text-rose-700 hover:bg-rose-50">Document afwijzen</button>
               </div>
-              <p class="mt-2 text-[11.5px] text-slate-500">Opslaan kan altijd zonder AI. Een AI-voorstel verandert niets tot je het goedkeurt.</p>
+              <p class="mt-2 text-[0.8125rem] text-slate-500">Opslaan kan altijd zonder AI. Een AI-voorstel verandert niets tot je het goedkeurt.</p>
             </form>
           </div>
         </div>

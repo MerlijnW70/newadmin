@@ -24,22 +24,22 @@
     .workspace-grid {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      gap: 24px;
+      gap: 1.5rem;
       align-items: start;
     }
     @media (min-width: 1120px) {
       .workspace-grid {
-        grid-template-columns: minmax(0, 1fr) 296px;
+        grid-template-columns: minmax(0, 1fr) 18.5rem;
       }
       .totals-sticky {
         position: sticky;
-        top: 24px;
+        top: 1.5rem;
       }
     }
     /* 5 data columns + 1 fixed 36px action column (⋮) for consistent alignment across all views */
     .line-grid-5 {
       display: grid;
-      grid-template-columns: 164px minmax(180px, 1fr) 130px 80px 124px 36px;
+      grid-template-columns: 10.25rem minmax(11.25rem, 1fr) 8.125rem 5rem 7.75rem 2.25rem;
       align-items: stretch;
     }
     @media (max-width: 767px) {
@@ -52,8 +52,8 @@
         width: 100%;
         border-right: none !important;
         border-bottom: 1px solid #F1F5F9;
-        padding-left: 14px !important;
-        padding-right: 14px !important;
+        padding-left: 0.875rem !important;
+        padding-right: 0.875rem !important;
       }
       .line-grid-5 > div:last-child {
         border-bottom: none;
@@ -72,6 +72,7 @@
       outline: none;
     }
   </style>
+  <style>html{font-size:clamp(16px,calc(16px + (100vw - 1440px) * 0.003571),20px)}</style>
 </head>
 <body class="min-h-screen text-slate-900">
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
@@ -96,7 +97,7 @@
       <section class="min-w-0">
         <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-visible">
           <!-- Column Header -->
-          <div class="desktop-header line-grid-5 border-b border-slate-200/80 bg-slate-50/80 rounded-t-2xl text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <div class="desktop-header line-grid-5 border-b border-slate-200/80 bg-slate-50/80 rounded-t-2xl text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400">
             <div class="px-2.5 py-2.5">Aantal</div>
             <div class="px-3 py-2.5">Omschrijving</div>
             <div class="px-2.5 py-2.5 text-right">Prijs</div>
@@ -359,7 +360,7 @@
         const datePrefix = (l.date_label || '').trim();
 
         const tierSummaryHtml = sortedTiers.length > 0
-          ? `<div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] tabular-nums text-slate-400">
+          ? `<div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.75rem] tabular-nums text-slate-400">
               ${sortedTiers.map((tr, tIdx) => {
                 const isSel = appliedTier && appliedTier.from_quantity === tr.from_quantity && appliedTier.unit_price === tr.unit_price;
                 const qtyStr = isPackageTier
@@ -379,8 +380,8 @@
             class="group cursor-pointer hover:bg-slate-50/90 transition-colors ${isOptional ? 'bg-slate-50/40' : ''}"
           >
             <div class="line-grid-5 items-start py-3">
-              <div class="px-2.5 flex items-baseline justify-between md:justify-start gap-1.5 text-[13px] tabular-nums text-slate-700 whitespace-nowrap">
-                <span class="mobile-label hidden text-[11px] font-medium text-slate-400">Aantal</span>
+              <div class="px-2.5 flex items-baseline justify-between md:justify-start gap-1.5 text-[0.875rem] tabular-nums text-slate-700 whitespace-nowrap">
+                <span class="mobile-label hidden text-[0.75rem] font-medium text-slate-400">Aantal</span>
                 <span>
                   <span class="font-medium text-slate-900">${escapeHtml(formatNumber(l.quantity, 0, 4))}</span>
                   <span class="text-slate-400 ml-0.5">${escapeHtml(unitLbl)}</span>
@@ -389,37 +390,37 @@
 
               <div class="px-3 min-w-0">
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="text-[13.5px] font-medium ${isOptional ? 'text-slate-600' : 'text-slate-900'} ">
+                  <span class="text-[0.875rem] font-medium ${isOptional ? 'text-slate-600' : 'text-slate-900'} ">
                     ${l.title ? escapeHtml(l.title) : '<span class="text-slate-400 italic">Omschrijving van product of dienst…</span>'}
                   </span>
                 </div>
                 ${dateLabel ? `
-                  <div class="mt-0.5 inline-flex items-center gap-1 text-[11.5px] text-slate-400">
+                  <div class="mt-0.5 inline-flex items-center gap-1 text-[0.8125rem] text-slate-400">
                     <svg class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
                     <span>${datePrefix ? `${escapeHtml(datePrefix)}: ` : ''}${escapeHtml(dateLabel)}</span>
                   </div>
                 ` : ''}
                 ${firstDetail ? `
-                  <div class="mt-0.5 flex items-center gap-1.5 text-[12px] text-slate-500 min-w-0">
+                  <div class="mt-0.5 flex items-center gap-1.5 text-[0.8125rem] text-slate-500 min-w-0">
                     <span class="truncate">${escapeHtml(firstDetail)}</span>
-                    ${extraDetailCount > 0 ? `<span class="shrink-0 text-[11px] font-medium text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">+${extraDetailCount} ${extraDetailCount === 1 ? 'regel' : 'regels'}</span>` : ''}
+                    ${extraDetailCount > 0 ? `<span class="shrink-0 text-[0.75rem] font-medium text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">+${extraDetailCount} ${extraDetailCount === 1 ? 'regel' : 'regels'}</span>` : ''}
                   </div>
                 ` : ''}
                 ${tierSummaryHtml}
               </div>
 
-              <div class="px-2.5 flex items-baseline justify-between md:justify-end text-[13px] tabular-nums whitespace-nowrap ${isDiscount ? 'text-emerald-700 font-medium' : 'text-slate-600'}">
-                <span class="mobile-label hidden text-[11px] font-medium text-slate-400">Prijs</span>
+              <div class="px-2.5 flex items-baseline justify-between md:justify-end text-[0.875rem] tabular-nums whitespace-nowrap ${isDiscount ? 'text-emerald-700 font-medium' : 'text-slate-600'}">
+                <span class="mobile-label hidden text-[0.75rem] font-medium text-slate-400">Prijs</span>
                 <span>${isPackageTier ? '<span class="text-slate-300">—</span>' : escapeHtml(formatCurrency(effectivePrice, 2))}</span>
               </div>
 
-              <div class="px-2 flex items-baseline justify-between md:justify-end text-[12.5px] tabular-nums whitespace-nowrap text-slate-500">
-                <span class="mobile-label hidden text-[11px] font-medium text-slate-400">BTW</span>
+              <div class="px-2 flex items-baseline justify-between md:justify-end text-[0.875rem] tabular-nums whitespace-nowrap text-slate-500">
+                <span class="mobile-label hidden text-[0.75rem] font-medium text-slate-400">BTW</span>
                 <span>${escapeHtml(vat.label)}</span>
               </div>
 
-              <div class="px-2.5 flex items-baseline justify-between md:justify-end text-[13.5px] font-semibold tabular-nums whitespace-nowrap ${isDiscount ? 'text-emerald-700' : isOptional ? 'text-slate-500' : 'text-slate-900'}">
-                <span class="mobile-label hidden text-[11px] font-medium text-slate-400">Netto</span>
+              <div class="px-2.5 flex items-baseline justify-between md:justify-end text-[0.875rem] font-semibold tabular-nums whitespace-nowrap ${isDiscount ? 'text-emerald-700' : isOptional ? 'text-slate-500' : 'text-slate-900'}">
+                <span class="mobile-label hidden text-[0.75rem] font-medium text-slate-400">Netto</span>
                 <span>${escapeHtml(formatCurrency(net, 2))}</span>
               </div>
 
@@ -462,7 +463,7 @@
                 ${isSelected ? '<span class="w-1.5 h-1.5 rounded-full bg-white"></span>' : ''}
               </button>
 
-              ${!isPackage ? '<span class="text-[11px] text-slate-400 w-9 shrink-0">Vanaf</span>' : ''}
+              ${!isPackage ? '<span class="text-[0.75rem] text-slate-400 w-9 shrink-0">Vanaf</span>' : ''}
 
               <div class="flex items-center gap-1">
                 <input
@@ -473,13 +474,13 @@
                   value="${escapeHtml(formatInputDecimal(tr.from_quantity, false))}"
                   class="field-input w-20 h-7 rounded-md border border-slate-200 bg-white focus:border-indigo-500 px-2 text-xs text-right tabular-nums text-slate-900"
                 />
-                <span class="text-[11px] text-slate-400 min-w-[26px]">${escapeHtml(unitLbl)}</span>
+                <span class="text-[0.75rem] text-slate-400 min-w-[1.625rem]">${escapeHtml(unitLbl)}</span>
               </div>
 
               <span class="text-slate-300 text-xs">→</span>
 
               <div class="relative flex items-center">
-                <span class="absolute left-2 text-[11px] text-slate-400 pointer-events-none">€</span>
+                <span class="absolute left-2 text-[0.75rem] text-slate-400 pointer-events-none">€</span>
                 <input
                   type="text"
                   inputmode="decimal"
@@ -490,9 +491,9 @@
                 />
               </div>
 
-              <div data-tier-meta="${idx}" class="flex items-center gap-1.5 min-w-[90px]">
-                ${isPackage && unitEq ? `<span class="text-[11px] text-slate-400 tabular-nums">(${escapeHtml(unitEq)})</span>` : ''}
-                ${!isPackage && pct > 0 ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 tabular-nums">−${pct}%</span>` : ''}
+              <div data-tier-meta="${idx}" class="flex items-center gap-1.5 min-w-[5.625rem]">
+                ${isPackage && unitEq ? `<span class="text-[0.75rem] text-slate-400 tabular-nums">(${escapeHtml(unitEq)})</span>` : ''}
+                ${!isPackage && pct > 0 ? `<span class="px-1.5 py-0.5 rounded text-[0.75rem] font-medium bg-emerald-50 text-emerald-700 tabular-nums">−${pct}%</span>` : ''}
               </div>
 
               <button
@@ -512,7 +513,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
               <div class="flex items-center gap-2">
                 <span class="text-xs font-semibold text-slate-800">Staffels</span>
-                <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-[11px]">
+                <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-[0.75rem]">
                   <button
                     type="button"
                     data-tier-mode="unit"
@@ -525,14 +526,14 @@
                   >Totaalprijs</button>
                 </div>
               </div>
-              <button id="btn-close-panel" type="button" class="text-[11px] font-medium text-slate-500 hover:text-slate-800 px-2 py-0.5 rounded hover:bg-white transition-colors">
+              <button id="btn-close-panel" type="button" class="text-[0.75rem] font-medium text-slate-500 hover:text-slate-800 px-2 py-0.5 rounded hover:bg-white transition-colors">
                 Sluiten
               </button>
             </div>
 
             <div class="space-y-1">${rowsHtml}</div>
 
-            <div id="tiers-inline-error" class="${state.errors.tiers ? '' : 'hidden'} mt-2 text-[11px] font-medium text-rose-600">
+            <div id="tiers-inline-error" class="${state.errors.tiers ? '' : 'hidden'} mt-2 text-[0.75rem] font-medium text-rose-600">
               ${state.errors.tiers ? escapeHtml(state.errors.tiers) : ''}
             </div>
 
@@ -550,7 +551,7 @@
           <div class="mb-2.5 rounded-xl border border-slate-200/90 bg-slate-50/70 p-3">
             <div class="flex items-center justify-between gap-2 mb-1.5">
               <span class="text-xs font-semibold text-slate-700">Toelichting</span>
-              <button id="btn-close-panel" type="button" class="text-[11px] font-medium text-slate-500 hover:text-slate-800 px-2 py-0.5 rounded hover:bg-white transition-colors">Sluiten</button>
+              <button id="btn-close-panel" type="button" class="text-[0.75rem] font-medium text-slate-500 hover:text-slate-800 px-2 py-0.5 rounded hover:bg-white transition-colors">Sluiten</button>
             </div>
             <textarea
               id="input-details"
@@ -589,7 +590,7 @@
                 class="h-7 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none"
               />
             ` : `
-              <button id="btn-enable-date-range" type="button" class="text-[11px] font-medium text-indigo-600 hover:text-indigo-800 px-1.5 py-0.5 rounded hover:bg-white transition-colors">
+              <button id="btn-enable-date-range" type="button" class="text-[0.75rem] font-medium text-indigo-600 hover:text-indigo-800 px-1.5 py-0.5 rounded hover:bg-white transition-colors">
                 + Periode (t/m)
               </button>
             `}
@@ -611,7 +612,7 @@
 
         const menuHtml = state.menuOpen ? `
           <div id="row-menu-popover" class="absolute right-2 top-11 z-40 w-52 rounded-xl bg-white border border-slate-200 shadow-lg py-1.5 text-xs">
-            <div class="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Regelopties</div>
+            <div class="px-3 py-1 text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400">Regelopties</div>
             ${!isDiscount ? `
               <button type="button" data-menu-cmd="tiers" class="w-full px-3 py-1.5 text-left flex items-center justify-between text-slate-700 hover:bg-slate-50">
                 <span>Staffels</span>
@@ -634,7 +635,7 @@
             </button>
 
             <div class="my-1 border-t border-slate-100"></div>
-            <div class="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Regelbeheer</div>
+            <div class="px-3 py-1 text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400">Regelbeheer</div>
             <button type="button" data-menu-cmd="move-up" ${idx === 0 ? 'disabled' : ''} class="w-full px-3 py-1.5 text-left text-slate-700 hover:bg-slate-50 disabled:opacity-35 disabled:cursor-not-allowed">Naar boven</button>
             <button type="button" data-menu-cmd="move-down" ${idx === state.lines.length - 1 ? 'disabled' : ''} class="w-full px-3 py-1.5 text-left text-slate-700 hover:bg-slate-50 disabled:opacity-35 disabled:cursor-not-allowed">Naar beneden</button>
             <button type="button" data-menu-cmd="duplicate" class="w-full px-3 py-1.5 text-left text-slate-700 hover:bg-slate-50">Dupliceren</button>
@@ -644,17 +645,17 @@
 
         return `
           <div class="relative bg-white ring-1 ring-inset ring-indigo-500/25">
-            <span class="pointer-events-none absolute left-0 top-0 bottom-0 w-[3px] ${isDiscount ? 'bg-emerald-500' : 'bg-indigo-500'}"></span>
+            <span class="pointer-events-none absolute left-0 top-0 bottom-0 w-[0.1875rem] ${isDiscount ? 'bg-emerald-500' : 'bg-indigo-500'}"></span>
 
             <!-- Row 1: 5 data columns + 1 dedicated action column -->
-            <div class="line-grid-5 items-center min-h-[54px]">
+            <div class="line-grid-5 items-center min-h-[3.375rem]">
               <div class="bg-[#F8FAFC] px-2.5 py-2 h-full flex items-center gap-1 border-r border-slate-100">
-                <span class="mobile-label hidden text-[11px] font-medium text-slate-400 mr-auto">Aantal</span>
+                <span class="mobile-label hidden text-[0.75rem] font-medium text-slate-400 mr-auto">Aantal</span>
                 ${isPackageTier && sortedTiers.length > 0 ? `
                   <select
                     id="input-qty-select"
                     aria-label="Aantal"
-                    class="field-input w-[78px] h-[34px] rounded-md border border-slate-200/90 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 px-1.5 text-[13px] text-right tabular-nums text-slate-900 cursor-pointer transition-all shrink-0"
+                    class="field-input w-[4.875rem] h-[2.125rem] rounded-md border border-slate-200/90 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 px-1.5 text-[0.875rem] text-right tabular-nums text-slate-900 cursor-pointer transition-all shrink-0"
                   >
                     ${sortedTiers.map((tr) => {
                       const isSel = appliedTier && appliedTier.from_quantity === tr.from_quantity;
@@ -668,13 +669,13 @@
                     inputmode="decimal"
                     aria-label="Aantal"
                     value="${escapeHtml(formatInputDecimal(l.quantity, false))}"
-                    class="field-input w-[78px] h-[34px] rounded-md border ${errs.quantity ? 'border-rose-400 bg-rose-50/40' : 'border-slate-200/90 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15'} px-2 text-[13px] text-right tabular-nums text-slate-900 transition-all shrink-0"
+                    class="field-input w-[4.875rem] h-[2.125rem] rounded-md border ${errs.quantity ? 'border-rose-400 bg-rose-50/40' : 'border-slate-200/90 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15'} px-2 text-[0.875rem] text-right tabular-nums text-slate-900 transition-all shrink-0"
                   />
                 `}
                 <select
                   id="input-unit"
                   aria-label="Eenheid"
-                  class="field-input flex-1 min-w-[62px] h-[34px] rounded-md border border-transparent hover:border-slate-200 bg-transparent focus:bg-white focus:border-indigo-500 px-1 text-xs text-slate-600 cursor-pointer transition-all"
+                  class="field-input flex-1 min-w-[3.875rem] h-[2.125rem] rounded-md border border-transparent hover:border-slate-200 bg-transparent focus:bg-white focus:border-indigo-500 px-1 text-xs text-slate-600 cursor-pointer transition-all"
                 >
                   ${UNITS.map((u) => `<option value="${u.key}" ${l.unit === u.key ? 'selected' : ''}>${escapeHtml(u.label)}</option>`).join('')}
                 </select>
@@ -687,12 +688,12 @@
                   aria-label="Omschrijving"
                   value="${escapeHtml(l.title)}"
                   placeholder="Omschrijving van product of dienst…"
-                  class="field-input w-full h-[34px] -mx-1.5 px-1.5 rounded-md border ${errs.title ? 'border-rose-400 bg-rose-50/40' : 'border-transparent hover:border-slate-200/80 focus:border-indigo-500 focus:bg-white'} text-[13.5px] font-medium ${'text-slate-900'} placeholder:text-slate-400 transition-all"
+                  class="field-input w-full h-[2.125rem] -mx-1.5 px-1.5 rounded-md border ${errs.title ? 'border-rose-400 bg-rose-50/40' : 'border-transparent hover:border-slate-200/80 focus:border-indigo-500 focus:bg-white'} text-[0.875rem] font-medium ${'text-slate-900'} placeholder:text-slate-400 transition-all"
                 />
               </div>
 
               <div class="px-2.5 py-2 h-full flex items-center justify-end border-r border-slate-100">
-                <span class="mobile-label hidden text-[11px] font-medium text-slate-400 mr-auto">Prijs</span>
+                <span class="mobile-label hidden text-[0.75rem] font-medium text-slate-400 mr-auto">Prijs</span>
                 ${isPackageTier ? `
                   <button
                     id="btn-open-tiers-price"
@@ -708,26 +709,26 @@
                       inputmode="decimal"
                       aria-label="Prijs"
                       value="${escapeHtml(formatInputDecimal(l.unit_price, true))}"
-                      class="field-input w-full h-[34px] rounded-md border ${errs.price ? 'border-rose-400 bg-rose-50/40' : 'border-slate-200/90 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15'} pl-5 pr-2 text-[13px] text-right tabular-nums ${isDiscount ? 'text-emerald-700 font-medium' : 'text-slate-900'} transition-all"
+                      class="field-input w-full h-[2.125rem] rounded-md border ${errs.price ? 'border-rose-400 bg-rose-50/40' : 'border-slate-200/90 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15'} pl-5 pr-2 text-[0.875rem] text-right tabular-nums ${isDiscount ? 'text-emerald-700 font-medium' : 'text-slate-900'} transition-all"
                     />
                   </div>
                 `}
               </div>
 
               <div class="px-2 py-2 h-full flex items-center justify-end border-r border-slate-100">
-                <span class="mobile-label hidden text-[11px] font-medium text-slate-400 mr-auto">BTW</span>
+                <span class="mobile-label hidden text-[0.75rem] font-medium text-slate-400 mr-auto">BTW</span>
                 <select
                   id="input-vat"
                   aria-label="BTW"
-                  class="field-input h-[34px] -mr-1 rounded-md border border-transparent hover:border-slate-200 bg-transparent focus:bg-white focus:border-indigo-500 px-1 text-xs text-right tabular-nums text-slate-600 cursor-pointer transition-all"
+                  class="field-input h-[2.125rem] -mr-1 rounded-md border border-transparent hover:border-slate-200 bg-transparent focus:bg-white focus:border-indigo-500 px-1 text-xs text-right tabular-nums text-slate-600 cursor-pointer transition-all"
                 >
                   ${VAT_OPTIONS.map((v) => `<option value="${v.key}" ${l.vatKey === v.key ? 'selected' : ''}>${escapeHtml(v.label)}</option>`).join('')}
                 </select>
               </div>
 
               <div class="px-2.5 py-2 h-full flex items-center justify-end">
-                <span class="mobile-label hidden text-[11px] font-medium text-slate-400 mr-auto">Netto</span>
-                <span id="live-net" class="text-[13.5px] font-semibold tabular-nums whitespace-nowrap ${isDiscount ? 'text-emerald-700' : 'text-slate-900'}">
+                <span class="mobile-label hidden text-[0.75rem] font-medium text-slate-400 mr-auto">Netto</span>
+                <span id="live-net" class="text-[0.875rem] font-semibold tabular-nums whitespace-nowrap ${isDiscount ? 'text-emerald-700' : 'text-slate-900'}">
                   ${escapeHtml(formatCurrency(net, 2))}
                 </span>
               </div>
@@ -818,7 +819,7 @@
 
           tierOptionsHtml = `
             <div class="mt-3">
-              <div class="text-[11px] font-medium text-slate-400 mb-1.5">Kies een optie</div>
+              <div class="text-[0.75rem] font-medium text-slate-400 mb-1.5">Kies een optie</div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 ${sortedTiers.map((tr) => {
                   const isSel = appliedTier && appliedTier.from_quantity === tr.from_quantity;
@@ -843,7 +844,7 @@
                           ${escapeHtml(formatCurrency(tr.unit_price, 2))}
                         </span>
                       </div>
-                      <div class="mt-0.5 flex items-center justify-between gap-2 text-[11px] tabular-nums">
+                      <div class="mt-0.5 flex items-center justify-between gap-2 text-[0.75rem] tabular-nums">
                         <span class="text-slate-400">${escapeHtml(formatCurrency(unitEq, 3))} / ${escapeHtml(unitLbl)}</span>
                         ${pct > 0 ? `<span class="font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded">−${pct}%</span>` : ''}
                       </div>
@@ -877,7 +878,7 @@
 
           tierOptionsHtml = `
             <div class="mt-3">
-              <div class="text-[11px] font-medium text-slate-400 mb-1.5">Kies een optie</div>
+              <div class="text-[0.75rem] font-medium text-slate-400 mb-1.5">Kies een optie</div>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 ${options.map((opt) => `
                   <button
@@ -892,9 +893,9 @@
                   >
                     <div class="flex items-center justify-between gap-1">
                       <span class="text-xs font-semibold tabular-nums ${opt.selected ? 'text-indigo-900' : 'text-slate-800'}">${escapeHtml(opt.label)}</span>
-                      ${opt.pct > 0 ? `<span class="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded tabular-nums">−${opt.pct}%</span>` : ''}
+                      ${opt.pct > 0 ? `<span class="text-[0.75rem] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded tabular-nums">−${opt.pct}%</span>` : ''}
                     </div>
-                    <div class="mt-0.5 text-[11px] text-slate-500 tabular-nums">${escapeHtml(opt.sub)}</div>
+                    <div class="mt-0.5 text-[0.75rem] text-slate-500 tabular-nums">${escapeHtml(opt.sub)}</div>
                   </button>
                 `).join('')}
               </div>
@@ -905,8 +906,8 @@
         return `
           <div class="transition-opacity ${!isChecked ? 'opacity-55 bg-slate-50/50' : ''}">
             <div class="line-grid-5 items-start py-3.5">
-              <div class="px-2.5 flex items-baseline justify-between md:justify-start gap-1.5 text-[13px] tabular-nums text-slate-700 whitespace-nowrap">
-                <span class="mobile-label hidden text-[11px] font-medium text-slate-400">Aantal</span>
+              <div class="px-2.5 flex items-baseline justify-between md:justify-start gap-1.5 text-[0.875rem] tabular-nums text-slate-700 whitespace-nowrap">
+                <span class="mobile-label hidden text-[0.75rem] font-medium text-slate-400">Aantal</span>
                 <span>
                   <span class="font-medium text-slate-900">${escapeHtml(formatNumber(l.quantity, 0, 4))}</span>
                   <span class="text-slate-400 ml-0.5">${escapeHtml(unitLbl)}</span>
@@ -925,17 +926,17 @@
                     />
                   ` : ''}
                   <div class="min-w-0 flex-1">
-                    <div class="text-[13.5px] font-medium ${'text-slate-900'} ${!isChecked ? 'line-through text-slate-400' : ''}">
+                    <div class="text-[0.875rem] font-medium ${'text-slate-900'} ${!isChecked ? 'line-through text-slate-400' : ''}">
                       ${escapeHtml(l.title || '—')}
                     </div>
                     ${dateLabel ? `
-                      <div class="mt-0.5 inline-flex items-center gap-1 text-[11.5px] text-slate-400">
+                      <div class="mt-0.5 inline-flex items-center gap-1 text-[0.8125rem] text-slate-400">
                         <svg class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
                         <span>${datePrefix ? `${escapeHtml(datePrefix)}: ` : ''}${escapeHtml(dateLabel)}</span>
                       </div>
                     ` : ''}
                     ${detailLines.length > 0 ? `
-                      <div class="mt-1 space-y-0.5 text-[12px] text-slate-500 leading-relaxed">
+                      <div class="mt-1 space-y-0.5 text-[0.8125rem] text-slate-500 leading-relaxed">
                         ${detailLines.map((dl) => `<div>${escapeHtml(dl)}</div>`).join('')}
                       </div>
                     ` : ''}
@@ -944,18 +945,18 @@
                 </div>
               </div>
 
-              <div class="px-2.5 flex items-baseline justify-between md:justify-end text-[13px] tabular-nums whitespace-nowrap ${isDiscount ? 'text-emerald-700 font-medium' : 'text-slate-600'}">
-                <span class="mobile-label hidden text-[11px] font-medium text-slate-400">Prijs</span>
+              <div class="px-2.5 flex items-baseline justify-between md:justify-end text-[0.875rem] tabular-nums whitespace-nowrap ${isDiscount ? 'text-emerald-700 font-medium' : 'text-slate-600'}">
+                <span class="mobile-label hidden text-[0.75rem] font-medium text-slate-400">Prijs</span>
                 <span>${isPackageTier ? '<span class="text-slate-300">—</span>' : escapeHtml(formatCurrency(effectivePrice, 2))}</span>
               </div>
 
-              <div class="px-2 flex items-baseline justify-between md:justify-end text-[12.5px] tabular-nums whitespace-nowrap text-slate-500">
-                <span class="mobile-label hidden text-[11px] font-medium text-slate-400">BTW</span>
+              <div class="px-2 flex items-baseline justify-between md:justify-end text-[0.875rem] tabular-nums whitespace-nowrap text-slate-500">
+                <span class="mobile-label hidden text-[0.75rem] font-medium text-slate-400">BTW</span>
                 <span>${escapeHtml(vat.label)}</span>
               </div>
 
-              <div class="px-2.5 flex items-baseline justify-between md:justify-end text-[13.5px] font-semibold tabular-nums whitespace-nowrap ${isDiscount ? 'text-emerald-700' : !isChecked ? 'text-slate-400 line-through' : 'text-slate-900'}">
-                <span class="mobile-label hidden text-[11px] font-medium text-slate-400">Netto</span>
+              <div class="px-2.5 flex items-baseline justify-between md:justify-end text-[0.875rem] font-semibold tabular-nums whitespace-nowrap ${isDiscount ? 'text-emerald-700' : !isChecked ? 'text-slate-400 line-through' : 'text-slate-900'}">
+                <span class="mobile-label hidden text-[0.75rem] font-medium text-slate-400">Netto</span>
                 <span>${escapeHtml(formatCurrency(net, 2))}</span>
               </div>
 
@@ -1000,7 +1001,7 @@
         card.innerHTML = `
           <div class="flex items-center justify-between mb-4">
             <h2 class="text-sm font-semibold text-slate-900">Overzicht</h2>
-            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+            <span class="text-[0.75rem] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
               ${state.docType === 'quote' ? 'Offerte' : 'Factuur'}
             </span>
           </div>
@@ -1032,7 +1033,7 @@
           </div>
 
           ${optionalExcludedCount > 0 ? `
-            <div class="mt-4 rounded-xl bg-slate-50 border border-slate-200/70 px-3 py-2 text-[11.5px] text-slate-500 leading-snug">
+            <div class="mt-4 rounded-xl bg-slate-50 border border-slate-200/70 px-3 py-2 text-[0.8125rem] text-slate-500 leading-snug">
               ${optionalExcludedCount} optionele ${optionalExcludedCount === 1 ? 'regel' : 'regels'} (${escapeHtml(formatCurrency(optionalExcludedSum, 2))} excl. BTW) niet meegeteld
             </div>
           ` : ''}
@@ -1061,12 +1062,12 @@
               const unitEq = Number.isFinite(tr.from_quantity) && tr.from_quantity > 0 && Number.isFinite(tr.unit_price)
                 ? `${formatCurrency(tr.unit_price / tr.from_quantity, 3)} / ${unitLbl}`
                 : null;
-              metaEl.innerHTML = unitEq ? `<span class="text-[11px] text-slate-400 tabular-nums">(${escapeHtml(unitEq)})</span>` : '';
+              metaEl.innerHTML = unitEq ? `<span class="text-[0.75rem] text-slate-400 tabular-nums">(${escapeHtml(unitEq)})</span>` : '';
             } else {
               const pct = Number.isFinite(l.unit_price) && l.unit_price > 0 && Number.isFinite(tr.unit_price)
                 ? Math.round(((l.unit_price - tr.unit_price) / l.unit_price) * 100)
                 : 0;
-              metaEl.innerHTML = pct > 0 ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 tabular-nums">−${pct}%</span>` : '';
+              metaEl.innerHTML = pct > 0 ? `<span class="px-1.5 py-0.5 rounded text-[0.75rem] font-medium bg-emerald-50 text-emerald-700 tabular-nums">−${pct}%</span>` : '';
             }
           }
 
@@ -1146,10 +1147,10 @@
         const a = attrs || {};
         return `
           <label class="block ${a.wide ? 'sm:col-span-2' : ''}">
-            <span class="block text-[11px] font-medium text-slate-500 mb-1">${label}</span>
+            <span class="block text-[0.75rem] font-medium text-slate-500 mb-1">${label}</span>
             <input data-client-field="${key}" type="${a.type || 'text'}" ${a.inputmode ? `inputmode="${a.inputmode}"` : ''}
               value="${escapeHtml(String(value))}"
-              class="w-full h-9 rounded-md border border-slate-200/90 bg-white px-2.5 text-[13px] text-slate-900 ${a.numeric ? 'text-right tabular-nums' : ''} focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+              class="w-full h-9 rounded-md border border-slate-200/90 bg-white px-2.5 text-[0.875rem] text-slate-900 ${a.numeric ? 'text-right tabular-nums' : ''} focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
           </label>`;
       }
 
@@ -1157,9 +1158,9 @@
         const value = client.draft[key];
         return `
           <label class="block">
-            <span class="block text-[11px] font-medium text-slate-500 mb-1">${label}</span>
+            <span class="block text-[0.75rem] font-medium text-slate-500 mb-1">${label}</span>
             <select data-client-field="${key}"
-              class="w-full h-9 rounded-md border border-slate-200/90 bg-white px-2 text-[13px] text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15">
+              class="w-full h-9 rounded-md border border-slate-200/90 bg-white px-2 text-[0.875rem] text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15">
               ${options.map(([v, t]) => `<option value="${v}" ${v === value ? 'selected' : ''}>${t}</option>`).join('')}
             </select>
           </label>`;
@@ -1175,12 +1176,12 @@
           <button type="button" data-client-toggle aria-expanded="${client.open}"
             class="w-full flex items-center gap-3 px-4 h-12 text-left rounded-2xl hover:bg-slate-50/80 transition-colors">
             <span class="min-w-0 flex-1 flex items-baseline">
-              <span class="truncate text-[13.5px] font-semibold text-slate-900">${escapeHtml(d.name)}</span>
+              <span class="truncate text-[0.875rem] font-semibold text-slate-900">${escapeHtml(d.name)}</span>
             </span>
-            ${client.saved ? '<span class="text-[11px] font-medium text-emerald-700">Opgeslagen</span>' : ''}
+            ${client.saved ? '<span class="text-[0.75rem] font-medium text-emerald-700">Opgeslagen</span>' : ''}
             <span class="flex items-baseline gap-1.5 whitespace-nowrap">
-              <span class="text-[11px] font-medium text-slate-400">${doc.kind}</span>
-              <span class="text-[13px] font-semibold tabular-nums text-slate-900">${doc.number}</span>
+              <span class="text-[0.75rem] font-medium text-slate-400">${doc.kind}</span>
+              <span class="text-[0.875rem] font-semibold tabular-nums text-slate-900">${doc.number}</span>
             </span>
             <svg class="h-4 w-4 text-slate-400 transition-transform ${client.open ? 'rotate-180' : ''}" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
               <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
@@ -1209,13 +1210,13 @@
                 ${client.draft.kind === 'company' ? clientField('vat_number', 'Btw-nummer', { wide: true }) : ''}
               </div>
               <div class="mt-4 flex flex-wrap items-center gap-3">
-                <p class="text-[12px] text-slate-500 flex-1 min-w-[220px]">
+                <p class="text-[0.8125rem] text-slate-500 flex-1 min-w-[13.75rem]">
                   ${issued
                     ? 'Deze factuur is uitgegeven en houdt de gegevens waarmee hij is verstuurd. Wijzigingen gelden voor nieuwe documenten.'
                     : 'Wijzigingen gelden voor deze klant in al zijn concepten en nieuwe documenten.'}
                 </p>
-                <button type="button" data-client-cancel class="h-9 rounded-md border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-700 hover:bg-slate-50">Annuleren</button>
-                <button type="button" data-client-save class="h-9 rounded-md bg-indigo-600 px-3 text-[13px] font-medium text-white hover:bg-indigo-700">Opslaan</button>
+                <button type="button" data-client-cancel class="h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Annuleren</button>
+                <button type="button" data-client-save class="h-9 rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Opslaan</button>
               </div>
             </div>
           </div>`;

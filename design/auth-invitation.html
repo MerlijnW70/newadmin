@@ -13,54 +13,55 @@
     body { background-color: #F8FAFC; color: #0F172A; -webkit-font-smoothing: antialiased; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
   </style>
+  <style>html{font-size:clamp(16px,calc(16px + (100vw - 1440px) * 0.003571),20px)}</style>
 </head>
 <body class="min-h-screen text-slate-900">
   <main class="min-h-screen flex flex-col items-center px-4 py-10 sm:py-16">
     <div class="flex items-center gap-2 mb-6">
-      <span class="h-7 w-7 rounded-lg bg-indigo-600 text-white text-[13px] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
-      <span class="text-[15px] font-semibold tracking-tight">NewAdmin</span>
+      <span class="h-7 w-7 rounded-lg bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
+      <span class="text-[1rem] font-semibold tracking-tight">NewAdmin</span>
     </div>
 
     <div class="w-full max-w-sm space-y-8">
       <!-- STAAT 1: nieuwe gebruiker -->
       <section aria-labelledby="new-title">
-        <div class="mb-2 text-[11px] font-medium uppercase tracking-wide text-slate-400">Staat: nieuwe gebruiker</div>
+        <div class="mb-2 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Staat: nieuwe gebruiker</div>
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
           <!-- Uitnodigingskop -->
           <div class="flex items-start gap-3 rounded-lg bg-indigo-50 px-3 py-3">
-            <span class="h-9 w-9 shrink-0 rounded-full bg-white text-[12px] font-semibold text-indigo-700 flex items-center justify-center ring-1 ring-indigo-100" aria-hidden="true">SV</span>
-            <p class="text-[13px] text-slate-700 leading-snug">
-              Je bent uitgenodigd door <span class="font-semibold text-slate-900">Sanne de Vries</span> voor <span class="font-semibold text-slate-900">Voorbeeld Studio</span> als <span class="inline-flex rounded-full bg-white px-1.5 text-[11px] font-medium text-indigo-700 ring-1 ring-indigo-100">Boekhouder</span>
+            <span class="h-9 w-9 shrink-0 rounded-full bg-white text-[0.8125rem] font-semibold text-indigo-700 flex items-center justify-center ring-1 ring-indigo-100" aria-hidden="true">SV</span>
+            <p class="text-[0.875rem] text-slate-700 leading-snug">
+              Je bent uitgenodigd door <span class="font-semibold text-slate-900">Sanne de Vries</span> voor <span class="font-semibold text-slate-900">Voorbeeld Studio</span> als <span class="inline-flex rounded-full bg-white px-1.5 text-[0.75rem] font-medium text-indigo-700 ring-1 ring-indigo-100">Boekhouder</span>
             </p>
           </div>
-          <p class="mt-3 text-[12px] text-slate-500">Als Boekhouder kun je facturen, betalingen en de bank inzien en verwerken. Instellingen en gebruikers beheren kan niet.</p>
+          <p class="mt-3 text-[0.8125rem] text-slate-500">Als Boekhouder kun je facturen, betalingen en de bank inzien en verwerken. Instellingen en gebruikers beheren kan niet.</p>
 
-          <h1 id="new-title" class="mt-5 text-[15px] font-semibold">Maak je account aan</h1>
+          <h1 id="new-title" class="mt-5 text-[1rem] font-semibold">Maak je account aan</h1>
           <form class="mt-3 space-y-4" action="#" method="post" novalidate>
             <div>
-              <label for="inv-email" class="block text-[12px] font-medium text-slate-700 mb-1">E-mailadres</label>
+              <label for="inv-email" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">E-mailadres</label>
               <input id="inv-email" type="email" value="ruben@example.com" readonly aria-describedby="inv-email-hint"
-                class="w-full h-9 rounded-md border border-slate-200 bg-slate-50 px-3 text-[13px] text-slate-600" />
-              <p id="inv-email-hint" class="mt-1 text-[11px] text-slate-400">De uitnodiging is aan dit adres gekoppeld.</p>
+                class="w-full h-9 rounded-md border border-slate-200 bg-slate-50 px-3 text-[0.875rem] text-slate-600" />
+              <p id="inv-email-hint" class="mt-1 text-[0.75rem] text-slate-400">De uitnodiging is aan dit adres gekoppeld.</p>
             </div>
             <div>
-              <label for="inv-name" class="block text-[12px] font-medium text-slate-700 mb-1">Je naam</label>
+              <label for="inv-name" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">Je naam</label>
               <input id="inv-name" name="name" type="text" autocomplete="name" placeholder="Voor- en achternaam"
-                class="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[13px] placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+                class="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
             </div>
             <div>
-              <label for="inv-pw" class="block text-[12px] font-medium text-slate-700 mb-1">Wachtwoord</label>
+              <label for="inv-pw" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">Wachtwoord</label>
               <input id="inv-pw" name="password" type="password" autocomplete="new-password" aria-describedby="inv-pw-hint"
-                class="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[13px] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
-              <p id="inv-pw-hint" class="mt-1 text-[11px] text-slate-500">Minimaal 12 tekens.</p>
+                class="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+              <p id="inv-pw-hint" class="mt-1 text-[0.75rem] text-slate-500">Minimaal 12 tekens.</p>
             </div>
-            <label class="flex items-start gap-2 text-[12.5px] text-slate-600 leading-snug">
+            <label class="flex items-start gap-2 text-[0.875rem] text-slate-600 leading-snug">
               <input type="checkbox" name="terms" required class="mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 shrink-0" />
               <span>Ik ga akkoord met de <a href="#" class="font-medium text-indigo-600 hover:text-indigo-800">algemene voorwaarden</a>.</span>
             </label>
-            <button type="submit" class="w-full h-9 rounded-md bg-indigo-600 text-[13px] font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">Account aanmaken en accepteren</button>
+            <button type="submit" class="w-full h-9 rounded-md bg-indigo-600 text-[0.875rem] font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">Account aanmaken en accepteren</button>
           </form>
-          <p class="mt-4 text-center text-[12px] text-slate-500">
+          <p class="mt-4 text-center text-[0.8125rem] text-slate-500">
             Al een account? <a href="#bestaand" class="font-medium text-indigo-600 hover:text-indigo-800">Inloggen en accepteren</a>
           </p>
         </div>
@@ -68,35 +69,35 @@
 
       <!-- STAAT 2: bestaande gebruiker -->
       <section id="bestaand" aria-labelledby="exist-title">
-        <div class="mb-2 text-[11px] font-medium uppercase tracking-wide text-slate-400">Staat: bestaande gebruiker</div>
+        <div class="mb-2 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Staat: bestaande gebruiker</div>
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
           <div class="flex items-start gap-3 rounded-lg bg-indigo-50 px-3 py-3">
-            <span class="h-9 w-9 shrink-0 rounded-full bg-white text-[12px] font-semibold text-indigo-700 flex items-center justify-center ring-1 ring-indigo-100" aria-hidden="true">SV</span>
-            <p class="text-[13px] text-slate-700 leading-snug">
-              Je bent uitgenodigd door <span class="font-semibold text-slate-900">Sanne de Vries</span> voor <span class="font-semibold text-slate-900">Voorbeeld Studio</span> als <span class="inline-flex rounded-full bg-white px-1.5 text-[11px] font-medium text-indigo-700 ring-1 ring-indigo-100">Boekhouder</span>
+            <span class="h-9 w-9 shrink-0 rounded-full bg-white text-[0.8125rem] font-semibold text-indigo-700 flex items-center justify-center ring-1 ring-indigo-100" aria-hidden="true">SV</span>
+            <p class="text-[0.875rem] text-slate-700 leading-snug">
+              Je bent uitgenodigd door <span class="font-semibold text-slate-900">Sanne de Vries</span> voor <span class="font-semibold text-slate-900">Voorbeeld Studio</span> als <span class="inline-flex rounded-full bg-white px-1.5 text-[0.75rem] font-medium text-indigo-700 ring-1 ring-indigo-100">Boekhouder</span>
             </p>
           </div>
 
-          <h2 id="exist-title" class="mt-5 text-[15px] font-semibold">Log in om te accepteren</h2>
-          <p class="mt-1 text-[12px] text-slate-500">Voorbeeld Studio verschijnt daarna naast je andere organisaties.</p>
+          <h2 id="exist-title" class="mt-5 text-[1rem] font-semibold">Log in om te accepteren</h2>
+          <p class="mt-1 text-[0.8125rem] text-slate-500">Voorbeeld Studio verschijnt daarna naast je andere organisaties.</p>
           <form class="mt-3 space-y-4" action="#" method="post" novalidate>
             <div>
-              <label for="ex-email" class="block text-[12px] font-medium text-slate-700 mb-1">E-mailadres</label>
+              <label for="ex-email" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">E-mailadres</label>
               <input id="ex-email" type="email" value="ruben@example.com" readonly
-                class="w-full h-9 rounded-md border border-slate-200 bg-slate-50 px-3 text-[13px] text-slate-600" />
+                class="w-full h-9 rounded-md border border-slate-200 bg-slate-50 px-3 text-[0.875rem] text-slate-600" />
             </div>
             <div>
               <div class="flex items-center justify-between mb-1">
-                <label for="ex-pw" class="block text-[12px] font-medium text-slate-700">Wachtwoord</label>
-                <a href="auth-reset.html" class="text-[12px] font-medium text-indigo-600 hover:text-indigo-800">Wachtwoord vergeten?</a>
+                <label for="ex-pw" class="block text-[0.8125rem] font-medium text-slate-700">Wachtwoord</label>
+                <a href="auth-reset.html" class="text-[0.8125rem] font-medium text-indigo-600 hover:text-indigo-800">Wachtwoord vergeten?</a>
               </div>
               <input id="ex-pw" name="password" type="password" autocomplete="current-password"
-                class="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[13px] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+                class="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
             </div>
-            <button type="submit" class="w-full h-9 rounded-md bg-indigo-600 text-[13px] font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">Inloggen en accepteren</button>
-            <button type="button" class="w-full h-9 rounded-md border border-slate-200 bg-white text-[13px] font-medium text-slate-700 hover:bg-slate-50">Inloggen met passkey</button>
+            <button type="submit" class="w-full h-9 rounded-md bg-indigo-600 text-[0.875rem] font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">Inloggen en accepteren</button>
+            <button type="button" class="w-full h-9 rounded-md border border-slate-200 bg-white text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Inloggen met passkey</button>
           </form>
-          <div class="mt-4 border-t border-slate-100 pt-3 flex items-center justify-between text-[12px]">
+          <div class="mt-4 border-t border-slate-100 pt-3 flex items-center justify-between text-[0.8125rem]">
             <span class="text-slate-400">Geldig tot <span class="tabular-nums">21-12-2026</span></span>
             <button type="button" class="font-medium text-rose-600 hover:text-rose-700">Uitnodiging weigeren</button>
           </div>

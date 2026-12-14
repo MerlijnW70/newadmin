@@ -13,42 +13,43 @@
     body { background-color: #F8FAFC; color: #0F172A; -webkit-font-smoothing: antialiased; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
   </style>
+  <style>html{font-size:clamp(16px,calc(16px + (100vw - 1440px) * 0.003571),20px)}</style>
 </head>
 <body data-nav="settings" class="min-h-screen text-slate-900">
   <!-- APP-FRAME START -->
-  <div class="min-h-screen lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+  <div class="min-h-screen lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
     <aside class="hidden lg:flex lg:flex-col border-r border-slate-200 bg-white">
       <div class="h-14 flex items-center gap-2 px-5 border-b border-slate-100">
-        <span class="h-7 w-7 rounded-lg bg-indigo-600 text-white text-[13px] font-semibold flex items-center justify-center">N</span>
-        <span class="text-[15px] font-semibold tracking-tight">NewAdmin</span>
+        <span class="h-7 w-7 rounded-lg bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center">N</span>
+        <span class="text-[1rem] font-semibold tracking-tight">NewAdmin</span>
       </div>
-      <nav class="flex-1 overflow-y-auto px-3 py-4 text-[13px]" aria-label="Hoofdnavigatie">
+      <nav class="flex-1 overflow-y-auto px-3 py-4 text-[0.875rem]" aria-label="Hoofdnavigatie">
         <a href="home.html" data-nav="home" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
-          <span>Overzicht</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-medium px-1.5 tabular-nums">9</span>
+          <span>Overzicht</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[0.75rem] font-medium px-1.5 tabular-nums">9</span>
         </a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Verkoop</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Verkoop</div>
         <a href="clients.html" data-nav="clients" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Klanten</a>
         <a href="documents.html" data-nav="documents" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Offertes &amp; facturen</a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Geld</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Geld</div>
         <a href="receivables.html" data-nav="receivables" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Openstaand</a>
         <a href="bank.html" data-nav="bank" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
-          <span>Bank</span><span class="rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium px-1.5 tabular-nums">3</span>
+          <span>Bank</span><span class="rounded-full bg-slate-100 text-slate-600 text-[0.75rem] font-medium px-1.5 tabular-nums">3</span>
         </a>
         <a href="reminders.html" data-nav="reminders" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Herinneringen</a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Inkoop</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Inkoop</div>
         <a href="inbox.html" data-nav="inbox" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
-          <span>Inbox</span><span class="rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium px-1.5 tabular-nums">2</span>
+          <span>Inbox</span><span class="rounded-full bg-slate-100 text-slate-600 text-[0.75rem] font-medium px-1.5 tabular-nums">2</span>
         </a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Assistent</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Assistent</div>
         <a href="ai-chat.html" data-nav="ai-chat" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Chat</a>
         <a href="ai-proposals.html" data-nav="ai-proposals" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
-          <span>Voorstellen</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-medium px-1.5 tabular-nums">2</span>
+          <span>Voorstellen</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[0.75rem] font-medium px-1.5 tabular-nums">2</span>
         </a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Instellingen</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Instellingen</div>
         <a href="settings-organization.html" data-nav="settings" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Organisatie</a>
         <a href="account-profile.html" data-nav="account" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Mijn account</a>
       </nav>
-      <div class="border-t border-slate-100 px-5 py-3 text-[12px]">
+      <div class="border-t border-slate-100 px-5 py-3 text-[0.8125rem]">
         <div class="font-medium text-slate-800">Voorbeeld Studio</div>
         <div class="text-slate-500">Sanne de Vries</div>
       </div>
@@ -58,25 +59,25 @@
         <button class="lg:hidden h-8 w-8 rounded-md border border-slate-200 text-slate-600" aria-label="Menu openen">≡</button>
         <div class="flex-1 max-w-md">
           <label class="sr-only" for="global-search">Zoeken</label>
-          <input id="global-search" type="search" placeholder="Zoek klant, factuur of bedrag…" class="w-full h-9 rounded-md border border-slate-200 bg-slate-50 px-3 text-[13px] placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+          <input id="global-search" type="search" placeholder="Zoek klant, factuur of bedrag…" class="w-full h-9 rounded-md border border-slate-200 bg-slate-50 px-3 text-[0.875rem] placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
         </div>
         <div class="ml-auto flex items-center gap-2">
-          <a href="documents.html" class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[13px] font-medium text-white hover:bg-indigo-700">+ Nieuw</a>
-          <button class="h-9 w-9 rounded-full bg-slate-100 text-[12px] font-semibold text-slate-700" aria-label="Accountmenu">SV</button>
+          <a href="documents.html" class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">+ Nieuw</a>
+          <button class="h-9 w-9 rounded-full bg-slate-100 text-[0.8125rem] font-semibold text-slate-700" aria-label="Accountmenu">SV</button>
         </div>
       </header>
       <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
         <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <div class="text-[12px] font-medium text-slate-500">Instellingen</div>
+            <div class="text-[0.8125rem] font-medium text-slate-500">Instellingen</div>
             <h1 class="text-xl font-semibold tracking-tight">Auditlog</h1>
-            <p class="mt-1 text-[13px] text-slate-500">Alles wat mensen, de assistent en agents in de administratie doen. Niets hieruit kan worden gewijzigd.</p>
+            <p class="mt-1 text-[0.875rem] text-slate-500">Alles wat mensen, de assistent en agents in de administratie doen. Niets hieruit kan worden gewijzigd.</p>
           </div>
-          <button type="button" class="h-9 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">Exporteren (CSV)</button>
+          <button type="button" class="h-9 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">Exporteren (CSV)</button>
         </div>
-        <div class="lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-8">
-          <nav aria-label="Instellingen" class="-mx-4 px-4 lg:mx-0 lg:px-0 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 text-[13px]">
+        <div class="lg:grid lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-8">
+          <nav aria-label="Instellingen" class="-mx-4 px-4 lg:mx-0 lg:px-0 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 text-[0.875rem]">
             <a href="settings-organization.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Organisatie</a>
             <a href="settings-numbering.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Nummering</a>
             <a href="settings-members.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Gebruikers</a>
@@ -89,127 +90,127 @@
             <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
               <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <div>
-                  <label for="f-who" class="block text-[12px] font-medium text-slate-700">Wie</label>
-                  <select id="f-who" class="mt-1 w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15"><option>Iedereen</option><option>Alleen mensen</option><option>Alleen assistent (AI)</option><option>Alleen agents</option><option>Sanne de Vries</option><option>Jeroen Bakker</option><option>Fatima El Amrani</option></select>
+                  <label for="f-who" class="block text-[0.8125rem] font-medium text-slate-700">Wie</label>
+                  <select id="f-who" class="mt-1 w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15"><option>Iedereen</option><option>Alleen mensen</option><option>Alleen assistent (AI)</option><option>Alleen agents</option><option>Sanne de Vries</option><option>Jeroen Bakker</option><option>Fatima El Amrani</option></select>
                 </div>
                 <div>
-                  <label for="f-what" class="block text-[12px] font-medium text-slate-700">Wat</label>
-                  <select id="f-what" class="mt-1 w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15"><option>Alle acties</option><option>Aangemaakt</option><option>Gewijzigd</option><option>Verwijderd</option><option>Verstuurd</option><option>Ingelogd</option><option>Instelling gewijzigd</option></select>
+                  <label for="f-what" class="block text-[0.8125rem] font-medium text-slate-700">Wat</label>
+                  <select id="f-what" class="mt-1 w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15"><option>Alle acties</option><option>Aangemaakt</option><option>Gewijzigd</option><option>Verwijderd</option><option>Verstuurd</option><option>Ingelogd</option><option>Instelling gewijzigd</option></select>
                 </div>
                 <div>
-                  <label for="f-subject" class="block text-[12px] font-medium text-slate-700">Onderwerp</label>
-                  <input id="f-subject" type="search" placeholder="Factuurnummer, klant…" class="mt-1 w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+                  <label for="f-subject" class="block text-[0.8125rem] font-medium text-slate-700">Onderwerp</label>
+                  <input id="f-subject" type="search" placeholder="Factuurnummer, klant…" class="mt-1 w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
                 </div>
                 <div>
-                  <span id="f-period-label" class="block text-[12px] font-medium text-slate-700">Periode</span>
+                  <span id="f-period-label" class="block text-[0.8125rem] font-medium text-slate-700">Periode</span>
                   <div class="flex items-center gap-1.5" role="group" aria-labelledby="f-period-label">
-                    <label for="f-from" class="sr-only">Vanaf</label><input id="f-from" type="date" value="2026-12-01" class="mt-1 w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 px-2" />
+                    <label for="f-from" class="sr-only">Vanaf</label><input id="f-from" type="date" value="2026-12-01" class="mt-1 w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 px-2" />
                     <span class="mt-1 text-slate-400">–</span>
-                    <label for="f-to" class="sr-only">Tot en met</label><input id="f-to" type="date" value="2026-12-14" class="mt-1 w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 px-2" />
+                    <label for="f-to" class="sr-only">Tot en met</label><input id="f-to" type="date" value="2026-12-14" class="mt-1 w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 px-2" />
                   </div>
                 </div>
               </div>
-              <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[12px] text-slate-500">
+              <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[0.8125rem] text-slate-500">
                 <span class="tabular-nums">1.284 gebeurtenissen</span>
                 <button type="button" class="font-medium text-indigo-600 hover:text-indigo-800">Filters wissen</button>
               </div>
             </section>
 
             <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <div class="hidden sm:grid grid-cols-[96px_190px_minmax(0,1fr)_minmax(0,1fr)_20px] gap-x-4 px-5 py-2.5 bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-semibold uppercase tracking-wider text-slate-400" aria-hidden="true">
+              <div class="hidden sm:grid grid-cols-[6rem_11.875rem_minmax(0,1fr)_minmax(0,1fr)_1.25rem] gap-x-4 px-5 py-2.5 bg-slate-50/80 border-b border-slate-200/80 text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400" aria-hidden="true">
                 <span>Tijd</span><span>Wie</span><span>Actie</span><span>Onderwerp</span><span></span>
               </div>
               <ul class="divide-y divide-slate-100">
                 <li>
                   <details class="group">
-                    <summary class="list-none cursor-pointer px-5 py-3 grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[96px_190px_minmax(0,1fr)_minmax(0,1fr)_20px] gap-x-4 gap-y-1 items-center text-[13px] hover:bg-slate-50/80">
-                      <span class="text-[12px] text-slate-500 tabular-nums whitespace-nowrap">14 dec. 10:42</span>
-                      <span class="flex items-center gap-1.5 min-w-0 order-first sm:order-none col-span-2 sm:col-span-1"><span class="truncate font-medium text-slate-900">Sanne de Vries</span><span class="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-medium text-slate-600">mens</span></span>
+                    <summary class="list-none cursor-pointer px-5 py-3 grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[6rem_11.875rem_minmax(0,1fr)_minmax(0,1fr)_1.25rem] gap-x-4 gap-y-1 items-center text-[0.875rem] hover:bg-slate-50/80">
+                      <span class="text-[0.8125rem] text-slate-500 tabular-nums whitespace-nowrap">14 dec. 10:42</span>
+                      <span class="flex items-center gap-1.5 min-w-0 order-first sm:order-none col-span-2 sm:col-span-1"><span class="truncate font-medium text-slate-900">Sanne de Vries</span><span class="rounded-full bg-slate-100 px-1.5 py-0.5 text-[0.75rem] font-medium text-slate-600">mens</span></span>
                       <span class="text-slate-700">IBAN gewijzigd</span>
                       <span class="truncate text-slate-600 tabular-nums">Organisatie</span>
                       <span class="hidden sm:block text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">›</span>
                     </summary>
-                    <dl class="mx-5 mb-3 grid grid-cols-[110px_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-[12px]"><dt class="text-slate-500">Veld</dt><dd class="text-slate-800 tabular-nums">IBAN</dd><dt class="text-slate-500">Nieuw</dt><dd class="text-slate-800 tabular-nums">BE68 5390 0754 7034</dd><dt class="text-slate-500">Bevestigd met</dt><dd class="text-slate-800 tabular-nums">Tweestapsverificatie</dd><dt class="text-slate-500">IP-adres</dt><dd class="text-slate-800 tabular-nums">192.0.2.14</dd></dl>
+                    <dl class="mx-5 mb-3 grid grid-cols-[6.875rem_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-[0.8125rem]"><dt class="text-slate-500">Veld</dt><dd class="text-slate-800 tabular-nums">IBAN</dd><dt class="text-slate-500">Nieuw</dt><dd class="text-slate-800 tabular-nums">BE68 5390 0754 7034</dd><dt class="text-slate-500">Bevestigd met</dt><dd class="text-slate-800 tabular-nums">Tweestapsverificatie</dd><dt class="text-slate-500">IP-adres</dt><dd class="text-slate-800 tabular-nums">192.0.2.14</dd></dl>
                   </details>
                 </li>
                 <li>
                   <details class="group">
-                    <summary class="list-none cursor-pointer px-5 py-3 grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[96px_190px_minmax(0,1fr)_minmax(0,1fr)_20px] gap-x-4 gap-y-1 items-center text-[13px] hover:bg-slate-50/80">
-                      <span class="text-[12px] text-slate-500 tabular-nums whitespace-nowrap">14 dec. 10:15</span>
-                      <span class="flex items-center gap-1.5 min-w-0 order-first sm:order-none col-span-2 sm:col-span-1"><span class="truncate font-medium text-slate-900">Assistent</span><span class="rounded-full bg-indigo-50 px-1.5 py-0.5 text-[10.5px] font-medium text-indigo-700">AI</span></span>
+                    <summary class="list-none cursor-pointer px-5 py-3 grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[6rem_11.875rem_minmax(0,1fr)_minmax(0,1fr)_1.25rem] gap-x-4 gap-y-1 items-center text-[0.875rem] hover:bg-slate-50/80">
+                      <span class="text-[0.8125rem] text-slate-500 tabular-nums whitespace-nowrap">14 dec. 10:15</span>
+                      <span class="flex items-center gap-1.5 min-w-0 order-first sm:order-none col-span-2 sm:col-span-1"><span class="truncate font-medium text-slate-900">Assistent</span><span class="rounded-full bg-indigo-50 px-1.5 py-0.5 text-[0.75rem] font-medium text-indigo-700">AI</span></span>
                       <span class="text-slate-700">Factuurconcept voorgesteld</span>
                       <span class="truncate text-slate-600 tabular-nums">F-2026-0042</span>
                       <span class="hidden sm:block text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">›</span>
                     </summary>
-                    <dl class="mx-5 mb-3 grid grid-cols-[110px_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-[12px]"><dt class="text-slate-500">Bron</dt><dd class="text-slate-800 tabular-nums">Chatgesprek</dd><dt class="text-slate-500">Status</dt><dd class="text-slate-800 tabular-nums">Wacht op goedkeuring</dd><dt class="text-slate-500">Bedrag</dt><dd class="text-slate-800 tabular-nums">€ 2.420,00 incl. btw</dd></dl>
+                    <dl class="mx-5 mb-3 grid grid-cols-[6.875rem_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-[0.8125rem]"><dt class="text-slate-500">Bron</dt><dd class="text-slate-800 tabular-nums">Chatgesprek</dd><dt class="text-slate-500">Status</dt><dd class="text-slate-800 tabular-nums">Wacht op goedkeuring</dd><dt class="text-slate-500">Bedrag</dt><dd class="text-slate-800 tabular-nums">€ 2.420,00 incl. btw</dd></dl>
                   </details>
                 </li>
                 <li>
                   <details class="group">
-                    <summary class="list-none cursor-pointer px-5 py-3 grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[96px_190px_minmax(0,1fr)_minmax(0,1fr)_20px] gap-x-4 gap-y-1 items-center text-[13px] hover:bg-slate-50/80">
-                      <span class="text-[12px] text-slate-500 tabular-nums whitespace-nowrap">14 dec. 09:58</span>
-                      <span class="flex items-center gap-1.5 min-w-0 order-first sm:order-none col-span-2 sm:col-span-1"><span class="truncate font-medium text-slate-900">Bankkoppeling</span><span class="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10.5px] font-medium text-amber-800">agent</span></span>
+                    <summary class="list-none cursor-pointer px-5 py-3 grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[6rem_11.875rem_minmax(0,1fr)_minmax(0,1fr)_1.25rem] gap-x-4 gap-y-1 items-center text-[0.875rem] hover:bg-slate-50/80">
+                      <span class="text-[0.8125rem] text-slate-500 tabular-nums whitespace-nowrap">14 dec. 09:58</span>
+                      <span class="flex items-center gap-1.5 min-w-0 order-first sm:order-none col-span-2 sm:col-span-1"><span class="truncate font-medium text-slate-900">Bankkoppeling</span><span class="rounded-full bg-amber-50 px-1.5 py-0.5 text-[0.75rem] font-medium text-amber-800">agent</span></span>
                       <span class="text-slate-700">Betaling gekoppeld</span>
                       <span class="truncate text-slate-600 tabular-nums">F-2026-0038</span>
                       <span class="hidden sm:block text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">›</span>
                     </summary>
-                    <dl class="mx-5 mb-3 grid grid-cols-[110px_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-[12px]"><dt class="text-slate-500">Bedrag</dt><dd class="text-slate-800 tabular-nums">€ 1.210,00</dd><dt class="text-slate-500">Zekerheid</dt><dd class="text-slate-800 tabular-nums">98%</dd><dt class="text-slate-500">Regel</dt><dd class="text-slate-800 tabular-nums">Bedrag en kenmerk komen overeen</dd></dl>
+                    <dl class="mx-5 mb-3 grid grid-cols-[6.875rem_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-[0.8125rem]"><dt class="text-slate-500">Bedrag</dt><dd class="text-slate-800 tabular-nums">€ 1.210,00</dd><dt class="text-slate-500">Zekerheid</dt><dd class="text-slate-800 tabular-nums">98%</dd><dt class="text-slate-500">Regel</dt><dd class="text-slate-800 tabular-nums">Bedrag en kenmerk komen overeen</dd></dl>
                   </details>
                 </li>
                 <li>
                   <details class="group">
-                    <summary class="list-none cursor-pointer px-5 py-3 grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[96px_190px_minmax(0,1fr)_minmax(0,1fr)_20px] gap-x-4 gap-y-1 items-center text-[13px] hover:bg-slate-50/80">
-                      <span class="text-[12px] text-slate-500 tabular-nums whitespace-nowrap">13 dec. 16:20</span>
-                      <span class="flex items-center gap-1.5 min-w-0 order-first sm:order-none col-span-2 sm:col-span-1"><span class="truncate font-medium text-slate-900">Jeroen Bakker</span><span class="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-medium text-slate-600">mens</span></span>
+                    <summary class="list-none cursor-pointer px-5 py-3 grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[6rem_11.875rem_minmax(0,1fr)_minmax(0,1fr)_1.25rem] gap-x-4 gap-y-1 items-center text-[0.875rem] hover:bg-slate-50/80">
+                      <span class="text-[0.8125rem] text-slate-500 tabular-nums whitespace-nowrap">13 dec. 16:20</span>
+                      <span class="flex items-center gap-1.5 min-w-0 order-first sm:order-none col-span-2 sm:col-span-1"><span class="truncate font-medium text-slate-900">Jeroen Bakker</span><span class="rounded-full bg-slate-100 px-1.5 py-0.5 text-[0.75rem] font-medium text-slate-600">mens</span></span>
                       <span class="text-slate-700">Factuur verstuurd</span>
                       <span class="truncate text-slate-600 tabular-nums">F-2026-0041</span>
                       <span class="hidden sm:block text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">›</span>
                     </summary>
-                    <dl class="mx-5 mb-3 grid grid-cols-[110px_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-[12px]"><dt class="text-slate-500">Kanaal</dt><dd class="text-slate-800 tabular-nums">E-mail</dd><dt class="text-slate-500">Aan</dt><dd class="text-slate-800 tabular-nums">administratie@example.com</dd></dl>
+                    <dl class="mx-5 mb-3 grid grid-cols-[6.875rem_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-[0.8125rem]"><dt class="text-slate-500">Kanaal</dt><dd class="text-slate-800 tabular-nums">E-mail</dd><dt class="text-slate-500">Aan</dt><dd class="text-slate-800 tabular-nums">administratie@example.com</dd></dl>
                   </details>
                 </li>
                 <li>
                   <details class="group">
-                    <summary class="list-none cursor-pointer px-5 py-3 grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[96px_190px_minmax(0,1fr)_minmax(0,1fr)_20px] gap-x-4 gap-y-1 items-center text-[13px] hover:bg-slate-50/80">
-                      <span class="text-[12px] text-slate-500 tabular-nums whitespace-nowrap">13 dec. 14:03</span>
-                      <span class="flex items-center gap-1.5 min-w-0 order-first sm:order-none col-span-2 sm:col-span-1"><span class="truncate font-medium text-slate-900">Jeroen Bakker</span><span class="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-medium text-slate-600">mens</span></span>
+                    <summary class="list-none cursor-pointer px-5 py-3 grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[6rem_11.875rem_minmax(0,1fr)_minmax(0,1fr)_1.25rem] gap-x-4 gap-y-1 items-center text-[0.875rem] hover:bg-slate-50/80">
+                      <span class="text-[0.8125rem] text-slate-500 tabular-nums whitespace-nowrap">13 dec. 14:03</span>
+                      <span class="flex items-center gap-1.5 min-w-0 order-first sm:order-none col-span-2 sm:col-span-1"><span class="truncate font-medium text-slate-900">Jeroen Bakker</span><span class="rounded-full bg-slate-100 px-1.5 py-0.5 text-[0.75rem] font-medium text-slate-600">mens</span></span>
                       <span class="text-slate-700">Klant gewijzigd</span>
                       <span class="truncate text-slate-600 tabular-nums">Atelier Noord</span>
                       <span class="hidden sm:block text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">›</span>
                     </summary>
-                    <dl class="mx-5 mb-3 grid grid-cols-[110px_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-[12px]"><dt class="text-slate-500">Betaaltermijn</dt><dd class="text-slate-800 tabular-nums">14 dagen → 30 dagen</dd><dt class="text-slate-500">Taal</dt><dd class="text-slate-800 tabular-nums">Nederlands → Engels</dd></dl>
+                    <dl class="mx-5 mb-3 grid grid-cols-[6.875rem_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-[0.8125rem]"><dt class="text-slate-500">Betaaltermijn</dt><dd class="text-slate-800 tabular-nums">14 dagen → 30 dagen</dd><dt class="text-slate-500">Taal</dt><dd class="text-slate-800 tabular-nums">Nederlands → Engels</dd></dl>
                   </details>
                 </li>
                 <li>
                   <details class="group">
-                    <summary class="list-none cursor-pointer px-5 py-3 grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[96px_190px_minmax(0,1fr)_minmax(0,1fr)_20px] gap-x-4 gap-y-1 items-center text-[13px] hover:bg-slate-50/80">
-                      <span class="text-[12px] text-slate-500 tabular-nums whitespace-nowrap">12 dec. 11:30</span>
-                      <span class="flex items-center gap-1.5 min-w-0 order-first sm:order-none col-span-2 sm:col-span-1"><span class="truncate font-medium text-slate-900">Sanne de Vries</span><span class="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-medium text-slate-600">mens</span></span>
+                    <summary class="list-none cursor-pointer px-5 py-3 grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[6rem_11.875rem_minmax(0,1fr)_minmax(0,1fr)_1.25rem] gap-x-4 gap-y-1 items-center text-[0.875rem] hover:bg-slate-50/80">
+                      <span class="text-[0.8125rem] text-slate-500 tabular-nums whitespace-nowrap">12 dec. 11:30</span>
+                      <span class="flex items-center gap-1.5 min-w-0 order-first sm:order-none col-span-2 sm:col-span-1"><span class="truncate font-medium text-slate-900">Sanne de Vries</span><span class="rounded-full bg-slate-100 px-1.5 py-0.5 text-[0.75rem] font-medium text-slate-600">mens</span></span>
                       <span class="text-slate-700">Gebruiker uitgenodigd</span>
                       <span class="truncate text-slate-600 tabular-nums">lisa@example.com</span>
                       <span class="hidden sm:block text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">›</span>
                     </summary>
-                    <dl class="mx-5 mb-3 grid grid-cols-[110px_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-[12px]"><dt class="text-slate-500">Rol</dt><dd class="text-slate-800 tabular-nums">Boekhouder</dd><dt class="text-slate-500">Geldig tot</dt><dd class="text-slate-800 tabular-nums">19 dec. 2026</dd></dl>
+                    <dl class="mx-5 mb-3 grid grid-cols-[6.875rem_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-[0.8125rem]"><dt class="text-slate-500">Rol</dt><dd class="text-slate-800 tabular-nums">Boekhouder</dd><dt class="text-slate-500">Geldig tot</dt><dd class="text-slate-800 tabular-nums">19 dec. 2026</dd></dl>
                   </details>
                 </li>
                 <li>
                   <details class="group">
-                    <summary class="list-none cursor-pointer px-5 py-3 grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[96px_190px_minmax(0,1fr)_minmax(0,1fr)_20px] gap-x-4 gap-y-1 items-center text-[13px] hover:bg-slate-50/80">
-                      <span class="text-[12px] text-slate-500 tabular-nums whitespace-nowrap">12 dec. 08:05</span>
-                      <span class="flex items-center gap-1.5 min-w-0 order-first sm:order-none col-span-2 sm:col-span-1"><span class="truncate font-medium text-slate-900">Fatima El Amrani</span><span class="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-medium text-slate-600">mens</span></span>
+                    <summary class="list-none cursor-pointer px-5 py-3 grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[6rem_11.875rem_minmax(0,1fr)_minmax(0,1fr)_1.25rem] gap-x-4 gap-y-1 items-center text-[0.875rem] hover:bg-slate-50/80">
+                      <span class="text-[0.8125rem] text-slate-500 tabular-nums whitespace-nowrap">12 dec. 08:05</span>
+                      <span class="flex items-center gap-1.5 min-w-0 order-first sm:order-none col-span-2 sm:col-span-1"><span class="truncate font-medium text-slate-900">Fatima El Amrani</span><span class="rounded-full bg-slate-100 px-1.5 py-0.5 text-[0.75rem] font-medium text-slate-600">mens</span></span>
                       <span class="text-slate-700">Ingelogd</span>
                       <span class="truncate text-slate-600 tabular-nums">Account</span>
                       <span class="hidden sm:block text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">›</span>
                     </summary>
-                    <dl class="mx-5 mb-3 grid grid-cols-[110px_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-[12px]"><dt class="text-slate-500">Methode</dt><dd class="text-slate-800 tabular-nums">Passkey “Werklaptop”</dd><dt class="text-slate-500">IP-adres</dt><dd class="text-slate-800 tabular-nums">198.51.100.7</dd></dl>
+                    <dl class="mx-5 mb-3 grid grid-cols-[6.875rem_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-[0.8125rem]"><dt class="text-slate-500">Methode</dt><dd class="text-slate-800 tabular-nums">Passkey “Werklaptop”</dd><dt class="text-slate-500">IP-adres</dt><dd class="text-slate-800 tabular-nums">198.51.100.7</dd></dl>
                   </details>
                 </li>
               </ul>
-              <div class="px-5 py-3 border-t border-slate-100 flex items-center justify-between text-[12px] text-slate-500">
+              <div class="px-5 py-3 border-t border-slate-100 flex items-center justify-between text-[0.8125rem] text-slate-500">
                 <span class="tabular-nums">1–7 van 1.284</span>
                 <div class="flex gap-1.5">
-                  <button type="button" class="h-8 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-2.5 text-[12px] font-medium text-slate-700 hover:bg-slate-50" disabled>Vorige</button>
-                  <button type="button" class="h-8 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-2.5 text-[12px] font-medium text-slate-700 hover:bg-slate-50">Volgende</button>
+                  <button type="button" class="h-8 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-2.5 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50" disabled>Vorige</button>
+                  <button type="button" class="h-8 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-2.5 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50">Volgende</button>
                 </div>
               </div>
             </section>

@@ -13,42 +13,43 @@
     body { background-color: #F8FAFC; color: #0F172A; -webkit-font-smoothing: antialiased; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
   </style>
+  <style>html{font-size:clamp(16px,calc(16px + (100vw - 1440px) * 0.003571),20px)}</style>
 </head>
 <body data-nav="settings" class="min-h-screen text-slate-900">
   <!-- APP-FRAME START -->
-  <div class="min-h-screen lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+  <div class="min-h-screen lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
     <aside class="hidden lg:flex lg:flex-col border-r border-slate-200 bg-white">
       <div class="h-14 flex items-center gap-2 px-5 border-b border-slate-100">
-        <span class="h-7 w-7 rounded-lg bg-indigo-600 text-white text-[13px] font-semibold flex items-center justify-center">N</span>
-        <span class="text-[15px] font-semibold tracking-tight">NewAdmin</span>
+        <span class="h-7 w-7 rounded-lg bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center">N</span>
+        <span class="text-[1rem] font-semibold tracking-tight">NewAdmin</span>
       </div>
-      <nav class="flex-1 overflow-y-auto px-3 py-4 text-[13px]" aria-label="Hoofdnavigatie">
+      <nav class="flex-1 overflow-y-auto px-3 py-4 text-[0.875rem]" aria-label="Hoofdnavigatie">
         <a href="home.html" data-nav="home" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
-          <span>Overzicht</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-medium px-1.5 tabular-nums">9</span>
+          <span>Overzicht</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[0.75rem] font-medium px-1.5 tabular-nums">9</span>
         </a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Verkoop</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Verkoop</div>
         <a href="clients.html" data-nav="clients" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Klanten</a>
         <a href="documents.html" data-nav="documents" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Offertes &amp; facturen</a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Geld</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Geld</div>
         <a href="receivables.html" data-nav="receivables" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Openstaand</a>
         <a href="bank.html" data-nav="bank" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
-          <span>Bank</span><span class="rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium px-1.5 tabular-nums">3</span>
+          <span>Bank</span><span class="rounded-full bg-slate-100 text-slate-600 text-[0.75rem] font-medium px-1.5 tabular-nums">3</span>
         </a>
         <a href="reminders.html" data-nav="reminders" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Herinneringen</a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Inkoop</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Inkoop</div>
         <a href="inbox.html" data-nav="inbox" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
-          <span>Inbox</span><span class="rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium px-1.5 tabular-nums">2</span>
+          <span>Inbox</span><span class="rounded-full bg-slate-100 text-slate-600 text-[0.75rem] font-medium px-1.5 tabular-nums">2</span>
         </a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Assistent</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Assistent</div>
         <a href="ai-chat.html" data-nav="ai-chat" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Chat</a>
         <a href="ai-proposals.html" data-nav="ai-proposals" class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">
-          <span>Voorstellen</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-medium px-1.5 tabular-nums">2</span>
+          <span>Voorstellen</span><span class="rounded-full bg-indigo-50 text-indigo-700 text-[0.75rem] font-medium px-1.5 tabular-nums">2</span>
         </a>
-        <div class="mt-5 mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">Instellingen</div>
+        <div class="mt-5 mb-1 px-2.5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Instellingen</div>
         <a href="settings-organization.html" data-nav="settings" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Organisatie</a>
         <a href="account-profile.html" data-nav="account" class="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Mijn account</a>
       </nav>
-      <div class="border-t border-slate-100 px-5 py-3 text-[12px]">
+      <div class="border-t border-slate-100 px-5 py-3 text-[0.8125rem]">
         <div class="font-medium text-slate-800">Voorbeeld Studio</div>
         <div class="text-slate-500">Sanne de Vries</div>
       </div>
@@ -58,24 +59,24 @@
         <button class="lg:hidden h-8 w-8 rounded-md border border-slate-200 text-slate-600" aria-label="Menu openen">≡</button>
         <div class="flex-1 max-w-md">
           <label class="sr-only" for="global-search">Zoeken</label>
-          <input id="global-search" type="search" placeholder="Zoek klant, factuur of bedrag…" class="w-full h-9 rounded-md border border-slate-200 bg-slate-50 px-3 text-[13px] placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+          <input id="global-search" type="search" placeholder="Zoek klant, factuur of bedrag…" class="w-full h-9 rounded-md border border-slate-200 bg-slate-50 px-3 text-[0.875rem] placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
         </div>
         <div class="ml-auto flex items-center gap-2">
-          <a href="documents.html" class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[13px] font-medium text-white hover:bg-indigo-700">+ Nieuw</a>
-          <button class="h-9 w-9 rounded-full bg-slate-100 text-[12px] font-semibold text-slate-700" aria-label="Accountmenu">SV</button>
+          <a href="documents.html" class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">+ Nieuw</a>
+          <button class="h-9 w-9 rounded-full bg-slate-100 text-[0.8125rem] font-semibold text-slate-700" aria-label="Accountmenu">SV</button>
         </div>
       </header>
       <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
         <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <div class="text-[12px] font-medium text-slate-500">Instellingen</div>
+            <div class="text-[0.8125rem] font-medium text-slate-500">Instellingen</div>
             <h1 class="text-xl font-semibold tracking-tight">Importeren</h1>
-            <p class="mt-1 text-[13px] text-slate-500">Breng klanten, producten en documenten over. Eerst een proefimport, pas daarna wordt er iets opgeslagen.</p>
+            <p class="mt-1 text-[0.875rem] text-slate-500">Breng klanten, producten en documenten over. Eerst een proefimport, pas daarna wordt er iets opgeslagen.</p>
           </div>
         </div>
-        <div class="lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-8">
-          <nav aria-label="Instellingen" class="-mx-4 px-4 lg:mx-0 lg:px-0 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 text-[13px]">
+        <div class="lg:grid lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-8">
+          <nav aria-label="Instellingen" class="-mx-4 px-4 lg:mx-0 lg:px-0 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 text-[0.875rem]">
             <a href="settings-organization.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Organisatie</a>
             <a href="settings-numbering.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Nummering</a>
             <a href="settings-members.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Gebruikers</a>
@@ -85,45 +86,45 @@
             <a href="ai-settings.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Assistent</a>
           </nav>
           <div class="min-w-0 mt-4 lg:mt-0 space-y-6">
-            <ol class="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]" aria-label="Stappen">
-              <li class="flex items-center gap-2 text-slate-700"><span class="h-6 w-6 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold flex items-center justify-center">✓</span><span>Bron</span></li>
-              <li class="flex items-center gap-2 text-slate-700"><span class="h-6 w-6 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold flex items-center justify-center">✓</span><span>Bestand</span></li>
-              <li class="flex items-center gap-2 text-indigo-700 font-medium" aria-current="step"><span class="h-6 w-6 rounded-full bg-indigo-600 text-white text-[11px] font-semibold flex items-center justify-center">3</span><span>Proefimport</span></li>
-              <li class="flex items-center gap-2 text-slate-400"><span class="h-6 w-6 rounded-full border border-slate-200 bg-white text-[11px] font-semibold flex items-center justify-center">4</span><span>Importeren</span></li>
+            <ol class="flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.875rem]" aria-label="Stappen">
+              <li class="flex items-center gap-2 text-slate-700"><span class="h-6 w-6 rounded-full bg-emerald-50 text-emerald-700 text-[0.75rem] font-semibold flex items-center justify-center">✓</span><span>Bron</span></li>
+              <li class="flex items-center gap-2 text-slate-700"><span class="h-6 w-6 rounded-full bg-emerald-50 text-emerald-700 text-[0.75rem] font-semibold flex items-center justify-center">✓</span><span>Bestand</span></li>
+              <li class="flex items-center gap-2 text-indigo-700 font-medium" aria-current="step"><span class="h-6 w-6 rounded-full bg-indigo-600 text-white text-[0.75rem] font-semibold flex items-center justify-center">3</span><span>Proefimport</span></li>
+              <li class="flex items-center gap-2 text-slate-400"><span class="h-6 w-6 rounded-full border border-slate-200 bg-white text-[0.75rem] font-semibold flex items-center justify-center">4</span><span>Importeren</span></li>
             </ol>
 
             <section class="bg-white rounded-xl border border-slate-200 shadow-sm">
-              <div class="px-5 py-4 border-b border-slate-100"><h2 class="text-[14px] font-semibold">1. Bron</h2></div>
+              <div class="px-5 py-4 border-b border-slate-100"><h2 class="text-[0.9375rem] font-semibold">1. Bron</h2></div>
               <fieldset class="p-5"><legend class="sr-only">Bron</legend>
                 <div class="grid gap-3 sm:grid-cols-3">
                   <label class="cursor-pointer rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-300 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60 has-[:checked]:ring-1 has-[:checked]:ring-indigo-600/20 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500/40">
                     <input type="radio" name="source" value="rompslomp-api" class="sr-only" />
-                    <span class="block text-[13px] font-semibold text-slate-900">Rompslomp-koppeling</span>
-                    <span class="mt-1 block text-[12px] text-slate-500">Haalt alles direct op met een API-sleutel.</span>
+                    <span class="block text-[0.875rem] font-semibold text-slate-900">Rompslomp-koppeling</span>
+                    <span class="mt-1 block text-[0.8125rem] text-slate-500">Haalt alles direct op met een API-sleutel.</span>
                   </label>
                   <label class="cursor-pointer rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-300 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60 has-[:checked]:ring-1 has-[:checked]:ring-indigo-600/20 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500/40">
                     <input type="radio" name="source" value="rompslomp-xlsx" class="sr-only" checked />
-                    <span class="block text-[13px] font-semibold text-slate-900">Rompslomp-export</span>
-                    <span class="mt-1 block text-[12px] text-slate-500">Een .xlsx-bestand uit de export van Rompslomp.</span>
+                    <span class="block text-[0.875rem] font-semibold text-slate-900">Rompslomp-export</span>
+                    <span class="mt-1 block text-[0.8125rem] text-slate-500">Een .xlsx-bestand uit de export van Rompslomp.</span>
                   </label>
                   <label class="cursor-pointer rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-300 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60 has-[:checked]:ring-1 has-[:checked]:ring-indigo-600/20 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500/40">
                     <input type="radio" name="source" value="csv" class="sr-only" />
-                    <span class="block text-[13px] font-semibold text-slate-900">CSV-bestand</span>
-                    <span class="mt-1 block text-[12px] text-slate-500">Klanten of producten uit een eigen lijst.</span>
+                    <span class="block text-[0.875rem] font-semibold text-slate-900">CSV-bestand</span>
+                    <span class="mt-1 block text-[0.8125rem] text-slate-500">Klanten of producten uit een eigen lijst.</span>
                   </label>
                 </div>
               </fieldset>
             </section>
 
             <section class="bg-white rounded-xl border border-slate-200 shadow-sm">
-              <div class="px-5 py-4 border-b border-slate-100"><h2 class="text-[14px] font-semibold">2. Bestand</h2></div>
+              <div class="px-5 py-4 border-b border-slate-100"><h2 class="text-[0.9375rem] font-semibold">2. Bestand</h2></div>
               <div class="p-5">
                 <div class="rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/60 p-4 flex flex-col sm:flex-row sm:items-center gap-3">
                   <div class="min-w-0 flex-1">
-                    <div class="text-[13px] font-medium text-slate-900 truncate">export-voorbeeld-studio.xlsx</div>
-                    <div class="text-[12px] text-slate-500 tabular-nums">248 kB · 6 tabbladen herkend</div>
+                    <div class="text-[0.875rem] font-medium text-slate-900 truncate">export-voorbeeld-studio.xlsx</div>
+                    <div class="text-[0.8125rem] text-slate-500 tabular-nums">248 kB · 6 tabbladen herkend</div>
                   </div>
-                  <label for="import-file" class="h-8 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-2.5 text-[12px] font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">Ander bestand</label>
+                  <label for="import-file" class="h-8 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-2.5 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">Ander bestand</label>
                   <input id="import-file" type="file" accept=".xlsx,.csv" class="sr-only" />
                 </div>
               </div>
@@ -131,13 +132,13 @@
 
             <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
               <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                <h2 class="text-[14px] font-semibold">3. Proefimport</h2>
-                <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">Nog niets opgeslagen</span>
+                <h2 class="text-[0.9375rem] font-semibold">3. Proefimport</h2>
+                <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-600">Nog niets opgeslagen</span>
               </div>
               <div class="overflow-x-auto">
-                <table class="w-full min-w-[480px] text-[13px] tabular-nums">
+                <table class="w-full min-w-[30rem] text-[0.875rem] tabular-nums">
                   <thead class="bg-slate-50/80 border-b border-slate-200/80">
-                    <tr><th scope="col" class="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400">Soort</th><th scope="col" class="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400 !text-right">Nieuw</th><th scope="col" class="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400 !text-right">Bijwerken</th><th scope="col" class="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400 !text-right">Overslaan</th><th scope="col" class="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400 !text-right">Fouten</th></tr>
+                    <tr><th scope="col" class="px-4 py-2.5 text-left text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400">Soort</th><th scope="col" class="px-4 py-2.5 text-left text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400 !text-right">Nieuw</th><th scope="col" class="px-4 py-2.5 text-left text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400 !text-right">Bijwerken</th><th scope="col" class="px-4 py-2.5 text-left text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400 !text-right">Overslaan</th><th scope="col" class="px-4 py-2.5 text-left text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400 !text-right">Fouten</th></tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100">
                     <tr><th scope="row" class="px-4 py-2 text-left font-medium text-slate-800">Klanten</th><td class="px-4 py-2 text-right">84</td><td class="px-4 py-2 text-right">3</td><td class="px-4 py-2 text-right text-slate-500">1</td><td class="px-4 py-2 text-right text-slate-400">0</td></tr>
@@ -149,7 +150,7 @@
                 </table>
               </div>
               <div class="p-5 space-y-4 border-t border-slate-100">
-                <div class="rounded-lg border border-amber-200/80 bg-amber-50/60 px-3 py-2.5 text-[12px] text-amber-800">
+                <div class="rounded-lg border border-amber-200/80 bg-amber-50/60 px-3 py-2.5 text-[0.8125rem] text-amber-800">
                   <div class="font-semibold">2 waarschuwingen</div>
                   <ul class="mt-1 list-disc pl-4 space-y-0.5">
                     <li>4 facturen bestaan al met hetzelfde nummer en worden overgeslagen.</li>
@@ -157,10 +158,10 @@
                   </ul>
                 </div>
                 <div>
-                  <h3 class="text-[13px] font-semibold text-rose-700">3 rijen met fouten</h3>
+                  <h3 class="text-[0.875rem] font-semibold text-rose-700">3 rijen met fouten</h3>
                   <div class="mt-2 overflow-x-auto rounded-lg border border-rose-100">
-                    <table class="w-full min-w-[520px] text-[12.5px]">
-                      <thead class="bg-rose-50/60 text-[11px] font-semibold uppercase tracking-wider text-rose-700/70">
+                    <table class="w-full min-w-[32.5rem] text-[0.875rem]">
+                      <thead class="bg-rose-50/60 text-[0.75rem] font-semibold uppercase tracking-wider text-rose-700/70">
                         <tr><th scope="col" class="px-3 py-2 text-left">Tabblad</th><th scope="col" class="px-3 py-2 text-right">Rij</th><th scope="col" class="px-3 py-2 text-left">Veld</th><th scope="col" class="px-3 py-2 text-left">Melding</th></tr>
                       </thead>
                       <tbody class="divide-y divide-rose-50 text-slate-700">
@@ -171,36 +172,36 @@
                     </table>
                   </div>
                 </div>
-                <label class="flex items-start gap-2 text-[13px] text-slate-700">
+                <label class="flex items-start gap-2 text-[0.875rem] text-slate-700">
                   <input type="checkbox" checked class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
                   <span>Rijen met fouten overslaan en de rest importeren</span>
                 </label>
               </div>
               <div class="px-5 py-3 border-t border-slate-100 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <p class="text-[12px] text-slate-600 tabular-nums">784 nieuw en 3 bijgewerkt. Je kunt een import binnen 24 uur terugdraaien.</p>
+                <p class="text-[0.8125rem] text-slate-600 tabular-nums">784 nieuw en 3 bijgewerkt. Je kunt een import binnen 24 uur terugdraaien.</p>
                 <div class="flex gap-2">
-                  <button type="button" class="h-9 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">Annuleren</button>
-                  <button type="button" class="h-9 inline-flex items-center justify-center rounded-md bg-indigo-600 px-3 text-[13px] font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">Importeren</button>
+                  <button type="button" class="h-9 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">Annuleren</button>
+                  <button type="button" class="h-9 inline-flex items-center justify-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">Importeren</button>
                 </div>
               </div>
             </section>
 
             <section class="bg-white rounded-xl border border-slate-200 shadow-sm">
-              <div class="px-5 py-4 border-b border-slate-100"><h2 class="text-[14px] font-semibold">Eerdere imports</h2></div>
-              <ul class="divide-y divide-slate-100 text-[13px]">
+              <div class="px-5 py-4 border-b border-slate-100"><h2 class="text-[0.9375rem] font-semibold">Eerdere imports</h2></div>
+              <ul class="divide-y divide-slate-100 text-[0.875rem]">
                 <li class="px-5 py-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-                  <div class="min-w-0 flex-1"><div class="font-medium text-slate-900">klanten.csv</div><div class="text-[12px] text-slate-500">CSV-bestand · 2 dec. 2026, 14:20 · Jeroen Bakker</div></div>
-                  <span class="text-[12px] text-slate-600 tabular-nums">120 klanten</span>
-                  <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">Geïmporteerd</span>
+                  <div class="min-w-0 flex-1"><div class="font-medium text-slate-900">klanten.csv</div><div class="text-[0.8125rem] text-slate-500">CSV-bestand · 2 dec. 2026, 14:20 · Jeroen Bakker</div></div>
+                  <span class="text-[0.8125rem] text-slate-600 tabular-nums">120 klanten</span>
+                  <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[0.75rem] font-medium text-emerald-700">Geïmporteerd</span>
                 </li>
                 <li class="px-5 py-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-                  <div class="min-w-0 flex-1"><div class="font-medium text-slate-900">Rompslomp-koppeling</div><div class="text-[12px] text-slate-500">28 nov. 2026, 09:05 · Sanne de Vries · API-sleutel geweigerd</div></div>
-                  <span class="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-700">Mislukt</span>
+                  <div class="min-w-0 flex-1"><div class="font-medium text-slate-900">Rompslomp-koppeling</div><div class="text-[0.8125rem] text-slate-500">28 nov. 2026, 09:05 · Sanne de Vries · API-sleutel geweigerd</div></div>
+                  <span class="rounded-full bg-rose-50 px-2 py-0.5 text-[0.75rem] font-medium text-rose-700">Mislukt</span>
                 </li>
                 <li class="px-5 py-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-                  <div class="min-w-0 flex-1"><div class="font-medium text-slate-900">producten.csv</div><div class="text-[12px] text-slate-500">CSV-bestand · 20 nov. 2026, 11:42 · Sanne de Vries</div></div>
-                  <span class="text-[12px] text-slate-600 tabular-nums">38 producten</span>
-                  <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">Teruggedraaid</span>
+                  <div class="min-w-0 flex-1"><div class="font-medium text-slate-900">producten.csv</div><div class="text-[0.8125rem] text-slate-500">CSV-bestand · 20 nov. 2026, 11:42 · Sanne de Vries</div></div>
+                  <span class="text-[0.8125rem] text-slate-600 tabular-nums">38 producten</span>
+                  <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-600">Teruggedraaid</span>
                 </li>
               </ul>
             </section>
