@@ -22,6 +22,7 @@ const TEXT_PAIRS: ReadonlyArray<readonly [ColorToken, ColorToken]> = [
   ["optional", "optional-surface"],
   ["selected", "selected-surface"],
   ["selected-contrast", "selected"],
+  ["saving", "saving-surface"],
 ];
 const NON_TEXT_PAIRS: ReadonlyArray<readonly [ColorToken, ColorToken]> = [
   ["border-strong", "surface-raised"],
@@ -33,7 +34,6 @@ const NON_TEXT_PAIRS: ReadonlyArray<readonly [ColorToken, ColorToken]> = [
   ["selected", "surface-raised"],
   ["discount", "surface-raised"],
 ];
-const THEMES = ["light", "dark"] as const;
 
 describe("relativeLuminance", () => {
   it("weights the channels per WCAG", () => {
@@ -69,8 +69,8 @@ describe("contrastRatio", () => {
   });
 });
 
-describe.each(THEMES)("%s theme contrast", (theme) => {
-  const colors = tokens.color[theme];
+describe("colour contrast", () => {
+  const colors = tokens.color;
 
   it.each(TEXT_PAIRS)("%s on %s reaches AA 4.5:1", (foreground, background) => {
     expect(contrastRatio(colors[foreground], colors[background])).toBeGreaterThanOrEqual(4.5);

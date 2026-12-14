@@ -1,9 +1,12 @@
 import { formatDate, formatMoney, messages, t } from "@app/i18n";
 import { ApiProvider, useDocumentLines, type ApiClient, type LinesDocument, type SavedLine } from "@app/logic";
 import { cleanup, render, screen, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import clientStyles from "../src/document/LineClient.module.css";
+import tiersStyles from "../src/document/TiersPanel.module.css";
 import scanStyles from "../src/document/LineScan.module.css";
 import { LinesEditor } from "../src/index";
 
@@ -178,6 +181,79 @@ describe("client view (E9)", () => {
     expect(calls.PUT).not.toHaveBeenCalled();
     expect(calls.POST).not.toHaveBeenCalled();
     expect(calls.GET).not.toHaveBeenCalled();
+  });
+});
+
+describe("option cards (R3, E3)", () => {
+  const CSS = readFileSync(join(import.meta.dirname, "..", "src", "document", "LineClient.module.css"), "utf8");
+
+  function rule(selector: string, from = 0): string[] {
+    const start = CSS.indexOf(`${selector} {`, from);
+    expect(start, selector).toBeGreaterThanOrEqual(0);
+    return CSS.slice(CSS.indexOf("{", start) + 1, CSS.indexOf("}", start))
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+  }
+
+  async function groups() {
+    const user = userEvent.setup();
+    const tiers = [
+      { from_quantity: "10", unit_price: "9" },
+      { from_quantity: "25", unit_price: "8" },
+    ];
+    renderEditor(
+      doc([
+        saved("p", 1, { description: "Flyers", quantity: "500", unit: "sheet", tier_mode: "package", tiers: PACKAGES, net: "95.00" }),
+        saved("u", 2, { quantity: "5", unit_price: "10", tiers, net: "50.00" }),
+      ]),
+    );
+    await user.click(screen.getByRole("tab", { name: en["lines.view.client"] }));
+    return screen.getAllByRole("group", { name: en["lines.client.choose"] });
+  }
+
+  it("renders each line's cards inside one grid container with saving badges in the saving role", async () => {
+    const [packages, units] = await groups();
+    for (const [group, count, className] of [
+      [packages!, 2, clientStyles.cards],
+      [units!, 3, `${clientStyles.cards} ${clientStyles.three}`],
+    ] as const) {
+      const cards = within(group).getAllByRole("button");
+      expect(cards).toHaveLength(count);
+      const grid = cards[0]!.parentElement!;
+      expect(grid.className).toBe(className);
+      expect(cards.every((card) => card.parentElement === grid && card.className === clientStyles.card)).toBe(true);
+      expect(group.querySelectorAll(`.${clientStyles.cards}`)).toHaveLength(1);
+    }
+    const badges = [packages!, units!].flatMap((group) => [...group.querySelectorAll(`.${clientStyles.saving}`)]);
+    expect(badges.map((badge) => badge.textContent)).toEqual(["−29%", "−10%", "−20%"]);
+    expect(badges.every((badge) => badge.className === clientStyles.saving)).toBe(true);
+    expect(within(units!).getAllByRole("button")[0]!.textContent).toContain(en["lines.client.standard"]);
+  });
+
+  it("colours the saving badges with the saving tokens", () => {
+    for (const path of ["LineClient.module.css", "TiersPanel.module.css"]) {
+      const css = readFileSync(join(import.meta.dirname, "..", "src", "document", path), "utf8");
+      const saving = /\.saving \{([^}]*)\}/.exec(css)?.[1] ?? "";
+      expect(saving, path).toContain("  color: var(--color-saving);\n");
+      expect(saving, path).toContain("  background: var(--color-saving-surface);\n");
+    }
+    expect(tiersStyles.saving).toBeTruthy();
+  });
+
+  it("stacks the cards in one column below the narrow breakpoint and in equal columns above it", () => {
+    expect(rule(".cards")).toEqual(["display: grid;", "grid-template-columns: minmax(0, 1fr);", "gap: var(--space-2);"]);
+    const media = CSS.indexOf("@media (min-width: 48rem) {");
+    expect(media).toBeGreaterThan(0);
+    expect(rule(".cards", media)).toEqual(["grid-template-columns: repeat(2, minmax(0, 1fr));"]);
+    expect(rule(".three", media)).toEqual(["grid-template-columns: repeat(3, minmax(0, 1fr));"]);
+  });
+
+  it("keeps a card's text inside the card", () => {
+    const card = rule(".card");
+    expect(card).toEqual(expect.arrayContaining(["box-sizing: border-box;", "min-width: 0;", "width: 100%;", "overflow-wrap: anywhere;"]));
+    expect(rule(".cardHead,\n.cardFoot")).toEqual(expect.arrayContaining(["flex-wrap: wrap;", "min-width: 0;"]));
+    expect(rule(".cardHead > span,\n.cardFoot > span")).toEqual(["min-width: 0;"]);
   });
 });
 

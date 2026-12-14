@@ -1,7 +1,7 @@
 import { tokens, type ColorToken } from "./generated/tokens";
 
 export { tokens };
-export type { ColorToken, ThemeName } from "./generated/tokens";
+export type { ColorToken } from "./generated/tokens";
 
 type Tokens = typeof tokens;
 type KeyOf<T> = Extract<keyof T, string>;

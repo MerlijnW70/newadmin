@@ -108,12 +108,13 @@ describe("no raw values", () => {
     expect(tokens.has("shadow-md")).toBe(true);
     expect(tokens.has("size-content-narrow")).toBe(true);
     expect(tokens.has("size-content")).toBe(true);
+    expect(tokens.has("size-content-wide")).toBe(true);
   });
 
   it("limits the auth card and the signed-in content to the size tokens", () => {
     const card = /\.card \{[^}]*\bwidth: 100%;[^}]*max-width: var\(--size-content-narrow\);/;
     expect(readFileSync(join(SRC, "auth/AuthLayout.module.css"), "utf8")).toMatch(card);
-    const main = /\.main \{[^}]*\bwidth: 100%;[^}]*max-width: var\(--size-content\);/;
+    const main = /\.main \{[^}]*\bwidth: 100%;[^}]*max-width: var\(--size-content-wide\);/;
     expect(readFileSync(join(SRC, "shell/SignedIn.module.css"), "utf8")).toMatch(main);
   });
 

@@ -1,36 +1,40 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, expectTypeOf, it } from "vitest";
-import { colorScheme, render, sharedGroups } from "../scripts/generate";
-import { cssVar, tokens, type ColorToken, type ThemeName } from "../src/index";
+import { render, sharedGroups } from "../scripts/generate";
+import { contrastRatio } from "../src/contrast";
+import { cssVar, tokens, type ColorToken } from "../src/index";
+import * as api from "../src/index";
+import * as generated from "../src/generated/tokens";
 
-const COLOR_KEYS = [
-  "surface",
-  "surface-raised",
-  "surface-sunken",
-  "text",
-  "text-muted",
-  "text-inverse",
-  "border",
-  "border-strong",
-  "accent",
-  "accent-hover",
-  "accent-contrast",
-  "danger",
-  "danger-contrast",
-  "success",
-  "success-contrast",
-  "warning",
-  "warning-contrast",
-  "focus",
-  "discount",
-  "discount-surface",
-  "optional",
-  "optional-surface",
-  "selected",
-  "selected-surface",
-  "selected-contrast",
-];
-const THEMES = ["light", "dark"] as const;
+const PALETTE = {
+  surface: "#f8fafc",
+  "surface-raised": "#ffffff",
+  "surface-sunken": "#f1f5f9",
+  text: "#0f172a",
+  "text-muted": "#64748b",
+  "text-inverse": "#f8fafc",
+  border: "#e2e8f0",
+  "border-strong": "#64748b",
+  accent: "#4f46e5",
+  "accent-hover": "#4338ca",
+  "accent-contrast": "#ffffff",
+  danger: "#b91c1c",
+  "danger-contrast": "#ffffff",
+  success: "#15803d",
+  "success-contrast": "#ffffff",
+  warning: "#b45309",
+  "warning-contrast": "#ffffff",
+  focus: "#6366f1",
+  discount: "#be123c",
+  "discount-surface": "#fff1f2",
+  optional: "#92400e",
+  "optional-surface": "#fffbeb",
+  selected: "#4f46e5",
+  "selected-surface": "#eef2ff",
+  "selected-contrast": "#ffffff",
+  saving: "#047857",
+  "saving-surface": "#ecfdf5",
+};
 
 function declarations(block: string): string[] {
   return block
@@ -45,8 +49,8 @@ function section(css: string, selector: string): string[] {
   return declarations(css.slice(start, css.indexOf("}", start)));
 }
 
-function colorDeclarations(theme: ThemeName): string[] {
-  return Object.entries(tokens.color[theme]).map(([key, value]) => `--color-${key}: ${value};`);
+function colorDeclarations(): string[] {
+  return Object.entries(tokens.color).map(([key, value]) => `--color-${key}: ${value};`);
 }
 
 function sharedDeclarations(): string[] {
@@ -66,43 +70,51 @@ function sharedDeclarations(): string[] {
   );
 }
 
-describe("colour themes", () => {
-  it.each(THEMES)("%s defines exactly the semantic colour keys", (theme) => {
-    expect(Object.keys(tokens.color[theme])).toEqual(COLOR_KEYS);
+describe("colour tokens (R1, R2)", () => {
+  it("hold the design palette directly, with no theme level", () => {
+    expect(tokens.color).toEqual(PALETTE);
+    expect(Object.keys(tokens.color)).toEqual(Object.keys(PALETTE));
   });
 
-  it.each(THEMES)("%s uses lowercase 6-digit hex values", (theme) => {
-    for (const value of Object.values(tokens.color[theme])) {
+  it("use lowercase 6-digit hex values", () => {
+    for (const value of Object.values(tokens.color)) {
       expect(value).toMatch(/^#[0-9a-f]{6}$/);
     }
   });
 
-  it("has exactly the light and dark themes", () => {
-    expect(Object.keys(tokens.color)).toEqual(["light", "dark"]);
+  it("type colour tokens as the union of the colour keys", () => {
+    expectTypeOf<ColorToken>().toEqualTypeOf<keyof (typeof tokens)["color"]>();
+    expectTypeOf<ColorToken>().toEqualTypeOf<keyof typeof PALETTE>();
   });
 
-  it("types theme names and colour tokens as unions", () => {
-    expectTypeOf<ThemeName>().toEqualTypeOf<"light" | "dark">();
-    expectTypeOf<ColorToken>().toEqualTypeOf<keyof (typeof tokens)["color"]["dark"]>();
-    expectTypeOf<ColorToken>().toEqualTypeOf<keyof (typeof tokens)["color"]["light"]>();
+  it("export no theme concept", () => {
+    expect(Object.keys(api).sort()).toEqual(["cssVar", "tokens"]);
+    expect(Object.keys(generated)).toEqual(["tokens"]);
+  });
+
+  it("take the next darker shade where the design shade fails its contrast pair", () => {
+    expect(contrastRatio("#cbd5e1", PALETTE["surface-raised"])).toBeLessThan(3);
+    expect(contrastRatio("#94a3b8", PALETTE["surface-raised"])).toBeLessThan(3);
+    expect(contrastRatio("#e11d48", PALETTE["discount-surface"])).toBeLessThan(4.5);
+    expect(contrastRatio(PALETTE["text-muted"], PALETTE.surface)).toBeGreaterThanOrEqual(4.5);
   });
 });
 
 describe("tokens.css", async () => {
   const css = await readFile(new URL("../src/generated/tokens.css", import.meta.url), "utf8");
 
-  it("declares light colours then every shared token under :root", () => {
-    expect(section(css, ":root")).toEqual([...colorDeclarations("light"), ...sharedDeclarations()]);
+  it("declares the colours then every shared token under one :root block", () => {
+    expect(section(css, ":root")).toEqual([...colorDeclarations(), ...sharedDeclarations()]);
+    expect(css.match(/\{/g)).toHaveLength(1);
+    expect(css.match(/\}/g)).toHaveLength(1);
   });
 
-  it("declares only the dark colours under the dark theme attribute", () => {
-    expect(section(css, ':root[data-theme="dark"]')).toEqual(colorDeclarations("dark"));
-  });
-
-  it("declares only the dark colours under the dark colour-scheme media query", () => {
-    const media = css.slice(css.indexOf("@media (prefers-color-scheme: dark) {"));
-    expect(media.length).toBeLessThan(css.length);
-    expect(section(media, ':root:not([data-theme="light"])')).toEqual(colorDeclarations("dark"));
+  it("declares every colour token exactly once", () => {
+    for (const [key, value] of Object.entries(PALETTE)) {
+      expect(css.match(new RegExp(`--color-${key}:`, "g")), key).toHaveLength(1);
+      expect(css, key).toContain(`  --color-${key}: ${value};\n`);
+    }
+    expect(css.match(/--color-/g)).toHaveLength(Object.keys(PALETTE).length);
   });
 
   it("uses the shared scales from the source", () => {
@@ -116,6 +128,7 @@ describe("tokens.css", async () => {
         `--font-family-sans: ${tokens.font.family.sans};`,
         "--size-content-narrow: 26rem;",
         "--size-content: 72rem;",
+        "--size-content-wide: 80rem;",
         "--radius-xl: 0.75rem;",
         "--size-line-qty: 10.25rem;",
         "--size-line-description-min: 11.25rem;",
@@ -126,6 +139,7 @@ describe("tokens.css", async () => {
     expect(tokens.size).toEqual({
       "content-narrow": "26rem",
       content: "72rem",
+      "content-wide": "80rem",
       "line-qty": "10.25rem",
       "line-price": "8.125rem",
       "line-vat": "5rem",
@@ -156,6 +170,7 @@ describe("cssVar", () => {
   it("returns references for the size group", () => {
     expect(cssVar("size", "content-narrow")).toBe("var(--size-content-narrow)");
     expect(cssVar("size", "content")).toBe("var(--size-content)");
+    expect(cssVar("size", "content-wide")).toBe("var(--size-content-wide)");
     expectTypeOf(cssVar("size", "content-narrow")).toEqualTypeOf<"var(--size-content-narrow)">();
   });
 
@@ -190,11 +205,12 @@ describe("cssVar", () => {
   });
 });
 
+
 describe("shared groups", () => {
   it("are every top-level group except color, in source order", () => {
     const source = {
       zeta: { a: "1" },
-      color: { light: { text: "#000000" }, dark: { text: "#ffffff" } },
+      color: { text: "#000000" },
       alpha: { b: { c: "2" } },
     };
     expect(sharedGroups(source)).toEqual([
@@ -211,43 +227,31 @@ describe("shared groups", () => {
   });
 });
 
-describe("color-scheme (E1)", async () => {
+describe("one light scheme (E1)", async () => {
   const css = await readFile(new URL("../src/generated/tokens.css", import.meta.url), "utf8");
+  const ts = await readFile(new URL("../src/generated/tokens.ts", import.meta.url), "utf8");
   const LIGHT = "  color-scheme: light;";
-  const DARK = "  color-scheme: dark;";
-  const MEDIA = "@media (prefers-color-scheme: dark) {";
 
-  function opening(selector: string, from = 0): string {
-    const start = css.indexOf(`${selector} {`, from);
-    expect(start, selector).toBeGreaterThanOrEqual(0);
-    return css.slice(start, css.indexOf("}", start)).split("\n")[1] ?? "";
-  }
-
-  it("derives the scheme from the theme name", () => {
-    expect(colorScheme("light")).toBe("light");
-    expect(colorScheme("dark")).toBe("dark");
-    expect(colorScheme("sepia")).toBe("light");
-    expect(colorScheme("Dark")).toBe("light");
+  it("has no rule that depends on a colour-scheme preference or theme", () => {
+    for (const text of [css, ts]) {
+      expect(text).not.toMatch(/dark/i);
+      expect(text).not.toContain("data-theme");
+      expect(text).not.toContain("prefers-color-scheme");
+      expect(text).not.toContain("@media");
+      expect(text).not.toMatch(/theme/i);
+    }
   });
 
-  it("declares light once and dark twice", () => {
-    expect(css.match(/color-scheme: light;/g)).toHaveLength(1);
-    expect(css.match(/color-scheme: dark;/g)).toHaveLength(2);
+  it("declares the light scheme once, first in :root", () => {
+    expect(css.split("\n").slice(1, 3)).toEqual([":root {", LIGHT]);
+    expect(css.match(/color-scheme/g)).toHaveLength(1);
   });
 
-  it("opens each theme block with its scheme", () => {
-    expect(opening(":root")).toBe(LIGHT);
-    expect(opening(':root[data-theme="dark"]')).toBe(DARK);
-    expect(opening(':root:not([data-theme="light"])', css.indexOf(MEDIA))).toBe(`  ${DARK}`);
-  });
-
-  it("makes the drift check fail when a declaration is removed", async () => {
+  it("makes the drift check fail when the scheme is removed", async () => {
     const { css: rendered } = await render();
     expect(rendered).toBe(css);
-    for (const line of [LIGHT, DARK, `  ${DARK}`]) {
-      const removed = css.replace(`${line}\n`, "");
-      expect(removed.length, line).toBeLessThan(css.length);
-      expect(removed).not.toBe(rendered);
-    }
+    const removed = css.replace(`${LIGHT}\n`, "");
+    expect(removed.length).toBeLessThan(css.length);
+    expect(removed).not.toBe(rendered);
   });
 });

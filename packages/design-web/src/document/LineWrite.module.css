@@ -82,6 +82,11 @@
   flex: 1;
 }
 
+.quantity .packageQuantity {
+  flex: none;
+  width: auto;
+}
+
 .title {
   width: 100%;
   font-weight: var(--font-weight-medium);

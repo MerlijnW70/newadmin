@@ -1,4 +1,4 @@
-import { errorMessage, formatMoney, messages } from "@app/i18n";
+import { errorMessage, formatMoney, messages, type Locale } from "@app/i18n";
 import { ApiProvider, useDocumentLines, type ApiClient, type LinesDocument, type SavedLine } from "@app/logic";
 import { tokens } from "@app/tokens";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
@@ -88,15 +88,15 @@ function stub(put: () => Answer = () => FAILED, post: () => Answer = () => FAILE
   return { client: calls as unknown as ApiClient, calls };
 }
 
-function Harness({ document }: { document: LinesDocument }) {
+function Harness({ document, locale }: { document: LinesDocument; locale: Locale }) {
   const view = useDocumentLines(document);
-  return <LinesEditor view={view} today="2026-03-02" locale="en" />;
+  return <LinesEditor view={view} today="2026-03-02" locale={locale} />;
 }
 
-function renderEditor(document: LinesDocument, client: ApiClient) {
+function renderEditor(document: LinesDocument, client: ApiClient, locale: Locale = "en") {
   return render(
     <ApiProvider client={client}>
-      <Harness document={document} />
+      <Harness document={document} locale={locale} />
     </ApiProvider>,
   );
 }
@@ -286,6 +286,36 @@ describe("discount line (E7)", () => {
     expect(price.getAttribute("aria-describedby")).toBe(message.id);
     await waitFor(() => expect(document.activeElement).toBe(price));
     expect(calls.PUT).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("package quantity select (R3, E2)", () => {
+  function packageSelect(tiers: SavedLine["tiers"]): HTMLSelectElement {
+    const { client } = stub();
+    renderEditor(doc([saved("p", 1, { quantity: "500", tier_mode: "package", tiers, net: "95.00", unit: "sheet" })]), client, "nl");
+    return screen.getByRole("combobox", { name: messages.nl["lines.column.quantity"] }) as HTMLSelectElement;
+  }
+
+  it("lists every package quantity in full, formatted in the locale", () => {
+    const quantity = packageSelect(PACKAGES);
+    expect([...quantity.options].map((option) => option.textContent)).toEqual(["500", "1.000", "2.500"]);
+    expect([...quantity.options].map((option) => option.value)).toEqual(["500", "1000", "2500"]);
+  });
+
+  it("shows the longest package quantity in full beside the unit select", () => {
+    const quantity = packageSelect([...PACKAGES.slice(0, 2), { from_quantity: "25000", unit_price: "1500" }]);
+    expect([...quantity.options].map((option) => option.textContent)).toEqual(["500", "1.000", "25.000"]);
+    expect(quantity.className).toBe(`${writeStyles.input} ${writeStyles.number} ${writeStyles.packageQuantity}`);
+    const unit = screen.getByRole("combobox", { name: messages.nl["lines.field.unit"] });
+    expect(unit.parentElement).toBe(quantity.parentElement);
+    expect(quantity.nextElementSibling).toBe(unit);
+  });
+
+  it("sizes the select to its longest option instead of stretching or shrinking it", () => {
+    const css = readFileSync(join(DOCUMENT_DIR, "LineWrite.module.css"), "utf8");
+    const rule = /\.quantity \.packageQuantity \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule.split("\n").map((line) => line.trim()).filter(Boolean)).toEqual(["flex: none;", "width: auto;"]);
+    expect(css.indexOf(".quantity .packageQuantity {")).toBeGreaterThan(css.indexOf(".quantity .number {"));
   });
 });
 

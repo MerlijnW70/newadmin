@@ -62,7 +62,7 @@
 .main {
   box-sizing: border-box;
   width: 100%;
-  max-width: var(--size-content);
+  max-width: var(--size-content-wide);
   margin-inline: auto;
   padding: var(--space-8) var(--space-6);
 }

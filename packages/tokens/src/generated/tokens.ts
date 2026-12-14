@@ -1,60 +1,33 @@
 // generated from tokens.json by scripts/generate.ts; do not edit
 export const tokens = {
   "color": {
-    "light": {
-      "surface": "#f8fafc",
-      "surface-raised": "#ffffff",
-      "surface-sunken": "#f1f5f9",
-      "text": "#0f172a",
-      "text-muted": "#475569",
-      "text-inverse": "#f8fafc",
-      "border": "#e2e8f0",
-      "border-strong": "#8092ab",
-      "accent": "#2563eb",
-      "accent-hover": "#1d4ed8",
-      "accent-contrast": "#ffffff",
-      "danger": "#b91c1c",
-      "danger-contrast": "#ffffff",
-      "success": "#15803d",
-      "success-contrast": "#ffffff",
-      "warning": "#b45309",
-      "warning-contrast": "#ffffff",
-      "focus": "#2563eb",
-      "discount": "#be123c",
-      "discount-surface": "#fff1f2",
-      "optional": "#92400e",
-      "optional-surface": "#fffbeb",
-      "selected": "#4f46e5",
-      "selected-surface": "#eef2ff",
-      "selected-contrast": "#ffffff"
-    },
-    "dark": {
-      "surface": "#0f172a",
-      "surface-raised": "#1e293b",
-      "surface-sunken": "#020617",
-      "text": "#f1f5f9",
-      "text-muted": "#94a3b8",
-      "text-inverse": "#0f172a",
-      "border": "#334155",
-      "border-strong": "#64748b",
-      "accent": "#60a5fa",
-      "accent-hover": "#93c5fd",
-      "accent-contrast": "#0f172a",
-      "danger": "#f87171",
-      "danger-contrast": "#0f172a",
-      "success": "#4ade80",
-      "success-contrast": "#0f172a",
-      "warning": "#fbbf24",
-      "warning-contrast": "#0f172a",
-      "focus": "#60a5fa",
-      "discount": "#fb7185",
-      "discount-surface": "#4c0519",
-      "optional": "#fcd34d",
-      "optional-surface": "#451a03",
-      "selected": "#a5b4fc",
-      "selected-surface": "#1e1b4b",
-      "selected-contrast": "#0f172a"
-    }
+    "surface": "#f8fafc",
+    "surface-raised": "#ffffff",
+    "surface-sunken": "#f1f5f9",
+    "text": "#0f172a",
+    "text-muted": "#64748b",
+    "text-inverse": "#f8fafc",
+    "border": "#e2e8f0",
+    "border-strong": "#64748b",
+    "accent": "#4f46e5",
+    "accent-hover": "#4338ca",
+    "accent-contrast": "#ffffff",
+    "danger": "#b91c1c",
+    "danger-contrast": "#ffffff",
+    "success": "#15803d",
+    "success-contrast": "#ffffff",
+    "warning": "#b45309",
+    "warning-contrast": "#ffffff",
+    "focus": "#6366f1",
+    "discount": "#be123c",
+    "discount-surface": "#fff1f2",
+    "optional": "#92400e",
+    "optional-surface": "#fffbeb",
+    "selected": "#4f46e5",
+    "selected-surface": "#eef2ff",
+    "selected-contrast": "#ffffff",
+    "saving": "#047857",
+    "saving-surface": "#ecfdf5"
   },
   "space": {
     "0": "0rem",
@@ -108,6 +81,7 @@ export const tokens = {
   "size": {
     "content-narrow": "26rem",
     "content": "72rem",
+    "content-wide": "80rem",
     "line-qty": "10.25rem",
     "line-price": "8.125rem",
     "line-vat": "5rem",
@@ -122,6 +96,4 @@ export const tokens = {
   }
 } as const;
 
-export type ThemeName = "light" | "dark";
-
-export type ColorToken = "surface" | "surface-raised" | "surface-sunken" | "text" | "text-muted" | "text-inverse" | "border" | "border-strong" | "accent" | "accent-hover" | "accent-contrast" | "danger" | "danger-contrast" | "success" | "success-contrast" | "warning" | "warning-contrast" | "focus" | "discount" | "discount-surface" | "optional" | "optional-surface" | "selected" | "selected-surface" | "selected-contrast";
+export type ColorToken = "surface" | "surface-raised" | "surface-sunken" | "text" | "text-muted" | "text-inverse" | "border" | "border-strong" | "accent" | "accent-hover" | "accent-contrast" | "danger" | "danger-contrast" | "success" | "success-contrast" | "warning" | "warning-contrast" | "focus" | "discount" | "discount-surface" | "optional" | "optional-surface" | "selected" | "selected-surface" | "selected-contrast" | "saving" | "saving-surface";

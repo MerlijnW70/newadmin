@@ -108,8 +108,8 @@
   padding: 0 var(--space-1);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
-  color: var(--color-selected);
-  background: var(--color-selected-surface);
+  color: var(--color-saving);
+  background: var(--color-saving-surface);
   border-radius: var(--radius-sm);
 }
 

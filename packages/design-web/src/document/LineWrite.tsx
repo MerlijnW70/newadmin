@@ -109,7 +109,7 @@ export function LineWrite({ view, row, index, count, today, locale }: LineWriteP
           {packaged ? (
             <select
               id={fieldId("quantity")}
-              className={`${styles.input} ${styles.number}`}
+              className={`${styles.input} ${styles.number} ${styles.packageQuantity}`}
               value={draft.quantity}
               aria-label={t(locale, "lines.column.quantity")}
               onChange={(event) => view.edit({ quantity: event.target.value })}
