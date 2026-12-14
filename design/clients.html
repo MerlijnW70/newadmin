@@ -16,6 +16,7 @@
   <style>html{font-size:clamp(16px,calc(16px + (100vw - 1440px) * 0.003571),20px)}</style>
   <!-- Dit scherm verbergt "+ Nieuw" uit de kopbalk (body[data-hide-new]); een nieuwe klant maak je vanuit het zoekveld -->
   <style>body[data-hide-new] header details[data-menu]:has(a[href="clients.html#nieuwe-klant"]){display:none}</style>
+  <style>#client-search:not(:placeholder-shown) + #client-search-hint{display:none}</style>
 </head>
 <body class="min-h-screen text-slate-900" data-nav="clients" data-hide-new>
   <!-- APP-FRAME: kopieer alles van APP-FRAME START t/m APP-FRAME END naar elk ingelogd scherm (bron: shell.html).
@@ -138,15 +139,11 @@
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
         <!-- Klanten: één groot zoekveld, daaronder de lijst (één regel per klant). Een klik of Enter opent
              het snelcontrole-paneel van rechts; de klantpagina blijft één klik verder ("Open klant"). -->
-        <div class="relative">
+        <div class="relative w-full max-w-xl">
           <label for="client-search" class="sr-only">Zoek een klant</label>
-          <svg class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
-          <input id="client-search" type="text" role="combobox" aria-expanded="true" aria-controls="client-list" aria-autocomplete="list" aria-describedby="client-search-hint" autocomplete="off" spellcheck="false" placeholder="Zoek op naam, vestiging, plaats, e-mail, KvK- of btw-nummer" class="w-full h-14 rounded-xl border border-slate-200 bg-white pl-12 pr-4 sm:pr-72 text-[1.0625rem] shadow-sm placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10" />
-          <div id="client-search-hint" class="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 hidden sm:flex items-center gap-1.5 text-[0.75rem] text-slate-400">
-            <kbd class="rounded border border-slate-200 bg-slate-50 px-1.5 font-sans">↑</kbd><kbd class="rounded border border-slate-200 bg-slate-50 px-1.5 font-sans">↓</kbd><span>kiezen</span>
-            <kbd class="ml-2 rounded border border-slate-200 bg-slate-50 px-1.5 font-sans">Enter</kbd><span>bekijken</span>
-            <kbd class="ml-2 rounded border border-slate-200 bg-slate-50 px-1.5 font-sans">/</kbd><span>zoeken</span>
-          </div>
+          <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-[1.125rem] w-[1.125rem] text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
+          <input id="client-search" type="search" role="combobox" aria-expanded="true" aria-controls="client-list" aria-autocomplete="list" aria-describedby="client-search-hint" autocomplete="off" spellcheck="false" placeholder="Zoek klant op naam, plaats, e-mail of KvK" class="w-full h-10 rounded-lg border border-slate-300 bg-white pl-10 pr-10 text-[0.9375rem] text-slate-900 shadow-sm placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+          <kbd id="client-search-hint" title="Druk / om te zoeken" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 hidden sm:block rounded border border-slate-200 bg-slate-50 px-1.5 text-[0.75rem] font-sans text-slate-500">/</kbd>
         </div>
         <p id="client-status" class="sr-only" aria-live="polite"></p>
 
