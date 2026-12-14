@@ -262,12 +262,9 @@
           <button type="button" data-peek-close aria-label="Sluiten (Escape)" title="Sluiten (Escape)" class="h-8 w-8 rounded-md text-[1.25rem] leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800">×</button>
         </div>
       </div>
-      <div id="peek-body" class="flex-1 overflow-y-auto px-6 py-5 space-y-7 text-[0.875rem]"></div>
-      <div class="shrink-0 flex flex-wrap items-center gap-2 border-t border-slate-200 px-6 py-3">
-        <a href="client-detail.html" class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Open klant</a>
-        <a href="documents.html?soort=facturen#nieuwe-factuur" class="h-9 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Nieuwe factuur</a>
-        <a href="document.html#offerte" class="h-9 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Nieuwe offerte</a>
-      </div>
+      <div id="peek-tabs" role="tablist" aria-label="Klantinformatie" class="shrink-0 flex gap-5 border-b border-slate-200 px-6 text-[0.875rem]"></div>
+      <div id="peek-body" role="tabpanel" class="flex-1 overflow-y-auto px-6 py-5 space-y-6 text-[0.875rem]"></div>
+      <div id="peek-actions" class="shrink-0 flex flex-wrap items-center gap-2 border-t border-slate-200 px-6 py-3"></div>
     </aside>
   </div>
 
@@ -614,69 +611,105 @@
     const peek = document.getElementById("peek");
     const peekBody = document.getElementById("peek-body");
     const peekOpen = () => !peek.classList.contains("hidden");
+    // Tabs: Overzicht beantwoordt "is dit de goede klant en hoe staan we ervoor?"; de rest staat één klik verder
+    let peekTab = "overview";
+    const btn = (href, text, icon) => `<a href="${href}" class="h-9 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900">${icon ? `<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="${icon}" /></svg>` : ""}${text}</a>`;
+    const PLUS = "M12 4.5v15m7.5-7.5h-15";
+    const BELL = "M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0";
+    function matchedBranch(c) {
+      if (!tokens.length || c.branches.length < 2) return -1;
+      return c.branches.findIndex((b) => tokens.some((t) => has(branchText(b), t)));
+    }
     function renderPeek() {
       const c = results[active];
-      document.getElementById("peek-title").innerHTML = hl(c.name, tokens);
       const n = c.branches.length;
+      const mb = matchedBranch(c);
+      const tabs = [["overview", "Overzicht"], ["docs", "Documenten"], ...(n > 1 ? [["branches", `Vestigingen (${n})`]] : []), ["details", "Gegevens"]];
+      if (!tabs.some(([k]) => k === peekTab)) peekTab = "overview";
+      document.getElementById("peek-title").innerHTML = hl(c.name, tokens);
       document.getElementById("peek-sub").innerHTML = [
-        `<span class="rounded-full bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-600">${c.kind === "person" ? "Particulier" : "Bedrijf"}</span>`,
-        c.archived ? '<span class="rounded-full bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-500">Gearchiveerd</span>' : "",
-        `<span>${hl(mainCity(c), tokens)}</span>`,
-        n > 1 ? `<span aria-hidden="true">·</span><span>${n} vestigingen</span>` : "",
+        `<span class="tabular-nums">${hl(c.no, tokens)}</span>`,
+        c.kind === "person" ? '<span aria-hidden="true">·</span><span>Particulier</span>' : "",
+        c.archived ? '<span aria-hidden="true">·</span><span>Gearchiveerd</span>' : "",
+        `<span aria-hidden="true">·</span><a href="client-detail.html" class="font-medium text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-900">Open klant</a>`,
       ].join("");
       document.getElementById("peek-pos").textContent = `${active + 1} van ${results.length}`;
       for (const b of peek.querySelectorAll("[data-peek-step]")) b.disabled = (Number(b.dataset.peekStep) < 0 ? active === 0 : active === results.length - 1);
+      document.getElementById("peek-tabs").innerHTML = tabs.map(([k, t]) => `<button type="button" role="tab" data-peek-tab="${k}" aria-selected="${k === peekTab}" class="-mb-px border-b-2 py-2.5 ${k === peekTab ? "border-slate-900 font-medium text-slate-900" : "border-transparent text-slate-500 hover:text-slate-800"}">${t}</button>`).join("");
+
       const label = (t) => `<h3 class="text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">${t}</h3>`;
-      const field = (dt, dd, cls = "", wrap = "") => `<div class="min-w-0 ${wrap}"><dt class="text-[0.75rem] text-slate-500">${dt}</dt><dd class="mt-0.5 break-words ${cls}">${dd}</dd></div>`;
+      const row = (dt, dd, cls = "") => `<div class="grid grid-cols-[9rem_minmax(0,1fr)] gap-x-4 py-1.5"><dt class="text-slate-500">${dt}</dt><dd class="min-w-0 break-words ${cls}">${dd}</dd></div>`;
       const none = '<span class="text-slate-400">—</span>';
-      const branches = c.branches.map((b, i) => {
-        const hit = tokens.length && tokens.some((t) => has(branchText(b), t)) && n > 1;
-        return `<li class="rounded-lg border ${hit ? "border-amber-200 bg-amber-50/40" : "border-slate-200"} px-3.5 py-2.5">
-          ${n > 1 ? `<div class="flex items-baseline gap-2"><span class="font-medium">${hl(b.name, tokens)}</span>${i === 0 ? '<span class="rounded-full bg-indigo-50 px-2 py-0.5 text-[0.75rem] font-medium text-indigo-700">Hoofdvestiging</span>' : ""}</div>` : ""}
-          <div class="${n > 1 ? "mt-0.5 " : ""}text-slate-600">${hl(b.street, tokens)}, ${hl(b.zip, tokens)} ${hl(b.city, tokens)}${b.country !== "Nederland" ? ", " + esc(b.country) : ""}</div>
-          ${b.email ? `<div class="mt-0.5 text-[0.8125rem] text-slate-500">Facturen naar ${hl(b.email, tokens)}</div>` : ""}
-        </li>`;
-      }).join("");
-      const docs = c.docs.slice(0, 3).map((d) => {
-        const href = d.status === "Concept" ? "document.html#concept" : d.no.startsWith("OF-") ? "document.html#offerte" : "document.html";
-        return `<li class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-4 py-2">
-          <span class="min-w-0 truncate"><a href="${href}" class="font-medium text-slate-900 hover:text-indigo-700 tabular-nums">${esc(d.no)}</a> <span class="text-[0.8125rem] text-slate-500 tabular-nums">· ${esc(d.date)}</span></span>
+      const addr = (b) => `${hl(b.street, tokens)}, ${hl(b.zip, tokens)} ${hl(b.city, tokens)}${b.country !== "Nederland" ? ", " + esc(b.country) : ""}`;
+      const docLink = (d) => d.status === "Concept" ? "document.html#concept" : d.no.startsWith("OF-") ? "document.html#offerte" : "document.html";
+      const docRow = (d) => `<li class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-4 py-2">
+          <span class="min-w-0 truncate"><a href="${docLink(d)}" class="font-medium text-slate-900 hover:text-indigo-700 tabular-nums">${esc(d.no)}</a> <span class="text-[0.8125rem] text-slate-500 tabular-nums">· ${esc(d.date)}</span></span>
           <span class="text-right tabular-nums">${money.format(d.amount)}</span>
           <span class="justify-self-end whitespace-nowrap rounded-full px-2 py-0.5 text-[0.75rem] font-medium ${STATUS_STYLE[d.status]}">${esc(d.status)}</span>
         </li>`;
-      }).join("");
-      peekBody.innerHTML = `
-        <section aria-label="Openstaand">
-          ${c.open > 0 ? `<dl class="grid grid-cols-2 gap-3">
-            <div class="rounded-lg bg-slate-50 px-4 py-3"><dt class="text-[0.75rem] text-slate-500">Openstaand</dt><dd class="mt-0.5 text-[1.125rem] font-semibold tabular-nums">${money.format(c.open)}</dd></div>
-            <div class="rounded-lg ${c.overdue > 0 ? "bg-rose-50/70" : "bg-slate-50"} px-4 py-3"><dt class="text-[0.75rem] ${c.overdue > 0 ? "text-rose-700" : "text-slate-500"}">Waarvan te laat</dt><dd class="mt-0.5 text-[1.125rem] font-semibold tabular-nums ${c.overdue > 0 ? "text-rose-600" : "text-slate-400"}">${c.overdue > 0 ? money.format(c.overdue) : "Niets"}</dd></div>
-          </dl>` : '<p class="rounded-lg bg-slate-50 px-4 py-3 text-slate-600">Niets openstaand</p>'}
-        </section>
-        <section>
-          ${label(n > 1 ? `Vestigingen (${n})` : "Adres")}
-          <ul class="mt-2.5 space-y-2">${branches}</ul>
-        </section>
-        <section>
-          ${label("Gegevens")}
-          <dl class="mt-2.5 grid grid-cols-2 gap-x-6 gap-y-3">
-            ${field("Klantnummer", hl(c.no, tokens), "tabular-nums")}
-            ${c.kind === "person" ? "" : field("KvK-nummer", c.kvk ? hl(c.kvk, tokens) : none, "tabular-nums")}
-            ${c.kind === "person" ? "" : field("Btw-nummer", c.vat ? hl(c.vat, tokens) : none, "tabular-nums")}
-            ${field("E-mail voor facturen", hl(c.email, tokens), "", "col-span-2")}
-            ${field("Telefoon", esc(c.phone), "tabular-nums")}
-            ${field("Betaaltermijn", c.term + " dagen")}
-            ${field("Documenttaal", esc(c.lang))}
+      const late = c.docs.filter((d) => d.status === "Te laat");
+      const shown = mb >= 0 ? c.branches[mb] : c.branches[0];
+
+      let body = "";
+      if (peekTab === "overview") {
+        body = `
+        <section aria-label="Herkennen">
+          <dl class="-my-1.5">
+            ${row(mb >= 0 ? "Gevonden vestiging" : n > 1 ? "Hoofdvestiging" : "Adres", (n > 1 ? `<span class="font-medium">${hl(shown.name, tokens)}</span><br>` : "") + addr(shown) + (n > 1 ? ` <button type="button" data-peek-tab="branches" class="ml-1 text-[0.8125rem] text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-slate-800">alle ${n}</button>` : ""))}
+            ${c.kind === "person" ? "" : row("KvK-nummer", c.kvk ? hl(c.kvk, tokens) : none, "tabular-nums")}
+            ${row("Facturen naar", hl(shown.email || c.email, tokens))}
           </dl>
         </section>
-        <section>
-          <div class="flex items-baseline justify-between">${label("Laatste documenten")}<a href="client-detail.html" class="text-[0.8125rem] font-medium text-indigo-600 hover:text-indigo-800">Alle documenten</a></div>
-          ${docs ? `<ul class="mt-1.5 divide-y divide-slate-100">${docs}</ul>` : '<p class="mt-2.5 text-slate-500">Nog geen documenten</p>'}
+        <section aria-label="Openstaand">
+          ${c.open > 0 ? `<div class="flex items-baseline justify-between gap-4 rounded-lg bg-slate-50 px-4 py-3">
+            <div><div class="text-[0.75rem] text-slate-500">Openstaand</div><div class="mt-0.5 text-[1.25rem] font-semibold tabular-nums">${money.format(c.open)}</div></div>
+            ${c.overdue > 0 ? `<div class="text-right"><div class="text-[0.75rem] text-rose-700">Waarvan te laat</div><div class="mt-0.5 text-[1.25rem] font-semibold tabular-nums text-rose-600">${money.format(c.overdue)}</div></div>` : '<div class="text-[0.8125rem] text-slate-500">Niets te laat</div>'}
+          </div>
+          ${late.length ? `<ul class="mt-2 divide-y divide-slate-100">${late.map(docRow).join("")}</ul>` : ""}` : '<p class="rounded-lg bg-slate-50 px-4 py-3 text-slate-600">Niets openstaand</p>'}
         </section>`;
+      } else if (peekTab === "docs") {
+        body = `<section>
+          <div class="flex items-baseline justify-between">${label("Laatste documenten")}<a href="client-detail.html" class="text-[0.8125rem] font-medium text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-900">Alle documenten</a></div>
+          ${c.docs.length ? `<ul class="mt-1.5 divide-y divide-slate-100">${c.docs.slice(0, 5).map(docRow).join("")}</ul>` : '<p class="mt-2.5 text-slate-500">Nog geen documenten</p>'}
+        </section>`;
+      } else if (peekTab === "branches") {
+        body = `<ul class="space-y-2">${c.branches.map((b, i) => `<li class="rounded-lg border ${i === mb ? "border-amber-200 bg-amber-50/40" : "border-slate-200"} px-3.5 py-2.5">
+            <div class="flex items-baseline gap-2"><span class="font-medium">${hl(b.name, tokens)}</span>${i === 0 ? '<span class="text-[0.75rem] text-slate-500">Hoofdvestiging</span>' : ""}</div>
+            <div class="mt-0.5 text-slate-600">${addr(b)}</div>
+            ${b.email ? `<div class="mt-0.5 text-[0.8125rem] text-slate-500">Facturen naar ${hl(b.email, tokens)}</div>` : ""}
+          </li>`).join("")}</ul>`;
+      } else {
+        body = `<dl class="-my-1.5">
+            ${row("Klantnummer", hl(c.no, tokens), "tabular-nums")}
+            ${row("Soort", c.kind === "person" ? "Particulier" : "Bedrijf")}
+            ${c.kind === "person" ? "" : row("KvK-nummer", c.kvk ? hl(c.kvk, tokens) : none, "tabular-nums")}
+            ${c.kind === "person" ? "" : row("Btw-nummer", c.vat ? hl(c.vat, tokens) : none, "tabular-nums")}
+            ${row("E-mail voor facturen", hl(c.email, tokens))}
+            ${row("Telefoon", esc(c.phone), "tabular-nums")}
+            ${row("Betaaltermijn", c.term + " dagen")}
+            ${row("Documenttaal", esc(c.lang))}
+          </dl>`;
+      }
+      peekBody.innerHTML = body;
+      // Wat een gebruiker na het controleren meestal wil: iets nieuws maken, of bij achterstand een herinnering sturen
+      document.getElementById("peek-actions").innerHTML = [
+        c.overdue > 0 ? btn("reminders.html", "Herinnering sturen", BELL) : "",
+        btn("documents.html?soort=facturen#nieuwe-factuur", "Nieuwe factuur", PLUS),
+        btn("document.html#offerte", "Nieuwe offerte", PLUS),
+      ].join("");
       peekBody.scrollTop = 0;
     }
+    peek.addEventListener("click", (e) => {
+      const t = e.target.closest("[data-peek-tab]");
+      if (!t) return;
+      peekTab = t.dataset.peekTab;
+      renderPeek();
+      peek.querySelector(`#peek-tabs [data-peek-tab="${peekTab}"]`).focus();
+    });
     function openPeek(i) {
       if (!results[i]) return;
       active = i;
+      peekTab = "overview";
       syncActive();
       renderPeek();
       peek.classList.remove("hidden");
