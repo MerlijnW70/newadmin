@@ -85,10 +85,10 @@ R5: Tests.
 - Every existing test that builds `ConvertQuote` uses `quantities: None`.
 
 ## Edge cases
-- E1: A quote with a unit-tier line "Flyers", quantity 250, unit price 1.00, tiers 500 → 0.80 and 1000 → 0.60. Convert with `quantities: [{ line, "1000" }]`: the invoice line has quantity 1000, unit price 1.00, the same tiers, and a net of 600.00. The invoice totals match.
-- E2: Same quote, choice "250": the invoice line has quantity 250 and net 250.00. Choice "750": refused, `quantities` / `quantity_not_offered`, and no invoice exists.
-- E3: A package line with tiers 500 → 95.00 and 1000 → 135.00: choice "1000" gives quantity 1000 and net 135.00 (as today); choice "750" is refused with `package_quantity_not_a_tier`.
-- E4: A choice for a line without tiers, or for a line of another document: refused, `quantities` / `unknown_line`.
-- E5: One conversion with a package choice, a unit-tier choice and an included optional line: all three are applied together; the not-chosen optional line is dropped.
+E1: A quote with a unit-tier line "Flyers", quantity 250, unit price 1.00, tiers 500 → 0.80 and 1000 → 0.60. Convert with `quantities: [{ line, "1000" }]`: the invoice line has quantity 1000, unit price 1.00, the same tiers, and a net of 600.00. The invoice totals match.
+E2: Same quote, choice "250": the invoice line has quantity 250 and net 250.00. Choice "750": refused, `quantities` / `quantity_not_offered`, and no invoice exists.
+E3: A package line with tiers 500 → 95.00 and 1000 → 135.00: choice "1000" gives quantity 1000 and net 135.00 (as today); choice "750" is refused with `package_quantity_not_a_tier`.
+E4: A choice for a line without tiers, or for a line of another document: refused, `quantities` / `unknown_line`.
+E5: One conversion with a package choice, a unit-tier choice and an included optional line: all three are applied together; the not-chosen optional line is dropped.
 
 ## Deviations
