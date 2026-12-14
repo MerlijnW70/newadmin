@@ -30,6 +30,7 @@ backend/crates/invoicing/src/codes.rs
 backend/crates/invoicing/src/lib.rs
 backend/crates/invoicing/tests/convert.rs
 backend/crates/invoicing/tests/convert_choices.rs
+backend/crates/invoicing/tests/events.rs
 backend/crates/api/src/routes/issuing.rs
 backend/crates/api/src/openapi.rs
 backend/crates/api/tests/contract.rs
