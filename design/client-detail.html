@@ -140,10 +140,10 @@
         <!-- Eén blok met tabs. Tabs volgen het WAI-ARIA-patroon: ←/→ (en Home/End) wisselen van tab.
              Klantgegevens en vestigingen: klik op een waarde (of het potlood) om die ter plekke te wijzigen. Enter of Opslaan bewaart,
              Escape of Annuleren annuleert. Er staat steeds maar één veld open. -->
-        <!-- Klantkop: naam groot; daaronder alleen klantnummer en hoofdplaats (plus "Gearchiveerd" als dat zo is). Volgt de gegevens via renderHead(). -->
-        <div id="client-head" class="mb-5">
-          <h2 id="client-name" class="text-[1.5rem] font-semibold tracking-tight text-slate-900">Testbedrijf Noord BV</h2>
-          <p class="mt-0.5 text-[0.875rem] text-slate-500"><span id="client-meta" class="tabular-nums">K-1001 · Groningen</span><span id="client-archived" hidden> · Gearchiveerd</span></p>
+        <!-- Klantkop: alleen de naam (plus een klein "Gearchiveerd" als dat zo is). Volgt de gegevens via renderHead(). -->
+        <div id="client-head" class="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h2 id="client-name" class="min-w-0 text-[1.5rem] font-semibold tracking-tight text-slate-900">Testbedrijf Noord BV</h2>
+          <span id="client-archived" hidden class="rounded-full bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-600">Gearchiveerd</span>
         </div>
         <section id="client-tabs" aria-label="Klant" class="rounded-xl border border-slate-200 bg-white">
           <div role="tablist" aria-label="Klant" class="flex flex-wrap gap-x-6 border-b border-slate-200 px-5 text-[0.9375rem]">
@@ -174,18 +174,13 @@
           </div>
 
           <div id="panel-gegevens" data-panel="gegevens" role="tabpanel" aria-labelledby="tab-gegevens" tabindex="0" class="focus:outline-none">
-            <dl id="fields" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-x-8 gap-y-4 px-5 py-4"></dl>
-            <dl class="flex flex-wrap items-end gap-x-8 gap-y-3 border-t border-slate-100 px-5 py-3 text-[0.875rem]">
-              <div><dt class="text-[0.75rem] font-medium text-slate-500">Peppol</dt><dd class="inline-flex items-center gap-1.5 font-medium text-emerald-700"><span class="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true"></span>bereikbaar</dd></div>
-              <div><dt class="text-[0.75rem] font-medium text-slate-500">Peppol-ID</dt><dd class="font-medium tabular-nums text-slate-900">0106:12345678</dd></div>
-              <div><dt class="text-[0.75rem] font-medium text-slate-500">Formaat</dt><dd class="font-medium text-slate-900">UBL</dd></div>
-              <div><dt class="text-[0.75rem] font-medium text-slate-500">Gecontroleerd</dt><dd class="font-medium text-slate-900"><span id="peppol-checked" title="12 dec 2026, 07:55">2 dagen geleden</span></dd></div>
-              <div><dt class="sr-only">Actie</dt><dd><button type="button" id="peppol-recheck" class="text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-900">Opnieuw controleren</button></dd></div>
-            </dl>
+            <!-- Drie groepen (Facturatie, Contact, Bedrijf): naast elkaar vanaf xl, daaronder gestapeld. Elke regel: label links, waarde rechts.
+                 Wijzigbare waarden: hele waardecel is klikbaar (lichte achtergrond en potlood bij hover/focus); alleen-lezen regels reageren niet. -->
+            <div id="fields" class="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-x-10 2xl:gap-x-16 gap-y-6 px-5 pt-5 pb-4"></div>
+            <dl id="note-field" class="border-t border-slate-100 px-5 py-2"></dl>
             <!-- Zeldzame acties: rustig onderaan, als tekst -->
             <div class="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 px-5 py-3 text-[0.8125rem]">
               <button type="button" id="archive-btn" title="Verdwijnt uit de klantenlijst; documenten blijven bewaard" class="text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-900"><span data-archive-label>Archiveren</span></button>
-              <span id="archived-badge" hidden class="rounded-full bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-600">Gearchiveerd</span>
               <span title="Kan niet: deze klant heeft documenten. Archiveer de klant in plaats daarvan."><button type="button" disabled aria-describedby="delete-reason" class="text-slate-400 cursor-not-allowed">Klant verwijderen</button><span id="delete-reason" class="sr-only">Kan niet: deze klant heeft documenten. Archiveer de klant in plaats daarvan.</span></span>
             </div>
             <p id="saved-status" class="sr-only" aria-live="polite"></p>
@@ -473,15 +468,15 @@
       { key: "status", label: "Status", type: "text", get: (d) => d.status },
     ];
     // Standaard: wat aandacht vraagt eerst (Open als er iets open staat), nieuwste bovenaan. Stand komt uit de URL (terugkomen = zelfde weergave).
-    // Tab ook uit de URL; zonder tab maar met lijst-parameters (terug van een document) opent Documenten, anders Aandacht (als die er is) of Klantgegevens.
+    // Tab ook uit de URL; zonder tab maar met lijst-parameters (terug van een document) opent Documenten, anders altijd Klantgegevens.
     const params = new URLSearchParams(location.search);
-    // Aandacht bestaat alleen als er iets te doen is; dan is het de eerste en standaardtab (badge = aantal regels)
+    // Aandacht bestaat alleen als er iets te doen is; dan staat die als eerste tab (badge = aantal regels), maar is niet de standaardtab
     const attentionCount = document.querySelectorAll("#attention-list > li").length;
     document.querySelector("[data-attention-count]").textContent = attentionCount;
     if (!attentionCount) { document.getElementById("tab-aandacht").remove(); document.getElementById("panel-aandacht").remove(); }
     const TABS = [...(attentionCount ? ["aandacht"] : []), "gegevens", "vestigingen", "documenten", "betalingen", "tijdlijn"];
     const DOC_PARAMS = ["filter", "sort", "q", "periode", "pagina"];
-    let tab = TABS.includes(params.get("tab")) ? params.get("tab") : DOC_PARAMS.some((k) => params.has(k)) ? "documenten" : TABS[0];
+    let tab = TABS.includes(params.get("tab")) ? params.get("tab") : DOC_PARAMS.some((k) => params.has(k)) ? "documenten" : "gegevens";
     const ONE_BRANCH_DEMO = params.get("vestigingen") === "1";
     const docSt = { filter: DOCS.some((d) => d.open > 0) ? "open" : "alle", q: "", period: "alle", sortKey: null, sortDir: -1, pages: 1 };
     if (CHIPS.some(([k]) => k === params.get("filter"))) docSt.filter = params.get("filter");
@@ -642,21 +637,25 @@
       renderLog();
     }
 
-    // ---------- Gegevens: direct bewerken, één veld tegelijk ----------
+    // ---------- Gegevens: drie groepen, direct bewerken, één veld tegelijk ----------
+    const GROUPS = [["facturatie", "Facturatie"], ["contact", "Contact"], ["bedrijf", "Bedrijf"]];
     const FIELDS = [
-      { key: "email", label: "E-mail voor facturen", type: "email", value: "facturen@example.com" },
-      { key: "term", label: "Betaaltermijn", type: "number", value: "30", suffix: "dagen" },
-      { key: "contact", label: "Contactpersoon", type: "text", value: "Femke Bakker" },
-      { key: "phone", label: "Telefoon", type: "tel", value: "050 000 1234" },
-      { key: "kvk", label: "KvK-nummer", type: "text", value: "12345678" },
-      { key: "vat", label: "Btw-nummer", type: "text", value: "", placeholder: "NL000000000B00" },
-      { key: "lang", label: "Documenttaal", type: "select", options: ["Nederlands", "Engels", "Duits", "Frans"], value: "Nederlands" },
-      { key: "name", label: "Naam", type: "text", value: "Testbedrijf Noord BV" },
-      { key: "addr", label: "Adres", type: "address" }, // alleen bij precies één vestiging; anders staan adressen onder Vestigingen
-      { key: "number", label: "Klantnummer", readonly: true, value: "K-1001", title: "Vast nummer, toegekend bij aanmaken" },
-      { key: "kind", label: "Soort", readonly: true, value: "Bedrijf" },
-      { key: "note", label: "Interne notitie", type: "text", value: "Factuur altijd met inkoopnummer (PO) van de klant; bij vragen Femke bellen.", wide: true },
+      { key: "email", group: "facturatie", label: "E-mail voor facturen", type: "email", value: "facturen@example.com" },
+      { key: "term", group: "facturatie", label: "Betaaltermijn", type: "number", value: "30", suffix: "dagen" },
+      { key: "lang", group: "facturatie", label: "Documenttaal", type: "select", options: ["Nederlands", "Engels", "Duits", "Frans"], value: "Nederlands" },
+      { key: "peppol", group: "facturatie", label: "Peppol", special: true },
+      { key: "contact", group: "contact", label: "Contactpersoon", type: "text", value: "Femke Bakker" },
+      { key: "phone", group: "contact", label: "Telefoon", type: "tel", value: "050 000 1234" },
+      { key: "addr", group: "contact", label: "Adres", special: true }, // alleen bij precies één vestiging
+      { key: "branches", group: "contact", label: "Vestigingen", special: true }, // alleen bij meer dan één vestiging
+      { key: "name", group: "bedrijf", label: "Naam", type: "text", value: "Testbedrijf Noord BV" },
+      { key: "kind", group: "bedrijf", label: "Soort", readonly: true, value: "Bedrijf" },
+      { key: "kvk", group: "bedrijf", label: "KvK-nummer", type: "text", value: "12345678" },
+      { key: "vat", group: "bedrijf", label: "Btw-nummer", type: "text", value: "", placeholder: "NL000000000B00" },
+      { key: "number", group: "bedrijf", label: "Klantnummer", readonly: true, quiet: true, value: "K-1001", title: "Vast nummer, toegekend bij aanmaken" },
+      { key: "note", label: "Notitie", type: "text", value: "Factuur altijd met inkoopnummer (PO) van de klant; bij vragen Femke bellen." },
     ];
+    const PEPPOL = { id: "0106:12345678", format: "UBL", checked: "12 dec 2026, 07:55", justChecked: false };
     const BRANCHES = [
       { name: "Kantoor Groningen", street: "Voorbeeldstraat 12", zip: "9711 AA", city: "Groningen", country: "Nederland", email: "" },
       { name: "Werkplaats Assen", street: "Stationsplein 4", zip: "9401 LB", city: "Assen", country: "Nederland", email: "werkplaats.assen@example.com" },
@@ -664,50 +663,63 @@
     if (ONE_BRANCH_DEMO) BRANCHES.length = 1;
     let editing = null, justSaved = null, savedTimer = null;
     const PENCIL = '<svg class="h-3.5 w-3.5 shrink-0 text-slate-400 opacity-0 group-hover/val:opacity-100 group-focus-visible/val:opacity-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z" /></svg>';
-    const SAVED = '<span class="font-normal text-emerald-700">· Opgeslagen</span>';
+    const SAVED = '<span class="ml-1 font-normal text-emerald-700">Opgeslagen</span>';
+    const SAVED_INLINE = '<span class="shrink-0 text-[0.8125rem] text-emerald-700">Opgeslagen</span>';
     const inputCls = "h-9 min-w-0 rounded-md border border-slate-300 bg-white px-2.5 text-[0.9375rem] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15";
     const saveBtn = '<button type="submit" class="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900">Opslaan</button>';
     const cancelBtn = '<button type="button" data-cancel class="h-9 px-2 text-[0.875rem] text-slate-500 hover:text-slate-800">Annuleren</button>';
+    // Compacte Opslaan/Annuleren naast het invoerveld, zodat de regel even hoog blijft
+    const ICON_BTN = "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30";
+    const saveIcon = `<button type="submit" aria-label="Opslaan" title="Opslaan (Enter)" class="${ICON_BTN}"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg></button>`;
+    const cancelIcon = `<button type="button" data-cancel aria-label="Annuleren" title="Annuleren (Escape)" class="${ICON_BTN}"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg></button>`;
     const display = (f) => f.suffix ? `${f.value} ${f.suffix}` : f.value;
     const addrLine = (b) => `${b.street}, ${b.zip} ${b.city}${b.country && b.country !== "Nederland" ? ", " + b.country : ""}`;
     const branchInput = (b, k, label, extra = "", ph = "") => `<label class="block min-w-0 ${extra}"><span class="text-[0.75rem] font-medium text-slate-500">${label}</span><input data-b="${k}" type="${k === "email" ? "email" : "text"}" value="${esc(b[k])}" placeholder="${ph}" class="${inputCls} mt-1 w-full" /></label>`;
-    const valueBtn = (key, label, inner) => `<button type="button" data-edit="${key}" aria-label="${label} wijzigen" class="group/val -ml-1.5 inline-flex max-w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-[0.9375rem] hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">${inner}${PENCIL}</button>`;
+    // Eén regel: vaste labelkolom links (slate-500), waarde rechts (slate-900); waarden beginnen in elke regel op dezelfde plek
+    const row = (dt, dd) => `<div class="group/row grid grid-cols-[9rem_minmax(0,1fr)] items-start gap-x-3 py-1"><dt class="pt-2 text-[0.875rem] text-slate-500">${dt}</dt><dd class="min-w-0">${dd}</dd></div>`;
+    const CELL = "flex min-h-9 items-center px-2 py-1.5 text-[0.9375rem]";
+    const QUIET_ACTION = "text-[0.8125rem] text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-slate-800";
+    const valueBtn = (key, label, inner) => `<button type="button" data-edit="${key}" aria-label="${label} wijzigen" class="group/val flex w-full min-h-9 items-center gap-2 rounded-md px-2 py-1.5 text-left text-[0.9375rem] text-slate-900 hover:bg-slate-50 focus:outline-none focus-visible:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-500/30">${inner}${justSaved === key ? SAVED_INLINE : ""}<span class="ml-auto pl-1">${PENCIL}</span></button>`;
+    const numeric = (f) => ["term", "kvk", "phone", "vat"].includes(f.key);
 
     // Adres (klant met één vestiging): ter plekke wijzigen; "Vestiging toevoegen" maakt er een klant met meerdere vestigingen van
     function renderAddr(f) {
       const b = BRANCHES[0];
-      if (editing === "addr") return `<div class="min-w-0 sm:col-span-2">
-          <dt class="text-[0.75rem] font-medium text-slate-500">${f.label}</dt>
-          <dd><form data-edit-form="addr" novalidate class="mt-1">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${branchInput(b, "street", "Straat en huisnummer", "sm:col-span-2")}${branchInput(b, "zip", "Postcode")}${branchInput(b, "city", "Plaats")}${branchInput(b, "country", "Land")}</div>
+      if (editing === "addr") return row(f.label, `<form data-edit-form="addr" novalidate class="py-0.5">
+            <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-2">${branchInput(b, "street", "Straat en huisnummer", "sm:col-span-2")}${branchInput(b, "zip", "Postcode")}${branchInput(b, "city", "Plaats")}${branchInput(b, "country", "Land", "sm:col-span-2")}</div>
             <div class="mt-2 flex flex-wrap items-center gap-2">${saveBtn}${cancelBtn}<p data-error class="hidden text-[0.8125rem] text-rose-700"></p></div>
-          </form></dd></div>`;
-      return `<div class="min-w-0">
-          <dt class="flex flex-wrap items-center gap-1.5 text-[0.75rem] font-medium text-slate-500">${f.label}${justSaved === "addr" ? SAVED : ""}<button type="button" data-add-branch class="font-normal text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-slate-800">Vestiging toevoegen</button></dt>
-          <dd class="mt-0.5">${valueBtn("addr", f.label, `<span class="min-w-0 break-words">${esc(addrLine(b))}</span>`)}</dd>
-        </div>`;
+          </form>`);
+      return row(f.label, `${valueBtn("addr", f.label, `<span class="min-w-0 break-words">${esc(b.street)}<br />${esc(b.zip)} ${esc(b.city)}${b.country && b.country !== "Nederland" ? "<br />" + esc(b.country) : ""}</span>`)}
+          <div class="px-2 pb-1"><button type="button" data-add-branch class="${QUIET_ACTION}">Vestiging toevoegen</button></div>`);
+    }
+    function renderPeppol(f) {
+      return row(f.label, `<div class="${CELL} flex-wrap gap-x-3 gap-y-1">
+          <span class="inline-flex items-center gap-1.5 font-medium text-emerald-700" title="Gecontroleerd ${PEPPOL.justChecked ? "zojuist" : PEPPOL.checked} (${PEPPOL.format})"><span class="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true"></span>Bereikbaar</span>
+          <span class="tabular-nums text-slate-500">${PEPPOL.id}</span>
+          ${PEPPOL.justChecked ? '<span class="ml-auto text-[0.8125rem] text-emerald-700">Gecontroleerd</span>' : `<button type="button" data-peppol-recheck class="ml-auto sr-only group-hover/row:not-sr-only focus:not-sr-only ${QUIET_ACTION}">Opnieuw controleren</button>`}
+        </div>`);
+    }
+    function renderField(f) {
+      if (f.key === "addr") return renderAddr(f);
+      if (f.key === "peppol") return renderPeppol(f);
+      if (f.key === "branches") return row(f.label, `<div class="${CELL}"><button type="button" data-goto-tab="vestigingen" class="text-slate-900 underline decoration-slate-300 underline-offset-2 hover:decoration-slate-600">${BRANCHES.length} vestigingen</button></div>`);
+      if (f.readonly) return row(f.label, `<div class="${CELL} ${f.quiet ? "text-slate-500" : "text-slate-900"} tabular-nums"${f.title ? ` title="${f.title}"` : ""}>${esc(f.value)}</div>`);
+      if (editing === f.key) {
+        const ctl = f.type === "select"
+          ? `<select id="edit-input" aria-describedby="edit-error" class="${inputCls} w-full flex-1 px-2">${f.options.map((o) => `<option ${o === f.value ? "selected" : ""}>${o}</option>`).join("")}</select>`
+          : `<input id="edit-input" type="${f.type}" value="${esc(f.value)}" aria-describedby="edit-error" ${f.placeholder ? `placeholder="${f.placeholder}"` : ""} ${f.type === "number" ? 'min="0" max="120"' : ""} class="${inputCls} px-2 ${f.type === "number" ? "w-20 tabular-nums" : "w-full flex-1"}" />`;
+        return row(`<label for="edit-input">${f.label}</label>`, `<form data-edit-form="${f.key}" novalidate class="flex items-center gap-1">${ctl}${f.suffix ? `<span class="ml-1 mr-auto text-[0.9375rem] text-slate-500">${f.suffix}</span>` : ""}${saveIcon}${cancelIcon}</form>
+            <p id="edit-error" data-error class="hidden px-2 pt-1 text-[0.8125rem] text-rose-700"></p>`);
+      }
+      return row(f.label, valueBtn(f.key, f.label, f.value ? `<span class="min-w-0 break-words ${numeric(f) ? "tabular-nums" : ""}">${esc(display(f))}</span>` : '<span class="text-slate-400">Toevoegen</span>'));
     }
     function renderFields() {
-      document.getElementById("fields").innerHTML = FIELDS.filter((f) => f.key !== "addr" || BRANCHES.length === 1).map((f) => {
-        if (f.key === "addr") return renderAddr(f);
-        if (f.readonly) return `<div class="min-w-0">
-          <dt class="text-[0.75rem] font-medium text-slate-500">${f.label}</dt>
-          <dd class="mt-0.5 py-1 text-[0.9375rem] text-slate-600 tabular-nums"${f.title ? ` title="${f.title}"` : ""}>${esc(f.value)}</dd></div>`;
-        const wide = f.wide ? "col-span-full" : "";
-        if (editing === f.key) {
-          const ctl = f.type === "select"
-            ? `<select id="edit-input" class="${inputCls} flex-1 basis-40">${f.options.map((o) => `<option ${o === f.value ? "selected" : ""}>${o}</option>`).join("")}</select>`
-            : `<input id="edit-input" type="${f.type}" value="${esc(f.value)}" ${f.placeholder ? `placeholder="${f.placeholder}"` : ""} ${f.type === "number" ? 'min="0" max="120"' : ""} class="${inputCls} ${f.type === "number" ? "w-24" : "flex-1 basis-48"}" />`;
-          return `<div class="min-w-0 ${wide}">
-            <dt><label for="edit-input" class="text-[0.75rem] font-medium text-slate-500">${f.label}</label></dt>
-            <dd><form data-edit-form="${f.key}" novalidate class="mt-1 flex flex-wrap items-center gap-2">${ctl}${f.suffix ? `<span class="text-slate-500">${f.suffix}</span>` : ""}${saveBtn}${cancelBtn}</form>
-            <p data-error class="mt-1 hidden text-[0.8125rem] text-rose-700"></p></dd></div>`;
-        }
-        return `<div class="min-w-0 ${wide}">
-          <dt class="flex items-center gap-1.5 text-[0.75rem] font-medium text-slate-500">${f.label}${f.hint ? `<span class="font-normal text-slate-400">· ${f.hint}</span>` : ""}${justSaved === f.key ? SAVED : ""}</dt>
-          <dd class="mt-0.5">${valueBtn(f.key, f.label, f.value ? `<span class="min-w-0 break-words ${f.type === "number" || f.key === "kvk" || f.key === "phone" ? "tabular-nums" : ""}">${esc(display(f))}</span>` : '<span class="text-slate-500 underline decoration-slate-300 underline-offset-2">Toevoegen</span>')}</dd>
-        </div>`;
-      }).join("");
+      const visible = (f) => (f.key !== "addr" || BRANCHES.length === 1) && (f.key !== "branches" || BRANCHES.length > 1);
+      document.getElementById("fields").innerHTML = GROUPS.map(([g, title]) => `<section aria-labelledby="group-${g}" class="min-w-0">
+          <h3 id="group-${g}" class="pb-1 text-[0.9375rem] font-semibold text-slate-900">${title}</h3>
+          <dl class="divide-y divide-slate-100">${FIELDS.filter((f) => f.group === g && visible(f)).map(renderField).join("")}</dl>
+        </section>`).join("");
+      document.getElementById("note-field").innerHTML = renderField(FIELDS.find((f) => f.key === "note"));
     }
     function renderBranches() {
       const mainEmail = FIELDS.find((f) => f.key === "email").value;
@@ -736,7 +748,6 @@
     function renderHead() {
       const val = (k) => FIELDS.find((f) => f.key === k).value;
       document.getElementById("client-name").textContent = val("name");
-      document.getElementById("client-meta").textContent = val("number") + " · " + BRANCHES[0].city;
       document.getElementById("client-archived").hidden = !archived;
     }
     function renderData() {
@@ -760,7 +771,12 @@
       clearTimeout(savedTimer);
       savedTimer = setTimeout(() => { justSaved = null; if (!editing) renderData(); }, 2500);
     }
-    function showError(form, msg) { const p = form.parentElement.querySelector("[data-error]") || form.querySelector("[data-error]"); p.textContent = msg; p.classList.remove("hidden"); }
+    function showError(form, msg) {
+      const p = form.parentElement.querySelector("[data-error]") || form.querySelector("[data-error]");
+      p.textContent = msg; p.classList.remove("hidden");
+      const input = form.querySelector("#edit-input");
+      if (input) { input.setAttribute("aria-invalid", "true"); input.classList.add("border-rose-400"); input.focus(); }
+    }
     function saveField(form) {
       const f = FIELDS.find((x) => x.key === form.dataset.editForm);
       const v = form.querySelector("#edit-input").value.trim();
@@ -772,7 +788,7 @@
       if (v !== old) {
         f.value = v;
         const show = (x) => f.suffix ? `${x} ${f.suffix}` : x;
-        addEvent(!old ? `${f.label} toegevoegd: ${show(v)}` : !v ? `${f.label} verwijderd` : f.key === "note" ? "Interne notitie gewijzigd" : `${f.label} gewijzigd van ${show(old)} naar ${show(v)}`);
+        addEvent(!old ? `${f.label} toegevoegd: ${show(v)}` : !v ? `${f.label} verwijderd` : f.key === "note" ? "Notitie gewijzigd" : `${f.label} gewijzigd van ${show(old)} naar ${show(v)}`);
         if (f.key === "name") { document.querySelector("#page-title h1").textContent = v; document.title = "Klant · " + v; }
         flashSaved(f.key, f.label);
       }
@@ -810,6 +826,9 @@
     const tabsSection = document.getElementById("client-tabs");
     tabsSection.addEventListener("click", (e) => {
       if (e.target.closest("[data-add-branch]")) return addBranch();
+      const go = e.target.closest("[data-goto-tab]");
+      if (go) { showTab(go.dataset.gotoTab); return document.querySelector(`[data-tab="${go.dataset.gotoTab}"]`).focus(); }
+      if (e.target.closest("[data-peppol-recheck]")) return recheckPeppol();
       const ed = e.target.closest("[data-edit]");
       if (ed) return startEdit(ed.dataset.edit);
       if (e.target.closest("[data-cancel]")) stopEdit();
@@ -828,17 +847,21 @@
       showTab("vestigingen");
       renderData();
     }
-    document.getElementById("peppol-recheck").addEventListener("click", () => {
-      const el = document.getElementById("peppol-checked");
-      el.textContent = "zojuist"; el.title = "";
+    // Peppol opnieuw controleren: kort "Gecontroleerd" op de plek van de actie, daarna weer de actie (bij hover/focus)
+    let peppolTimer = null;
+    function recheckPeppol() {
+      PEPPOL.justChecked = true;
       addEvent("Peppol gecontroleerd: bereikbaar");
-    });
+      renderFields();
+      document.getElementById("saved-status").textContent = "Peppol gecontroleerd: bereikbaar";
+      clearTimeout(peppolTimer);
+      peppolTimer = setTimeout(() => { PEPPOL.justChecked = false; PEPPOL.checked = "zojuist"; if (!editing) renderFields(); }, 2500);
+    }
 
     // ---------- Archiveren (onderaan Klantgegevens; nogmaals klikken zet terug) ----------
     let archived = false;
     document.getElementById("archive-btn").addEventListener("click", () => {
       archived = !archived;
-      document.getElementById("archived-badge").hidden = !archived;
       renderHead();
       document.querySelector("[data-archive-label]").textContent = archived ? "Terugzetten uit archief" : "Archiveren";
       addEvent(archived ? "Klant gearchiveerd" : "Klant teruggezet uit archief");
