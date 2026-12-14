@@ -18,7 +18,7 @@
 <body data-nav="settings" class="min-h-screen text-slate-900">
   <!-- APP-FRAME START -->
   <div class="min-h-screen lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
-    <aside class="hidden lg:flex lg:flex-col border-r border-slate-200 bg-white">
+    <aside data-sidebar class="hidden lg:flex lg:flex-col border-r border-slate-200 bg-white">
       <div class="h-14 flex items-center gap-2 px-5 border-b border-slate-100">
         <span class="h-7 w-7 rounded-lg bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center">N</span>
         <span class="text-[1rem] font-semibold tracking-tight">NewAdmin</span>
@@ -56,14 +56,27 @@
     </aside>
     <div class="min-w-0 flex flex-col">
       <header class="h-14 sticky top-0 z-10 flex items-center gap-3 border-b border-slate-200 bg-white/90 backdrop-blur px-4 sm:px-6">
-        <button class="lg:hidden h-8 w-8 rounded-md border border-slate-200 text-slate-600" aria-label="Menu openen">≡</button>
+        <button type="button" data-sidebar-toggle aria-expanded="false" class="lg:hidden h-8 w-8 rounded-md border border-slate-200 text-slate-600" aria-label="Menu openen">≡</button>
         <div class="flex-1 max-w-md">
           <label class="sr-only" for="global-search">Zoeken</label>
           <input id="global-search" type="search" placeholder="Zoek klant, factuur of bedrag…" class="w-full h-9 rounded-md border border-slate-200 bg-slate-50 px-3 text-[0.875rem] placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
         </div>
         <div class="ml-auto flex items-center gap-2">
-          <a href="documents.html" class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">+ Nieuw</a>
-          <button class="h-9 w-9 rounded-full bg-slate-100 text-[0.8125rem] font-semibold text-slate-700" aria-label="Accountmenu">SV</button>
+          <details data-menu class="relative">
+            <summary class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700 cursor-pointer list-none [&::-webkit-details-marker]:hidden">+ Nieuw</summary>
+            <div class="absolute right-0 z-20 mt-1 w-44 rounded-md border border-slate-200 bg-white py-1 text-[0.875rem] shadow-lg">
+              <a href="document.html#offerte" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Nieuwe offerte</a>
+              <a href="documents.html#nieuwe-factuur" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Nieuwe factuur</a>
+              <a href="clients.html#nieuwe-klant" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Nieuwe klant</a>
+            </div>
+          </details>
+          <details data-menu class="relative">
+            <summary class="h-9 w-9 inline-flex items-center justify-center rounded-full bg-slate-100 text-[0.8125rem] font-semibold text-slate-700 cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="Accountmenu">SV</summary>
+            <div class="absolute right-0 z-20 mt-1 w-44 rounded-md border border-slate-200 bg-white py-1 text-[0.875rem] shadow-lg">
+              <a href="account-profile.html" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Mijn account</a>
+              <a href="auth-login.html" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Uitloggen</a>
+            </div>
+          </details>
         </div>
       </header>
       <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
@@ -164,7 +177,7 @@
               <ul class="divide-y divide-slate-100 text-[0.875rem]">
                 <li class="px-5 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                   <div class="min-w-0 flex-1">
-                    <div class="font-medium text-slate-900">lisa@example.com</div>
+                    <a href="auth-invitation.html" class="block font-medium text-slate-900 hover:text-indigo-700">lisa@example.com</a>
                     <div class="text-[0.8125rem] text-slate-500">Boekhouder · verstuurd 10 dec. 2026 · verloopt over 3 dagen</div>
                   </div>
                   <div class="flex gap-1.5">
@@ -196,6 +209,24 @@
         link.classList.add("bg-indigo-50", "text-indigo-700", "font-medium");
         link.setAttribute("aria-current", "page");
       }
+    }
+    // Menu's in de kopbalk (+ Nieuw, account): één tegelijk open, sluit bij klik ernaast of Escape
+    const menus = document.querySelectorAll("details[data-menu]");
+    for (const menu of menus) menu.addEventListener("toggle", () => { if (menu.open) for (const m of menus) if (m !== menu) m.open = false; });
+    document.addEventListener("click", (e) => { for (const m of menus) if (m.open && !m.contains(e.target)) m.open = false; });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") for (const m of menus) m.open = false; });
+    // Mobiel: zijbalk tonen en verbergen
+    const menuBtn = document.querySelector("[data-sidebar-toggle]");
+    if (menuBtn) menuBtn.addEventListener("click", () => {
+      const open = document.querySelector("[data-sidebar]").classList.toggle("hidden") === false;
+      menuBtn.setAttribute("aria-expanded", open);
+    });
+    // Klikbare tabelrijen: een klik op de rij volgt de link in de rij (toetsenbord gaat via die link)
+    for (const row of document.querySelectorAll("tr[data-row-link]")) {
+      const link = row.querySelector("a[href]");
+      if (!link) continue;
+      row.style.cursor = "pointer";
+      row.addEventListener("click", (e) => { if (!e.target.closest("a, button, input, select, textarea, label")) link.click(); });
     }
   </script>
 </body>

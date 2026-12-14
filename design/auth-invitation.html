@@ -37,7 +37,7 @@
           <p class="mt-3 text-[0.8125rem] text-slate-500">Als Boekhouder kun je facturen, betalingen en de bank inzien en verwerken. Instellingen en gebruikers beheren kan niet.</p>
 
           <h1 id="new-title" class="mt-5 text-[1rem] font-semibold">Maak je account aan</h1>
-          <form class="mt-3 space-y-4" action="#" method="post" novalidate>
+          <form class="mt-3 space-y-4" action="home.html" method="post" onsubmit="location.href=this.getAttribute('action'); return false;" novalidate>
             <div>
               <label for="inv-email" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">E-mailadres</label>
               <input id="inv-email" type="email" value="ruben@example.com" readonly aria-describedby="inv-email-hint"
@@ -57,7 +57,7 @@
             </div>
             <label class="flex items-start gap-2 text-[0.875rem] text-slate-600 leading-snug">
               <input type="checkbox" name="terms" required class="mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 shrink-0" />
-              <span>Ik ga akkoord met de <a href="#" class="font-medium text-indigo-600 hover:text-indigo-800">algemene voorwaarden</a>.</span>
+              <span>Ik ga akkoord met de <a href="index.html#voorwaarden" class="font-medium text-indigo-600 hover:text-indigo-800">algemene voorwaarden</a>.</span>
             </label>
             <button type="submit" class="w-full h-9 rounded-md bg-indigo-600 text-[0.875rem] font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">Account aanmaken en accepteren</button>
           </form>
@@ -80,7 +80,7 @@
 
           <h2 id="exist-title" class="mt-5 text-[1rem] font-semibold">Log in om te accepteren</h2>
           <p class="mt-1 text-[0.8125rem] text-slate-500">Voorbeeld Studio verschijnt daarna naast je andere organisaties.</p>
-          <form class="mt-3 space-y-4" action="#" method="post" novalidate>
+          <form class="mt-3 space-y-4" action="home.html" method="post" onsubmit="location.href=this.getAttribute('action'); return false;" novalidate>
             <div>
               <label for="ex-email" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">E-mailadres</label>
               <input id="ex-email" type="email" value="ruben@example.com" readonly
@@ -95,7 +95,7 @@
                 class="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
             </div>
             <button type="submit" class="w-full h-9 rounded-md bg-indigo-600 text-[0.875rem] font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">Inloggen en accepteren</button>
-            <button type="button" class="w-full h-9 rounded-md border border-slate-200 bg-white text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Inloggen met passkey</button>
+            <a href="home.html" class="w-full h-9 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Inloggen met passkey</a>
           </form>
           <div class="mt-4 border-t border-slate-100 pt-3 flex items-center justify-between text-[0.8125rem]">
             <span class="text-slate-400">Geldig tot <span class="tabular-nums">21-12-2026</span></span>

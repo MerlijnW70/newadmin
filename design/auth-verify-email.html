@@ -64,7 +64,7 @@
           <p class="mt-1 text-[0.875rem] text-slate-500 leading-relaxed">
             Bevestigingslinks zijn <span class="tabular-nums">24</span> uur geldig, en elke link werkt maar één keer. Vraag een nieuwe aan.
           </p>
-          <form class="mt-5 space-y-3 text-left" action="#" method="post" novalidate>
+          <form class="mt-5 space-y-3 text-left" action="#exp-title" method="post" onsubmit="location.href=this.getAttribute('action'); return false;" novalidate>
             <div>
               <label for="exp-email" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">E-mailadres</label>
               <input id="exp-email" name="email" type="email" autocomplete="email" value="sanne@example.com"

@@ -31,7 +31,7 @@
           <h1 id="login-title" class="text-xl font-semibold tracking-tight">Inloggen</h1>
           <p class="mt-1 text-[0.875rem] text-slate-500">Welkom terug. Log in om verder te gaan.</p>
 
-          <form class="mt-5 space-y-4" action="#" method="post" novalidate>
+          <form class="mt-5 space-y-4" action="home.html" method="post" onsubmit="location.href=this.getAttribute('action'); return false;" novalidate>
             <div>
               <label for="login-email" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">E-mailadres</label>
               <input id="login-email" name="email" type="email" autocomplete="username" placeholder="naam@example.com"
@@ -52,10 +52,10 @@
             <span class="h-px flex-1 bg-slate-200"></span>of<span class="h-px flex-1 bg-slate-200"></span>
           </div>
 
-          <button type="button" class="w-full h-9 inline-flex items-center justify-center gap-2 rounded-md border border-slate-200 bg-white text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+          <a href="home.html" class="w-full h-9 inline-flex items-center justify-center gap-2 rounded-md border border-slate-200 bg-white text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
             <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/></svg>
             Inloggen met passkey
-          </button>
+          </a>
         </div>
         <p class="mt-4 text-center text-[0.875rem] text-slate-500">
           Nog geen account? <a href="auth-register.html" class="font-medium text-indigo-600 hover:text-indigo-800">Account aanmaken</a>
@@ -71,7 +71,7 @@
             <svg class="w-4 h-4 mt-px shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
             <span>E-mailadres of wachtwoord klopt niet.</span>
           </div>
-          <form class="mt-4 space-y-4" action="#" method="post" novalidate>
+          <form class="mt-4 space-y-4" action="home.html" method="post" onsubmit="location.href=this.getAttribute('action'); return false;" novalidate>
             <div>
               <label for="err-email" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">E-mailadres</label>
               <input id="err-email" type="email" value="sanne@example.com" aria-invalid="true" aria-describedby="err-help"
@@ -94,7 +94,7 @@
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
           <h2 id="mfa-title" class="text-xl font-semibold tracking-tight">Tweestapsverificatie</h2>
           <p class="mt-1 text-[0.875rem] text-slate-500">Vul de 6-cijferige code in uit je authenticator-app.</p>
-          <form class="mt-5 space-y-4" action="#" method="post" novalidate>
+          <form class="mt-5 space-y-4" action="home.html" method="post" onsubmit="location.href=this.getAttribute('action'); return false;" novalidate>
             <div>
               <label for="mfa-code" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">Verificatiecode</label>
               <input id="mfa-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000"
@@ -107,8 +107,8 @@
             <button type="submit" class="w-full h-9 rounded-md bg-indigo-600 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Bevestigen</button>
           </form>
           <div class="mt-4 flex items-center justify-between text-[0.8125rem]">
-            <a href="#" class="font-medium text-indigo-600 hover:text-indigo-800">Herstelcode gebruiken</a>
-            <a href="#" class="text-slate-500 hover:text-slate-800">Terug naar inloggen</a>
+            <a href="#mfa-title" class="font-medium text-indigo-600 hover:text-indigo-800">Herstelcode gebruiken</a>
+            <a href="auth-login.html" class="text-slate-500 hover:text-slate-800">Terug naar inloggen</a>
           </div>
         </div>
       </section>

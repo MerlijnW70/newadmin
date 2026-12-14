@@ -29,7 +29,7 @@
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
           <h1 id="req-title" class="text-xl font-semibold tracking-tight">Wachtwoord vergeten</h1>
           <p class="mt-1 text-[0.875rem] text-slate-500">Vul je e-mailadres in. We sturen je een link om een nieuw wachtwoord te kiezen.</p>
-          <form class="mt-5 space-y-4" action="#" method="post" novalidate>
+          <form class="mt-5 space-y-4" action="#sent-title" method="post" onsubmit="location.href=this.getAttribute('action'); return false;" novalidate>
             <div>
               <label for="req-email" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">E-mailadres</label>
               <input id="req-email" name="email" type="email" autocomplete="email" placeholder="naam@example.com"
@@ -65,7 +65,7 @@
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
           <h2 id="new-title" class="text-xl font-semibold tracking-tight">Nieuw wachtwoord</h2>
           <p class="mt-1 text-[0.875rem] text-slate-500">Voor <span class="font-medium text-slate-800">sanne@example.com</span></p>
-          <form class="mt-5 space-y-4" action="#" method="post" novalidate>
+          <form class="mt-5 space-y-4" action="auth-login.html" method="post" onsubmit="location.href=this.getAttribute('action'); return false;" novalidate>
             <div>
               <label for="new-pw" class="block text-[0.8125rem] font-medium text-slate-700 mb-1">Nieuw wachtwoord</label>
               <input id="new-pw" name="password" type="password" autocomplete="new-password" value="voorbeeldzin-lang" aria-describedby="new-pw-hint"

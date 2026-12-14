@@ -19,7 +19,7 @@
   <!-- APP-FRAME: kopieer alles tussen APP-FRAME START en APP-FRAME END naar elk ingelogd scherm. -->
   <!-- APP-FRAME START -->
   <div class="min-h-screen lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
-    <aside class="hidden lg:flex lg:flex-col border-r border-slate-200 bg-white">
+    <aside data-sidebar class="hidden lg:flex lg:flex-col border-r border-slate-200 bg-white">
       <div class="h-14 flex items-center gap-2 px-5 border-b border-slate-100">
         <span class="h-7 w-7 rounded-lg bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center">N</span>
         <span class="text-[1rem] font-semibold tracking-tight">NewAdmin</span>
@@ -57,14 +57,27 @@
     </aside>
     <div class="min-w-0 flex flex-col">
       <header class="h-14 sticky top-0 z-10 flex items-center gap-3 border-b border-slate-200 bg-white/90 backdrop-blur px-4 sm:px-6">
-        <button class="lg:hidden h-8 w-8 rounded-md border border-slate-200 text-slate-600" aria-label="Menu openen">≡</button>
+        <button type="button" data-sidebar-toggle aria-expanded="false" class="lg:hidden h-8 w-8 rounded-md border border-slate-200 text-slate-600" aria-label="Menu openen">≡</button>
         <div class="flex-1 max-w-md">
           <label class="sr-only" for="global-search">Zoeken</label>
           <input id="global-search" type="search" placeholder="Zoek klant, factuur of bedrag…" class="w-full h-9 rounded-md border border-slate-200 bg-slate-50 px-3 text-[0.875rem] placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
         </div>
         <div class="ml-auto flex items-center gap-2">
-          <a href="documents.html" class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">+ Nieuw</a>
-          <button class="h-9 w-9 rounded-full bg-slate-100 text-[0.8125rem] font-semibold text-slate-700" aria-label="Accountmenu">SV</button>
+          <details data-menu class="relative">
+            <summary class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700 cursor-pointer list-none [&::-webkit-details-marker]:hidden">+ Nieuw</summary>
+            <div class="absolute right-0 z-20 mt-1 w-44 rounded-md border border-slate-200 bg-white py-1 text-[0.875rem] shadow-lg">
+              <a href="document.html#offerte" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Nieuwe offerte</a>
+              <a href="documents.html#nieuwe-factuur" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Nieuwe factuur</a>
+              <a href="clients.html#nieuwe-klant" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Nieuwe klant</a>
+            </div>
+          </details>
+          <details data-menu class="relative">
+            <summary class="h-9 w-9 inline-flex items-center justify-center rounded-full bg-slate-100 text-[0.8125rem] font-semibold text-slate-700 cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="Accountmenu">SV</summary>
+            <div class="absolute right-0 z-20 mt-1 w-44 rounded-md border border-slate-200 bg-white py-1 text-[0.875rem] shadow-lg">
+              <a href="account-profile.html" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Mijn account</a>
+              <a href="auth-login.html" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Uitloggen</a>
+            </div>
+          </details>
         </div>
       </header>
       <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
@@ -72,7 +85,17 @@
         <h1 class="text-xl font-semibold tracking-tight">AI en automatisering</h1>
         <p class="mt-1 text-[0.875rem] text-slate-500">Bepaal per onderdeel hoeveel de AI zelf mag doen. Handmatig werken blijft altijd mogelijk.</p>
 
-        <form class="mt-6 space-y-6" onsubmit="return false">
+        <div class="mt-6 lg:grid lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-8">
+          <nav aria-label="Instellingen" class="-mx-4 px-4 lg:mx-0 lg:px-0 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 text-[0.875rem]">
+            <a href="settings-organization.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Organisatie</a>
+            <a href="settings-numbering.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Nummering</a>
+            <a href="settings-members.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Gebruikers</a>
+            <a href="settings-imports.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Importeren</a>
+            <a href="settings-audit.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Auditlog</a>
+            <a href="settings-deliveries.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Verzendingen</a>
+            <a href="ai-settings.html" aria-current="page" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 bg-indigo-50 text-indigo-700 font-medium">Assistent</a>
+          </nav>
+        <form class="min-w-0 mt-4 lg:mt-0 space-y-6" onsubmit="return false">
           <!-- Autonomie -->
           <section class="bg-white rounded-xl border border-slate-200 shadow-sm" aria-labelledby="auto-title">
             <div class="border-b border-slate-100 px-4 sm:px-5 py-4">
@@ -117,7 +140,7 @@
                 <h2 id="agents-title" class="text-[0.9375rem] font-semibold">Agents en koppelingen</h2>
                 <p class="mt-0.5 text-[0.875rem] text-slate-500">Apps en agents met toegang via OAuth. Ze volgen dezelfde autonomie-instellingen als hierboven.</p>
               </div>
-              <button type="button" class="h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Agent koppelen</button>
+              <a href="auth-consent.html" class="h-9 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Agent koppelen</a>
             </div>
             <ul class="divide-y divide-slate-100">
               <li class="flex flex-wrap items-start justify-between gap-3 px-4 sm:px-5 py-4">
@@ -158,6 +181,7 @@
             <button type="submit" class="h-9 rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Opslaan</button>
           </div>
         </form>
+        </div>
 
         <template id="group-tpl">
           <div class="grid gap-3 px-4 sm:px-5 py-4 lg:grid-cols-[13.75rem_minmax(0,1fr)]">
@@ -221,6 +245,24 @@
         link.classList.add("bg-indigo-50", "text-indigo-700", "font-medium");
         link.setAttribute("aria-current", "page");
       }
+    }
+    // Menu's in de kopbalk (+ Nieuw, account): één tegelijk open, sluit bij klik ernaast of Escape
+    const menus = document.querySelectorAll("details[data-menu]");
+    for (const menu of menus) menu.addEventListener("toggle", () => { if (menu.open) for (const m of menus) if (m !== menu) m.open = false; });
+    document.addEventListener("click", (e) => { for (const m of menus) if (m.open && !m.contains(e.target)) m.open = false; });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") for (const m of menus) m.open = false; });
+    // Mobiel: zijbalk tonen en verbergen
+    const menuBtn = document.querySelector("[data-sidebar-toggle]");
+    if (menuBtn) menuBtn.addEventListener("click", () => {
+      const open = document.querySelector("[data-sidebar]").classList.toggle("hidden") === false;
+      menuBtn.setAttribute("aria-expanded", open);
+    });
+    // Klikbare tabelrijen: een klik op de rij volgt de link in de rij (toetsenbord gaat via die link)
+    for (const row of document.querySelectorAll("tr[data-row-link]")) {
+      const link = row.querySelector("a[href]");
+      if (!link) continue;
+      row.style.cursor = "pointer";
+      row.addEventListener("click", (e) => { if (!e.target.closest("a, button, input, select, textarea, label")) link.click(); });
     }
   </script>
 </body>
