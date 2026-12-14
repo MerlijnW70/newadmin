@@ -19,8 +19,7 @@ export const tokens = {
     "warning": "#b45309",
     "warning-contrast": "#ffffff",
     "focus": "#6366f1",
-    "discount": "#be123c",
-    "discount-surface": "#fff1f2",
+    "discount": "#047857",
     "optional": "#92400e",
     "optional-surface": "#fffbeb",
     "selected": "#4f46e5",
@@ -96,4 +95,4 @@ export const tokens = {
   }
 } as const;
 
-export type ColorToken = "surface" | "surface-raised" | "surface-sunken" | "text" | "text-muted" | "text-inverse" | "border" | "border-strong" | "accent" | "accent-hover" | "accent-contrast" | "danger" | "danger-contrast" | "success" | "success-contrast" | "warning" | "warning-contrast" | "focus" | "discount" | "discount-surface" | "optional" | "optional-surface" | "selected" | "selected-surface" | "selected-contrast" | "saving" | "saving-surface";
+export type ColorToken = "surface" | "surface-raised" | "surface-sunken" | "text" | "text-muted" | "text-inverse" | "border" | "border-strong" | "accent" | "accent-hover" | "accent-contrast" | "danger" | "danger-contrast" | "success" | "success-contrast" | "warning" | "warning-contrast" | "focus" | "discount" | "optional" | "optional-surface" | "selected" | "selected-surface" | "selected-contrast" | "saving" | "saving-surface";

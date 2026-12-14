@@ -25,8 +25,7 @@ const PALETTE = {
   warning: "#b45309",
   "warning-contrast": "#ffffff",
   focus: "#6366f1",
-  discount: "#be123c",
-  "discount-surface": "#fff1f2",
+  discount: "#047857",
   optional: "#92400e",
   "optional-surface": "#fffbeb",
   selected: "#4f46e5",
@@ -95,7 +94,6 @@ describe("colour tokens (R1, R2)", () => {
   it("take the next darker shade where the design shade fails its contrast pair", () => {
     expect(contrastRatio("#cbd5e1", PALETTE["surface-raised"])).toBeLessThan(3);
     expect(contrastRatio("#94a3b8", PALETTE["surface-raised"])).toBeLessThan(3);
-    expect(contrastRatio("#e11d48", PALETTE["discount-surface"])).toBeLessThan(4.5);
     expect(contrastRatio(PALETTE["text-muted"], PALETTE.surface)).toBeGreaterThanOrEqual(4.5);
   });
 });

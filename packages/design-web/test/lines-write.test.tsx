@@ -289,6 +289,19 @@ describe("discount line (E7)", () => {
   });
 });
 
+describe("discount line colours (R2, E1)", () => {
+  it("keeps the green marker and amounts and leaves the title in the normal text colour", () => {
+    const css = readFileSync(join(DOCUMENT_DIR, "LineWrite.module.css"), "utf8");
+    const rules = [...css.matchAll(/([^{}]*)\{([^}]*)\}/g)]
+      .filter(([, selector]) => selector?.includes(".discount"))
+      .map(([, selector, body]) => [selector?.trim(), body?.trim()]);
+    expect(rules).toEqual([
+      [".discount", "border-left-color: var(--color-discount);"],
+      [".discount .number,\n.discount .net,\n.discount .symbol", "color: var(--color-discount);"],
+    ]);
+  });
+});
+
 describe("package quantity select (R3, E2)", () => {
   function packageSelect(tiers: SavedLine["tiers"]): HTMLSelectElement {
     const { client } = stub();

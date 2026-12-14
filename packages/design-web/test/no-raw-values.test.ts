@@ -9,6 +9,7 @@ const LENGTH = /(?<![\w.-])-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em)\b/gi;
 const INLINE_STYLE = /\bstyle\s*=/;
 const DECLARATION = /^\s*([a-z-]+)\s*:\s*([^;{]*?)\s*;?\s*$/i;
 const VARIABLE = /var\(--([a-z0-9-]+)\)/gi;
+const REFERENCE = /var\(\s*--([\w-]+)/gi;
 const COLOR_PROPERTY = /color|background|border|outline|shadow|text-decoration/;
 const BORDER_WIDTH_PROPERTY = /^border(?:-(?:top|right|bottom|left))?(?:-width)?$/;
 const NON_COLOR_KEYWORDS = new Set(["transparent", "currentcolor", "none", "solid", "medium", "underline"]);
@@ -25,9 +26,6 @@ function lengthAllowed(property: string, length: string): boolean {
 
 function declarationProblems(property: string, value: string, tokens: ReadonlySet<string>): string[] {
   const problems: string[] = [];
-  for (const [, name = ""] of value.matchAll(VARIABLE)) {
-    if (!tokens.has(name)) problems.push(`unknown token --${name}`);
-  }
   for (const [length] of value.matchAll(LENGTH)) {
     if (!lengthAllowed(property, length)) problems.push(`raw length ${length}`);
   }
@@ -40,6 +38,13 @@ function declarationProblems(property: string, value: string, tokens: ReadonlySe
   return problems;
 }
 
+function unknownTokens(line: string, tokens: ReadonlySet<string>): string[] {
+  return [...line.matchAll(REFERENCE)]
+    .map(([, name = ""]) => name)
+    .filter((name) => !tokens.has(name))
+    .map((name) => `unknown token --${name}`);
+}
+
 function lineProblems(file: string, line: string, tokens: ReadonlySet<string>): string[] {
   const problems: string[] = [];
   if (COLOR_LITERAL.test(line)) problems.push("colour literal");
@@ -48,6 +53,7 @@ function lineProblems(file: string, line: string, tokens: ReadonlySet<string>): 
     for (const [length] of line.matchAll(LENGTH)) problems.push(`raw length ${length}`);
     return problems;
   }
+  problems.push(...unknownTokens(line, tokens));
   const declaration = DECLARATION.exec(line);
   if (declaration === null) return problems;
   return [...problems, ...declarationProblems(declaration[1] ?? "", declaration[2] ?? "", tokens)];
@@ -60,7 +66,7 @@ function scan(file: string, text: string, tokens: ReadonlySet<string>): string[]
 }
 
 function scanned(path: string): boolean {
-  return path === "base.css" || path.endsWith(".module.css") || path.endsWith(".tsx");
+  return path.endsWith(".css") || path.endsWith(".tsx");
 }
 
 function sourceFiles(): string[] {
@@ -95,6 +101,9 @@ describe("no raw values", () => {
       ]),
     );
     expect(sourceFiles().every(scanned)).toBe(true);
+    expect(scanned("theme/plain.css")).toBe(true);
+    expect(scanned("theme/plain.scss")).toBe(false);
+    expect(scanned("theme/plain.ts")).toBe(false);
   });
 
   it("finds no raw values in the sources", () => {
@@ -198,6 +207,29 @@ describe("scanner", () => {
     expect(css("  padding: var(--space-4) var(--gap);")).toEqual(["x.module.css:2: unknown token --gap"]);
     expect(css("  max-width: var(--size-wide);")).toEqual(["x.module.css:2: unknown token --size-wide"]);
     expect(css("  max-width: 26rem;")).toEqual(["x.module.css:2: raw length 26rem"]);
+  });
+
+  it("rejects every reference to a token that tokens.css does not define", () => {
+    expect(tokens.has("color-discount")).toBe(true);
+    expect(tokens.has("color-discount-surface")).toBe(false);
+    expect(css("  background: var(--color-discount-surface);")).toEqual([
+      "x.module.css:2: unknown token --color-discount-surface",
+    ]);
+    expect(css("  background: var( --color-gone, var(--color-surface));")).toEqual([
+      "x.module.css:2: unknown token --color-gone",
+    ]);
+    expect(css("  color: var(--color-gone, var(--color-old));")).toEqual([
+      "x.module.css:2: unknown token --color-gone",
+      "x.module.css:2: unknown token --color-old",
+    ]);
+    expect(scan("a/b.css", ".a {\n  box-shadow:\n    0 0 0 1px var(--color-ring),\n    var(--shadow-sm);\n}", tokens)).toEqual([
+      "a/b.css:3: unknown token --color-ring",
+    ]);
+    expect(scan("a/b.css", "@media (min-width: 48rem) { .a { color: var(--color-gone); } }", tokens)).toEqual([
+      "a/b.css:1: unknown token --color-gone",
+    ]);
+    expect(tsx("const name = \"var(--color-gone)\";")).toEqual([]);
+    expect(css("  color: var(--color-discount);")).toEqual([]);
   });
 
   it("accepts tokens and the allowances", () => {

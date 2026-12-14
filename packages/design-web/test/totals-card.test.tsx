@@ -128,6 +128,35 @@ describe("TotalsCard (E10)", () => {
   });
 });
 
+describe("discount row colour (R2, E1)", () => {
+  it("shows the discount label and amount in the discount colour", () => {
+    const css = readFileSync(join(import.meta.dirname, "..", "src", "document", "TotalsCard.module.css"), "utf8");
+    const rule = /\n\.discount \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule.split("\n").map((line) => line.trim()).filter(Boolean)).toEqual([
+      "color: var(--color-discount);",
+      "font-weight: var(--font-weight-medium);",
+    ]);
+    const totals: TotalsPreview = {
+      linesNet: "90.00",
+      allowance: "0.00",
+      discount: "-10.00",
+      subtotal: "90.00",
+      vat: [{ category: "S", basisPoints: 2100, linesNet: "90.00", allowance: "0.00", taxable: "90.00", tax: "18.90" }],
+      vatTotal: "18.90",
+      total: "108.90",
+      optionalCount: 0,
+      optionalNet: "0.00",
+    };
+    for (const [locale, label] of [["en", "Discount"], ["nl", "Korting"]] as const) {
+      render(<TotalsCard totals={totals} docKind="quote" currency="EUR" locale={locale} />);
+      const row = screen.getByText(label).parentElement;
+      expect(row?.className).toBe(`${styles.row} ${styles.discount}`);
+      expect(rowValue(label)).toBe(formatMoney(locale, -1000n, "EUR"));
+      cleanup();
+    }
+  });
+});
+
 describe("number formatting", () => {
   it("formats amounts, prices, quantities and rates with the locale", () => {
     expect(formatAmount("nl", "-1234.50", "EUR")).toBe(formatMoney("nl", -123_450n, "EUR"));

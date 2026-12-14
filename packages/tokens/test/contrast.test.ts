@@ -18,7 +18,7 @@ const TEXT_PAIRS: ReadonlyArray<readonly [ColorToken, ColorToken]> = [
   ["danger", "surface-raised"],
   ["accent", "surface-raised"],
   ["discount", "surface-raised"],
-  ["discount", "discount-surface"],
+  ["discount", "surface"],
   ["optional", "optional-surface"],
   ["selected", "selected-surface"],
   ["selected-contrast", "selected"],

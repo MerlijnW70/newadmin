@@ -20,10 +20,6 @@
   background: var(--color-surface);
 }
 
-.discount {
-  background: var(--color-discount-surface);
-}
-
 .cell {
   display: flex;
   align-items: baseline;
@@ -52,7 +48,6 @@
   overflow-wrap: anywhere;
 }
 
-.discount .title,
 .discount .net,
 .discount .end {
   color: var(--color-discount);

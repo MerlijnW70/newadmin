@@ -3,10 +3,6 @@
   background: var(--color-surface-raised);
 }
 
-.discount {
-  background: var(--color-discount-surface);
-}
-
 .excluded {
   background: var(--color-surface);
 }
@@ -54,7 +50,6 @@
   overflow-wrap: anywhere;
 }
 
-.discount .title,
 .discount .net,
 .discount .end {
   color: var(--color-discount);

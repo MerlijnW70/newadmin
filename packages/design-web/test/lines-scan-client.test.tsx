@@ -351,6 +351,17 @@ describe("discount and package rows", () => {
     expect(screen.getByText("Loyalty").className).toBe(clientStyles.title);
   });
 
+  it("draws a discount row like a normal line with a normal title and green amounts (R2, E1)", () => {
+    for (const path of ["LineScan.module.css", "LineClient.module.css"]) {
+      const css = readFileSync(join(import.meta.dirname, "..", "src", "document", path), "utf8");
+      const rules = [...css.matchAll(/([^{}]*)\{([^}]*)\}/g)].filter(([, selector]) => selector?.includes(".discount"));
+      expect(rules.map(([, selector]) => selector?.trim()), path).toEqual([".discount .net,\n.discount .end"]);
+      expect(rules[0]?.[2]?.trim(), path).toBe("color: var(--color-discount);");
+      expect(css, path).not.toMatch(/\.discount\s*\{/);
+      expect(css, path).not.toContain(".discount .title");
+    }
+  });
+
   it("opens a scan row with the space key and ignores other keys", async () => {
     const user = userEvent.setup();
     renderEditor(doc([saved("a", 1), saved("b", 2, { description: "" })]));
