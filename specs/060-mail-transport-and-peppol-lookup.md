@@ -43,6 +43,7 @@ cargo clippy --manifest-path backend/Cargo.toml --workspace --all-targets --lock
 cargo test --manifest-path backend/Cargo.toml --workspace --locked
 pnpm install --frozen-lockfile
 pnpm -r run typecheck
+pnpm --filter @app/web run build
 pnpm -r run test
 node tools/check-file-size.mjs
 ```
