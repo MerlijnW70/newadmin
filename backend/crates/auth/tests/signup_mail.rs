@@ -8,7 +8,7 @@ use auth::{
 use config::DataKey;
 use db::{Db, TestDb};
 use kernel::AppError;
-use mail::{Mailbox, MemoryMailer, OutgoingMail};
+use mail_transport::{Mailbox, MemoryMailer, OutgoingMail};
 
 const ORIGIN: &str = "https://app.example.com";
 const IP: IpAddr = IpAddr::V4(Ipv4Addr::new(192, 0, 2, 9));

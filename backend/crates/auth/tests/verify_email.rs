@@ -10,7 +10,7 @@ use auth::{
 use config::DataKey;
 use db::{Db, TestDb};
 use kernel::{AppError, UserId};
-use mail::{Mailbox, MemoryMailer, OutgoingMail};
+use mail_transport::{Mailbox, MemoryMailer, OutgoingMail};
 
 const ANN: &str = "ann@example.com";
 const ORIGIN: &str = "https://app.example.com";

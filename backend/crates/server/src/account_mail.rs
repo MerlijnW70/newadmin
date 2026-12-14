@@ -4,7 +4,7 @@ use api::account_mail::{Handled, deliver_due};
 use config::{DataKey, MailSettings};
 use db::Db;
 use kernel::AppError;
-use mail::{Mailbox, SharedMailer};
+use mail_transport::{Mailbox, SharedMailer};
 use tokio::sync::watch;
 use tokio::time::MissedTickBehavior;
 
@@ -69,7 +69,7 @@ mod tests {
     use api::account_mail::queue_password_changed;
     use db::TestDb;
     use kernel::UserId;
-    use mail::{MailError, MemoryMailer};
+    use mail_transport::{MailError, MemoryMailer};
     use tokio::time::timeout;
 
     use super::*;
@@ -122,7 +122,7 @@ mod tests {
         let db = test_db.db();
         queued(db).await;
         let memory = Arc::new(MemoryMailer::new());
-        memory.fail(MailError::Permanent(mail::mailer::SMTP_REJECTED));
+        memory.fail(MailError::Permanent(mail_transport::mailer::SMTP_REJECTED));
         let handled = timeout(WAIT, round(db, &outgoing(memory.clone()))).await;
         let handled = handled.unwrap().unwrap();
         assert_eq!(handled.len(), 1);

@@ -69,6 +69,8 @@ backend/
     mod-time/      # hours, unbilled → invoice
     ai/            # LLM gateway, agent loop, tool registry derived from commands, evals
     connectors/    # connector trait + per-provider implementations (Mollie, mail, ...)
+    mail_transport/ # mail transport only: Mailer trait, OutgoingMail, SMTP, file and memory mailers
+    mail/          # document mail: drafts, templates, send command, outbox sender; uses mail_transport
     api/           # axum router: mounts module routes, OpenAPI, SSE
     mcp/           # MCP server: exposes commands to external agents
   bin/newadmin.rs  # one binary: `serve`, `worker`, `migrate`
@@ -79,6 +81,8 @@ backend/
 - a feature flag, so the module can be switched on per organization.
 
 New functionality is a new crate, not changes spread across the whole codebase.
+
+**Account code depends on the transport, never on document mail.** `auth` sends its account mail through `mail_transport` and never depends on `mail`, so it does not pull in `documents`, `invoicing`, `pdf` or `einvoice`. `mail_transport` depends on no document crate (`db`, `commands`, `documents`, `invoicing`, `pdf`, `einvoice`, `org`, `outbox`); `backend/crates/mail_transport/tests/dependencies.rs` checks both rules.
 
 **Commands**
 

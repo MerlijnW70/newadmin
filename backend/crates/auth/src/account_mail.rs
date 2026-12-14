@@ -3,7 +3,7 @@ use db::{Db, DbError};
 use kernel::Code;
 use kernel::date::BUSINESS_TZ;
 use kernel::{AppError, Locale, UserId};
-use mail::{MailError, Mailbox, Mailer, OutgoingMail};
+use mail_transport::{MailError, Mailbox, Mailer, OutgoingMail};
 use outbox::backoff::backoff;
 use sqlx::PgConnection;
 use uuid::Uuid;
@@ -289,8 +289,8 @@ mod tests {
 
     #[test]
     fn retries_stop_at_the_eighth_attempt() {
-        let retry = Err(MailError::Retryable(mail::mailer::SMTP_DEFERRED));
-        let permanent = Err(MailError::Permanent(mail::mailer::SMTP_REJECTED));
+        let retry = Err(MailError::Retryable(mail_transport::mailer::SMTP_DEFERRED));
+        let permanent = Err(MailError::Permanent(mail_transport::mailer::SMTP_REJECTED));
         assert_eq!(outcome(&Ok(()), 1), Outcome::Sent);
         assert_eq!(outcome(&Ok(()), 8), Outcome::Sent);
         assert_eq!(outcome(&retry, 1), Outcome::Retry);

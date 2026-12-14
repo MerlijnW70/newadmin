@@ -16,7 +16,8 @@ use api::{BreachList, PasswordPolicy};
 use config::settings::DATABASE_URL_VAR;
 use config::{AiSettings, Environment, MailSettings, SecretUrl, Settings};
 use db::Db;
-use mail::{MailSender, Mailbox, SharedMailer};
+use mail::MailSender;
+use mail_transport::{Mailbox, SharedMailer};
 use outbox::Registry;
 use peppol::{PeppolSender, SharedAccessPoint};
 use tokio::sync::watch;
@@ -81,7 +82,7 @@ async fn run() -> Result<(), String> {
         AiSettings::from_lookup(&lookup, settings.env).map_err(|error| error.to_string())?;
     let poll = config::peppol::poll_interval(&lookup).map_err(|error| error.to_string())?;
     let mail_settings = MailSettings::from_lookup(&lookup).map_err(|error| error.to_string())?;
-    let mailer = mail::mailer(&mail_settings)
+    let mailer = mail_transport::mailer(&mail_settings)
         .map_err(|error| format!("cannot set up mail: {}", error.code()))?;
     let from = mail_settings.from_address().unwrap_or_default().to_string();
     let provider = ai_provider(&ai_settings)?;
@@ -326,7 +327,7 @@ mod tests {
     async fn r3_the_outbox_registry_holds_the_peppol_and_mail_senders() {
         let test_db = db::TestDb::create().await.unwrap();
         let access_point = peppol::access_point(&config::PeppolSettings::Disabled);
-        let mailer = mail::mailer(&MailSettings::Disabled).unwrap();
+        let mailer = mail_transport::mailer(&MailSettings::Disabled).unwrap();
         let outgoing = (mailer, "billing@example.com".to_string());
         let registry = outbox_registry(test_db.db(), access_point, outgoing).unwrap();
         assert_eq!(registry.len(), 2);

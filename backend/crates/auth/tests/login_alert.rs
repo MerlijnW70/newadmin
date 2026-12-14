@@ -13,7 +13,7 @@ use auth::{
 use config::{DataKey, WebauthnSettings};
 use db::{Db, TestDb};
 use kernel::UserId;
-use mail::{Mailbox, MemoryMailer, OutgoingMail};
+use mail_transport::{Mailbox, MemoryMailer, OutgoingMail};
 
 const ANN: &str = "ann@example.com";
 const CHROME: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36";

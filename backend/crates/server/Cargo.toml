@@ -20,6 +20,7 @@ documents.workspace = true
 kernel.workspace = true
 outbox.workspace = true
 peppol.workspace = true
+mail_transport.workspace = true
 mail.workspace = true
 reminders.workspace = true
 sqlx.workspace = true

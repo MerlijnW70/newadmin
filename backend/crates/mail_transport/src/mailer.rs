@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use config::MailSettings;
 use kernel::Code;
-use sqlx::types::Uuid;
+use uuid::Uuid;
 
 use crate::file_mailer::FileMailer;
 use crate::smtp_mailer::SmtpMailer;

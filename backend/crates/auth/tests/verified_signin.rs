@@ -15,7 +15,7 @@ use auth::{
 use config::{DataKey, WebauthnSettings};
 use db::{Db, TestDb};
 use kernel::{AppError, UserId};
-use mail::{Mailbox, MemoryMailer};
+use mail_transport::{Mailbox, MemoryMailer};
 
 const PASSWORD: &str = "correct horse battery";
 const ANN: &str = "ann@example.com";

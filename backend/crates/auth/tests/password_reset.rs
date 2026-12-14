@@ -15,7 +15,7 @@ use auth::{
 use config::DataKey;
 use db::{Db, TestDb};
 use kernel::{AppError, FieldError, UserId};
-use mail::{Mailbox, MemoryMailer, OutgoingMail};
+use mail_transport::{Mailbox, MemoryMailer, OutgoingMail};
 use sha1::{Digest, Sha1};
 
 const ANN: &str = "ann@example.com";

@@ -18,9 +18,9 @@ use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
-use crate::mailer::{Attachment, HEADER_INVALID};
 use crate::query::{MailView, QUEUED, mail_view};
 use crate::templates::with_disclosure;
+use mail_transport::mailer::{Attachment, HEADER_INVALID};
 
 pub const NOT_SENDABLE: Code = Code::new("mail_document_not_sendable");
 pub const UBL_NOT_AVAILABLE: Code = Code::new("mail_ubl_not_available");

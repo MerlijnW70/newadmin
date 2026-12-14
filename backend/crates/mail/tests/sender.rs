@@ -10,10 +10,8 @@ use documents::{AddLine, CreateDocument, HeaderInput, LineInput, LineVat};
 use invoicing::IssueInvoice;
 use kernel::{Actor, ActorKind, AppResult, MembershipRole as R, TenantId, UserId};
 use mail::sender::{HANDLER, PAYLOAD_INVALID, mail_of};
-use mail::{
-    DisabledMailer, MailError, MailSender, MailView, Mailbox, MemoryMailer, SendDocumentMail,
-    SharedMailer, list_mail,
-};
+use mail::{MailSender, MailView, SendDocumentMail, list_mail};
+use mail_transport::{DisabledMailer, MailError, Mailbox, MemoryMailer, SharedMailer};
 use org::{ProfileAddressInput, ProfileInput, UpdateProfile, get_profile};
 use outbox::{DeliveryReport, Handler, HandlerError, OutboxEvent, Registry};
 use serde_json::{Value, json};
@@ -267,8 +265,10 @@ async fn r7_retryable_errors_keep_it_queued_until_it_is_sent() {
     let w = World::new().await;
     let queued = w.queued().await;
     let mailer = Arc::new(MemoryMailer::new());
-    mailer.fail(MailError::Retryable(mail::mailer::SMTP_UNAVAILABLE));
-    mailer.fail(MailError::Retryable(mail::mailer::SMTP_DEFERRED));
+    mailer.fail(MailError::Retryable(
+        mail_transport::mailer::SMTP_UNAVAILABLE,
+    ));
+    mailer.fail(MailError::Retryable(mail_transport::mailer::SMTP_DEFERRED));
     assert_eq!(w.tick(mailer.clone()).await.retried, 1);
     let waiting = w.state(&queued).await;
     assert_eq!(waiting.status, "queued");
@@ -303,7 +303,7 @@ async fn r7_permanent_errors_fail() {
     let w = World::new().await;
     let queued = w.queued().await;
     let mailer = Arc::new(MemoryMailer::new());
-    mailer.fail(MailError::Permanent(mail::mailer::SMTP_REJECTED));
+    mailer.fail(MailError::Permanent(mail_transport::mailer::SMTP_REJECTED));
     assert_eq!(w.tick(mailer.clone()).await.delivered, 1);
     let failed = w.state(&queued).await;
     let summary = (failed.status.as_str(), failed.error_code.as_deref());

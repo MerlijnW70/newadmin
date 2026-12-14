@@ -8,8 +8,8 @@ use outbox::{Handler, HandlerError, HandlerFuture, OutboxEvent};
 use serde_json::Value;
 use sqlx::types::Uuid;
 
-use crate::mailer::{Attachment, MailError, Mailbox, OutgoingMail, SharedMailer};
 use crate::query::{FAILED, QUEUED, SENT};
+use mail_transport::mailer::{Attachment, MailError, Mailbox, OutgoingMail, SharedMailer};
 
 pub const HANDLER: &str = "mail.sender";
 pub const PAYLOAD_INVALID: Code = Code::new("mail_payload_invalid");

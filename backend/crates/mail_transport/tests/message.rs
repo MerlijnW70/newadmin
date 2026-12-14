@@ -4,10 +4,10 @@ use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use config::{SmtpCredentials, SmtpSettings, SmtpTls};
 use lettre::transport::smtp::response::{Category, Code, Detail, Severity};
-use mail::mailer::{HEADER_INVALID, SMTP_DEFERRED, SMTP_REJECTED, SMTP_UNAVAILABLE};
-use mail::message::{build, clean, domain, formatted, message_id};
-use mail::smtp_mailer::{TIMEOUT, classify};
-use mail::{
+use mail_transport::mailer::{HEADER_INVALID, SMTP_DEFERRED, SMTP_REJECTED, SMTP_UNAVAILABLE};
+use mail_transport::message::{build, clean, domain, formatted, message_id};
+use mail_transport::smtp_mailer::{TIMEOUT, classify};
+use mail_transport::{
     Attachment, Delivered, MailError, Mailbox, Mailer, MemoryMailer, OutgoingMail, SmtpMailer,
 };
 use uuid::Uuid;
@@ -298,9 +298,9 @@ async fn r2_the_memory_mailer_records_only_what_it_delivered() {
     let refused = tokio::time::timeout(wait, memory.send(&nameless)).await;
     assert_eq!(refused.unwrap(), Err(invalid()));
     assert!(memory.sent().is_empty());
-    memory.fail(MailError::Retryable(mail::mailer::SMTP_DEFERRED));
+    memory.fail(MailError::Retryable(mail_transport::mailer::SMTP_DEFERRED));
     let deferred = tokio::time::timeout(wait, memory.send(&mail())).await;
-    let expected = MailError::Retryable(mail::mailer::SMTP_DEFERRED);
+    let expected = MailError::Retryable(mail_transport::mailer::SMTP_DEFERRED);
     assert_eq!(deferred.unwrap(), Err(expected));
     assert!(memory.sent().is_empty());
     let delivered = tokio::time::timeout(wait, memory.send(&mail())).await;

@@ -12,7 +12,7 @@ use axum::http::{Request, header};
 use config::{AppIdentity, DataKey, Settings, WebauthnSettings};
 use db::{Db, TestDb};
 use http_body_util::BodyExt;
-use mail::{Mailbox, MemoryMailer, OutgoingMail};
+use mail_transport::{Mailbox, MemoryMailer, OutgoingMail};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 

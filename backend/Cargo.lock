@@ -134,6 +134,7 @@ dependencies = [
  "kernel",
  "lopdf",
  "mail",
+ "mail_transport",
  "mcp",
  "members",
  "numbering",
@@ -289,7 +290,7 @@ dependencies = [
  "db",
  "hmac 0.13.0",
  "kernel",
- "mail",
+ "mail_transport",
  "org",
  "outbox",
  "rand 0.8.8",
@@ -1865,7 +1866,6 @@ checksum = "4050469837a6ff301cd14c1f8f24f88549e6d548f24f64e2148eb0f72cebc51f"
 name = "mail"
 version = "0.1.0"
 dependencies = [
- "base64 0.22.1",
  "commands",
  "config",
  "db",
@@ -1874,6 +1874,7 @@ dependencies = [
  "invoicing",
  "kernel",
  "lettre",
+ "mail_transport",
  "org",
  "outbox",
  "pdf",
@@ -1884,6 +1885,19 @@ dependencies = [
  "tokio",
  "tracing",
  "utoipa",
+ "uuid",
+]
+
+[[package]]
+name = "mail_transport"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "config",
+ "kernel",
+ "lettre",
+ "tokio",
+ "toml",
  "uuid",
 ]
 
@@ -3058,6 +3072,7 @@ dependencies = [
  "evals",
  "kernel",
  "mail",
+ "mail_transport",
  "outbox",
  "peppol",
  "reminders",

@@ -4,9 +4,11 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use config::MailSettings;
-use mail::file_mailer::file_name;
-use mail::mailer::{DIR_MISSING, HEADER_INVALID, IO_FAILED};
-use mail::{Attachment, Delivered, FileMailer, MailError, Mailbox, Mailer, OutgoingMail, mailer};
+use mail_transport::file_mailer::file_name;
+use mail_transport::mailer::{DIR_MISSING, HEADER_INVALID, IO_FAILED};
+use mail_transport::{
+    Attachment, Delivered, FileMailer, MailError, Mailbox, Mailer, OutgoingMail, mailer,
+};
 use tokio::time::timeout;
 use uuid::Uuid;
 
@@ -138,6 +140,9 @@ async fn r2_the_factory_builds_the_configured_mailer() {
     assert_eq!(names(&dir).len(), 1);
     let disabled = mailer(&MailSettings::Disabled).unwrap();
     let refused = timeout(WAIT, disabled.send(&mail(5))).await.unwrap();
-    assert_eq!(refused, Err(MailError::Permanent(mail::mailer::DISABLED)));
+    assert_eq!(
+        refused,
+        Err(MailError::Permanent(mail_transport::mailer::DISABLED))
+    );
     std::fs::remove_dir_all(&dir).unwrap();
 }
