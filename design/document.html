@@ -17,8 +17,9 @@
 </head>
 <body class="min-h-screen text-slate-900" data-nav="invoices">
   <!-- APP-FRAME: kopieer alles van APP-FRAME START t/m APP-FRAME END naar elk ingelogd scherm (bron: shell.html).
-       Alleen het stuk tussen PAGE-HEADER START en PAGE-HEADER END is per scherm: #page-title (kruimelpad/titel, links)
-       en, als het scherm eigen acties heeft, #page-tools (rechts, vóór zoeken en + Nieuw). -->
+       Alleen het stuk tussen PAGE-HEADER START en PAGE-HEADER END is per scherm, en bevat uitsluitend #page-title (kruimelpad/titel, links).
+       De kopbalk heeft geen knoppen: rechts staan alleen zoeken en het accountmenu. Acties, filters, weergavewissels en statuslabels
+       van een scherm staan bovenaan de inhoud (een rustige actierij in <main>), niet in de kopbalk. -->
   <!-- APP-FRAME START -->
   <div data-frame class="group/frame min-h-screen lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:data-[collapsed]:grid-cols-[4rem_minmax(0,1fr)]">
     <script>if (localStorage.getItem("newadmin.sidebar") === "closed") document.currentScript.parentElement.setAttribute("data-collapsed", "");</script>
@@ -107,26 +108,6 @@
             <span class="text-slate-300" aria-hidden="true">/</span>
             <h1 class="min-w-0 truncate font-semibold text-slate-900 tabular-nums"><span data-show="uitgegeven">F-2026-0012</span><span data-show="concept">Concept</span><span data-show="offerte">OF-2026-0003</span></h1>
           </nav>
-          <span data-show="concept" class="shrink-0 whitespace-nowrap rounded-full bg-slate-100 text-slate-600 px-2 py-0.5 text-[0.75rem] font-medium">Concept · nummer volgt bij uitgeven</span>
-          <span data-show="uitgegeven" class="shrink-0 whitespace-nowrap rounded-full bg-rose-50 text-rose-700 px-2 py-0.5 text-[0.75rem] font-medium tabular-nums">Te laat · 12 dagen · € 1.331,00 open</span>
-          <span data-show="offerte" class="shrink-0 whitespace-nowrap rounded-full bg-indigo-50 text-indigo-700 px-2 py-0.5 text-[0.75rem] font-medium">Verstuurd · wacht op klant</span>
-        </div>
-        <div id="page-tools" class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:pr-3 sm:border-r sm:border-slate-200">
-          <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-[0.75rem]" role="group" aria-label="Weergave van de regels">
-            <button type="button" data-mode="scan" class="mode-btn px-2.5 py-1 rounded-md font-medium">Scan</button>
-            <button type="button" data-mode="write" class="mode-btn px-2.5 py-1 rounded-md font-medium">Schrijf</button>
-            <button type="button" data-mode="client" class="mode-btn px-2.5 py-1 rounded-md font-medium">Klantweergave</button>
-          </div>
-          <button type="button" id="history-open" aria-haspopup="dialog" aria-controls="history" aria-expanded="false" class="text-[0.875rem] font-medium text-slate-600 hover:text-slate-900">Geschiedenis</button>
-          <!-- Demo: wissel tussen documentstatussen (alleen in dit ontwerp) -->
-          <div class="flex items-center gap-1.5 pl-4 border-l border-slate-200">
-            <span class="text-[0.75rem] text-slate-400" aria-hidden="true">Voorbeeld</span>
-            <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-[0.75rem]" role="group" aria-label="Voorbeeldstatus">
-              <button type="button" data-state="concept" class="state-btn px-2.5 py-1 rounded-md font-medium">Concept</button>
-              <button type="button" data-state="uitgegeven" class="state-btn px-2.5 py-1 rounded-md font-medium">Uitgegeven</button>
-              <button type="button" data-state="offerte" class="state-btn px-2.5 py-1 rounded-md font-medium">Offerte</button>
-            </div>
-          </div>
         </div>
         <!-- PAGE-HEADER END -->
         <div class="ml-auto flex items-center gap-2">
@@ -140,14 +121,6 @@
               <input id="global-search" type="search" placeholder="Zoek klant, factuur of bedrag…" class="w-full h-9 rounded-md border border-slate-200 bg-white pl-8 pr-3 text-[0.875rem] shadow-sm placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
             </div>
           </div>
-          <details data-menu class="relative">
-            <summary class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700 cursor-pointer list-none [&::-webkit-details-marker]:hidden">+ Nieuw</summary>
-            <div class="absolute right-0 z-20 mt-1 w-44 rounded-md border border-slate-200 bg-white py-1 text-[0.875rem] shadow-lg">
-              <a href="document.html#offerte" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Nieuwe offerte</a>
-              <a href="documents.html?soort=facturen#nieuwe-factuur" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Nieuwe factuur</a>
-              <a href="clients.html#nieuwe-klant" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Nieuwe klant</a>
-            </div>
-          </details>
           <details data-menu class="relative">
             <summary class="h-9 w-9 inline-flex items-center justify-center rounded-full bg-slate-100 text-[0.8125rem] font-semibold text-slate-700 cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="Accountmenu">SV</summary>
             <div class="absolute right-0 z-20 mt-1 w-44 rounded-md border border-slate-200 bg-white py-1 text-[0.875rem] shadow-lg">
@@ -168,24 +141,49 @@
         <!-- Regelblok: ontwerp eigenaar (body.html), ingesloten; vult de breedte, hoogte volgt de inhoud.
              Volgorde in het regelblok: klantkaart, documentgegevens (één regel, opent naar de velden), regels.
              De rand van 0,25rem in het regelblok valt weg tegen de negatieve marge. -->
+        <!-- Documentrij boven de klantkaart: status links; weergave van de regels, geschiedenis en (alleen in dit ontwerp) de voorbeeldstatus rechts -->
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span data-show="concept" class="whitespace-nowrap rounded-full bg-slate-100 text-slate-600 px-2 py-0.5 text-[0.75rem] font-medium">Concept · nummer volgt bij uitgeven</span>
+            <span data-show="uitgegeven" class="whitespace-nowrap rounded-full bg-rose-50 text-rose-700 px-2 py-0.5 text-[0.75rem] font-medium tabular-nums">Te laat · 12 dagen · € 1.331,00 open</span>
+            <span data-show="offerte" class="whitespace-nowrap rounded-full bg-indigo-50 text-indigo-700 px-2 py-0.5 text-[0.75rem] font-medium">Verstuurd · wacht op klant</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-[0.75rem]" role="group" aria-label="Weergave van de regels">
+              <button type="button" data-mode="scan" class="mode-btn px-2.5 py-1 rounded-md font-medium">Scan</button>
+              <button type="button" data-mode="write" class="mode-btn px-2.5 py-1 rounded-md font-medium">Schrijf</button>
+              <button type="button" data-mode="client" class="mode-btn px-2.5 py-1 rounded-md font-medium">Klantweergave</button>
+            </div>
+            <button type="button" id="history-open" aria-haspopup="dialog" aria-controls="history" aria-expanded="false" class="text-[0.875rem] font-medium text-slate-600 hover:text-slate-900">Geschiedenis</button>
+            <!-- Demo: wissel tussen documentstatussen (alleen in dit ontwerp) -->
+            <div class="flex items-center gap-1.5 pl-4 border-l border-slate-200">
+              <span class="text-[0.75rem] text-slate-400" aria-hidden="true">Voorbeeld</span>
+              <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-[0.75rem]" role="group" aria-label="Voorbeeldstatus">
+                <button type="button" data-state="concept" class="state-btn px-2.5 py-1 rounded-md font-medium">Concept</button>
+                <button type="button" data-state="uitgegeven" class="state-btn px-2.5 py-1 rounded-md font-medium">Uitgegeven</button>
+                <button type="button" data-state="offerte" class="state-btn px-2.5 py-1 rounded-md font-medium">Offerte</button>
+              </div>
+            </div>
+          </div>
+        </div>
         <iframe id="regels" src="body.html?embed=1&amp;kind=invoice&amp;number=F-2026-0012" title="Regels" scrolling="no" class="block w-[calc(100%+0.5rem)] -mx-1 border-0"></iframe>
 
         <!-- Actiebalk per status: plakt onderaan, over de volle breedte van het werkvlak -->
         <div class="sticky bottom-0 z-[5] mt-6 -mb-6 -mx-4 sm:-mx-8 xl:-mx-12 border-t border-slate-200 bg-white/95 backdrop-blur px-4 sm:px-8 xl:px-12 py-3 flex flex-wrap items-center gap-2">
           <div data-show="concept" class="contents">
-            <button type="button" class="h-9 rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Uitgeven</button>
+            <button type="button" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Uitgeven</button>
             <span class="text-[0.8125rem] text-slate-500">Krijgt dan nummer F-2026-0014 en is niet meer te wijzigen.</span>
             <button type="button" class="ml-auto h-9 rounded-md border border-rose-200 bg-white px-3 text-[0.875rem] font-medium text-rose-600 hover:bg-rose-50">Verwijderen</button>
           </div>
           <div data-show="uitgegeven" class="contents">
-            <a href="document-send.html" class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Versturen</a>
+            <a href="document-send.html" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Versturen</a>
             <a href="document-payment.html" class="h-9 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Betaling registreren</a>
             <button type="button" class="h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">PDF</button>
             <button type="button" class="h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">UBL</button>
             <a href="document-payment.html#credit" class="ml-auto h-9 inline-flex items-center rounded-md border border-rose-200 bg-white px-3 text-[0.875rem] font-medium text-rose-600 hover:bg-rose-50">Creditnota</a>
           </div>
           <div data-show="offerte" class="contents">
-            <button type="button" class="h-9 rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Omzetten naar factuur</button>
+            <button type="button" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Omzetten naar factuur</button>
             <button type="button" class="h-9 rounded-md border border-emerald-200 bg-emerald-50 px-3 text-[0.875rem] font-medium text-emerald-700 hover:bg-emerald-100">Accepteren</button>
             <button type="button" class="h-9 rounded-md border border-rose-200 bg-white px-3 text-[0.875rem] font-medium text-rose-600 hover:bg-rose-50">Afwijzen</button>
             <a href="document-send.html" class="ml-auto h-9 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Versturen</a>
@@ -256,7 +254,7 @@
       }
     }
     markNav();
-    // Menu's in de kopbalk (+ Nieuw, account): één tegelijk open, sluit bij klik ernaast of Escape
+    // Uitklapmenu's (details[data-menu], zoals het accountmenu): één tegelijk open, sluit bij klik ernaast of Escape
     const menus = document.querySelectorAll("details[data-menu]");
     for (const menu of menus) menu.addEventListener("toggle", () => { if (menu.open) for (const m of menus) if (m !== menu) m.open = false; });
     document.addEventListener("click", (e) => { for (const m of menus) if (m.open && !m.contains(e.target)) m.open = false; });
@@ -345,7 +343,7 @@
       regels.src = "body.html?embed=1&kind=" + d.kind + "&number=" + encodeURIComponent(d.number) + "&mode=" + viewMode;
     }
 
-    // Documentstatus (demo): #concept, #uitgegeven of #offerte (o.a. vanuit + Nieuw en de documentenlijst)
+    // Documentstatus (demo): #concept, #uitgegeven of #offerte (o.a. vanuit de documentenlijst en de klantpagina)
     function setState(s) {
       for (const el of document.querySelectorAll("[data-show]")) el.classList.toggle("hidden", !el.dataset.show.split(" ").includes(s));
       for (const b of document.querySelectorAll(".state-btn")) b.className = "state-btn px-2.5 py-1 rounded-md font-medium " + (b.dataset.state === s ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800");

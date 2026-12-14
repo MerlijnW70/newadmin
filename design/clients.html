@@ -14,14 +14,13 @@
     .tabular-nums { font-variant-numeric: tabular-nums; }
   </style>
   <style>html{font-size:clamp(16px,calc(16px + (100vw - 1440px) * 0.003571),20px)}</style>
-  <!-- Dit scherm verbergt "+ Nieuw" uit de kopbalk (body[data-hide-new]); een nieuwe klant maak je vanuit het zoekveld -->
-  <style>body[data-hide-new] header details[data-menu]:has(a[href="clients.html#nieuwe-klant"]){display:none}</style>
   <style>#client-search:not(:placeholder-shown) + #client-search-hint{display:none}</style>
 </head>
-<body class="min-h-screen text-slate-900" data-nav="clients" data-hide-new>
+<body class="min-h-screen text-slate-900" data-nav="clients">
   <!-- APP-FRAME: kopieer alles van APP-FRAME START t/m APP-FRAME END naar elk ingelogd scherm (bron: shell.html).
-       Alleen het stuk tussen PAGE-HEADER START en PAGE-HEADER END is per scherm: #page-title (kruimelpad/titel, links)
-       en, als het scherm eigen acties heeft, #page-tools (rechts, vóór zoeken en + Nieuw). -->
+       Alleen het stuk tussen PAGE-HEADER START en PAGE-HEADER END is per scherm, en bevat uitsluitend #page-title (kruimelpad/titel, links).
+       De kopbalk heeft geen knoppen: rechts staan alleen zoeken en het accountmenu. Acties, filters, weergavewissels en statuslabels
+       van een scherm staan bovenaan de inhoud (een rustige actierij in <main>), niet in de kopbalk. -->
   <!-- APP-FRAME START -->
   <div data-frame class="group/frame min-h-screen lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:data-[collapsed]:grid-cols-[4rem_minmax(0,1fr)]">
     <script>if (localStorage.getItem("newadmin.sidebar") === "closed") document.currentScript.parentElement.setAttribute("data-collapsed", "");</script>
@@ -119,14 +118,6 @@
             </div>
           </div>
           <details data-menu class="relative">
-            <summary class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700 cursor-pointer list-none [&::-webkit-details-marker]:hidden">+ Nieuw</summary>
-            <div class="absolute right-0 z-20 mt-1 w-44 rounded-md border border-slate-200 bg-white py-1 text-[0.875rem] shadow-lg">
-              <a href="document.html#offerte" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Nieuwe offerte</a>
-              <a href="documents.html?soort=facturen#nieuwe-factuur" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Nieuwe factuur</a>
-              <a href="clients.html#nieuwe-klant" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Nieuwe klant</a>
-            </div>
-          </details>
-          <details data-menu class="relative">
             <summary class="h-9 w-9 inline-flex items-center justify-center rounded-full bg-slate-100 text-[0.8125rem] font-semibold text-slate-700 cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="Accountmenu">SV</summary>
             <div class="absolute right-0 z-20 mt-1 w-44 rounded-md border border-slate-200 bg-white py-1 text-[0.875rem] shadow-lg">
               <a href="account-profile.html" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Mijn account</a>
@@ -137,8 +128,8 @@
       </header>
       <main class="w-full max-w-[120rem] mx-auto px-4 sm:px-8 xl:px-12 py-6">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
-        <!-- Klanten: één groot zoekveld, daaronder de lijst (één regel per klant). Een klik of Enter opent
-             het snelcontrole-paneel van rechts; de klantpagina blijft één klik verder ("Open klant"). -->
+        <!-- Klanten: één groot zoekveld, daaronder de lijst (één regel per klant). Het paneel-icoon, een klik op de regel of Enter opent
+             het snelcontrole-paneel van rechts; een klik op de naam opent de klantpagina. -->
         <div class="flex items-center gap-3">
         <div class="relative w-full max-w-xl">
           <label for="client-search" class="sr-only">Zoek een klant</label>
@@ -151,8 +142,8 @@
         <p id="client-status" class="sr-only" aria-live="polite"></p>
 
         <div class="mt-4 rounded-xl border border-slate-200 bg-white">
-          <div id="client-head" role="row" class="hidden md:grid grid-cols-[5.5rem_minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.6fr)_minmax(8rem,0.6fr)_minmax(8rem,0.6fr)] gap-x-6 px-5 py-2.5 border-b border-slate-100 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">
-            <span role="columnheader" data-sort-col="no" aria-sort="none" class=""><button type="button" data-sort="no" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Nr.<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span role="columnheader" data-sort-col="name" aria-sort="none" class=""><button type="button" data-sort="name" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Klant<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span role="columnheader" data-sort-col="city" aria-sort="none" class=""><button type="button" data-sort="city" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Plaats<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span role="columnheader" data-sort-col="email" aria-sort="none" class=""><button type="button" data-sort="email" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">E-mail voor facturen<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span role="columnheader" data-sort-col="overdue" aria-sort="none" class="text-right"><button type="button" data-sort="overdue" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Te laat<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span role="columnheader" data-sort-col="open" aria-sort="none" class="text-right"><button type="button" data-sort="open" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Openstaand<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span>
+          <div id="client-head" role="row" class="hidden md:grid grid-cols-[4rem_1.5rem_minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.6fr)_minmax(8rem,0.6fr)_minmax(8rem,0.6fr)] gap-x-6 px-5 py-2.5 border-b border-slate-100 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">
+            <span role="columnheader" data-sort-col="no" aria-sort="none" class=""><button type="button" data-sort="no" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Nr.<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span aria-hidden="true"></span><span role="columnheader" data-sort-col="name" aria-sort="none" class=""><button type="button" data-sort="name" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Klant<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span role="columnheader" data-sort-col="city" aria-sort="none" class=""><button type="button" data-sort="city" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Plaats<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span role="columnheader" data-sort-col="email" aria-sort="none" class=""><button type="button" data-sort="email" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">E-mail voor facturen<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span role="columnheader" data-sort-col="overdue" aria-sort="none" class="text-right"><button type="button" data-sort="overdue" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Te laat<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span role="columnheader" data-sort-col="open" aria-sort="none" class="text-right"><button type="button" data-sort="open" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Openstaand<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span>
           </div>
           <ul id="client-list" role="listbox" aria-label="Klanten" class="divide-y divide-slate-100 text-[0.875rem]"></ul>
           <div id="no-match" hidden class="px-5 py-12 text-center">
@@ -245,7 +236,7 @@
   <!-- Snelcontrole: paneel van rechts over de lijst (de lijst blijft staan). ↑/↓ wisselt van klant, Escape sluit. -->
   <div id="peek" class="fixed inset-0 z-30 hidden">
     <div data-peek-close class="absolute inset-0 bg-slate-900/10"></div>
-    <aside role="dialog" aria-modal="true" aria-labelledby="peek-title" class="absolute inset-y-0 right-0 w-full max-w-[34rem] flex flex-col bg-white border-l border-slate-200 shadow-xl">
+    <aside role="dialog" aria-modal="true" aria-labelledby="peek-title" class="absolute inset-y-0 right-0 w-full max-w-[38rem] flex flex-col bg-white border-l border-slate-200 shadow-xl">
       <div class="shrink-0 flex items-start gap-3 px-6 pt-5 pb-4 border-b border-slate-100">
         <div class="min-w-0 flex-1">
           <h2 id="peek-title" tabindex="-1" class="text-[1.125rem] font-semibold leading-snug break-words focus:outline-none"></h2>
@@ -264,7 +255,7 @@
       </div>
       <div id="peek-tabs" role="tablist" aria-label="Klantinformatie" class="shrink-0 flex gap-5 border-b border-slate-200 px-6 text-[0.875rem]"></div>
       <div id="peek-body" role="tabpanel" class="flex-1 overflow-y-auto px-6 py-5 space-y-6 text-[0.875rem]"></div>
-      <div id="peek-actions" class="shrink-0 flex flex-wrap items-center gap-2 border-t border-slate-200 px-6 py-3"></div>
+      <div id="peek-actions" class="shrink-0 flex flex-wrap items-center gap-2 [&>a]:whitespace-nowrap [&>a:last-child]:ml-auto border-t border-slate-200 px-6 py-3"></div>
     </aside>
   </div>
 
@@ -280,7 +271,7 @@
       }
     }
     markNav();
-    // Menu's in de kopbalk (+ Nieuw, account): één tegelijk open, sluit bij klik ernaast of Escape
+    // Uitklapmenu's (details[data-menu], zoals het accountmenu): één tegelijk open, sluit bij klik ernaast of Escape
     const menus = document.querySelectorAll("details[data-menu]");
     for (const menu of menus) menu.addEventListener("toggle", () => { if (menu.open) for (const m of menus) if (m !== menu) m.open = false; });
     document.addEventListener("click", (e) => { for (const m of menus) if (m.open && !m.contains(e.target)) m.open = false; });
@@ -490,8 +481,9 @@
     function rowHtml(c, i) {
       const why = reasons(c);
       const n = c.branches.length;
-      return `<li role="option" id="client-${c.id}" data-index="${i}" aria-selected="${i === active}" class="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[5.5rem_minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.6fr)_minmax(8rem,0.6fr)_minmax(8rem,0.6fr)] items-baseline gap-x-6 px-5 py-3 cursor-pointer hover:bg-slate-50 aria-selected:bg-indigo-50/70 aria-selected:shadow-[inset_0.1875rem_0_0_#4f46e5]">
+      return `<li role="option" id="client-${c.id}" data-index="${i}" aria-selected="${i === active}" class="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[4rem_1.5rem_minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.6fr)_minmax(8rem,0.6fr)_minmax(8rem,0.6fr)] items-baseline gap-x-6 px-5 py-3 cursor-pointer hover:bg-slate-50 aria-selected:bg-indigo-50/70 aria-selected:shadow-[inset_0.1875rem_0_0_#4f46e5]">
         <div class="hidden md:block tabular-nums text-slate-500">${hl(c.no, tokens)}</div>
+        <button type="button" data-peek-open tabindex="-1" title="Snel bekijken" aria-label="Snel bekijken: ${esc(c.name)}" class="hidden md:inline-flex self-center -my-1 -ml-2 h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3.75" y="4.5" width="16.5" height="15" rx="2" /><path stroke-linecap="round" d="M14.25 4.5v15" /></svg></button>
         <div class="min-w-0 flex items-baseline gap-x-2">
           <a href="client-detail.html" tabindex="-1" class="min-w-0 truncate font-medium text-slate-900 hover:text-indigo-700">${hl(c.name, tokens)}</a>
           ${c.kind === "person" ? '<span class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-600">Particulier</span>' : ""}
@@ -591,18 +583,12 @@
       } else if (e.key === "Escape" && search.value) { e.preventDefault(); search.value = ""; active = -1; render(); }
     });
     // Klik op een regel: snelcontrole. Dubbelklik (of Ctrl/middenklik op de naam): klantpagina.
-    let clickTimer;
     list.addEventListener("click", (e) => {
       const li = e.target.closest("li[role=option]");
       if (!li) return;
-      const link = e.target.closest("a");
-      if (link && (e.ctrlKey || e.metaKey || e.shiftKey)) return;
+      if (e.target.closest("a")) return; // naam: naar de klantpagina
       e.preventDefault();
-      clearTimeout(clickTimer);
-      if (e.detail >= 2) { openClientPage(); return; }
-      active = Number(li.dataset.index);
-      syncActive(false);
-      clickTimer = setTimeout(() => openPeek(active), 220);
+      openPeek(Number(li.dataset.index)); // paneel-icoon of de rest van de regel: snel bekijken
     });
     archivedToggle.addEventListener("click", () => { showArchived = !showArchived; render(); });
     archivedHint.addEventListener("click", () => { showArchived = true; render(); search.focus(); });
@@ -627,12 +613,10 @@
       const tabs = [["overview", "Overzicht"], ["docs", "Documenten"], ...(n > 1 ? [["branches", `Vestigingen (${n})`]] : []), ["details", "Gegevens"]];
       if (!tabs.some(([k]) => k === peekTab)) peekTab = "overview";
       document.getElementById("peek-title").innerHTML = hl(c.name, tokens);
-      document.getElementById("peek-sub").innerHTML = [
-        `<span class="tabular-nums">${hl(c.no, tokens)}</span>`,
-        c.kind === "person" ? '<span aria-hidden="true">·</span><span>Particulier</span>' : "",
-        c.archived ? '<span aria-hidden="true">·</span><span>Gearchiveerd</span>' : "",
-        `<span aria-hidden="true">·</span><a href="client-detail.html" class="font-medium text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-900">Open klant</a>`,
-      ].join("");
+      const sub = [c.kind === "person" ? "Particulier" : "", c.archived ? "Gearchiveerd" : ""].filter(Boolean).join(" · ");
+      const subEl = document.getElementById("peek-sub");
+      subEl.textContent = sub;
+      subEl.hidden = !sub;
       document.getElementById("peek-pos").textContent = `${active + 1} van ${results.length}`;
       for (const b of peek.querySelectorAll("[data-peek-step]")) b.disabled = (Number(b.dataset.peekStep) < 0 ? active === 0 : active === results.length - 1);
       document.getElementById("peek-tabs").innerHTML = tabs.map(([k, t]) => `<button type="button" role="tab" data-peek-tab="${k}" aria-selected="${k === peekTab}" class="-mb-px border-b-2 py-2.5 ${k === peekTab ? "border-slate-900 font-medium text-slate-900" : "border-transparent text-slate-500 hover:text-slate-800"}">${t}</button>`).join("");
@@ -693,9 +677,10 @@
       peekBody.innerHTML = body;
       // Wat een gebruiker na het controleren meestal wil: iets nieuws maken, of bij achterstand een herinnering sturen
       document.getElementById("peek-actions").innerHTML = [
-        c.overdue > 0 ? btn("reminders.html", "Herinnering sturen", BELL) : "",
-        btn("documents.html?soort=facturen#nieuwe-factuur", "Nieuwe factuur", PLUS),
-        btn("document.html#offerte", "Nieuwe offerte", PLUS),
+        c.overdue > 0 ? btn("reminders.html", "Herinnering", BELL) : "",
+        btn("documents.html?soort=facturen#nieuwe-factuur", "Factuur", PLUS),
+        btn("document.html#offerte", "Offerte", PLUS),
+        btn("client-detail.html", "Open klant"),
       ].join("");
       peekBody.scrollTop = 0;
     }

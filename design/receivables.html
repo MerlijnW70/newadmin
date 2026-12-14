@@ -17,8 +17,9 @@
 </head>
 <body class="min-h-screen text-slate-900" data-nav="receivables">
   <!-- APP-FRAME: kopieer alles van APP-FRAME START t/m APP-FRAME END naar elk ingelogd scherm (bron: shell.html).
-       Alleen het stuk tussen PAGE-HEADER START en PAGE-HEADER END is per scherm: #page-title (kruimelpad/titel, links)
-       en, als het scherm eigen acties heeft, #page-tools (rechts, vóór zoeken en + Nieuw). -->
+       Alleen het stuk tussen PAGE-HEADER START en PAGE-HEADER END is per scherm, en bevat uitsluitend #page-title (kruimelpad/titel, links).
+       De kopbalk heeft geen knoppen: rechts staan alleen zoeken en het accountmenu. Acties, filters, weergavewissels en statuslabels
+       van een scherm staan bovenaan de inhoud (een rustige actierij in <main>), niet in de kopbalk. -->
   <!-- APP-FRAME START -->
   <div data-frame class="group/frame min-h-screen lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:data-[collapsed]:grid-cols-[4rem_minmax(0,1fr)]">
     <script>if (localStorage.getItem("newadmin.sidebar") === "closed") document.currentScript.parentElement.setAttribute("data-collapsed", "");</script>
@@ -103,10 +104,6 @@
         <div id="page-title" class="min-w-0 flex-1 flex items-center gap-x-3 gap-y-1">
           <h1 class="min-w-0 truncate text-[0.875rem] font-semibold text-slate-900">Openstaand</h1>
         </div>
-        <div id="page-tools" class="flex flex-wrap items-center gap-x-3 gap-y-2 sm:pr-3 sm:border-r sm:border-slate-200">
-          <button type="button" class="h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Exporteren (CSV)</button>
-          <a href="reminders.html" class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Herinneringen bekijken</a>
-        </div>
         <!-- PAGE-HEADER END -->
         <div class="ml-auto flex items-center gap-2">
           <div data-search class="relative">
@@ -120,14 +117,6 @@
             </div>
           </div>
           <details data-menu class="relative">
-            <summary class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700 cursor-pointer list-none [&::-webkit-details-marker]:hidden">+ Nieuw</summary>
-            <div class="absolute right-0 z-20 mt-1 w-44 rounded-md border border-slate-200 bg-white py-1 text-[0.875rem] shadow-lg">
-              <a href="document.html#offerte" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Nieuwe offerte</a>
-              <a href="documents.html?soort=facturen#nieuwe-factuur" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Nieuwe factuur</a>
-              <a href="clients.html#nieuwe-klant" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Nieuwe klant</a>
-            </div>
-          </details>
-          <details data-menu class="relative">
             <summary class="h-9 w-9 inline-flex items-center justify-center rounded-full bg-slate-100 text-[0.8125rem] font-semibold text-slate-700 cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="Accountmenu">SV</summary>
             <div class="absolute right-0 z-20 mt-1 w-44 rounded-md border border-slate-200 bg-white py-1 text-[0.875rem] shadow-lg">
               <a href="account-profile.html" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Mijn account</a>
@@ -138,7 +127,13 @@
       </header>
       <main class="w-full max-w-[120rem] mx-auto px-4 sm:px-8 xl:px-12 py-6">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
-        <p class="mb-5 text-[0.875rem] text-slate-500">Verstuurde facturen die nog (deels) betaald moeten worden. Stand per 14 dec 2026.</p>
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p class="min-w-0 text-[0.875rem] text-slate-500">Verstuurde facturen die nog (deels) betaald moeten worden. Stand per 14 dec 2026.</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Exporteren (CSV)</button>
+            <a href="reminders.html" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Herinneringen bekijken</a>
+          </div>
+        </div>
 
         <!-- Samenvatting -->
         <section aria-label="Samenvatting" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -309,7 +304,7 @@
       }
     }
     markNav();
-    // Menu's in de kopbalk (+ Nieuw, account): één tegelijk open, sluit bij klik ernaast of Escape
+    // Uitklapmenu's (details[data-menu], zoals het accountmenu): één tegelijk open, sluit bij klik ernaast of Escape
     const menus = document.querySelectorAll("details[data-menu]");
     for (const menu of menus) menu.addEventListener("toggle", () => { if (menu.open) for (const m of menus) if (m !== menu) m.open = false; });
     document.addEventListener("click", (e) => { for (const m of menus) if (m.open && !m.contains(e.target)) m.open = false; });

@@ -17,8 +17,9 @@
 </head>
 <body data-nav="settings" class="min-h-screen text-slate-900">
   <!-- APP-FRAME: kopieer alles van APP-FRAME START t/m APP-FRAME END naar elk ingelogd scherm (bron: shell.html).
-       Alleen het stuk tussen PAGE-HEADER START en PAGE-HEADER END is per scherm: #page-title (kruimelpad/titel, links)
-       en, als het scherm eigen acties heeft, #page-tools (rechts, vóór zoeken en + Nieuw). -->
+       Alleen het stuk tussen PAGE-HEADER START en PAGE-HEADER END is per scherm, en bevat uitsluitend #page-title (kruimelpad/titel, links).
+       De kopbalk heeft geen knoppen: rechts staan alleen zoeken en het accountmenu. Acties, filters, weergavewissels en statuslabels
+       van een scherm staan bovenaan de inhoud (een rustige actierij in <main>), niet in de kopbalk. -->
   <!-- APP-FRAME START -->
   <div data-frame class="group/frame min-h-screen lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:data-[collapsed]:grid-cols-[4rem_minmax(0,1fr)]">
     <script>if (localStorage.getItem("newadmin.sidebar") === "closed") document.currentScript.parentElement.setAttribute("data-collapsed", "");</script>
@@ -119,14 +120,6 @@
               <input id="global-search" type="search" placeholder="Zoek klant, factuur of bedrag…" class="w-full h-9 rounded-md border border-slate-200 bg-white pl-8 pr-3 text-[0.875rem] shadow-sm placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
             </div>
           </div>
-          <details data-menu class="relative">
-            <summary class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700 cursor-pointer list-none [&::-webkit-details-marker]:hidden">+ Nieuw</summary>
-            <div class="absolute right-0 z-20 mt-1 w-44 rounded-md border border-slate-200 bg-white py-1 text-[0.875rem] shadow-lg">
-              <a href="document.html#offerte" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Nieuwe offerte</a>
-              <a href="documents.html?soort=facturen#nieuwe-factuur" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Nieuwe factuur</a>
-              <a href="clients.html#nieuwe-klant" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Nieuwe klant</a>
-            </div>
-          </details>
           <details data-menu class="relative">
             <summary class="h-9 w-9 inline-flex items-center justify-center rounded-full bg-slate-100 text-[0.8125rem] font-semibold text-slate-700 cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="Accountmenu">SV</summary>
             <div class="absolute right-0 z-20 mt-1 w-44 rounded-md border border-slate-200 bg-white py-1 text-[0.875rem] shadow-lg">
@@ -253,7 +246,7 @@
       }
     }
     markNav();
-    // Menu's in de kopbalk (+ Nieuw, account): één tegelijk open, sluit bij klik ernaast of Escape
+    // Uitklapmenu's (details[data-menu], zoals het accountmenu): één tegelijk open, sluit bij klik ernaast of Escape
     const menus = document.querySelectorAll("details[data-menu]");
     for (const menu of menus) menu.addEventListener("toggle", () => { if (menu.open) for (const m of menus) if (m !== menu) m.open = false; });
     document.addEventListener("click", (e) => { for (const m of menus) if (m.open && !m.contains(e.target)) m.open = false; });

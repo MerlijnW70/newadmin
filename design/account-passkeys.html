@@ -17,8 +17,9 @@
 </head>
 <body data-nav="account" class="min-h-screen text-slate-900">
   <!-- APP-FRAME: kopieer alles van APP-FRAME START t/m APP-FRAME END naar elk ingelogd scherm (bron: shell.html).
-       Alleen het stuk tussen PAGE-HEADER START en PAGE-HEADER END is per scherm: #page-title (kruimelpad/titel, links)
-       en, als het scherm eigen acties heeft, #page-tools (rechts, vóór zoeken en + Nieuw). -->
+       Alleen het stuk tussen PAGE-HEADER START en PAGE-HEADER END is per scherm, en bevat uitsluitend #page-title (kruimelpad/titel, links).
+       De kopbalk heeft geen knoppen: rechts staan alleen zoeken en het accountmenu. Acties, filters, weergavewissels en statuslabels
+       van een scherm staan bovenaan de inhoud (een rustige actierij in <main>), niet in de kopbalk. -->
   <!-- APP-FRAME START -->
   <div data-frame class="group/frame min-h-screen lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:data-[collapsed]:grid-cols-[4rem_minmax(0,1fr)]">
     <script>if (localStorage.getItem("newadmin.sidebar") === "closed") document.currentScript.parentElement.setAttribute("data-collapsed", "");</script>
@@ -107,9 +108,6 @@
             <h1 class="min-w-0 truncate font-semibold text-slate-900">Passkeys</h1>
           </nav>
         </div>
-        <div id="page-tools" class="flex flex-wrap items-center gap-x-3 gap-y-2 sm:pr-3 sm:border-r sm:border-slate-200">
-          <button type="button" id="add-open" class="h-9 inline-flex items-center justify-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">Passkey toevoegen</button>
-        </div>
         <!-- PAGE-HEADER END -->
         <div class="ml-auto flex items-center gap-2">
           <div data-search class="relative">
@@ -123,14 +121,6 @@
             </div>
           </div>
           <details data-menu class="relative">
-            <summary class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700 cursor-pointer list-none [&::-webkit-details-marker]:hidden">+ Nieuw</summary>
-            <div class="absolute right-0 z-20 mt-1 w-44 rounded-md border border-slate-200 bg-white py-1 text-[0.875rem] shadow-lg">
-              <a href="document.html#offerte" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Nieuwe offerte</a>
-              <a href="documents.html?soort=facturen#nieuwe-factuur" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Nieuwe factuur</a>
-              <a href="clients.html#nieuwe-klant" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Nieuwe klant</a>
-            </div>
-          </details>
-          <details data-menu class="relative">
             <summary class="h-9 w-9 inline-flex items-center justify-center rounded-full bg-slate-100 text-[0.8125rem] font-semibold text-slate-700 cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="Accountmenu">SV</summary>
             <div class="absolute right-0 z-20 mt-1 w-44 rounded-md border border-slate-200 bg-white py-1 text-[0.875rem] shadow-lg">
               <a href="account-profile.html" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Mijn account</a>
@@ -141,7 +131,12 @@
       </header>
       <main class="w-full max-w-[120rem] mx-auto px-4 sm:px-8 xl:px-12 py-6">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
-        <p class="mb-5 text-[0.875rem] text-slate-500">Inloggen zonder wachtwoord, met je vingerafdruk, gezicht of een beveiligingssleutel.</p>
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p class="min-w-0 text-[0.875rem] text-slate-500">Inloggen zonder wachtwoord, met je vingerafdruk, gezicht of een beveiligingssleutel.</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="add-open" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Passkey toevoegen</button>
+          </div>
+        </div>
         <div class="lg:grid lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-8">
           <nav aria-label="Mijn account" class="-mx-4 px-4 lg:mx-0 lg:px-0 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 text-[0.875rem]">
             <a href="account-profile.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Profiel en taal</a>
@@ -219,7 +214,7 @@
       }
     }
     markNav();
-    // Menu's in de kopbalk (+ Nieuw, account): één tegelijk open, sluit bij klik ernaast of Escape
+    // Uitklapmenu's (details[data-menu], zoals het accountmenu): één tegelijk open, sluit bij klik ernaast of Escape
     const menus = document.querySelectorAll("details[data-menu]");
     for (const menu of menus) menu.addEventListener("toggle", () => { if (menu.open) for (const m of menus) if (m !== menu) m.open = false; });
     document.addEventListener("click", (e) => { for (const m of menus) if (m.open && !m.contains(e.target)) m.open = false; });
