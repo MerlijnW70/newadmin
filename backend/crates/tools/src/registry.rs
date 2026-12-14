@@ -126,7 +126,7 @@ tools! {
     Write<MoveLine> => true, "Move one line of a draft document to another position.",
     Write<IssueInvoice> => false, "Issue a draft invoice, which gives it a number and makes it final.",
     Write<CreditInvoice> => false, "Create a draft credit note that reverses an issued invoice.",
-    Write<ConvertQuote> => true, "Create a draft invoice from a quote, optionally including chosen optional lines.",
+    Write<ConvertQuote> => true, "Create a draft invoice from a quote, optionally including chosen optional lines and the client's chosen quantity for lines with tiers.",
     Write<SendQuote> => false, "Send a draft quote, which gives it a number and a validity period.",
     Write<AcceptQuote> => false, "Mark a sent quote as accepted by the client.",
     Write<DeclineQuote> => false, "Mark a sent quote as declined by the client.",

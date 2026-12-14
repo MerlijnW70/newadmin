@@ -1,3 +1,4 @@
+pub mod choice;
 pub mod codes;
 pub mod convert;
 pub mod copy;

@@ -2127,7 +2127,7 @@ export interface components {
         };
         ConvertBody: {
             include_optional?: string[] | null;
-            packages?: components["schemas"]["PackageChoice"][] | null;
+            quantities?: components["schemas"]["QuantityChoice"][] | null;
             version: number;
         };
         ConvertedTo: {
@@ -2704,10 +2704,6 @@ export interface components {
             version: number;
             website?: string | null;
         };
-        PackageChoice: {
-            line_id: string;
-            quantity: string;
-        };
         PasskeyNameBody: {
             name: string;
         };
@@ -2876,6 +2872,10 @@ export interface components {
         };
         ProposalVersionBody: {
             expected_version: number;
+        };
+        QuantityChoice: {
+            line_id: string;
+            quantity: string;
         };
         ReadLine: {
             description: string;

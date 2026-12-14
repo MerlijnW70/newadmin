@@ -356,6 +356,7 @@ export const nl: Messages = {
   "error.too_many_lines": "Een document bevat maximaal 500 regels.",
   "error.too_many_tiers": "Een regel heeft maximaal 20 staffels.",
   "error.package_quantity_not_a_tier": "Kies een van de pakketaantallen.",
+  "error.quantity_not_offered": "Kies een van de aangeboden aantallen.",
   "error.package_needs_tiers": "Een pakketprijs heeft minstens één pakket nodig.",
   "error.period_end_before_start": "De einddatum ligt voor de begindatum.",
   "error.period_label_needs_date": "Een datumlabel heeft een datum nodig.",

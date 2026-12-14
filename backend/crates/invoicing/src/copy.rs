@@ -1,10 +1,11 @@
 use db::DbError;
-use documents::Tier;
 use documents::header::STALE_NOUN;
 use documents::invalid_transition;
 use kernel::{AppError, AppResult};
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
+
+use crate::choice::LineChoice;
 
 const COPY_LINES: &str = "WITH source AS MATERIALIZED ( \
      SELECT gen_random_uuid() AS copy_id, l.id, l.organization_id, l.description, \
@@ -30,15 +31,9 @@ const COPY_LINES: &str = "WITH source AS MATERIALIZED ( \
 pub type Stored = Option<(i32, String, String)>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Package {
-    pub line_id: Uuid,
-    pub tier: Tier,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Lines<'a> {
     Negated,
-    Chosen(&'a [Uuid], &'a [Package]),
+    Chosen(&'a [Uuid], &'a [LineChoice]),
 }
 
 pub fn source_refusal(stored: Stored, expected: i32, kind: &str, status: &str) -> AppResult<()> {
@@ -84,10 +79,10 @@ pub(crate) async fn copy_header(
     .await
 }
 
-pub fn copy_plan(lines: Lines<'_>) -> (i32, Option<Vec<Uuid>>, &[Package]) {
+pub fn copy_plan(lines: Lines<'_>) -> (i32, Option<Vec<Uuid>>, &[LineChoice]) {
     match lines {
         Lines::Negated => (-1, None, &[]),
-        Lines::Chosen(ids, packages) => (1, Some(ids.to_vec()), packages),
+        Lines::Chosen(ids, choices) => (1, Some(ids.to_vec()), choices),
     }
 }
 
@@ -97,14 +92,16 @@ pub(crate) async fn copy_lines(
     to: Uuid,
     lines: Lines<'_>,
 ) -> AppResult<()> {
-    let (factor, chosen, packages) = copy_plan(lines);
-    let ids: Vec<Uuid> = packages.iter().map(|package| package.line_id).collect();
-    let tiers = packages.iter().map(|package| package.tier);
-    let quantities: Vec<_> = tiers
-        .clone()
-        .map(|tier| tier.from_quantity.value())
+    let (factor, chosen, choices) = copy_plan(lines);
+    let ids: Vec<Uuid> = choices.iter().map(|choice| choice.line_id).collect();
+    let quantities: Vec<_> = choices
+        .iter()
+        .map(|choice| choice.quantity.value())
         .collect();
-    let prices: Vec<_> = tiers.map(|tier| tier.unit_price.amount()).collect();
+    let prices: Vec<_> = choices
+        .iter()
+        .map(|choice| choice.price.map(|price| price.amount()))
+        .collect();
     sqlx::query(COPY_LINES)
         .bind(from)
         .bind(to)
@@ -155,16 +152,20 @@ mod tests {
     fn credits_negate_every_line_and_conversions_keep_the_chosen_ones() {
         assert_eq!(copy_plan(Lines::Negated), (-1, None, &[][..]));
         let ids = [Uuid::from_u128(1), Uuid::from_u128(2)];
-        let tier = Tier {
-            from_quantity: Quantity::parse("2500").unwrap(),
-            unit_price: UnitPrice::parse("195.00", Currency::Eur).unwrap(),
-        };
-        let packages = [Package {
-            line_id: ids[0],
-            tier,
-        }];
-        let plan = copy_plan(Lines::Chosen(&ids, &packages));
-        assert_eq!(plan, (1, Some(ids.to_vec()), &packages[..]));
+        let choices = [
+            LineChoice {
+                line_id: ids[0],
+                quantity: Quantity::parse("2500").unwrap(),
+                price: Some(UnitPrice::parse("195.00", Currency::Eur).unwrap()),
+            },
+            LineChoice {
+                line_id: ids[1],
+                quantity: Quantity::parse("1000").unwrap(),
+                price: None,
+            },
+        ];
+        let plan = copy_plan(Lines::Chosen(&ids, &choices));
+        assert_eq!(plan, (1, Some(ids.to_vec()), &choices[..]));
         let none = copy_plan(Lines::Chosen(&[], &[]));
         assert_eq!(none, (1, Some(Vec::new()), &[][..]));
     }

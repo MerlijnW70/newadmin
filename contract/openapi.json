@@ -8082,13 +8082,13 @@
               "format": "uuid"
             }
           },
-          "packages": {
+          "quantities": {
             "type": [
               "array",
               "null"
             ],
             "items": {
-              "$ref": "#/components/schemas/PackageChoice"
+              "$ref": "#/components/schemas/QuantityChoice"
             }
           },
           "version": {
@@ -10884,22 +10884,6 @@
           }
         }
       },
-      "PackageChoice": {
-        "type": "object",
-        "required": [
-          "line_id",
-          "quantity"
-        ],
-        "properties": {
-          "line_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "quantity": {
-            "type": "string"
-          }
-        }
-      },
       "PasskeyNameBody": {
         "type": "object",
         "required": [
@@ -11712,6 +11696,22 @@
           "expected_version": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "QuantityChoice": {
+        "type": "object",
+        "required": [
+          "line_id",
+          "quantity"
+        ],
+        "properties": {
+          "line_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "string"
           }
         }
       },

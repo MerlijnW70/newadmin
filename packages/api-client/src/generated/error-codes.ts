@@ -196,6 +196,7 @@ export const ERROR_CODES = [
   "positive_total",
   "proposal_not_open",
   "proposal_not_yours",
+  "quantity_not_offered",
   "rate_limited",
   "reauth_required",
   "reminder_no_recipient",

@@ -354,6 +354,7 @@ export const en = {
   "error.too_many_lines": "A document holds at most 500 lines.",
   "error.too_many_tiers": "A line has at most 20 tiers.",
   "error.package_quantity_not_a_tier": "Choose one of the package quantities.",
+  "error.quantity_not_offered": "Choose one of the offered quantities.",
   "error.package_needs_tiers": "A package price needs at least one package.",
   "error.period_end_before_start": "The end date is before the start date.",
   "error.period_label_needs_date": "A date label needs a date.",

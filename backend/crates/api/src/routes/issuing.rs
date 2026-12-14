@@ -4,7 +4,7 @@ use axum::routing::post;
 use axum::{Json, Router};
 use commands::{Command, execute};
 use documents::Document;
-use invoicing::convert::PackageChoice;
+use invoicing::choice::QuantityChoice;
 use invoicing::{AcceptQuote, ConvertQuote, CreditInvoice, DeclineQuote, IssueInvoice, SendQuote};
 use kernel::Actor;
 use serde::Deserialize;
@@ -46,7 +46,7 @@ pub struct DecisionBody {
 pub struct ConvertBody {
     version: i32,
     include_optional: Option<Vec<Uuid>>,
-    packages: Option<Vec<PackageChoice>>,
+    quantities: Option<Vec<QuantityChoice>>,
 }
 
 pub fn router() -> Router<AppState> {
@@ -220,7 +220,7 @@ async fn convert_quote(
         id: path_id(&id)?,
         expected_version: body.version,
         include_optional: body.include_optional,
-        packages: body.packages,
+        quantities: body.quantities,
     };
     let document = run(&state, current, command).await?;
     Ok((StatusCode::CREATED, Json(document)))

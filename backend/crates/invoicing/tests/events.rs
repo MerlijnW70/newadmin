@@ -239,7 +239,7 @@ async fn r3_quote_commands_emit_their_events() {
         id: accepted.id,
         expected_version: accepted.version,
         include_optional: None,
-        packages: None,
+        quantities: None,
     };
     let invoice = w.run(convert).await.unwrap();
     let rows = w.events().await;

@@ -405,7 +405,12 @@ fn line_input_has_the_kind_optional_and_tiers_properties() {
         assert!(line.is_object(), "DocumentLine.{field}");
     }
     assert_eq!(schemas["TierMode"]["enum"], json!(["unit", "package"]));
-    assert!(schemas["ConvertBody"]["properties"]["packages"].is_object());
+    let convert = &schemas["ConvertBody"]["properties"];
+    assert!(convert["quantities"].is_object());
+    assert!(convert.get("packages").is_none());
+    let choice = &schemas["QuantityChoice"]["properties"];
+    assert!(choice["line_id"].is_object() && choice["quantity"].is_object());
+    assert!(schemas.get("PackageChoice").is_none());
 }
 
 #[test]
