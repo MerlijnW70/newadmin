@@ -455,9 +455,14 @@ describe("build output (E6)", () => {
 
 describe("app sources", () => {
   it("have no CSS files and no inline styles", () => {
-    const files = readdirSync(WEB_ROOT, { recursive: true, encoding: "utf8" })
-      .map((path) => path.replaceAll("\\", "/"))
-      .filter((path) => !path.startsWith("node_modules/") && !path.startsWith("dist/"));
+    const files = readdirSync(WEB_ROOT, { withFileTypes: true })
+      .filter((entry) => entry.name !== "node_modules" && entry.name !== "dist")
+      .flatMap((entry) =>
+        entry.isDirectory()
+          ? readdirSync(join(WEB_ROOT, entry.name), { recursive: true, encoding: "utf8" }).map((path) => `${entry.name}/${path}`)
+          : [entry.name],
+      )
+      .map((path) => path.replaceAll("\\", "/"));
     expect(files.filter((path) => path.endsWith(".css"))).toEqual([]);
     const sources = files.filter((path) => path.startsWith("src/"));
     expect(sources.sort()).toEqual([
