@@ -178,7 +178,7 @@ async fn e1_the_stored_totals_equal_the_view_before_issuing() {
     let mut w = World::new().await;
     let invoice = rich_invoice(&mut w).await;
     let before = w.view(invoice).await;
-    assert_eq!(before.status, "draft");
+    assert_eq!(before.status, documents::DocumentStatus::Draft);
     assert_eq!(w.stored(invoice).await, None);
     assert_eq!(before.totals.breakdown.len(), 3);
     assert_eq!(before.optional_lines_net, "75.00");
@@ -247,7 +247,7 @@ async fn e3_stored_totals_never_change_and_issuing_needs_them() {
     let early = "UPDATE documents SET frozen_totals = '{}'::jsonb WHERE id = $1";
     let refused = w.sql(early, draft).await.unwrap_err();
     assert!(refused.contains("draft_consistency"), "{refused}");
-    assert_eq!(w.view(draft).await.status, "draft");
+    assert_eq!(w.view(draft).await.status, documents::DocumentStatus::Draft);
     w.test_db.drop_db().await.unwrap();
 }
 

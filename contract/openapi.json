@@ -3314,7 +3314,7 @@
             "description": "Only quotes or only invoices",
             "required": false,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/DocumentKind"
             }
           },
           {
@@ -5877,7 +5877,7 @@
             "description": "Document kind",
             "required": true,
             "schema": {
-              "$ref": "#/components/schemas/Kind"
+              "$ref": "#/components/schemas/DocumentKind"
             }
           }
         ],
@@ -5934,7 +5934,7 @@
             "description": "Document kind",
             "required": true,
             "schema": {
-              "$ref": "#/components/schemas/Kind"
+              "$ref": "#/components/schemas/DocumentKind"
             }
           }
         ],
@@ -8124,7 +8124,7 @@
         ],
         "properties": {
           "kind": {
-            "$ref": "#/components/schemas/Kind"
+            "$ref": "#/components/schemas/DocumentKind"
           },
           "next": {
             "type": "integer",
@@ -8146,7 +8146,7 @@
             "$ref": "#/components/schemas/HeaderInput"
           },
           "kind": {
-            "type": "string"
+            "$ref": "#/components/schemas/DocumentKind"
           }
         }
       },
@@ -8234,7 +8234,7 @@
             "type": "string"
           },
           "status": {
-            "type": "string"
+            "$ref": "#/components/schemas/DocumentStatus"
           }
         }
       },
@@ -8533,7 +8533,7 @@
             "format": "date-time"
           },
           "kind": {
-            "type": "string"
+            "$ref": "#/components/schemas/DocumentKind"
           },
           "lines": {
             "type": "array",
@@ -8596,7 +8596,7 @@
             ]
           },
           "status": {
-            "type": "string"
+            "$ref": "#/components/schemas/DocumentStatus"
           },
           "totals": {
             "$ref": "#/components/schemas/DocumentTotals"
@@ -8702,6 +8702,14 @@
             "format": "int64"
           }
         }
+      },
+      "DocumentKind": {
+        "type": "string",
+        "enum": [
+          "quote",
+          "invoice",
+          "credit_note"
+        ]
       },
       "DocumentLine": {
         "type": "object",
@@ -8847,7 +8855,7 @@
             "type": "string"
           },
           "kind": {
-            "$ref": "#/components/schemas/Kind"
+            "$ref": "#/components/schemas/DocumentKind"
           },
           "number": {
             "type": "string"
@@ -8860,6 +8868,13 @@
             "format": "uuid"
           }
         }
+      },
+      "DocumentRelation": {
+        "type": "string",
+        "enum": [
+          "converted_from",
+          "credits"
+        ]
       },
       "DocumentSourceTotals": {
         "type": "object",
@@ -8880,6 +8895,17 @@
             "type": "string"
           }
         }
+      },
+      "DocumentStatus": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "sent",
+          "accepted",
+          "declined",
+          "issued",
+          "imported"
+        ]
       },
       "DocumentSummary": {
         "type": "object",
@@ -8922,7 +8948,7 @@
             "format": "date"
           },
           "kind": {
-            "type": "string"
+            "$ref": "#/components/schemas/DocumentKind"
           },
           "locale": {
             "$ref": "#/components/schemas/Locale"
@@ -8944,7 +8970,7 @@
             "format": "uuid"
           },
           "status": {
-            "type": "string"
+            "$ref": "#/components/schemas/DocumentStatus"
           },
           "updated_at": {
             "type": "string",
@@ -9392,7 +9418,7 @@
             "format": "date"
           },
           "kind": {
-            "$ref": "#/components/schemas/Kind"
+            "$ref": "#/components/schemas/DocumentKind"
           },
           "lines": {
             "type": "array",
@@ -10077,14 +10103,6 @@
             "type": "boolean"
           }
         }
-      },
-      "Kind": {
-        "type": "string",
-        "enum": [
-          "invoice",
-          "quote",
-          "credit_note"
-        ]
       },
       "LineBody": {
         "type": "object",
@@ -11249,7 +11267,7 @@
             "format": "uuid"
           },
           "document_kind": {
-            "type": "string"
+            "$ref": "#/components/schemas/DocumentKind"
           },
           "document_number": {
             "type": "string"
@@ -11936,7 +11954,7 @@
             "format": "date"
           },
           "kind": {
-            "type": "string"
+            "$ref": "#/components/schemas/DocumentKind"
           },
           "number": {
             "type": [
@@ -11945,7 +11963,7 @@
             ]
           },
           "relation": {
-            "type": "string"
+            "$ref": "#/components/schemas/DocumentRelation"
           }
         }
       },
@@ -12345,7 +12363,7 @@
         ],
         "properties": {
           "kind": {
-            "$ref": "#/components/schemas/Kind"
+            "$ref": "#/components/schemas/DocumentKind"
           },
           "next_number": {
             "type": "string"

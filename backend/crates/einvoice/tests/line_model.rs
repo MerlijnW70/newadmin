@@ -19,7 +19,7 @@ fn flyers() -> Document {
     });
     let breakdown = vec![group("S|2100|135.00|0.00|135.00|28.35")];
     let totals = totals("135.00|0.00|135.00|28.35|163.35", breakdown);
-    let mut invoice = document("invoice", vec![flyers], totals);
+    let mut invoice = document(documents::DocumentKind::Invoice, vec![flyers], totals);
     invoice.discount_basis_points = None;
     invoice.notes = None;
     invoice.number = Some("F-2026-0050".into());
@@ -105,14 +105,14 @@ fn e7_a_plain_line_has_no_note_period_or_base_quantity() {
 #[test]
 fn e7_a_credited_package_line_keeps_a_positive_base_quantity() {
     let mut note = flyers();
-    note.kind = "credit_note".into();
+    note.kind = documents::DocumentKind::CreditNote;
     note.number = Some("C-2026-0009".into());
     note.related = Some(documents::RelatedDocument {
         id: uuid::Uuid::from_u128(1),
-        kind: "invoice".into(),
+        kind: documents::DocumentKind::Invoice,
         number: Some("F-2026-0050".into()),
         issue_date: Some("2026-03-02".into()),
-        relation: "credits".into(),
+        relation: documents::DocumentRelation::Credits,
     });
     let line = &mut note.lines[0];
     line.quantity = negate(&line.quantity);

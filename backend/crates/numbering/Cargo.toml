@@ -6,6 +6,7 @@ publish.workspace = true
 
 [dependencies]
 kernel.workspace = true
+documents.workspace = true
 db.workspace = true
 commands.workspace = true
 sqlx.workspace = true

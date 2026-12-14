@@ -5,7 +5,6 @@ use documents::{
     SellerSnapshot, SnapshotAddress, TierMode, Unit, VatBreakdown,
 };
 use kernel::Locale;
-use pdf::build::Kind;
 use pdf::model::TotalRow;
 use pdf::theme::{GREY, Rgb};
 use pdf::{Parties, PdfTheme, build, document_pdf, file_name, safe_name};
@@ -96,8 +95,8 @@ fn group(rate: u32, taxable: &str, tax: &str) -> VatBreakdown {
 fn invoice(locale: Locale) -> Document {
     Document {
         id: Uuid::from_u128(0xabcdef12_0000_0000_0000_000000000001),
-        kind: "invoice".into(),
-        status: "issued".into(),
+        kind: documents::DocumentKind::Invoice,
+        status: documents::DocumentStatus::Issued,
         client_id: Uuid::from_u128(2),
         locale,
         currency: "EUR".into(),
@@ -247,7 +246,7 @@ fn e7_characters_outside_winansi_are_replaced() {
 #[test]
 fn e5_credit_note_text_shows_the_reference_and_negative_amounts() {
     let mut document = invoice(Locale::Nl);
-    document.kind = "credit_note".into();
+    document.kind = documents::DocumentKind::CreditNote;
     document.number = Some("F-2026-0002".into());
     document.due_date = None;
     document.lines = vec![line(1, "Advies", "-1", "100.00", 2100)];
@@ -261,10 +260,10 @@ fn e5_credit_note_text_shows_the_reference_and_negative_amounts() {
     };
     document.related = Some(RelatedDocument {
         id: Uuid::from_u128(9),
-        kind: "invoice".into(),
+        kind: documents::DocumentKind::Invoice,
         number: Some("F-2026-0001".into()),
         issue_date: Some("2026-03-02".into()),
-        relation: "credits".into(),
+        relation: documents::DocumentRelation::Credits,
     });
     let file = document_pdf(
         &document,
@@ -335,10 +334,10 @@ fn file_names_are_numbers_or_short_draft_ids() {
     let mut document = invoice(Locale::Nl);
     document.number = Some("F/2026 0001".into());
     assert_eq!(file_name(&document, Locale::Nl), "F_2026_0001.pdf");
-    document.status = "draft".into();
+    document.status = documents::DocumentStatus::Draft;
     assert_eq!(file_name(&document, Locale::Nl), "concept-abcdef12.pdf");
     assert_eq!(file_name(&document, Locale::En), "draft-abcdef12.pdf");
-    document.status = "issued".into();
+    document.status = documents::DocumentStatus::Issued;
     document.number = None;
     assert_eq!(file_name(&document, Locale::En), "draft-abcdef12.pdf");
     assert_eq!(safe_name("A-b_c.1/\"é:"), "A-b_c.1____");
@@ -460,13 +459,6 @@ fn addresses_show_what_is_present() {
 #[test]
 fn broken_documents_are_refused() {
     let mut document = invoice(Locale::Nl);
-    document.kind = "receipt".into();
-    assert_eq!(nl_error(&document), "internal");
-    assert_eq!(Kind::of("receipt").unwrap_err().code(), "internal");
-    assert_eq!(Kind::of("invoice").unwrap(), Kind::Invoice);
-    assert_eq!(Kind::of("credit_note").unwrap(), Kind::CreditNote);
-    assert_eq!(Kind::of("quote").unwrap(), Kind::Quote);
-    let mut document = invoice(Locale::Nl);
     document.issue_date = Some("2026-02-30x".into());
     assert_eq!(nl_error(&document), "internal");
     let mut document = invoice(Locale::Nl);
@@ -484,7 +476,7 @@ fn nl_error(document: &Document) -> &'static str {
 #[test]
 fn draft_invoices_leave_out_the_number_and_missing_parts_of_the_payment() {
     let mut document = invoice(Locale::Nl);
-    document.status = "draft".into();
+    document.status = documents::DocumentStatus::Draft;
     document.due_date = None;
     let mut parties = parties("Koper Test BV");
     parties.seller.iban = None;

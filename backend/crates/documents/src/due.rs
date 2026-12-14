@@ -7,15 +7,16 @@ use rust_decimal::Decimal;
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
 
-use crate::frozen::{DRAFT, frozen_amount};
+use crate::frozen::frozen_amount;
+use crate::kind::{DocumentKind, DocumentRelation, DocumentStatus};
 use crate::model::LineRow;
-use crate::relation::{CREDITS, INVOICE, ISSUED};
 use crate::view::{load_lines, payable_amount};
 
 #[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
 pub(crate) struct DueRow {
     pub(crate) id: Uuid,
-    pub(crate) status: String,
+    #[sqlx(try_from = "String")]
+    pub(crate) status: DocumentStatus,
     pub(crate) discount_basis_points: Option<i32>,
     pub(crate) source_payable: Option<Decimal>,
     pub(crate) frozen_payable: Option<Decimal>,
@@ -36,7 +37,7 @@ fn grouped(lines: Vec<LineRow>) -> HashMap<Uuid, Vec<LineRow>> {
 }
 
 fn payable_in(lines: &HashMap<Uuid, Vec<LineRow>>, row: &DueRow) -> AppResult<Money> {
-    if row.status != DRAFT {
+    if row.status != DocumentStatus::Draft {
         return frozen_amount(row.frozen_payable);
     }
     let own = lines.get(&row.id).map(Vec::as_slice).unwrap_or_default();
@@ -83,7 +84,7 @@ pub async fn amounts_due(conn: &mut PgConnection, ids: &[Uuid]) -> AppResult<Has
          WHERE id = ANY($1) AND kind = $2",
     )
     .bind(ids)
-    .bind(INVOICE)
+    .bind(DocumentKind::Invoice.as_str())
     .fetch_all(&mut *conn)
     .await
     .map_err(DbError::from)?;
@@ -93,14 +94,14 @@ pub async fn amounts_due(conn: &mut PgConnection, ids: &[Uuid]) -> AppResult<Has
          WHERE related_document_id = ANY($1) AND relation = $2 AND status = $3",
     )
     .bind(ids)
-    .bind(CREDITS)
-    .bind(ISSUED)
+    .bind(DocumentRelation::Credits.as_str())
+    .bind(DocumentStatus::Issued.as_str())
     .fetch_all(&mut *conn)
     .await
     .map_err(DbError::from)?;
     let drafts: Vec<Uuid> = rows
         .iter()
-        .filter(|row| row.status == DRAFT)
+        .filter(|row| row.status == DocumentStatus::Draft)
         .map(|row| row.id)
         .collect();
     let lines = load_lines(conn, &drafts).await?;

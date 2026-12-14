@@ -35,8 +35,8 @@ fn line(position: i32, quantity: &str, price: &str, vat: (&str, i32)) -> LineRow
 fn row(discount: Option<i32>) -> DocumentRow {
     DocumentRow {
         id: Uuid::from_u128(99),
-        kind: "quote".into(),
-        status: "draft".into(),
+        kind: crate::kind::DocumentKind::Quote,
+        status: crate::kind::DocumentStatus::Draft,
         client_id: Uuid::from_u128(5),
         locale: Locale::En,
         currency: "EUR".into(),
@@ -287,7 +287,7 @@ fn finalized_documents_show_their_stored_totals_and_drafts_recompute() {
     stored_totals.optional_net = "1.00".into();
     let text = serde_json::to_string(&stored_totals).unwrap();
     let mut issued = row(None);
-    issued.status = "issued".into();
+    issued.status = crate::kind::DocumentStatus::Issued;
     let document = build(issued.clone(), Some(text.clone()), lines.clone()).unwrap();
     assert_eq!(document.totals, stored_totals.totals);
     assert_eq!(document.optional_lines_net, "1.00");

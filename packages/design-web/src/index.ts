@@ -25,6 +25,6 @@ export { TiersPanel, type TiersPanelProps } from "./document/TiersPanel";
 export { DetailsPanel, type DetailsPanelProps } from "./document/DetailsPanel";
 export { DateStrip, type DateStripProps } from "./document/DateStrip";
 export { TotalsCard, formatAmount, formatPrice, formatQuantity, type TotalsCardProps } from "./document/TotalsCard";
-export { DocumentList, documentLabel, type DocumentListProps } from "./documents/DocumentList";
+export { DocumentList, kindLabel, statusLabel, type DocumentListProps } from "./documents/DocumentList";
 export { NewDocumentActions, NewDocumentForm, type NewDocumentActionsProps, type NewDocumentFormProps } from "./documents/NewDocument";
 export { DocumentPage, type DocumentPageProps } from "./documents/DocumentPage";

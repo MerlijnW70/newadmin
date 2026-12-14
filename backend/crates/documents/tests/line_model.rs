@@ -340,21 +340,30 @@ fn a_discount_line_has_no_period_and_no_package() {
         details: Some("Loyal client".into()),
         ..LineInput::item("Discount", "1", "piece", "-5.00", vat())
     };
-    let valid = validate_line_for(Some("invoice"), &discount).unwrap();
+    let valid = validate_line_for(Some(documents::DocumentKind::Invoice), &discount).unwrap();
     assert_eq!(valid.details, Some("Loyal client".into()));
     let dated = LineInput {
         period: period(Some("2026-03-01"), None, None),
         ..discount.clone()
     };
     let expected = refused("line.period", "period_not_allowed");
-    assert_eq!(fields(validate_line_for(Some("invoice"), &dated)), expected);
+    assert_eq!(
+        fields(validate_line_for(
+            Some(documents::DocumentKind::Invoice),
+            &dated
+        )),
+        expected
+    );
     let packaged = LineInput {
         tier_mode: Some(TierMode::Package),
         ..discount
     };
     let expected = refused("line.tiers", "package_needs_tiers");
     assert_eq!(
-        fields(validate_line_for(Some("invoice"), &packaged)),
+        fields(validate_line_for(
+            Some(documents::DocumentKind::Invoice),
+            &packaged
+        )),
         expected
     );
 }

@@ -163,7 +163,7 @@ fn e5_invoices_map_every_field() {
     assert_eq!(document.external_id, "invoice-5");
     assert_eq!(
         (document.kind, document.number.as_str()),
-        (Kind::Invoice, "2026-0001")
+        (DocumentKind::Invoice, "2026-0001")
     );
     assert_eq!(document.client_external_id, "7");
     assert_eq!(document.issue_date, "2026-01-05");
@@ -202,7 +202,7 @@ fn e5_credits_statuses_totals_and_currency() {
     let document = map_invoice(&source, &credits, &table(&types)).unwrap();
     assert_eq!(
         (document.kind, document.external_id.as_str()),
-        (Kind::CreditNote, "credit_note-5")
+        (DocumentKind::CreditNote, "credit_note-5")
     );
     assert_eq!(document.source_status, s("published"));
     assert_eq!(

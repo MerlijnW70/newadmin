@@ -1,9 +1,10 @@
 use commands::{Command, execute};
 use db::{Db, TestDb};
+use documents::DocumentKind;
 use kernel::Code;
 use kernel::{Actor, ActorKind, AppError, AppResult, MembershipRole as R};
 use kernel::{TenantId, UserId};
-use numbering::{Kind, Reset, SeriesView, SetNext, UpdateSeries, allocate};
+use numbering::{Reset, SeriesView, SetNext, UpdateSeries, allocate};
 
 pub struct World {
     pub test_db: TestDb,
@@ -26,7 +27,7 @@ pub fn one(field: &str, code: Code) -> Vec<(String, &'static str)> {
     vec![(field.to_string(), code.as_str())]
 }
 
-pub fn update(kind: Kind, version: i32, template: &str, reset: &str) -> UpdateSeries {
+pub fn update(kind: DocumentKind, version: i32, template: &str, reset: &str) -> UpdateSeries {
     UpdateSeries {
         kind,
         expected_version: version,
@@ -35,7 +36,7 @@ pub fn update(kind: Kind, version: i32, template: &str, reset: &str) -> UpdateSe
     }
 }
 
-pub fn set_next(kind: Kind, period_date: Option<&str>, next: u32) -> SetNext {
+pub fn set_next(kind: DocumentKind, period_date: Option<&str>, next: u32) -> SetNext {
     SetNext {
         kind,
         period_date: period_date.map(String::from),
@@ -75,7 +76,12 @@ impl World {
         execute(self.db(), actor, org, role, cmd).await
     }
 
-    pub async fn allocate(&self, org: TenantId, kind: &str, date: &str) -> AppResult<String> {
+    pub async fn allocate(
+        &self,
+        org: TenantId,
+        kind: DocumentKind,
+        date: &str,
+    ) -> AppResult<String> {
         let mut tx = self.db().tenant_tx(org).await?;
         let number = allocate(tx.conn(), org, kind, date).await?;
         tx.commit().await?;
@@ -85,7 +91,7 @@ impl World {
     pub async fn numbers(
         &self,
         org: TenantId,
-        kind: &str,
+        kind: DocumentKind,
         date: &str,
         count: usize,
     ) -> Vec<String> {
@@ -111,7 +117,7 @@ impl World {
 }
 
 pub fn view(
-    kind: Kind,
+    kind: DocumentKind,
     template: &str,
     reset: Reset,
     version: i32,

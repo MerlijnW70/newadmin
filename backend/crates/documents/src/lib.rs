@@ -3,6 +3,7 @@ pub mod due;
 pub mod extras;
 pub mod frozen;
 pub mod header;
+pub mod kind;
 pub mod lines;
 pub mod model;
 pub mod price_history;
@@ -20,6 +21,7 @@ pub use frozen::{FrozenTotals, amount_too_large, freeze};
 pub use header::{
     CreateDocument, UpdateHeader, claim, claim_status, invalid_transition, not_editable,
 };
+pub use kind::{DocumentKind, DocumentRelation, DocumentStatus};
 pub use lines::{AddLine, MoveLine, RemoveLine, UpdateLine};
 pub use model::{
     BuyerSnapshot, Document, DocumentLine, DocumentPage, DocumentSummary, DocumentTotals,
@@ -30,10 +32,7 @@ pub use price_history::{
     PriceEntry, PriceFilter, PriceQuery, find_prices, latest_at_price, price_filter, price_history,
 };
 pub use query::{DocumentQuery, get_document, list_documents};
-pub use relation::{
-    CONVERTED_FROM, CREDIT_NOTE, CREDITS, ConvertedTo, CreditNoteEntry, INVOICE, ISSUED,
-    RelatedDocument, open_amount, payable_of,
-};
+pub use relation::{ConvertedTo, CreditNoteEntry, RelatedDocument, open_amount, payable_of};
 pub use source::DocumentSourceTotals;
 pub use tiers::{
     Pricing, Tier, TierMode, effective_unit_price, next_tier, package_tier, package_unit_price,

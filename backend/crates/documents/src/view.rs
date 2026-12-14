@@ -11,7 +11,8 @@ use serde::de::DeserializeOwned;
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
 
-use crate::frozen::{DRAFT, FrozenTotals, stored};
+use crate::frozen::{FrozenTotals, stored};
+use crate::kind::DocumentStatus;
 use crate::model::{
     Document, DocumentLine, DocumentRow, DocumentTotals, LINE_COLUMNS, LinePeriod, LineRow,
     LineVat, TierRow, VatBreakdown,
@@ -197,7 +198,7 @@ pub(crate) fn build(
     lines: Vec<LineRow>,
 ) -> AppResult<Document> {
     let priced = price_all(&lines)?;
-    let fixed = if row.status == DRAFT {
+    let fixed = if row.status == DocumentStatus::Draft {
         fresh(row.discount_basis_points, &priced)?
     } else {
         stored(frozen)?

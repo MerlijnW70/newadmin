@@ -2131,6 +2131,7 @@ version = "0.1.0"
 dependencies = [
  "commands",
  "db",
+ "documents",
  "kernel",
  "serde",
  "serde_json",

@@ -1,6 +1,5 @@
 use db::{Db, DbError};
-use documents::extras::QUOTE;
-use documents::{Document, load_document};
+use documents::{Document, DocumentKind, load_document};
 use einvoice::parties::buyer_endpoint;
 use invoicing::snapshot::{load_client, parties_for};
 use kernel::format::inconsistent;
@@ -168,7 +167,7 @@ pub async fn draft_for(conn: &mut PgConnection, document: &Document) -> AppResul
     let (seller, buyer) = parties_for(&mut *conn, document).await?;
     let client = load_client(conn, document.client_id).await?;
     let fill = Fill {
-        kind: &document.kind,
+        kind: document.kind,
         number: document
             .number
             .as_deref()
@@ -185,7 +184,7 @@ pub async fn draft_for(conn: &mut PgConnection, document: &Document) -> AppResul
         subject: text.subject,
         body: text.body,
         attach_pdf: true,
-        attach_ubl: document.kind != QUOTE && buyer_endpoint(&buyer).is_some(),
+        attach_ubl: document.kind != DocumentKind::Quote && buyer_endpoint(&buyer).is_some(),
     })
 }
 

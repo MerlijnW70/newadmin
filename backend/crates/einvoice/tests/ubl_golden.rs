@@ -51,19 +51,19 @@ fn e2_the_golden_credit_note_matches_exactly() {
 fn e3_documents_that_cannot_be_exported_are_refused() {
     let code = |document: &Document| refused(document).code();
     let mut draft = invoice();
-    draft.status = "draft".into();
+    draft.status = documents::DocumentStatus::Draft;
     assert_eq!(code(&draft), "not_exportable_status");
     let mut imported = invoice();
-    imported.status = "imported".into();
+    imported.status = documents::DocumentStatus::Imported;
     assert_eq!(code(&imported), "not_exportable_status");
     let mut quote = invoice();
-    quote.kind = "quote".into();
-    quote.status = "sent".into();
+    quote.kind = documents::DocumentKind::Quote;
+    quote.status = documents::DocumentStatus::Sent;
     assert_eq!(code(&quote), "not_exportable_kind");
-    quote.status = "draft".into();
+    quote.status = documents::DocumentStatus::Draft;
     assert_eq!(code(&quote), "not_exportable_kind");
     let mut draft_note = credit_note();
-    draft_note.status = "draft".into();
+    draft_note.status = documents::DocumentStatus::Draft;
     assert_eq!(code(&draft_note), "not_exportable_status");
     let mut no_iban = invoice();
     no_iban.seller.as_mut().unwrap().iban = None;

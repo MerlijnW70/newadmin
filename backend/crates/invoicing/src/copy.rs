@@ -1,6 +1,6 @@
 use db::DbError;
 use documents::header::STALE_NOUN;
-use documents::invalid_transition;
+use documents::{DocumentKind, DocumentRelation, DocumentStatus, invalid_transition};
 use kernel::{AppError, AppResult};
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
@@ -28,7 +28,7 @@ const COPY_LINES: &str = "WITH source AS MATERIALIZED ( \
      SELECT source.copy_id, tier.organization_id, tier.from_quantity, tier.unit_price \
      FROM document_line_tiers tier JOIN source ON source.id = tier.line_id";
 
-pub type Stored = Option<(i32, String, String)>;
+pub type Stored = Option<(i32, DocumentKind, DocumentStatus)>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Lines<'a> {
@@ -36,7 +36,12 @@ pub enum Lines<'a> {
     Chosen(&'a [Uuid], &'a [LineChoice]),
 }
 
-pub fn source_refusal(stored: Stored, expected: i32, kind: &str, status: &str) -> AppResult<()> {
+pub fn source_refusal(
+    stored: Stored,
+    expected: i32,
+    kind: DocumentKind,
+    status: DocumentStatus,
+) -> AppResult<()> {
     match stored {
         None => Err(AppError::NotFound),
         Some((version, _, _)) if version != expected => Err(AppError::stale_version(STALE_NOUN)),
@@ -49,22 +54,32 @@ pub(crate) async fn check_source(
     conn: &mut PgConnection,
     id: Uuid,
     expected: i32,
-    kind: &str,
-    status: &str,
+    kind: DocumentKind,
+    status: DocumentStatus,
 ) -> AppResult<()> {
-    let stored = sqlx::query_as("SELECT version, kind, status FROM documents WHERE id = $1")
-        .bind(id)
-        .fetch_optional(conn)
-        .await
-        .map_err(DbError::from)?;
+    let stored: Option<(i32, String, String)> =
+        sqlx::query_as("SELECT version, kind, status FROM documents WHERE id = $1")
+            .bind(id)
+            .fetch_optional(conn)
+            .await
+            .map_err(DbError::from)?;
+    let stored = stored
+        .map(|(version, kind, status)| {
+            Ok::<_, AppError>((
+                version,
+                DocumentKind::stored(&kind)?,
+                DocumentStatus::stored(&status)?,
+            ))
+        })
+        .transpose()?;
     source_refusal(stored, expected, kind, status)
 }
 
 pub(crate) async fn copy_header(
     conn: &mut PgConnection,
     source: Uuid,
-    kind: &str,
-    relation: &str,
+    kind: DocumentKind,
+    relation: DocumentRelation,
 ) -> Result<Uuid, sqlx::Error> {
     sqlx::query_scalar(
         "INSERT INTO documents (organization_id, kind, client_id, locale, \
@@ -73,8 +88,8 @@ pub(crate) async fn copy_header(
          FROM documents WHERE id = $1 RETURNING id",
     )
     .bind(source)
-    .bind(kind)
-    .bind(relation)
+    .bind(kind.as_str())
+    .bind(relation.as_str())
     .fetch_one(conn)
     .await
 }
@@ -119,33 +134,29 @@ pub(crate) async fn copy_lines(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use DocumentKind::{Invoice, Quote};
+    use DocumentStatus::{Draft, Issued};
     use kernel::money::{Currency, Quantity, UnitPrice};
 
-    fn stored(version: i32, kind: &str, status: &str) -> Stored {
-        Some((version, kind.into(), status.into()))
+    fn stored(version: i32, kind: DocumentKind, status: DocumentStatus) -> Stored {
+        Some((version, kind, status))
     }
 
     #[test]
     fn sources_are_checked_for_version_kind_and_status() {
-        let check = |stored| source_refusal(stored, 3, "invoice", "issued");
+        let check = |stored| source_refusal(stored, 3, Invoice, Issued);
         assert_eq!(check(None), Err(AppError::NotFound));
-        assert_eq!(check(stored(3, "invoice", "issued")), Ok(()));
+        assert_eq!(check(stored(3, Invoice, Issued)), Ok(()));
         assert_eq!(
-            check(stored(2, "invoice", "issued")),
+            check(stored(2, Invoice, Issued)),
             Err(AppError::stale_version(STALE_NOUN))
         );
         assert_eq!(
-            check(stored(4, "quote", "draft")),
+            check(stored(4, Quote, Draft)),
             Err(AppError::stale_version(STALE_NOUN))
         );
-        assert_eq!(
-            check(stored(3, "invoice", "draft")),
-            Err(invalid_transition())
-        );
-        assert_eq!(
-            check(stored(3, "quote", "issued")),
-            Err(invalid_transition())
-        );
+        assert_eq!(check(stored(3, Invoice, Draft)), Err(invalid_transition()));
+        assert_eq!(check(stored(3, Quote, Issued)), Err(invalid_transition()));
     }
 
     #[test]

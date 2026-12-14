@@ -1,13 +1,12 @@
 use std::collections::{HashMap, HashSet};
 
 use clients::AddressInput;
-use documents::LineVat;
+use documents::{DocumentKind, LineVat};
 use importer::batch::DEFAULT_UNIT;
 use importer::{
     ImportBatch, ImportClient, ImportDocument, ImportError, ImportLine, RecordKind, SourceTotals,
 };
 use kernel::Code;
-use numbering::Kind;
 
 use crate::fetch::AdapterSummary;
 use crate::model::{Contact, InvoiceLine, Quotation, SalesInvoice, SourceId, VatType};
@@ -31,12 +30,12 @@ pub struct Source {
 
 pub type VatTypes<'a> = HashMap<i64, &'a VatType>;
 
-pub fn external_id(kind: Kind, id: i64) -> String {
+pub fn external_id(kind: DocumentKind, id: i64) -> String {
     format!("{}-{id}", kind.as_str())
 }
 
-pub fn kind_of(external_id: &str) -> Option<Kind> {
-    Kind::parse(external_id.rsplit_once('-')?.0).ok()
+pub fn kind_of(external_id: &str) -> Option<DocumentKind> {
+    DocumentKind::parse(external_id.rsplit_once('-')?.0)
 }
 
 fn filled(value: &Option<String>) -> Option<String> {
@@ -95,7 +94,12 @@ pub fn line_vat(line: &InvoiceLine, types: &VatTypes<'_>) -> Option<LineVat> {
     })
 }
 
-fn base(kind: Kind, id: i64, number: &Option<String>, date: &Option<String>) -> ImportDocument {
+fn base(
+    kind: DocumentKind,
+    id: i64,
+    number: &Option<String>,
+    date: &Option<String>,
+) -> ImportDocument {
     ImportDocument {
         external_id: external_id(kind, id),
         kind,
@@ -154,7 +158,7 @@ pub fn source_paid(document: &ImportDocument, status: Option<&str>) -> Option<St
     let payable = document
         .source_totals
         .as_ref()
-        .filter(|_| document.kind == Kind::Invoice)
+        .filter(|_| document.kind == DocumentKind::Invoice)
         .map(|totals| totals.payable.clone());
     match status {
         Some(PAID) => payable,
@@ -169,9 +173,9 @@ pub fn map_invoice(
     types: &VatTypes<'_>,
 ) -> Result<ImportDocument, Vec<ImportError>> {
     let kind = if credits.contains(&invoice.id) {
-        Kind::CreditNote
+        DocumentKind::CreditNote
     } else {
-        Kind::Invoice
+        DocumentKind::Invoice
     };
     let mut document = base(kind, invoice.id, &invoice.invoice_number, &invoice.date);
     document.client_external_id = invoice
@@ -198,7 +202,12 @@ pub fn map_quote(
     quote: &Quotation,
     types: &VatTypes<'_>,
 ) -> Result<ImportDocument, Vec<ImportError>> {
-    let mut document = base(Kind::Quote, quote.id, &quote.invoice_number, &quote.date);
+    let mut document = base(
+        DocumentKind::Quote,
+        quote.id,
+        &quote.invoice_number,
+        &quote.date,
+    );
     document.client_external_id = quote
         .contact_id
         .map(|id| id.to_string())
@@ -233,7 +242,7 @@ impl Collected {
         }
     }
 
-    fn count(&self, kind: Kind) -> usize {
+    fn count(&self, kind: DocumentKind) -> usize {
         self.documents.iter().filter(|d| d.kind == kind).count()
     }
 }
@@ -255,9 +264,9 @@ pub fn map_batch(source: &Source) -> (ImportBatch, AdapterSummary, Vec<ImportErr
     }
     let summary = AdapterSummary {
         contacts: clients.len(),
-        invoices: collected.count(Kind::Invoice),
-        credit_notes: collected.count(Kind::CreditNote),
-        quotes: collected.count(Kind::Quote),
+        invoices: collected.count(DocumentKind::Invoice),
+        credit_notes: collected.count(DocumentKind::CreditNote),
+        quotes: collected.count(DocumentKind::Quote),
         skipped_drafts: collected.drafts,
         skipped_suppliers: source.contacts.len() - clients.len(),
     };

@@ -8,11 +8,13 @@ use serde::{Deserialize, Serialize};
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
+use crate::kind::{DocumentKind, DocumentStatus};
 use crate::model::LineVat;
 use crate::unit::{INVALID_UNIT, Unit};
 use crate::view::plain;
 
 pub const MAX_TEXT_CHARS: usize = 200;
+const QUOTED: [DocumentStatus; 2] = [DocumentStatus::Sent, DocumentStatus::Accepted];
 pub const MIN_WORD_CHARS: usize = 3;
 pub const DEFAULT_PRICE_LIMIT: i64 = 10;
 pub const MAX_PRICE_LIMIT: i64 = 20;
@@ -35,7 +37,7 @@ pub struct PriceEntry {
     pub kind: String,
     pub document_id: Uuid,
     pub document_number: String,
-    pub document_kind: String,
+    pub document_kind: DocumentKind,
     #[schema(format = Date)]
     pub document_date: String,
     pub client_id: Uuid,
@@ -61,7 +63,8 @@ struct EntryRow {
     kind: String,
     document_id: Uuid,
     document_number: String,
-    document_kind: String,
+    #[sqlx(try_from = "String")]
+    document_kind: DocumentKind,
     document_date: String,
     client_id: Uuid,
 }
@@ -71,8 +74,7 @@ const ENTRY_SQL: &str = "SELECT l.description, l.unit, l.unit_price, l.vat_categ
      d.kind AS document_kind, to_char(d.issue_date, 'YYYY-MM-DD') AS document_date, d.client_id \
      FROM document_lines l JOIN documents d ON d.id = l.document_id \
      WHERE d.organization_id = $1 AND l.organization_id = $1 \
-     AND ((d.kind = 'invoice' AND d.status = 'issued') \
-     OR (d.kind = 'quote' AND d.status IN ('sent', 'accepted'))) \
+     AND ((d.kind = $7 AND d.status = $8) OR (d.kind = $9 AND d.status = ANY($10::text[]))) \
      AND l.kind <> 'discount' \
      AND NOT EXISTS (SELECT 1 FROM unnest($2::text[]) AS w(word) \
      WHERE strpos(lower(l.description), lower(w.word)) = 0) \
@@ -155,6 +157,10 @@ pub async fn find_prices(
         .bind(filter.unit.map(|unit| unit.as_str()))
         .bind(filter.unit_price)
         .bind(filter.limit)
+        .bind(DocumentKind::Invoice.as_str())
+        .bind(DocumentStatus::Issued.as_str())
+        .bind(DocumentKind::Quote.as_str())
+        .bind(QUOTED.map(DocumentStatus::as_str))
         .fetch_all(tx.conn())
         .await
         .map_err(DbError::from)?;

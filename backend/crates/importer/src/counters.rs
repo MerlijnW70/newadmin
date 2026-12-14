@@ -1,10 +1,11 @@
 use std::collections::BTreeMap;
 
 use db::DbError;
+use documents::DocumentKind;
 use kernel::date::Date;
 use kernel::{AppResult, TenantId};
 use numbering::template::parse;
-use numbering::{Kind, Period, Series, load_series, lock_series, period_key};
+use numbering::{Period, SERIES_KINDS, Series, load_series, lock_series, period_key};
 use sqlx::PgConnection;
 
 use crate::batch::ImportBatch;
@@ -30,7 +31,7 @@ pub(crate) fn raise_for(series: &Series, number: &str, issued: Date) -> Option<(
 async fn last_value(
     conn: &mut PgConnection,
     tenant: TenantId,
-    kind: Kind,
+    kind: DocumentKind,
     period: &str,
 ) -> AppResult<i32> {
     let last: Option<i32> = sqlx::query_scalar(
@@ -52,8 +53,8 @@ pub(crate) async fn raises(
     batch: &ImportBatch,
     plans: &[DocumentPlan],
 ) -> AppResult<Vec<CounterRaise>> {
-    let mut best: BTreeMap<(&'static str, String), (Kind, i32)> = BTreeMap::new();
-    for kind in Kind::ALL {
+    let mut best: BTreeMap<(&'static str, String), (DocumentKind, i32)> = BTreeMap::new();
+    for kind in SERIES_KINDS {
         let creates: Vec<_> = batch
             .documents
             .iter()

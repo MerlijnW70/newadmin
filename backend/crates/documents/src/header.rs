@@ -9,15 +9,14 @@ use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
 use crate::codes::{CREDIT_NOTE_CLIENT, INVALID_TRANSITION, NOT_EDITABLE};
+use crate::kind::{DocumentRelation, DocumentStatus};
 use crate::model::{ClientInfo, ResolvedHeader};
 use crate::model::{Document, HeaderInput};
-use crate::relation::CREDITS;
 use crate::validate::{normalize_header, validate_header};
 use crate::view::load_document;
 
 pub const STALE_NOUN: &str = "document";
 
-pub const DRAFT: &str = "draft";
 pub const MAX_BUYER_REFERENCE_CHARS: usize = 200;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
@@ -79,7 +78,7 @@ async fn ensure_credit_client(conn: &mut PgConnection, id: Uuid, client: Uuid) -
          WHERE id = $1 AND relation = $2 AND client_id <> $3)",
     )
     .bind(id)
-    .bind(CREDITS)
+    .bind(DocumentRelation::Credits.as_str())
     .bind(client)
     .fetch_one(conn)
     .await
@@ -99,9 +98,9 @@ pub fn invalid_transition() -> AppError {
 }
 
 fn refusal(
-    stored: Option<(i32, String)>,
+    stored: Option<(i32, DocumentStatus)>,
     expected: i32,
-    required: &str,
+    required: DocumentStatus,
     wrong_status: fn() -> AppError,
 ) -> AppError {
     match stored {
@@ -116,7 +115,7 @@ async fn claim_in(
     conn: &mut PgConnection,
     id: Uuid,
     expected: i32,
-    required: &str,
+    required: DocumentStatus,
     wrong_status: fn() -> AppError,
 ) -> AppResult<()> {
     let claimed: Option<i32> = sqlx::query_scalar(
@@ -125,30 +124,34 @@ async fn claim_in(
     )
     .bind(id)
     .bind(expected)
-    .bind(required)
+    .bind(required.as_str())
     .fetch_optional(&mut *conn)
     .await
     .map_err(DbError::from)?;
     if claimed.is_some() {
         return Ok(());
     }
-    let stored = sqlx::query_as("SELECT version, status FROM documents WHERE id = $1")
-        .bind(id)
-        .fetch_optional(conn)
-        .await
-        .map_err(DbError::from)?;
+    let stored: Option<(i32, String)> =
+        sqlx::query_as("SELECT version, status FROM documents WHERE id = $1")
+            .bind(id)
+            .fetch_optional(conn)
+            .await
+            .map_err(DbError::from)?;
+    let stored = stored
+        .map(|(version, status)| DocumentStatus::stored(&status).map(|status| (version, status)))
+        .transpose()?;
     Err(refusal(stored, expected, required, wrong_status))
 }
 
 pub async fn claim(conn: &mut PgConnection, id: Uuid, expected: i32) -> AppResult<()> {
-    claim_in(conn, id, expected, DRAFT, not_editable).await
+    claim_in(conn, id, expected, DocumentStatus::Draft, not_editable).await
 }
 
 pub async fn claim_status(
     conn: &mut PgConnection,
     id: Uuid,
     expected: i32,
-    required: &str,
+    required: DocumentStatus,
 ) -> AppResult<()> {
     claim_in(conn, id, expected, required, invalid_transition).await
 }
@@ -362,7 +365,6 @@ mod tests {
         assert_eq!(UpdateHeader::NAME, "documents.update_header");
         assert_eq!(CreateDocument::PERMISSION, Permission::DocumentsWrite);
         assert_eq!(UpdateHeader::PERMISSION, Permission::DocumentsWrite);
-        assert_eq!(DRAFT, "draft");
     }
 
     #[test]
@@ -406,31 +408,27 @@ mod tests {
 
     #[test]
     fn refusals_tell_missing_stale_and_not_editable_apart() {
-        assert_eq!(refusal(None, 1, DRAFT, not_editable), AppError::NotFound);
+        use DocumentStatus::{Accepted, Draft, Issued, Sent};
+        assert_eq!(refusal(None, 1, Draft, not_editable), AppError::NotFound);
         let cases = [
-            ((2, "draft"), "stale_version"),
-            ((2, "issued"), "stale_version"),
-            ((1, "issued"), "not_editable"),
-            ((1, "draft"), "stale_version"),
+            ((2, Draft), "stale_version"),
+            ((2, Issued), "stale_version"),
+            ((1, Issued), "not_editable"),
+            ((1, Draft), "stale_version"),
         ];
         for ((version, status), code) in cases {
-            let error = refusal(Some((version, status.into())), 1, DRAFT, not_editable);
-            assert_eq!(error.code(), code, "{version} {status}");
+            let error = refusal(Some((version, status)), 1, Draft, not_editable);
+            assert_eq!(error.code(), code, "{version} {status:?}");
             assert_eq!(error.status_code(), 409);
         }
         let cases = [
-            ((2, "sent"), "stale_version"),
-            ((1, "accepted"), "invalid_transition"),
-            ((1, "sent"), "stale_version"),
+            ((2, Sent), "stale_version"),
+            ((1, Accepted), "invalid_transition"),
+            ((1, Sent), "stale_version"),
         ];
         for ((version, status), code) in cases {
-            let error = refusal(
-                Some((version, status.into())),
-                1,
-                "sent",
-                invalid_transition,
-            );
-            assert_eq!(error.code(), code, "{version} {status}");
+            let error = refusal(Some((version, status)), 1, Sent, invalid_transition);
+            assert_eq!(error.code(), code, "{version} {status:?}");
         }
         assert_eq!(invalid_transition().status_code(), 409);
     }

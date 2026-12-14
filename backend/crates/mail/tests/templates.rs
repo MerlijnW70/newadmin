@@ -1,11 +1,12 @@
 #![cfg(test)]
 
+use documents::DocumentKind;
 use kernel::Locale;
 use mail::templates::{
     DISCLOSURE_EN, DISCLOSURE_NL, Draft, Fill, disclosure, draft, with_disclosure,
 };
 
-fn fill(kind: &'static str) -> Fill<'static> {
+fn fill(kind: DocumentKind) -> Fill<'static> {
     Fill {
         kind,
         number: "F-2026-0001",
@@ -26,7 +27,7 @@ fn expect(subject: &str, body: &str) -> Draft {
 
 #[test]
 fn r5_invoices_name_the_amount_and_the_due_date() {
-    let nl = draft(&fill("invoice"), Locale::Nl).unwrap();
+    let nl = draft(&fill(DocumentKind::Invoice), Locale::Nl).unwrap();
     let body = "Beste Fictional Buyer BV,\n\n\
                 Hierbij ontvang je factuur F-2026-0001 van € 1.234,50. \
                 Graag ontvangen we je betaling uiterlijk 1 april 2026.\n\n\
@@ -35,7 +36,7 @@ fn r5_invoices_name_the_amount_and_the_due_date() {
         nl,
         expect("Factuur F-2026-0001 van Fictional Seller BV", body)
     );
-    let en = draft(&fill("invoice"), Locale::En).unwrap();
+    let en = draft(&fill(DocumentKind::Invoice), Locale::En).unwrap();
     let body = "Dear Fictional Buyer BV,\n\n\
                 Please find attached invoice F-2026-0001 for €1,234.50. \
                 We kindly ask you to pay it by 1 April 2026.\n\n\
@@ -53,7 +54,7 @@ fn r5_credit_notes_name_the_amount() {
         total: "-121.00",
         due_date: None,
         valid_until: None,
-        ..fill("credit_note")
+        ..fill(DocumentKind::CreditNote)
     };
     let nl = draft(&credit, Locale::Nl).unwrap();
     let body = "Beste Fictional Buyer BV,\n\n\
@@ -79,7 +80,7 @@ fn r5_quotes_name_the_amount_and_the_valid_until_date() {
         number: "O-2026-0003",
         total: "9876543.21",
         due_date: None,
-        ..fill("quote")
+        ..fill(DocumentKind::Quote)
     };
     let nl = draft(&quote, Locale::Nl).unwrap();
     let body = "Beste Fictional Buyer BV,\n\n\
@@ -102,30 +103,26 @@ fn r5_quotes_name_the_amount_and_the_valid_until_date() {
 }
 
 #[test]
-fn r5_missing_dates_unknown_kinds_and_bad_amounts_are_errors() {
+fn r5_missing_dates_and_bad_amounts_are_errors() {
     for locale in Locale::ALL {
         let no_due = Fill {
             due_date: None,
-            ..fill("invoice")
+            ..fill(DocumentKind::Invoice)
         };
         assert_eq!(draft(&no_due, locale).unwrap_err().code(), "internal");
         let no_validity = Fill {
             valid_until: None,
-            ..fill("quote")
+            ..fill(DocumentKind::Quote)
         };
         assert_eq!(draft(&no_validity, locale).unwrap_err().code(), "internal");
         let bad_date = Fill {
             due_date: Some("2026-13-01"),
-            ..fill("invoice")
+            ..fill(DocumentKind::Invoice)
         };
         assert_eq!(draft(&bad_date, locale).unwrap_err().code(), "internal");
-        assert_eq!(
-            draft(&fill("letter"), locale).unwrap_err().code(),
-            "internal"
-        );
         let bad_total = Fill {
             total: "a lot",
-            ..fill("credit_note")
+            ..fill(DocumentKind::CreditNote)
         };
         assert_eq!(draft(&bad_total, locale).unwrap_err().code(), "internal");
     }

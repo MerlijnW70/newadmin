@@ -8,6 +8,7 @@ use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
 use crate::extras::LineKind;
+use crate::kind::{DocumentKind, DocumentStatus};
 use crate::relation::{ConvertedTo, CreditNoteEntry, RelatedDocument};
 use crate::source::DocumentSourceTotals;
 use crate::tiers::{Tier, TierMode};
@@ -172,8 +173,8 @@ pub struct BuyerSnapshot {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
 pub struct Document {
     pub id: Uuid,
-    pub kind: String,
-    pub status: String,
+    pub kind: DocumentKind,
+    pub status: DocumentStatus,
     pub client_id: Uuid,
     pub locale: Locale,
     pub currency: String,
@@ -210,8 +211,8 @@ pub struct Document {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
 pub struct DocumentSummary {
     pub id: Uuid,
-    pub kind: String,
-    pub status: String,
+    pub kind: DocumentKind,
+    pub status: DocumentStatus,
     pub client_id: Uuid,
     pub client_name: String,
     pub locale: Locale,
@@ -236,8 +237,10 @@ pub struct DocumentPage {
 #[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
 pub(crate) struct DocumentRow {
     pub(crate) id: Uuid,
-    pub(crate) kind: String,
-    pub(crate) status: String,
+    #[sqlx(try_from = "String")]
+    pub(crate) kind: DocumentKind,
+    #[sqlx(try_from = "String")]
+    pub(crate) status: DocumentStatus,
     pub(crate) client_id: Uuid,
     #[sqlx(try_from = "String")]
     pub(crate) locale: Locale,
@@ -301,8 +304,10 @@ pub(crate) struct TierRow {
 #[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
 pub(crate) struct SummaryRow {
     pub(crate) id: Uuid,
-    pub(crate) kind: String,
-    pub(crate) status: String,
+    #[sqlx(try_from = "String")]
+    pub(crate) kind: DocumentKind,
+    #[sqlx(try_from = "String")]
+    pub(crate) status: DocumentStatus,
     pub(crate) client_id: Uuid,
     pub(crate) client_name: String,
     #[sqlx(try_from = "String")]

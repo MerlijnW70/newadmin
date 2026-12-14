@@ -6,6 +6,8 @@ import { fieldErrorsFrom, formErrorFrom, type ErrorCode, type FieldErrors } from
 import { useApiClient, type ApiClient } from "./provider";
 
 export type DocumentSummary = components["schemas"]["DocumentSummary"];
+export type DocumentKind = components["schemas"]["DocumentKind"];
+export type DocumentStatus = components["schemas"]["DocumentStatus"];
 export type DocumentFilter = "all" | "quote" | "invoice";
 export type NewDocumentKind = "quote" | "invoice";
 export type ClientField = "client";

@@ -11,6 +11,7 @@ use crate::codes::TOO_MANY_LINES;
 use crate::extras::validate_line_for;
 use crate::frozen::ensure_within_limits;
 use crate::header::claim;
+use crate::kind::DocumentKind;
 use crate::model::ValidLine;
 use crate::model::{Document, LineInput};
 use crate::validate::validate_line;
@@ -73,13 +74,13 @@ pub(crate) fn move_position(position: u32, count: i64) -> i64 {
     i64::from(position).clamp(1, count)
 }
 
-async fn document_kind(conn: &mut PgConnection, id: Uuid) -> AppResult<Option<String>> {
-    let kind = sqlx::query_scalar("SELECT kind FROM documents WHERE id = $1")
+async fn document_kind(conn: &mut PgConnection, id: Uuid) -> AppResult<Option<DocumentKind>> {
+    let kind: Option<String> = sqlx::query_scalar("SELECT kind FROM documents WHERE id = $1")
         .bind(id)
         .fetch_optional(conn)
         .await
         .map_err(DbError::from)?;
-    Ok(kind)
+    kind.as_deref().map(DocumentKind::stored).transpose()
 }
 
 async fn checked_line(
@@ -88,7 +89,7 @@ async fn checked_line(
     input: &LineInput,
 ) -> AppResult<ValidLine> {
     let kind = document_kind(conn, id).await?;
-    validate_line_for(kind.as_deref(), input)
+    validate_line_for(kind, input)
 }
 
 async fn replace_tiers(ctx: &mut CommandCtx<'_>, line_id: Uuid, line: &ValidLine) -> AppResult<()> {

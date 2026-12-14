@@ -149,7 +149,7 @@ fn r4_documents_map_every_column() {
     assert_eq!(document.external_id, "invoice-2026010007");
     assert_eq!(
         (document.kind, document.number.as_str()),
-        (Kind::Invoice, "2026010007")
+        (DocumentKind::Invoice, "2026010007")
     );
     assert_eq!(document.client_external_id, "k1");
     assert_eq!(document.issue_date, "2026-01-02");
@@ -265,14 +265,19 @@ fn r7_parse_errors_merge_into_the_report() {
             .iter()
             .all(|p| p.target_id.is_none() && p.matched_on.is_none())
     );
-    let documents: Vec<(&str, &str, Kind, Action)> = report
+    let documents: Vec<(&str, &str, DocumentKind, Action)> = report
         .documents
         .iter()
         .map(|p| (p.external_id.as_str(), p.number.as_str(), p.kind, p.action))
         .collect();
     let expected = [
-        ("invoice-2026-1", "2026-1", Kind::Invoice, Action::Error),
-        ("k9", "k9", Kind::Invoice, Action::Error),
+        (
+            "invoice-2026-1",
+            "2026-1",
+            DocumentKind::Invoice,
+            Action::Error,
+        ),
+        ("k9", "k9", DocumentKind::Invoice, Action::Error),
     ];
     assert_eq!(documents, expected);
     assert!(report.documents.iter().all(|p| p.target_id.is_none()));

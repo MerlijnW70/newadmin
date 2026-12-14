@@ -19,7 +19,7 @@ async fn e1_issuing_numbers_dates_and_freezes_the_parties() {
     assert_eq!((draft.number.clone(), draft.seller.clone()), (None, None));
     let issued = w.run(issue(&draft, Some("2026-03-02"))).await.unwrap();
     assert_eq!(issued.number.as_deref(), Some("F-2026-0001"));
-    assert_eq!(issued.status, "issued");
+    assert_eq!(issued.status, documents::DocumentStatus::Issued);
     assert_eq!(issued.version, draft.version + 1);
     assert_eq!(issued.issue_date.as_deref(), Some("2026-03-02"));
     assert_eq!(issued.due_date.as_deref(), Some("2026-03-16"));

@@ -250,6 +250,10 @@ async fn e9_owner_edits_a_document_over_http() {
     assert_eq!(listed["payable"], "108.90");
     assert_eq!(listed["client_name"], "Acme");
     assert_eq!(listed["currency"], "EUR");
+    let other = owner
+        .go("GET", &format!("{DOCUMENTS}?kind=other"), NO)
+        .await;
+    other.fails(400, "invalid_kind");
     let stale = json!({ "version": 1, "position": 1 });
     let stale = owner.go("POST", &format!("{line_uri}/move"), stale).await;
     stale.fails(409, "stale_version");

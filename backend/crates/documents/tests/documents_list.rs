@@ -3,7 +3,8 @@
 use commands::{Command, execute};
 use db::{Db, TestDb};
 use documents::{
-    CreateDocument, Document, DocumentQuery, HeaderInput, get_document, list_documents,
+    CreateDocument, Document, DocumentKind, DocumentQuery, DocumentStatus, HeaderInput,
+    get_document, list_documents,
 };
 use kernel::{Actor, ActorKind, AppResult, Locale, MembershipRole as R, TenantId, UserId};
 use sqlx::types::Uuid;
@@ -131,15 +132,15 @@ async fn list_in_order(stamps: Option<&str>) -> (Vec<Uuid>, Vec<Uuid>) {
     let first = &page.documents[0];
     assert_eq!(first.id, expected[0]);
     let (kind, name, client, locale) = if invoices.contains(&first.id) {
-        ("invoice", "Bakker", bakker, Locale::En)
+        (DocumentKind::Invoice, "Bakker", bakker, Locale::En)
     } else {
-        ("quote", "Acme", acme, Locale::Nl)
+        (DocumentKind::Quote, "Acme", acme, Locale::Nl)
     };
-    let names = (first.kind.as_str(), first.client_name.as_str());
+    let names = (first.kind, first.client_name.as_str());
     assert_eq!(names, (kind, name));
     assert_eq!((first.client_id, first.locale), (client, locale));
-    let state = (first.status.as_str(), first.payable.as_str());
-    assert_eq!(state, ("draft", "0.00"));
+    let state = (first.status, first.payable.as_str());
+    assert_eq!(state, (DocumentStatus::Draft, "0.00"));
     let full = get_document(w.db(), w.org, first.id).await.unwrap();
     let stamps = (&first.created_at, &first.updated_at);
     assert_eq!(

@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use db::clock::today;
 use db::{Db, DbError};
-use documents::{INVOICE, ISSUED, amounts_due};
+use documents::{DocumentKind, DocumentStatus, amounts_due};
 use kernel::date::Date;
 use kernel::money::{Currency, Money, round_to_cents};
 use kernel::page::{Offset, PageSize};
@@ -16,13 +16,14 @@ use crate::model::{
 };
 use crate::status::{check_filter, matches, summarize};
 
-pub const IMPORTED: &str = "imported";
 pub const PAGE_SIZE: PageSize = PageSize::new(50, 200);
 
 #[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
 struct Target {
-    kind: String,
-    status: String,
+    #[sqlx(try_from = "String")]
+    kind: DocumentKind,
+    #[sqlx(try_from = "String")]
+    status: DocumentStatus,
     due_date: Option<String>,
 }
 
@@ -36,8 +37,9 @@ pub(crate) struct ReceivableRow {
     pub(crate) due_date: Option<String>,
 }
 
-pub fn is_payable(kind: &str, status: &str) -> bool {
-    kind == INVOICE && (status == ISSUED || status == IMPORTED)
+pub fn is_payable(kind: DocumentKind, status: DocumentStatus) -> bool {
+    kind == DocumentKind::Invoice
+        && (status == DocumentStatus::Issued || status == DocumentStatus::Imported)
 }
 
 fn stored_date(text: Option<&str>) -> AppResult<Option<Date>> {
@@ -65,7 +67,7 @@ async fn target(conn: &mut PgConnection, id: Uuid) -> AppResult<Target> {
 
 pub(crate) async fn payable_target(conn: &mut PgConnection, id: Uuid) -> AppResult<bool> {
     let found = target(conn, id).await?;
-    Ok(is_payable(&found.kind, &found.status))
+    Ok(is_payable(found.kind, found.status))
 }
 
 pub async fn document_payments(
@@ -76,7 +78,7 @@ pub async fn document_payments(
     let mut tx = db.tenant_tx(tenant).await?;
     let conn = tx.conn();
     let found = target(&mut *conn, document_id).await?;
-    if !is_payable(&found.kind, &found.status) {
+    if !is_payable(found.kind, found.status) {
         return Err(AppError::NotFound);
     }
     let sql = format!(
@@ -201,9 +203,9 @@ pub async fn receivables(
          FROM documents d JOIN clients c ON c.id = d.client_id \
          WHERE d.kind = $1 AND d.status IN ($2, $3) AND ($4::uuid IS NULL OR d.client_id = $4)",
     )
-    .bind(INVOICE)
-    .bind(ISSUED)
-    .bind(IMPORTED)
+    .bind(DocumentKind::Invoice.as_str())
+    .bind(DocumentStatus::Issued.as_str())
+    .bind(DocumentStatus::Imported.as_str())
     .bind(query.client_id)
     .fetch_all(&mut *conn)
     .await

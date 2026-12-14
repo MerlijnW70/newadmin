@@ -1,5 +1,5 @@
 use db::{Db, DbError};
-use documents::freeze;
+use documents::{DocumentStatus, freeze};
 use kernel::{AppError, TenantId};
 use sqlx::types::Uuid;
 
@@ -10,10 +10,11 @@ pub const BATCH: usize = 200;
 async fn batch(db: &Db, tenant: TenantId) -> Result<usize, AppError> {
     let mut tx = db.tenant_tx(tenant).await?;
     let ids: Vec<Uuid> = sqlx::query_scalar(
-        "SELECT id FROM documents WHERE status <> 'draft' AND frozen_totals IS NULL \
+        "SELECT id FROM documents WHERE status <> $2 AND frozen_totals IS NULL \
          ORDER BY id LIMIT $1",
     )
     .bind(BATCH as i64)
+    .bind(DocumentStatus::Draft.as_str())
     .fetch_all(tx.conn())
     .await
     .map_err(DbError::from)?;

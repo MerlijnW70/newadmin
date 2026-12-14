@@ -8,10 +8,9 @@ use serde::Deserialize;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
-use crate::frozen::{DRAFT, frozen_amount};
+use crate::frozen::frozen_amount;
+use crate::kind::{DocumentKind, DocumentStatus};
 use crate::model::{Document, DocumentPage, DocumentSummary, LineRow, SummaryRow};
-use crate::relation::CREDIT_NOTE;
-use crate::validate::is_kind;
 use crate::view::{load_document, load_lines, payable};
 
 pub const PAGE_SIZE: PageSize = PageSize::new(50, 100);
@@ -31,15 +30,13 @@ pub fn invalid_kind() -> AppError {
     }
 }
 
-fn kind_filter(kind: Option<String>) -> AppResult<Option<String>> {
-    match kind {
-        Some(kind) if !is_kind(&kind) && kind != CREDIT_NOTE => Err(invalid_kind()),
-        kind => Ok(kind),
-    }
+fn kind_filter(kind: Option<String>) -> AppResult<Option<DocumentKind>> {
+    kind.map(|kind| DocumentKind::parse(&kind).ok_or_else(invalid_kind))
+        .transpose()
 }
 
 fn summary(row: SummaryRow, lines: &[LineRow]) -> AppResult<DocumentSummary> {
-    let payable = if row.status == DRAFT {
+    let payable = if row.status == DocumentStatus::Draft {
         payable(row.discount_basis_points, lines)?
     } else {
         frozen_amount(row.frozen_payable)?.to_plain_string()
@@ -121,7 +118,7 @@ pub async fn list_documents(
         }
     }
     let rows: Vec<SummaryRow> = sqlx::query_as(SUMMARY_SQL)
-        .bind(kind)
+        .bind(kind.map(DocumentKind::as_str))
         .bind(query.client_id)
         .bind(after)
         .bind(limit.overfetch())
@@ -130,7 +127,7 @@ pub async fn list_documents(
         .map_err(DbError::from)?;
     let drafts: Vec<Uuid> = rows
         .iter()
-        .filter(|row| row.status == DRAFT)
+        .filter(|row| row.status == DocumentStatus::Draft)
         .map(|row| row.id)
         .collect();
     let lines = load_lines(tx.conn(), &drafts).await?;
@@ -151,8 +148,8 @@ mod tests {
     fn row(id: u128, discount: Option<i32>) -> SummaryRow {
         SummaryRow {
             id: Uuid::from_u128(id),
-            kind: "invoice".into(),
-            status: "draft".into(),
+            kind: DocumentKind::Invoice,
+            status: DocumentStatus::Draft,
             client_id: Uuid::from_u128(50),
             client_name: "Acme".into(),
             locale: Locale::Nl,
@@ -229,8 +226,13 @@ mod tests {
     #[test]
     fn kind_filters_must_be_known_kinds() {
         assert_eq!(kind_filter(None), Ok(None));
-        for kind in ["quote", "invoice", "credit_note"] {
-            assert_eq!(kind_filter(Some(kind.into())), Ok(Some(kind.into())));
+        let kinds = [
+            ("quote", DocumentKind::Quote),
+            ("invoice", DocumentKind::Invoice),
+            ("credit_note", DocumentKind::CreditNote),
+        ];
+        for (text, kind) in kinds {
+            assert_eq!(kind_filter(Some(text.into())), Ok(Some(kind)));
         }
         for bad in ["", "Quote", "credit", "credit_notes"] {
             assert_eq!(kind_filter(Some(bad.into())), Err(invalid_kind()));
@@ -258,8 +260,8 @@ mod tests {
         let first = &full.documents[0];
         let expected = DocumentSummary {
             id: Uuid::from_u128(1),
-            kind: "invoice".into(),
-            status: "draft".into(),
+            kind: DocumentKind::Invoice,
+            status: DocumentStatus::Draft,
             client_id: Uuid::from_u128(50),
             client_name: "Acme".into(),
             locale: Locale::Nl,
@@ -301,7 +303,7 @@ mod tests {
     #[test]
     fn finalized_summaries_show_their_stored_payable() {
         let issued = SummaryRow {
-            status: "issued".into(),
+            status: DocumentStatus::Issued,
             frozen_payable: Some(Decimal::new(77_777, 2)),
             ..row(1, None)
         };

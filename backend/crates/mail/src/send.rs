@@ -2,10 +2,8 @@ use std::str::FromStr;
 
 use commands::{Command, CommandCtx, DomainEvent, SubjectType, after_state, topics};
 use db::DbError;
-use documents::extras::QUOTE;
-use documents::{CREDIT_NOTE, Document, INVOICE, ISSUED, load_document};
+use documents::{Document, DocumentKind, DocumentStatus, load_document};
 use einvoice::to_ubl;
-use invoicing::quote::SENT;
 use invoicing::snapshot::parties_for;
 use kernel::Code;
 use kernel::email::normalize_email;
@@ -36,7 +34,6 @@ pub const MAX_BODY_CHARS: usize = 20_000;
 pub const MAX_ATTACHMENT_BYTES: usize = 15 * 1024 * 1024;
 pub const PDF_CONTENT_TYPE: &str = "application/pdf";
 pub const XML_CONTENT_TYPE: &str = "application/xml";
-pub const ACCEPTED: &str = "accepted";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct SendDocumentMail {
@@ -64,11 +61,10 @@ fn refused(code: Code, message: &str) -> AppError {
 }
 
 pub fn sendable(document: &Document) -> AppResult<()> {
-    let status = document.status.as_str();
-    let ok = match document.kind.as_str() {
-        INVOICE | CREDIT_NOTE => status == ISSUED,
-        QUOTE => status == SENT || status == ACCEPTED,
-        _ => false,
+    let status = document.status;
+    let ok = match document.kind {
+        DocumentKind::Invoice | DocumentKind::CreditNote => status == DocumentStatus::Issued,
+        DocumentKind::Quote => status == DocumentStatus::Sent || status == DocumentStatus::Accepted,
     };
     if ok {
         Ok(())
@@ -281,7 +277,7 @@ impl Command for SendDocumentMail {
         let ai_drafted = ctx.actor().kind != ActorKind::Human;
         let document = load_document(ctx.conn(), self.document_id).await?;
         sendable(&document)?;
-        if self.attach_ubl && document.kind == QUOTE {
+        if self.attach_ubl && document.kind == DocumentKind::Quote {
             let message = "A quote has no UBL file";
             return Err(refused(UBL_NOT_AVAILABLE, message));
         }

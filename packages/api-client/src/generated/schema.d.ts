@@ -2135,13 +2135,13 @@ export interface components {
             number?: string | null;
         };
         CounterRaise: {
-            kind: components["schemas"]["Kind"];
+            kind: components["schemas"]["DocumentKind"];
             next: number;
             period: string;
         };
         CreateDocumentBody: {
             header: components["schemas"]["HeaderInput"];
-            kind: string;
+            kind: components["schemas"]["DocumentKind"];
         };
         CreateGrant: {
             expires_in_days: number;
@@ -2161,7 +2161,7 @@ export interface components {
             id: string;
             number?: string | null;
             payable: string;
-            status: string;
+            status: components["schemas"]["DocumentStatus"];
         };
         DecisionBody: {
             approve: boolean;
@@ -2216,7 +2216,7 @@ export interface components {
             id: string;
             issue_date?: string | null;
             issued_at?: string | null;
-            kind: string;
+            kind: components["schemas"]["DocumentKind"];
             lines: components["schemas"]["DocumentLine"][];
             locale: components["schemas"]["Locale"];
             notes?: string | null;
@@ -2226,7 +2226,7 @@ export interface components {
             related?: components["schemas"]["RelatedDocument"] | null;
             seller?: components["schemas"]["SellerSnapshot"] | null;
             source_totals?: components["schemas"]["DocumentSourceTotals"] | null;
-            status: string;
+            status: components["schemas"]["DocumentStatus"];
             totals: components["schemas"]["DocumentTotals"];
             updated_at: string;
             valid_until?: string | null;
@@ -2249,6 +2249,7 @@ export interface components {
             tax_exclusive_cents: number;
             tax_inclusive_cents: number;
         };
+        DocumentKind: "quote" | "invoice" | "credit_note";
         DocumentLine: {
             description: string;
             details?: string | null;
@@ -2278,15 +2279,17 @@ export interface components {
         DocumentPlan: {
             action: components["schemas"]["Action"];
             external_id: string;
-            kind: components["schemas"]["Kind"];
+            kind: components["schemas"]["DocumentKind"];
             number: string;
             target_id?: string | null;
         };
+        DocumentRelation: "converted_from" | "credits";
         DocumentSourceTotals: {
             payable: string;
             tax_exclusive: string;
             vat_total: string;
         };
+        DocumentStatus: "draft" | "sent" | "accepted" | "declined" | "issued" | "imported";
         DocumentSummary: {
             client_id: string;
             client_name: string;
@@ -2294,12 +2297,12 @@ export interface components {
             currency: string;
             id: string;
             issue_date?: string | null;
-            kind: string;
+            kind: components["schemas"]["DocumentKind"];
             locale: components["schemas"]["Locale"];
             number?: string | null;
             payable: string;
             related_document_id?: string | null;
-            status: string;
+            status: components["schemas"]["DocumentStatus"];
             updated_at: string;
         };
         DocumentTotals: {
@@ -2395,7 +2398,7 @@ export interface components {
             due_date?: string | null;
             external_id: string;
             issue_date: string;
-            kind: components["schemas"]["Kind"];
+            kind: components["schemas"]["DocumentKind"];
             lines: components["schemas"]["ImportLine"][];
             locale?: string | null;
             notes?: string | null;
@@ -2532,7 +2535,6 @@ export interface components {
             csrf_token: string;
             password_change_required: boolean;
         };
-        Kind: "invoice" | "quote" | "credit_note";
         LineBody: {
             line: components["schemas"]["LineInput"];
             version: number;
@@ -2780,7 +2782,7 @@ export interface components {
             description: string;
             document_date: string;
             document_id: string;
-            document_kind: string;
+            document_kind: components["schemas"]["DocumentKind"];
             document_number: string;
             kind: string;
             unit: components["schemas"]["Unit"];
@@ -2925,9 +2927,9 @@ export interface components {
         RelatedDocument: {
             id: string;
             issue_date?: string | null;
-            kind: string;
+            kind: components["schemas"]["DocumentKind"];
             number?: string | null;
-            relation: string;
+            relation: components["schemas"]["DocumentRelation"];
         };
         ReminderPolicy: {
             auto_send: boolean;
@@ -3015,7 +3017,7 @@ export interface components {
             version: number;
         };
         SeriesView: {
-            kind: components["schemas"]["Kind"];
+            kind: components["schemas"]["DocumentKind"];
             next_number: string;
             period: string;
             reset: components["schemas"]["Reset"];
@@ -5399,7 +5401,7 @@ export interface operations {
     list_documents: {
         parameters: {
             query?: {
-                kind?: string;
+                kind?: components["schemas"]["DocumentKind"];
                 client_id?: string;
                 limit?: number;
                 cursor?: string;
@@ -6919,7 +6921,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                kind: components["schemas"]["Kind"];
+                kind: components["schemas"]["DocumentKind"];
             };
             cookie?: never;
         };
@@ -6952,7 +6954,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                kind: components["schemas"]["Kind"];
+                kind: components["schemas"]["DocumentKind"];
             };
             cookie?: never;
         };

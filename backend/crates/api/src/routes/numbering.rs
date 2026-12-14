@@ -2,8 +2,9 @@ use axum::extract::State;
 use axum::routing::{get, put};
 use axum::{Json, Router};
 use commands::{Command, PERMISSION_DENIED, execute};
+use documents::DocumentKind;
 use kernel::{Actor, AppError, Permission, role_allows};
-use numbering::{Kind, Numbering, SeriesView, SetNext, UpdateSeries, get_numbering};
+use numbering::{Numbering, SeriesView, SetNext, UpdateSeries, get_numbering, parse_kind};
 use serde::Deserialize;
 use utoipa::ToSchema;
 
@@ -74,7 +75,7 @@ async fn numbering(
     put,
     path = SERIES_PATH,
     tag = "numbering",
-    params(("kind" = Kind, Path, description = "Document kind")),
+    params(("kind" = DocumentKind, Path, description = "Document kind")),
     request_body = SeriesBody,
     responses(
         (status = 200, description = "Numbering series saved", body = SeriesView),
@@ -89,7 +90,7 @@ async fn update_series(
     ApiJson(body): ApiJson<SeriesBody>,
 ) -> Result<Json<SeriesView>, ApiError> {
     let command = UpdateSeries {
-        kind: Kind::parse(&kind)?,
+        kind: parse_kind(&kind)?,
         expected_version: body.version,
         template: body.template,
         reset: body.reset,
@@ -101,7 +102,7 @@ async fn update_series(
     put,
     path = NEXT_PATH,
     tag = "numbering",
-    params(("kind" = Kind, Path, description = "Document kind")),
+    params(("kind" = DocumentKind, Path, description = "Document kind")),
     request_body = NextBody,
     responses(
         (status = 200, description = "Next number set", body = SeriesView),
@@ -116,7 +117,7 @@ async fn set_next(
     ApiJson(body): ApiJson<NextBody>,
 ) -> Result<Json<SeriesView>, ApiError> {
     let command = SetNext {
-        kind: Kind::parse(&kind)?,
+        kind: parse_kind(&kind)?,
         period_date: body.period_date,
         next: body.next,
     };

@@ -22,8 +22,11 @@ async fn e1_a_full_credit_reverses_the_invoice() {
     );
     let draft = w.run(credit(&invoice)).await.unwrap();
     assert_eq!(
-        (draft.kind.as_str(), draft.status.as_str()),
-        ("credit_note", "draft")
+        (draft.kind, draft.status),
+        (
+            documents::DocumentKind::CreditNote,
+            documents::DocumentStatus::Draft
+        )
     );
     let quantities: Vec<_> = draft.lines.iter().map(|l| l.quantity.as_str()).collect();
     assert_eq!(quantities, ["-1", "-1"]);
@@ -47,13 +50,16 @@ async fn e1_a_full_credit_reverses_the_invoice() {
     assert_eq!((&draft.credited_total, &draft.open_total), (&None, &None));
     let unchanged = w.get(invoice.id).await;
     assert_eq!(unchanged.version, invoice.version);
-    assert_eq!(unchanged.credit_notes[0].status, "draft");
+    assert_eq!(
+        unchanged.credit_notes[0].status,
+        documents::DocumentStatus::Draft
+    );
     assert_eq!(unchanged.credited_total.as_deref(), Some("0.00"));
     let issued = w.run(issue(&draft, "2026-03-02")).await.unwrap();
     assert_eq!(issued.number.as_deref(), Some("C-2026-0001"));
     assert_eq!(
-        (issued.status.as_str(), issued.due_date.clone()),
-        ("issued", None)
+        (issued.status, issued.due_date.clone()),
+        (documents::DocumentStatus::Issued, None)
     );
     assert_eq!(issued.valid_until, None);
     let after = w.get(invoice.id).await;

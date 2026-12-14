@@ -4,10 +4,11 @@ use std::time::Duration;
 
 use commands::execute;
 use documents::Document;
+use documents::DocumentKind;
 use invoicing::CreditInvoice;
 use issue_world::{World, code, issue};
 use kernel::{Actor, ActorKind, AppResult, MembershipRole as R};
-use numbering::{Kind, lock_series};
+use numbering::lock_series;
 use sqlx::PgPool;
 use sqlx::types::Uuid;
 
@@ -57,7 +58,7 @@ async fn e1_concurrent_issues_never_give_an_earlier_date_a_higher_number() {
     let earlier = w.invoice(client).await;
     let pool = w.db().pool();
     let mut holder = w.db().tenant_tx(w.org).await.unwrap();
-    lock_series(holder.conn(), w.org, Kind::CreditNote)
+    lock_series(holder.conn(), w.org, DocumentKind::CreditNote)
         .await
         .unwrap();
     let first = spawn(&w, &later, "2026-12-12");

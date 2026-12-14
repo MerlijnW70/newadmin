@@ -9,7 +9,7 @@ pub mod text;
 pub mod theme;
 
 use documents::Document;
-use documents::header::DRAFT;
+use documents::DocumentStatus;
 use kernel::{AppResult, Locale};
 
 pub use crate::build::build;
@@ -36,7 +36,7 @@ pub fn safe_name(name: &str) -> String {
 
 pub fn file_name(document: &Document, locale: Locale) -> String {
     let number = document.number.as_deref();
-    let name = match number.filter(|_| document.status != DRAFT) {
+    let name = match number.filter(|_| document.status != DocumentStatus::Draft) {
         Some(number) => number.to_string(),
         None => {
             let id = document.id.simple().to_string();

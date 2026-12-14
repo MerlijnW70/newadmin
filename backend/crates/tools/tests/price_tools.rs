@@ -249,13 +249,13 @@ async fn r1_an_entry_carries_its_line_and_document() {
         kind: "item".into(),
         document_id: w.invoice,
         document_number: "F-2026-0001".into(),
-        document_kind: "invoice".into(),
+        document_kind: documents::DocumentKind::Invoice,
         document_date: "2026-03-01".into(),
         client_id: w.bakery,
     };
     assert_eq!(found, vec![expected]);
     let quote = w.history(query("afstand", None, None)).await.unwrap();
-    assert_eq!(quote[0].document_kind, "quote");
+    assert_eq!(quote[0].document_kind, documents::DocumentKind::Quote);
     assert_eq!(quote[0].document_id, w.sent);
     w.drop().await;
 }

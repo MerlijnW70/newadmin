@@ -280,7 +280,7 @@ fn r2_cells_read_as_text() {
 fn imported_net(text: &str) -> (String, String, String, i64) {
     let line = parse_lines(text).unwrap().remove(0);
     let valid = validate_line_with(
-        Some("invoice"),
+        Some(documents::DocumentKind::Invoice),
         &line_input(&line),
         Descriptions::MayBeEmpty,
     )

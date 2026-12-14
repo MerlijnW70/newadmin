@@ -4,11 +4,12 @@ use std::time::Duration;
 
 use commands::{Command, execute};
 use db::{Db, TestDb};
+use documents::DocumentKind;
 use documents::{AddLine, CreateDocument, Document, HeaderInput, LineInput, LineVat};
 use importer::{CommitImport, ImportBatch, ImportSource};
 use invoicing::IssueInvoice;
 use kernel::{Actor, ActorKind, AppResult, MembershipRole as R, TenantId, UserId};
-use numbering::{Kind, lock_series};
+use numbering::lock_series;
 use org::{ProfileAddressInput, ProfileInput, UpdateProfile, get_profile};
 use serde_json::json;
 use sqlx::PgPool;
@@ -152,7 +153,7 @@ async fn an_issue_waits_for_an_import_of_the_same_series() {
     let draft = w.draft().await;
     let pool = w.db().pool();
     let mut holder = w.db().tenant_tx(w.org).await.unwrap();
-    lock_series(holder.conn(), w.org, Kind::Invoice)
+    lock_series(holder.conn(), w.org, DocumentKind::Invoice)
         .await
         .unwrap();
     let (db, org, actor) = (w.db().clone(), w.org, w.actor());

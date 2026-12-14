@@ -165,7 +165,10 @@ async fn e5_an_invalid_postal_code_is_dropped_with_a_warning() {
     assert_eq!(stored, (None, "NL".into()));
     let document = result.report.documents[0].target_id.unwrap();
     let view = get_document(world.db(), world.org, document).await.unwrap();
-    assert_eq!((view.status.as_str(), view.client_id), ("imported", id));
+    assert_eq!(
+        (view.status, view.client_id),
+        (documents::DocumentStatus::Imported, id)
+    );
     let sql = "SELECT source FROM import_refs ORDER BY record_kind";
     let sources: Vec<String> = sqlx::query_scalar(sql)
         .fetch_all(world.db().pool())

@@ -193,12 +193,12 @@ fn every_line_error_is_collected_in_order() {
 
 #[test]
 fn kinds_are_quote_or_invoice() {
-    assert_eq!(KINDS, ["quote", "invoice"]);
+    assert_eq!(KINDS, [DocumentKind::Quote, DocumentKind::Invoice]);
     for kind in KINDS {
-        assert!(is_kind(kind));
-        assert!(validate_header(Some(kind), &header(|_| {}), Some(EN)).is_ok());
+        assert!(is_kind(kind.as_str()));
+        assert!(validate_header(Some(kind.as_str()), &header(|_| {}), Some(EN)).is_ok());
     }
-    for bad in ["", "Quote", "credit", " quote"] {
+    for bad in ["", "Quote", "credit", " quote", "credit_note"] {
         assert!(!is_kind(bad));
         let errors = header_errors(bad, Some(EN), header(|_| {}));
         assert_eq!(errors, pairs(&[("kind", INVALID_KIND)]));

@@ -5,8 +5,8 @@ use clients::CreateClient;
 use commands::{Command, CommandCtx};
 use db::DbError;
 use db::clock::today;
-use documents::freeze;
 use documents::model::ValidLine;
+use documents::{DocumentStatus, freeze};
 use invoicing::snapshot::{buyer, load_client, seller};
 use kernel::date::Date;
 use kernel::{AppError, AppResult, Permission, TenantId, UserId};
@@ -141,7 +141,7 @@ async fn insert_document(
 ) -> AppResult<Uuid> {
     let id: Uuid = sqlx::query_scalar(
         "INSERT INTO documents (organization_id, kind, status, client_id, locale, notes) \
-         VALUES ($1, $2, 'draft', $3, \
+         VALUES ($1, $2, $6, $3, \
          COALESCE($4, (SELECT document_locale FROM clients WHERE id = $3)), $5) RETURNING id",
     )
     .bind(tenant.as_uuid())
@@ -149,6 +149,7 @@ async fn insert_document(
     .bind(parties.client_id)
     .bind(valid.locale.map(|locale| locale.as_str()))
     .bind(&valid.notes)
+    .bind(DocumentStatus::Draft.as_str())
     .fetch_one(&mut *conn)
     .await
     .map_err(DbError::from)?;
@@ -166,7 +167,7 @@ async fn finalize(
 ) -> AppResult<()> {
     let frozen = freeze(&mut *conn, id).await?;
     sqlx::query(
-        "UPDATE documents SET status = 'imported', number = $2, issue_date = $3::date, \
+        "UPDATE documents SET status = $13, number = $2, issue_date = $3::date, \
          due_date = $4::date, valid_until = $5::date, seller = $6::jsonb, buyer = $7::jsonb, \
          source_status = $8, source_tax_exclusive = $9, source_vat_total = $10, \
          source_payable = $11, frozen_totals = $12 WHERE id = $1",
@@ -183,6 +184,7 @@ async fn finalize(
     .bind(valid.source_totals.map(|amounts| amounts[1]))
     .bind(valid.source_totals.map(|amounts| amounts[2]))
     .bind(frozen)
+    .bind(DocumentStatus::Imported.as_str())
     .execute(conn)
     .await
     .map_err(DbError::from)?;

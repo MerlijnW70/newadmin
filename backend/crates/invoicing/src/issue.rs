@@ -1,9 +1,11 @@
 use commands::{Command, CommandCtx, DomainEvent, SubjectType, after_state, topics};
 use db::DbError;
-use documents::{Document, claim, freeze, invalid_transition, load_document};
+use documents::{
+    Document, DocumentKind, DocumentStatus, claim, freeze, invalid_transition, load_document,
+};
 use kernel::codes::NUMBER_TAKEN;
 use kernel::{AppError, AppResult, Permission};
-use numbering::{Kind, allocate, lock_series};
+use numbering::{allocate, lock_series};
 use org::{load_profile, missing_for_invoicing, missing_for_quotes};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -26,13 +28,13 @@ pub(crate) struct Issue<'a> {
     pub(crate) id: Uuid,
     pub(crate) expected_version: i32,
     pub(crate) issue_date: Option<&'a str>,
-    pub(crate) kind: Kind,
-    pub(crate) status: &'static str,
+    pub(crate) kind: DocumentKind,
+    pub(crate) status: DocumentStatus,
     pub(crate) valid_days: Option<i32>,
 }
 
 pub const INVOICE_NUMBER_KEY: &str = "documents_invoice_number_key";
-pub const INVOICE_KINDS: [Kind; 2] = [Kind::Invoice, Kind::CreditNote];
+pub const INVOICE_KINDS: [DocumentKind; 2] = [DocumentKind::Invoice, DocumentKind::CreditNote];
 
 pub(crate) fn document_event(
     topic: &'static str,
@@ -50,13 +52,13 @@ fn to_json<T: Serialize>(value: &T) -> AppResult<String> {
     serde_json::to_string(value).map_err(|error| AppError::Internal(error.to_string()))
 }
 
-pub fn accepted(planned: Kind, stored: &str) -> Option<Kind> {
-    let kinds = if planned == Kind::Invoice {
+pub fn accepted(planned: DocumentKind, stored: DocumentKind) -> Option<DocumentKind> {
+    let kinds = if planned == DocumentKind::Invoice {
         &INVOICE_KINDS[..]
     } else {
         std::slice::from_ref(&planned)
     };
-    kinds.iter().copied().find(|kind| kind.as_str() == stored)
+    kinds.iter().copied().find(|kind| *kind == stored)
 }
 
 pub fn number_taken() -> AppError {
@@ -87,29 +89,29 @@ pub(crate) async fn issue(ctx: &mut CommandCtx<'_>, plan: Issue<'_>) -> AppResul
     let conn = ctx.conn();
     claim(&mut *conn, plan.id, plan.expected_version).await?;
     let document = load_document(&mut *conn, plan.id).await?;
-    let kind = accepted(plan.kind, &document.kind).ok_or_else(invalid_transition)?;
+    let kind = accepted(plan.kind, document.kind).ok_or_else(invalid_transition)?;
     let date = resolve_date(&mut *conn, plan.issue_date).await?;
     lock_series(&mut *conn, tenant, kind).await?;
-    if kind == Kind::CreditNote {
+    if kind == DocumentKind::CreditNote {
         ensure_credit_date(&document, &date)?;
     }
     ensure_chronological(&mut *conn, tenant, kind, &date).await?;
     let client = load_client(&mut *conn, document.client_id).await?;
     let profile = load_profile(&mut *conn).await?;
-    let missing = if kind == Kind::Quote {
+    let missing = if kind == DocumentKind::Quote {
         missing_for_quotes(&profile)
     } else {
         missing_for_invoicing(&profile)
     };
     blocking(problems(&document, client.archived, &missing, kind))?;
-    let (seller, buyer) = if kind == Kind::CreditNote {
+    let (seller, buyer) = if kind == DocumentKind::CreditNote {
         let invoice = check_credit(&mut *conn, &document).await?;
         (to_json(&invoice.seller)?, to_json(&invoice.buyer)?)
     } else {
         (to_json(&seller(&profile))?, to_json(&buyer(&client))?)
     };
     let frozen = freeze(&mut *conn, plan.id).await?;
-    let number = allocate(&mut *conn, tenant, kind.as_str(), &date).await?;
+    let number = allocate(&mut *conn, tenant, kind, &date).await?;
     sqlx::query(
         "UPDATE documents SET status = $2, number = $3, issue_date = $4::date, \
          due_date = CASE WHEN $5 THEN $4::date + \
@@ -118,10 +120,10 @@ pub(crate) async fn issue(ctx: &mut CommandCtx<'_>, plan: Issue<'_>) -> AppResul
          seller = $7::jsonb, buyer = $8::jsonb, frozen_totals = $9 WHERE id = $1",
     )
     .bind(plan.id)
-    .bind(plan.status)
+    .bind(plan.status.as_str())
     .bind(&number)
     .bind(&date)
-    .bind(kind == Kind::Invoice)
+    .bind(kind == DocumentKind::Invoice)
     .bind(plan.valid_days)
     .bind(seller)
     .bind(buyer)
@@ -159,8 +161,8 @@ impl Command for IssueInvoice {
             id: self.id,
             expected_version: self.expected_version,
             issue_date: self.issue_date.as_deref(),
-            kind: Kind::Invoice,
-            status: "issued",
+            kind: DocumentKind::Invoice,
+            status: DocumentStatus::Issued,
             valid_days: None,
         };
         issue(ctx, plan).await
@@ -173,20 +175,32 @@ mod tests {
 
     #[test]
     fn invoices_issue_credit_notes_too_and_quotes_only_quotes() {
-        assert_eq!(accepted(Kind::Invoice, "invoice"), Some(Kind::Invoice));
         assert_eq!(
-            accepted(Kind::Invoice, "credit_note"),
-            Some(Kind::CreditNote)
+            accepted(DocumentKind::Invoice, DocumentKind::Invoice),
+            Some(DocumentKind::Invoice)
         );
-        assert_eq!(accepted(Kind::Invoice, "quote"), None);
-        assert_eq!(accepted(Kind::Quote, "quote"), Some(Kind::Quote));
-        assert_eq!(accepted(Kind::Quote, "invoice"), None);
-        assert_eq!(accepted(Kind::Quote, "credit_note"), None);
         assert_eq!(
-            accepted(Kind::CreditNote, "credit_note"),
-            Some(Kind::CreditNote)
+            accepted(DocumentKind::Invoice, DocumentKind::CreditNote),
+            Some(DocumentKind::CreditNote)
         );
-        assert_eq!(accepted(Kind::CreditNote, "invoice"), None);
+        assert_eq!(accepted(DocumentKind::Invoice, DocumentKind::Quote), None);
+        assert_eq!(
+            accepted(DocumentKind::Quote, DocumentKind::Quote),
+            Some(DocumentKind::Quote)
+        );
+        assert_eq!(accepted(DocumentKind::Quote, DocumentKind::Invoice), None);
+        assert_eq!(
+            accepted(DocumentKind::Quote, DocumentKind::CreditNote),
+            None
+        );
+        assert_eq!(
+            accepted(DocumentKind::CreditNote, DocumentKind::CreditNote),
+            Some(DocumentKind::CreditNote)
+        );
+        assert_eq!(
+            accepted(DocumentKind::CreditNote, DocumentKind::Invoice),
+            None
+        );
     }
 
     #[test]

@@ -1,11 +1,11 @@
 use db::DbError;
 use db::clock::today;
-use documents::Document;
+use documents::{Document, DocumentKind, DocumentStatus};
 use kernel::codes::{CLIENT_ARCHIVED, INVALID_RANGE, REQUIRED};
 use kernel::date::{Date, invalid_date};
 use kernel::money::Money;
 use kernel::{AppError, AppResult, FieldError, TenantId};
-use numbering::{Kind, series_key};
+use numbering::series_key;
 use sqlx::PgConnection;
 
 use crate::codes::{
@@ -54,27 +54,33 @@ pub async fn resolve_date(conn: &mut PgConnection, input: Option<&str>) -> AppRe
     pick_date(input, today).map(|date| date.to_string())
 }
 
-pub fn same_series(kind: Kind) -> Vec<&'static str> {
-    Kind::ALL
-        .into_iter()
+pub fn same_series(kind: DocumentKind) -> Vec<DocumentKind> {
+    DocumentKind::ALL
+        .iter()
+        .copied()
         .filter(|other| series_key(*other) == series_key(kind))
-        .map(|other| other.as_str())
         .collect()
 }
 
 pub async fn ensure_chronological(
     conn: &mut PgConnection,
     tenant: TenantId,
-    kind: Kind,
+    kind: DocumentKind,
     date: &str,
 ) -> AppResult<()> {
     let later: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM documents WHERE organization_id = $1 AND kind = ANY($2) \
-         AND status <> 'draft' AND issue_date > $3::date)",
+         AND status <> $4 AND issue_date > $3::date)",
     )
     .bind(tenant.as_uuid())
-    .bind(same_series(kind))
+    .bind(
+        same_series(kind)
+            .into_iter()
+            .map(DocumentKind::as_str)
+            .collect::<Vec<_>>(),
+    )
     .bind(date)
+    .bind(DocumentStatus::Draft.as_str())
     .fetch_one(conn)
     .await
     .map_err(DbError::from)?;
@@ -89,7 +95,7 @@ pub fn problems(
     document: &Document,
     client_archived: bool,
     missing: &[String],
-    kind: Kind,
+    kind: DocumentKind,
 ) -> Vec<FieldError> {
     let mut found = Vec::new();
     if document.lines.is_empty() {
@@ -118,15 +124,15 @@ pub fn problems(
     found
 }
 
-pub fn total_problem(kind: Kind, payable: &str) -> Option<FieldError> {
+pub fn total_problem(kind: DocumentKind, payable: &str) -> Option<FieldError> {
     let negative = payable.starts_with('-');
     match kind {
-        Kind::Invoice if negative => Some(FieldError::new(
+        DocumentKind::Invoice if negative => Some(FieldError::new(
             PAYABLE,
             NEGATIVE_TOTAL,
             "The total is negative; use a credit note",
         )),
-        Kind::CreditNote if !negative && payable != ZERO => Some(FieldError::new(
+        DocumentKind::CreditNote if !negative && payable != ZERO => Some(FieldError::new(
             PAYABLE,
             POSITIVE_TOTAL,
             "The total of a credit note must not be positive",
@@ -207,15 +213,15 @@ mod tests {
         let code = |kind, payable| total_problem(kind, payable).map(|f| (f.field, f.code.as_str()));
         let negative = Some((PAYABLE.to_string(), "negative_total"));
         let positive = Some((PAYABLE.to_string(), "positive_total"));
-        assert_eq!(code(Kind::Invoice, "-0.01"), negative);
-        assert_eq!(code(Kind::Invoice, "0.00"), None);
-        assert_eq!(code(Kind::Invoice, "0.01"), None);
-        assert_eq!(code(Kind::CreditNote, "0.01"), positive);
-        assert_eq!(code(Kind::CreditNote, "10.00"), positive);
-        assert_eq!(code(Kind::CreditNote, "0.00"), None);
-        assert_eq!(code(Kind::CreditNote, "-0.01"), None);
-        assert_eq!(code(Kind::Quote, "-5.00"), None);
-        assert_eq!(code(Kind::Quote, "5.00"), None);
+        assert_eq!(code(DocumentKind::Invoice, "-0.01"), negative);
+        assert_eq!(code(DocumentKind::Invoice, "0.00"), None);
+        assert_eq!(code(DocumentKind::Invoice, "0.01"), None);
+        assert_eq!(code(DocumentKind::CreditNote, "0.01"), positive);
+        assert_eq!(code(DocumentKind::CreditNote, "10.00"), positive);
+        assert_eq!(code(DocumentKind::CreditNote, "0.00"), None);
+        assert_eq!(code(DocumentKind::CreditNote, "-0.01"), None);
+        assert_eq!(code(DocumentKind::Quote, "-5.00"), None);
+        assert_eq!(code(DocumentKind::Quote, "5.00"), None);
         assert_eq!((PAYABLE, ZERO), ("totals.payable", "0.00"));
     }
 
@@ -239,9 +245,10 @@ mod tests {
 
     #[test]
     fn invoices_and_credit_notes_are_one_series() {
-        assert_eq!(same_series(Kind::Invoice), ["invoice", "credit_note"]);
-        assert_eq!(same_series(Kind::CreditNote), ["invoice", "credit_note"]);
-        assert_eq!(same_series(Kind::Quote), ["quote"]);
+        use DocumentKind::{CreditNote, Invoice, Quote};
+        assert_eq!(same_series(Invoice), [Invoice, CreditNote]);
+        assert_eq!(same_series(CreditNote), [Invoice, CreditNote]);
+        assert_eq!(same_series(Quote), [Quote]);
     }
 
     #[test]

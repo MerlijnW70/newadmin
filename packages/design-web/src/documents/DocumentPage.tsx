@@ -3,7 +3,7 @@ import type { DocumentState } from "@app/logic";
 import type { MouseEvent, ReactNode, Ref } from "react";
 import { FormError } from "../primitives/FormError";
 import { Splash } from "../shell/Splash";
-import { documentLabel } from "./DocumentList";
+import { kindLabel, statusLabel } from "./DocumentList";
 import styles from "./DocumentPage.module.css";
 
 export interface DocumentPageProps {
@@ -29,7 +29,7 @@ function Body({ state, headingRef, locale, children }: Omit<DocumentPageProps, "
       return <FormError message={errorMessage(locale, state.formError)} />;
     case "ready": {
       const { document } = state;
-      const kind = documentLabel(locale, "kind", document.kind);
+      const kind = kindLabel(locale, document.kind);
       const number = document.number ?? t(locale, "documents.draft");
       return (
         <>
@@ -43,7 +43,7 @@ function Body({ state, headingRef, locale, children }: Omit<DocumentPageProps, "
             </div>
             <div className={styles.fact}>
               <dt className={styles.label}>{t(locale, "documents.column.status")}</dt>
-              <dd className={styles.value}>{documentLabel(locale, "status", document.status)}</dd>
+              <dd className={styles.value}>{statusLabel(locale, document.status)}</dd>
             </div>
           </dl>
           {children}

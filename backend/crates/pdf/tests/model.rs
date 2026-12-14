@@ -94,8 +94,8 @@ fn group(rate: u32, taxable: &str, tax: &str) -> VatBreakdown {
 fn invoice(locale: Locale) -> Document {
     Document {
         id: Uuid::from_u128(0xabcdef12_0000_0000_0000_000000000001),
-        kind: "invoice".into(),
-        status: "issued".into(),
+        kind: documents::DocumentKind::Invoice,
+        status: documents::DocumentStatus::Issued,
         client_id: Uuid::from_u128(2),
         locale,
         currency: "EUR".into(),
@@ -273,8 +273,8 @@ fn e2_english_invoice_model() {
 #[test]
 fn e3_draft_quote_has_a_mark_no_number_and_optional_lines() {
     let mut document = invoice(Locale::Nl);
-    document.kind = "quote".into();
-    document.status = "draft".into();
+    document.kind = documents::DocumentKind::Quote;
+    document.status = documents::DocumentStatus::Draft;
     document.issue_date = None;
     document.due_date = None;
     document.lines[1].optional = true;
@@ -302,11 +302,11 @@ fn e3_draft_quote_has_a_mark_no_number_and_optional_lines() {
     assert_eq!(model.draft_mark.as_deref(), Some("DRAFT"));
     assert_eq!(model.lines[1].marker.as_deref(), Some("Optional"));
     assert_eq!(model.payment.as_deref(), Some("Valid until 1 April 2026"));
-    document.status = "sent".into();
+    document.status = documents::DocumentStatus::Sent;
     let model = nl(&document);
     assert_eq!(model.draft_mark, None);
     assert_eq!(model.number.as_deref(), Some("F-2026-0001"));
-    document.kind = "invoice".into();
+    document.kind = documents::DocumentKind::Invoice;
     document.lines[1].optional = true;
     assert_eq!(nl(&document).totals.len(), 4);
 }
@@ -375,7 +375,7 @@ fn e4_every_vat_category_has_its_note() {
 
 fn credit_note() -> Document {
     let mut document = invoice(Locale::Nl);
-    document.kind = "credit_note".into();
+    document.kind = documents::DocumentKind::CreditNote;
     document.number = Some("F-2026-0002".into());
     document.due_date = None;
     document.open_total = None;
@@ -390,10 +390,10 @@ fn credit_note() -> Document {
     };
     document.related = Some(RelatedDocument {
         id: Uuid::from_u128(9),
-        kind: "invoice".into(),
+        kind: documents::DocumentKind::Invoice,
         number: Some("F-2026-0001".into()),
         issue_date: Some("2026-03-02".into()),
-        relation: "credits".into(),
+        relation: documents::DocumentRelation::Credits,
     });
     document
 }
@@ -436,7 +436,7 @@ fn e5_credit_note_refers_to_its_invoice_and_keeps_negative_amounts() {
 #[test]
 fn imported_source_totals_are_authoritative() {
     let mut document = invoice(Locale::Nl);
-    document.status = "imported".into();
+    document.status = documents::DocumentStatus::Imported;
     document.source_totals = Some(DocumentSourceTotals {
         tax_exclusive: "1033.50".into(),
         vat_total: "201.00".into(),
@@ -476,7 +476,7 @@ fn the_open_total_is_asked_for_once_credit_notes_exist() {
     document.credit_notes = vec![CreditNoteEntry {
         id: Uuid::from_u128(7),
         number: Some("F-2026-0002".into()),
-        status: "issued".into(),
+        status: documents::DocumentStatus::Issued,
         payable: "-121.00".into(),
     }];
     assert!(

@@ -1,7 +1,9 @@
 use std::collections::BTreeMap;
 
 use db::DbError;
-use documents::{CREDITS, Document, ISSUED, load_document, open_amount, payable_of};
+use documents::{
+    Document, DocumentRelation, DocumentStatus, load_document, open_amount, payable_of,
+};
 use kernel::{AppError, AppResult};
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
@@ -13,7 +15,7 @@ pub type Groups = BTreeMap<(String, u32), i128>;
 
 pub fn credited_invoice(document: &Document) -> AppResult<Uuid> {
     match &document.related {
-        Some(related) if related.relation == CREDITS => Ok(related.id),
+        Some(related) if related.relation == DocumentRelation::Credits => Ok(related.id),
         _ => Err(AppError::Internal("credit note without its invoice".into())),
     }
 }
@@ -81,7 +83,11 @@ pub fn ensure_groups(invoice: &Groups, credited: &Groups, note: &Groups) -> AppR
 
 async fn credited(conn: &mut PgConnection, invoice: &Document) -> AppResult<Groups> {
     let mut total = Groups::new();
-    for entry in invoice.credit_notes.iter().filter(|e| e.status == ISSUED) {
+    for entry in invoice
+        .credit_notes
+        .iter()
+        .filter(|e| e.status == DocumentStatus::Issued)
+    {
         let note = load_document(&mut *conn, entry.id).await?;
         for (key, taxable) in groups(&note)? {
             *total.entry(key).or_insert(0) += taxable;

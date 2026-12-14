@@ -211,8 +211,11 @@ async fn e5_an_accepted_quote_becomes_a_draft_invoice() {
     let c = quote.lines[2].id;
     let invoice = w.run(convert(&quote, Some(vec![c]))).await.unwrap();
     assert_eq!(
-        (invoice.kind.as_str(), invoice.status.as_str()),
-        ("invoice", "draft")
+        (invoice.kind, invoice.status),
+        (
+            documents::DocumentKind::Invoice,
+            documents::DocumentStatus::Draft
+        )
     );
     let lines: Vec<_> = invoice
         .lines
@@ -245,8 +248,8 @@ async fn e5_an_accepted_quote_becomes_a_draft_invoice() {
     let converted = serde_json::to_value(&shown.converted_to).unwrap();
     assert_eq!(converted, json!({ "id": invoice.id, "number": null }));
     assert_eq!(
-        (shown.version, shown.status.as_str()),
-        (quote.version, "accepted")
+        (shown.version, shown.status),
+        (quote.version, documents::DocumentStatus::Accepted)
     );
     let again = w.run(convert(&quote, None)).await;
     assert_eq!(again.unwrap_err().code(), "already_converted");
@@ -333,7 +336,7 @@ async fn e6_only_accepted_quotes_and_their_optional_lines_convert() {
     assert_eq!(ConvertQuote::NAME, "documents.convert_quote");
     assert_eq!(ConvertQuote::PERMISSION, Permission::DocumentsWrite);
     let member = w.run_as(R::Member, convert(&quote, None)).await;
-    assert_eq!(member.unwrap().kind, "invoice");
+    assert_eq!(member.unwrap().kind, documents::DocumentKind::Invoice);
     w.drop().await;
 }
 
@@ -355,7 +358,7 @@ async fn e7_concurrent_conversions_convert_once() {
         outcomes.push(task.await.unwrap().map(|document| document.kind));
     }
     outcomes.sort_by_key(|outcome| outcome.is_err());
-    assert_eq!(outcomes[0], Ok("invoice".into()));
+    assert_eq!(outcomes[0], Ok(documents::DocumentKind::Invoice));
     assert_eq!(outcomes[1].clone().unwrap_err().code(), "already_converted");
     assert_eq!(w.converted(quote.id).await, 1);
     w.drop().await;

@@ -131,11 +131,15 @@ pub fn totals(spec: &str, breakdown: Vec<VatBreakdown>) -> DocumentTotals {
     }
 }
 
-pub fn document(kind: &str, lines: Vec<DocumentLine>, totals: DocumentTotals) -> Document {
+pub fn document(
+    kind: documents::DocumentKind,
+    lines: Vec<DocumentLine>,
+    totals: DocumentTotals,
+) -> Document {
     Document {
         id: Uuid::from_u128(1),
-        kind: kind.into(),
-        status: "issued".into(),
+        kind,
+        status: documents::DocumentStatus::Issued,
         client_id: Uuid::from_u128(2),
         locale: Locale::Nl,
         currency: "EUR".into(),
@@ -180,7 +184,7 @@ pub fn invoice() -> Document {
         group("S|900|50.00|2.50|47.50|4.28"),
     ];
     let totals = totals("1315.00|65.75|1249.25|196.80|1446.05", breakdown);
-    let mut invoice = document("invoice", lines, totals);
+    let mut invoice = document(documents::DocumentKind::Invoice, lines, totals);
     invoice.number = Some("F-2026-0042".into());
     invoice.due_date = Some("2026-04-01".into());
     invoice.buyer_reference = Some("PO-778".into());
@@ -198,7 +202,7 @@ pub fn negate(text: &str) -> String {
 pub fn credit_note() -> Document {
     let source = invoice();
     let mut note = source.clone();
-    note.kind = "credit_note".into();
+    note.kind = documents::DocumentKind::CreditNote;
     note.id = Uuid::from_u128(9);
     note.number = Some("C-2026-0007".into());
     note.issue_date = Some("2026-03-09".into());
@@ -230,10 +234,10 @@ pub fn credit_note() -> Document {
     }
     note.related = Some(RelatedDocument {
         id: source.id,
-        kind: "invoice".into(),
+        kind: documents::DocumentKind::Invoice,
         number: source.number,
         issue_date: source.issue_date,
-        relation: "credits".into(),
+        relation: documents::DocumentRelation::Credits,
     });
     note
 }

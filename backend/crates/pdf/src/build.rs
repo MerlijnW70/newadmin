@@ -1,50 +1,29 @@
-use documents::extras::QUOTE;
-use documents::header::DRAFT;
 use documents::{
-    BuyerSnapshot, CREDIT_NOTE, Document, DocumentLine, INVOICE, LinePeriod, SellerSnapshot,
-    SnapshotAddress, TierMode,
+    BuyerSnapshot, Document, DocumentKind, DocumentLine, DocumentStatus, LinePeriod,
+    SellerSnapshot, SnapshotAddress, TierMode,
 };
 use kernel::format::{date, decimal, money, money_value, percent, quantity};
 use kernel::{AppResult, Locale};
 
-use crate::format::inconsistent;
 use crate::labels::{Text, unit_label};
 use crate::model::{LineRow, MetaRow, Parties, PdfModel, TotalRow};
 
 pub const HOME_COUNTRY: &str = "NL";
 pub const OUTSIDE_SCOPE: &str = "O";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Kind {
-    Invoice,
-    CreditNote,
-    Quote,
+fn title(kind: DocumentKind) -> Text {
+    match kind {
+        DocumentKind::Invoice => Text::TitleInvoice,
+        DocumentKind::CreditNote => Text::TitleCreditNote,
+        DocumentKind::Quote => Text::TitleQuote,
+    }
 }
 
-impl Kind {
-    pub fn of(kind: &str) -> AppResult<Kind> {
-        match kind {
-            INVOICE => Ok(Kind::Invoice),
-            CREDIT_NOTE => Ok(Kind::CreditNote),
-            QUOTE => Ok(Kind::Quote),
-            _ => Err(inconsistent(kind)),
-        }
-    }
-
-    fn title(self) -> Text {
-        match self {
-            Kind::Invoice => Text::TitleInvoice,
-            Kind::CreditNote => Text::TitleCreditNote,
-            Kind::Quote => Text::TitleQuote,
-        }
-    }
-
-    fn date_label(self) -> Text {
-        match self {
-            Kind::Invoice => Text::InvoiceDate,
-            Kind::CreditNote => Text::CreditNoteDate,
-            Kind::Quote => Text::QuoteDate,
-        }
+fn date_label(kind: DocumentKind) -> Text {
+    match kind {
+        DocumentKind::Invoice => Text::InvoiceDate,
+        DocumentKind::CreditNote => Text::CreditNoteDate,
+        DocumentKind::Quote => Text::QuoteDate,
     }
 }
 
@@ -72,10 +51,10 @@ fn credit_reference(document: &Document, locale: Locale) -> AppResult<Option<Met
     Ok(Some(MetaRow { label: None, value }))
 }
 
-fn meta(document: &Document, kind: Kind, locale: Locale) -> AppResult<Vec<MetaRow>> {
+fn meta(document: &Document, kind: DocumentKind, locale: Locale) -> AppResult<Vec<MetaRow>> {
     let mut rows = Vec::new();
     let dates = [
-        (kind.date_label(), &document.issue_date),
+        (date_label(kind), &document.issue_date),
         (Text::DueDate, &document.due_date),
         (Text::ValidUntil, &document.valid_until),
     ];
@@ -88,7 +67,7 @@ fn meta(document: &Document, kind: Kind, locale: Locale) -> AppResult<Vec<MetaRo
     if let Some(reference) = reference.filter(|reference| !reference.trim().is_empty()) {
         rows.push(row(Text::Reference, reference.to_string(), locale));
     }
-    if kind == Kind::CreditNote {
+    if kind == DocumentKind::CreditNote {
         rows.extend(credit_reference(document, locale)?);
     }
     Ok(rows)
@@ -213,7 +192,7 @@ fn computed_totals(document: &Document, locale: Locale) -> AppResult<Vec<TotalRo
     Ok(rows)
 }
 
-fn totals(document: &Document, kind: Kind, locale: Locale) -> AppResult<Vec<TotalRow>> {
+fn totals(document: &Document, kind: DocumentKind, locale: Locale) -> AppResult<Vec<TotalRow>> {
     let mut rows = match &document.source_totals {
         Some(source) => vec![
             total(
@@ -235,7 +214,7 @@ fn totals(document: &Document, kind: Kind, locale: Locale) -> AppResult<Vec<Tota
         None => computed_totals(document, locale)?,
     };
     let optional = document.lines.iter().any(|line| line.optional);
-    if kind == Kind::Quote && optional {
+    if kind == DocumentKind::Quote && optional {
         rows.push(total(
             Text::OptionalTotal.text(locale).to_string(),
             money(&document.optional_lines_net, locale)?,
@@ -300,7 +279,7 @@ fn invoice_payment(
     let number = document
         .number
         .as_deref()
-        .filter(|_| document.status != DRAFT);
+        .filter(|_| document.status != DocumentStatus::Draft);
     let reference = number.map_or(String::new(), |number| {
         Text::PaymentReference.fill(locale, &[("number", number)])
     });
@@ -315,14 +294,14 @@ fn invoice_payment(
 
 fn payment(
     document: &Document,
-    kind: Kind,
+    kind: DocumentKind,
     seller: &SellerSnapshot,
     locale: Locale,
 ) -> AppResult<Option<String>> {
     Ok(match kind {
-        Kind::Invoice => Some(invoice_payment(document, seller, locale)?),
-        Kind::CreditNote => Some(Text::PaymentCreditNote.text(locale).to_string()),
-        Kind::Quote => match &document.valid_until {
+        DocumentKind::Invoice => Some(invoice_payment(document, seller, locale)?),
+        DocumentKind::CreditNote => Some(Text::PaymentCreditNote.text(locale).to_string()),
+        DocumentKind::Quote => match &document.valid_until {
             Some(until) => Some(format!(
                 "{} {}",
                 Text::ValidUntil.text(locale),
@@ -354,8 +333,8 @@ fn footer(seller: &SellerSnapshot, locale: Locale) -> Vec<String> {
 }
 
 pub fn build(document: &Document, parties: &Parties, locale: Locale) -> AppResult<PdfModel> {
-    let kind = Kind::of(&document.kind)?;
-    let draft = document.status == DRAFT;
+    let kind = document.kind;
+    let draft = document.status == DocumentStatus::Draft;
     let headers = [
         Text::ColumnDescription,
         Text::ColumnQuantity,
@@ -367,7 +346,7 @@ pub fn build(document: &Document, parties: &Parties, locale: Locale) -> AppResul
     .map(|text| text.text(locale).to_string());
     let lines = document.lines.iter().map(|item| line(item, locale));
     Ok(PdfModel {
-        title: kind.title().text(locale).to_string(),
+        title: title(kind).text(locale).to_string(),
         draft_mark: draft.then(|| Text::Draft.text(locale).to_string()),
         number: document.number.clone().filter(|_| !draft),
         meta: meta(document, kind, locale)?,

@@ -1,5 +1,4 @@
-use documents::extras::QUOTE;
-use documents::{CREDIT_NOTE, INVOICE};
+use documents::DocumentKind;
 use kernel::format::{date, inconsistent, money};
 use kernel::{AppResult, Locale};
 
@@ -10,7 +9,7 @@ pub const DISCLOSURE_EN: &str =
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Fill<'a> {
-    pub kind: &'a str,
+    pub kind: DocumentKind,
     pub number: &'a str,
     pub organization: &'a str,
     pub client: &'a str,
@@ -44,54 +43,54 @@ fn on(day: Option<&str>, locale: Locale) -> AppResult<String> {
     date(day.ok_or_else(|| inconsistent("date"))?, locale)
 }
 
-fn subject(fill: &Fill<'_>, locale: Locale) -> AppResult<String> {
+fn subject(fill: &Fill<'_>, locale: Locale) -> String {
     let Fill {
         number,
         organization,
         ..
     } = *fill;
-    Ok(match (fill.kind, locale) {
-        (INVOICE, Locale::Nl) => format!("Factuur {number} van {organization}"),
-        (INVOICE, Locale::En) => format!("Invoice {number} from {organization}"),
-        (CREDIT_NOTE, Locale::Nl) => format!("Creditnota {number} van {organization}"),
-        (CREDIT_NOTE, Locale::En) => format!("Credit note {number} from {organization}"),
-        (QUOTE, Locale::Nl) => format!("Offerte {number} van {organization}"),
-        (QUOTE, Locale::En) => format!("Quote {number} from {organization}"),
-        _ => return Err(inconsistent("kind")),
-    })
+    match (fill.kind, locale) {
+        (DocumentKind::Invoice, Locale::Nl) => format!("Factuur {number} van {organization}"),
+        (DocumentKind::Invoice, Locale::En) => format!("Invoice {number} from {organization}"),
+        (DocumentKind::CreditNote, Locale::Nl) => format!("Creditnota {number} van {organization}"),
+        (DocumentKind::CreditNote, Locale::En) => {
+            format!("Credit note {number} from {organization}")
+        }
+        (DocumentKind::Quote, Locale::Nl) => format!("Offerte {number} van {organization}"),
+        (DocumentKind::Quote, Locale::En) => format!("Quote {number} from {organization}"),
+    }
 }
 
 fn message(fill: &Fill<'_>, locale: Locale) -> AppResult<String> {
     let number = fill.number;
     let total = money(fill.total, locale)?;
     Ok(match (fill.kind, locale) {
-        (INVOICE, Locale::Nl) => format!(
+        (DocumentKind::Invoice, Locale::Nl) => format!(
             "Hierbij ontvang je factuur {number} van {total}. \
              Graag ontvangen we je betaling uiterlijk {}.",
             on(fill.due_date, locale)?
         ),
-        (INVOICE, Locale::En) => format!(
+        (DocumentKind::Invoice, Locale::En) => format!(
             "Please find attached invoice {number} for {total}. \
              We kindly ask you to pay it by {}.",
             on(fill.due_date, locale)?
         ),
-        (CREDIT_NOTE, Locale::Nl) => {
+        (DocumentKind::CreditNote, Locale::Nl) => {
             format!("Hierbij ontvang je creditnota {number} van {total}.")
         }
-        (CREDIT_NOTE, Locale::En) => {
+        (DocumentKind::CreditNote, Locale::En) => {
             format!("Please find attached credit note {number} for {total}.")
         }
-        (QUOTE, Locale::Nl) => format!(
+        (DocumentKind::Quote, Locale::Nl) => format!(
             "Hierbij ontvang je offerte {number} van {total}. \
              Deze offerte is geldig tot en met {}.",
             on(fill.valid_until, locale)?
         ),
-        (QUOTE, Locale::En) => format!(
+        (DocumentKind::Quote, Locale::En) => format!(
             "Please find attached quote {number} for {total}. \
              This quote is valid until {}.",
             on(fill.valid_until, locale)?
         ),
-        _ => return Err(inconsistent("kind")),
     })
 }
 
@@ -105,7 +104,7 @@ pub fn draft(fill: &Fill<'_>, locale: Locale) -> AppResult<Draft> {
         Locale::En => format!("Dear {client},\n\n{line}\n\nKind regards,\n{organization}"),
     };
     Ok(Draft {
-        subject: subject(fill, locale)?,
+        subject: subject(fill, locale),
         body,
     })
 }

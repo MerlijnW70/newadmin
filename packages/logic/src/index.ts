@@ -91,8 +91,10 @@ export {
   type ClientOptionsView,
   type CreateDocumentView,
   type DocumentFilter,
+  type DocumentKind,
   type DocumentListView,
   type DocumentState,
+  type DocumentStatus,
   type DocumentSummary,
   type NewDocumentKind,
 } from "./documents";

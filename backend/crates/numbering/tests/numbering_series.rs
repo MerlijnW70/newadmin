@@ -1,12 +1,16 @@
 #![cfg(test)]
 
 use commands::Command;
+use documents::DocumentKind;
 use kernel::{AppError, MembershipRole as R, Permission};
 use numbering::series::{INVALID_NEXT, TEMPLATE_SHARED};
 use numbering::series::{STALE_NOUN, invalid_next, would_reuse_number};
 use numbering::template::INVALID_TEMPLATE;
 use numbering::template::RESET_NEEDS_PERIOD_TOKEN;
-use numbering::{Kind, Numbering, Reset, SeriesView, SetNext, UpdateSeries, get_numbering};
+use numbering::{
+    Numbering, Reset, SERIES_KINDS, SeriesView, SetNext, UpdateSeries, get_numbering, parse_kind,
+    partner,
+};
 use numbering_world::{World, field_codes, one, set_next, update, view};
 
 #[path = "support/numbering_world.rs"]
@@ -18,17 +22,24 @@ fn command_metadata_and_kinds_are_fixed() {
     assert_eq!(SetNext::NAME, "numbering.set_next");
     assert_eq!(UpdateSeries::PERMISSION, Permission::OrgManage);
     assert_eq!(SetNext::PERMISSION, Permission::OrgManage);
-    assert_eq!(Kind::ALL, [Kind::Invoice, Kind::Quote, Kind::CreditNote]);
+    assert_eq!(
+        SERIES_KINDS,
+        [
+            DocumentKind::Invoice,
+            DocumentKind::Quote,
+            DocumentKind::CreditNote
+        ]
+    );
     for (kind, text) in [
-        (Kind::Invoice, "invoice"),
-        (Kind::Quote, "quote"),
-        (Kind::CreditNote, "credit_note"),
+        (DocumentKind::Invoice, "invoice"),
+        (DocumentKind::Quote, "quote"),
+        (DocumentKind::CreditNote, "credit_note"),
     ] {
         assert_eq!(kind.as_str(), text);
-        assert_eq!(Kind::parse(text), Ok(kind));
+        assert_eq!(parse_kind(text), Ok(kind));
     }
     for bad in ["foo", "Invoice", ""] {
-        let error = Kind::parse(bad).unwrap_err();
+        let error = parse_kind(bad).unwrap_err();
         assert_eq!(error.code(), "invalid_kind");
         assert_eq!(error.status_code(), 400);
     }
@@ -47,7 +58,7 @@ async fn e1_a_new_organization_gets_the_default_series() {
     let (year, _, _) = w.today().await;
     let numbering = get_numbering(w.db(), w.org).await.unwrap();
     let invoice = SeriesView {
-        kind: Kind::Invoice,
+        kind: DocumentKind::Invoice,
         template: "F-{YYYY}-{SEQ:4}".into(),
         reset: Reset::Yearly,
         version: 0,
@@ -55,13 +66,13 @@ async fn e1_a_new_organization_gets_the_default_series() {
         period: year.clone(),
     };
     let quote = SeriesView {
-        kind: Kind::Quote,
+        kind: DocumentKind::Quote,
         template: "O-{YYYY}-{SEQ:4}".into(),
         next_number: format!("O-{year}-0001"),
         ..invoice.clone()
     };
     let credit_note = SeriesView {
-        kind: Kind::CreditNote,
+        kind: DocumentKind::CreditNote,
         template: "C-{YYYY}-{SEQ:4}".into(),
         next_number: format!("C-{year}-0001"),
         ..invoice.clone()
@@ -72,8 +83,13 @@ async fn e1_a_new_organization_gets_the_default_series() {
             series: vec![invoice, quote, credit_note]
         }
     );
-    w.numbers(w.org, "invoice", &format!("{year}-01-01"), 3)
-        .await;
+    w.numbers(
+        w.org,
+        documents::DocumentKind::Invoice,
+        &format!("{year}-01-01"),
+        3,
+    )
+    .await;
     let numbering = get_numbering(w.db(), w.org).await.unwrap();
     assert_eq!(numbering.series[0].next_number, format!("F-{year}-0004"));
     assert_eq!(numbering.series[1].next_number, format!("O-{year}-0001"));
@@ -89,17 +105,24 @@ async fn e7_update_series_is_versioned_and_validated() {
         .run(
             w.org,
             R::Owner,
-            update(Kind::Invoice, 0, template, "monthly"),
+            update(DocumentKind::Invoice, 0, template, "monthly"),
         )
         .await;
     let next = format!("INV-{compact}-0001");
-    let expected = view(Kind::Invoice, template, Reset::Monthly, 1, &month, next);
+    let expected = view(
+        DocumentKind::Invoice,
+        template,
+        Reset::Monthly,
+        1,
+        &month,
+        next,
+    );
     assert_eq!(saved, Ok(expected.clone()));
     let again = w
         .run(
             w.org,
             R::Owner,
-            update(Kind::Invoice, 0, template, "monthly"),
+            update(DocumentKind::Invoice, 0, template, "monthly"),
         )
         .await;
     assert_eq!(again, Err(AppError::stale_version(STALE_NOUN)));
@@ -107,13 +130,13 @@ async fn e7_update_series_is_versioned_and_validated() {
         .run(
             w.org,
             R::Admin,
-            update(Kind::Invoice, 1, "F{YY}-{SEQ:3}", "yearly"),
+            update(DocumentKind::Invoice, 1, "F{YY}-{SEQ:3}", "yearly"),
         )
         .await;
     let short = &year[2..];
     let next = format!("F{short}-001");
     let yearly = view(
-        Kind::Invoice,
+        DocumentKind::Invoice,
         "F{YY}-{SEQ:3}",
         Reset::Yearly,
         2,
@@ -122,7 +145,7 @@ async fn e7_update_series_is_versioned_and_validated() {
     );
     assert_eq!(later, Ok(yearly.clone()));
     for version in [1, 3, -1] {
-        let stale = update(Kind::Invoice, version, template, "monthly");
+        let stale = update(DocumentKind::Invoice, version, template, "monthly");
         assert_eq!(
             w.run(w.org, R::Owner, stale).await,
             Err(AppError::stale_version(STALE_NOUN))
@@ -132,7 +155,7 @@ async fn e7_update_series_is_versioned_and_validated() {
         .run(
             w.org,
             R::Owner,
-            update(Kind::Invoice, 2, "F-{SEQ:4}", "yearly"),
+            update(DocumentKind::Invoice, 2, "F-{SEQ:4}", "yearly"),
         )
         .await;
     assert_eq!(field_codes(bad), one("reset", RESET_NEEDS_PERIOD_TOKEN));
@@ -140,7 +163,7 @@ async fn e7_update_series_is_versioned_and_validated() {
         .run(
             w.org,
             R::Owner,
-            update(Kind::Quote, 0, "F {SEQ:4}", "never"),
+            update(DocumentKind::Quote, 0, "F {SEQ:4}", "never"),
         )
         .await;
     assert_eq!(field_codes(bad), one("template", INVALID_TEMPLATE));
@@ -160,22 +183,29 @@ async fn e7_members_are_denied_and_tenants_are_isolated() {
             .run(
                 w.org,
                 role,
-                update(Kind::Invoice, 0, "F{YYYY}{SEQ:4}", "yearly"),
+                update(DocumentKind::Invoice, 0, "F{YYYY}{SEQ:4}", "yearly"),
             )
             .await;
         assert_eq!(denied.unwrap_err().code(), "permission_denied", "{role:?}");
-        let denied = w.run(w.org, role, set_next(Kind::Invoice, None, 9)).await;
+        let denied = w
+            .run(w.org, role, set_next(DocumentKind::Invoice, None, 9))
+            .await;
         assert_eq!(denied.unwrap_err().code(), "permission_denied", "{role:?}");
     }
-    w.numbers(w.other, "invoice", "2026-03-03", 5).await;
-    let elsewhere = set_next(Kind::Invoice, Some("2026-03-03"), 70);
+    w.numbers(w.other, documents::DocumentKind::Invoice, "2026-03-03", 5)
+        .await;
+    let elsewhere = set_next(DocumentKind::Invoice, Some("2026-03-03"), 70);
     w.run(w.other, R::Owner, elsewhere).await.unwrap();
     assert_eq!(
-        w.allocate(w.org, "invoice", "2026-03-03").await.unwrap(),
+        w.allocate(w.org, documents::DocumentKind::Invoice, "2026-03-03")
+            .await
+            .unwrap(),
         "F-2026-0001"
     );
     assert_eq!(
-        w.allocate(w.other, "invoice", "2026-03-03").await.unwrap(),
+        w.allocate(w.other, documents::DocumentKind::Invoice, "2026-03-03")
+            .await
+            .unwrap(),
         "F-2026-0070"
     );
     w.drop().await;
@@ -202,7 +232,9 @@ async fn a_corrupt_stored_series_is_an_internal_error() {
 #[tokio::test]
 async fn counters_and_series_are_tenant_rows_without_delete() {
     let w = World::new().await;
-    w.allocate(w.org, "invoice", "2026-03-03").await.unwrap();
+    w.allocate(w.org, documents::DocumentKind::Invoice, "2026-03-03")
+        .await
+        .unwrap();
     let mut tx = w.db().tenant_tx(w.other).await.unwrap();
     let seen: i64 = sqlx::query_scalar("SELECT count(*) FROM number_counters")
         .fetch_one(tx.conn())
@@ -223,26 +255,32 @@ async fn counters_and_series_are_tenant_rows_without_delete() {
 #[tokio::test]
 async fn e3_invoices_and_credit_notes_keep_different_templates() {
     let w = World::new().await;
-    assert_eq!(Kind::Invoice.partner(), Some(Kind::CreditNote));
-    assert_eq!(Kind::CreditNote.partner(), Some(Kind::Invoice));
-    assert_eq!(Kind::Quote.partner(), None);
-    let shared = update(Kind::CreditNote, 0, "F-{YYYY}-{SEQ:4}", "yearly");
+    assert_eq!(
+        partner(DocumentKind::Invoice),
+        Some(DocumentKind::CreditNote)
+    );
+    assert_eq!(
+        partner(DocumentKind::CreditNote),
+        Some(DocumentKind::Invoice)
+    );
+    assert_eq!(partner(DocumentKind::Quote), None);
+    let shared = update(DocumentKind::CreditNote, 0, "F-{YYYY}-{SEQ:4}", "yearly");
     let refused = w.run(w.org, R::Owner, shared).await;
     assert_eq!(field_codes(refused), one("template", TEMPLATE_SHARED));
     assert_eq!(TEMPLATE_SHARED.as_str(), "template_shared");
-    let shared = update(Kind::Invoice, 0, "C-{YYYY}-{SEQ:4}", "yearly");
+    let shared = update(DocumentKind::Invoice, 0, "C-{YYYY}-{SEQ:4}", "yearly");
     let refused = w.run(w.org, R::Owner, shared).await;
     assert_eq!(field_codes(refused), one("template", TEMPLATE_SHARED));
-    let quote = update(Kind::Quote, 0, "F-{YYYY}-{SEQ:4}", "yearly");
+    let quote = update(DocumentKind::Quote, 0, "F-{YYYY}-{SEQ:4}", "yearly");
     w.run(w.org, R::Owner, quote).await.unwrap();
-    let moved = update(Kind::Invoice, 0, "INV-{YYYY}-{SEQ:4}", "yearly");
+    let moved = update(DocumentKind::Invoice, 0, "INV-{YYYY}-{SEQ:4}", "yearly");
     w.run(w.org, R::Owner, moved).await.unwrap();
-    let freed = update(Kind::CreditNote, 0, "F-{YYYY}-{SEQ:4}", "yearly");
+    let freed = update(DocumentKind::CreditNote, 0, "F-{YYYY}-{SEQ:4}", "yearly");
     w.run(w.org, R::Owner, freed).await.unwrap();
-    let back = update(Kind::Invoice, 1, "F-{YYYY}-{SEQ:4}", "yearly");
+    let back = update(DocumentKind::Invoice, 1, "F-{YYYY}-{SEQ:4}", "yearly");
     let refused = w.run(w.org, R::Owner, back).await;
     assert_eq!(field_codes(refused), one("template", TEMPLATE_SHARED));
-    let elsewhere = update(Kind::CreditNote, 0, "INV-{YYYY}-{SEQ:4}", "yearly");
+    let elsewhere = update(DocumentKind::CreditNote, 0, "INV-{YYYY}-{SEQ:4}", "yearly");
     w.run(w.other, R::Owner, elsewhere).await.unwrap();
     w.drop().await;
 }

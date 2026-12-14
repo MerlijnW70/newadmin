@@ -268,7 +268,7 @@ async fn e7_quotes_are_sent_then_accepted_or_declined() {
     let sent = w.run(send(&draft, Some("2026-03-02"), Some(14))).await;
     let sent = sent.unwrap();
     assert_eq!(sent.number.as_deref(), Some("O-2026-0001"));
-    assert_eq!(sent.status, "sent");
+    assert_eq!(sent.status, documents::DocumentStatus::Sent);
     assert_eq!(sent.version, draft.version + 1);
     assert_eq!(sent.issue_date.as_deref(), Some("2026-03-02"));
     assert_eq!(sent.valid_until.as_deref(), Some("2026-03-16"));
@@ -283,8 +283,8 @@ async fn e7_quotes_are_sent_then_accepted_or_declined() {
     assert_eq!(code(w.run(accept(&draft)).await), "stale_version");
     let accepted = w.run(accept(&sent)).await.unwrap();
     assert_eq!(
-        (accepted.status.as_str(), accepted.version),
-        ("accepted", sent.version + 1)
+        (accepted.status, accepted.version),
+        (documents::DocumentStatus::Accepted, sent.version + 1)
     );
     assert_eq!(accepted.number, sent.number);
     assert_eq!(code(w.run(decline(&accepted)).await), "invalid_transition");
@@ -299,7 +299,7 @@ async fn e7_quotes_are_sent_then_accepted_or_declined() {
     assert_eq!(second.number.as_deref(), Some("O-2026-0002"));
     assert_eq!(second.valid_until.as_deref(), Some("2026-04-01"));
     let declined = w.run(decline(&second)).await.unwrap();
-    assert_eq!(declined.status, "declined");
+    assert_eq!(declined.status, documents::DocumentStatus::Declined);
     assert_eq!(code(w.run(accept(&declined)).await), "invalid_transition");
     let ghost = AcceptQuote {
         id: Uuid::new_v4(),
@@ -436,6 +436,6 @@ async fn e6_members_send_and_decide_quotes_readers_and_bookkeepers_do_not() {
         assert_eq!(result.unwrap_err(), denied, "{role:?}");
     }
     let accepted = w.run_as(R::Member, accept(&sent)).await.unwrap();
-    assert_eq!(accepted.status, "accepted");
+    assert_eq!(accepted.status, documents::DocumentStatus::Accepted);
     w.drop().await;
 }

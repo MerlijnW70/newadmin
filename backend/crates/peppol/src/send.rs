@@ -1,6 +1,6 @@
 use commands::{Command, CommandCtx, DomainEvent, SubjectType, after_state, topics};
 use db::DbError;
-use documents::{CREDIT_NOTE, Document, load_document};
+use documents::{Document, DocumentKind, load_document};
 use einvoice::parties::participant_for;
 use einvoice::{inconsistent, to_ubl};
 use kernel::Code;
@@ -98,7 +98,7 @@ impl Command for SendViaPeppol {
         }
         sender_of(&document)?;
         let receiver = receiver_of(&document)?;
-        let kind = document_type(document.kind == CREDIT_NOTE);
+        let kind = document_type(document.kind == DocumentKind::CreditNote);
         let digest = Sha256::digest(ubl.xml.as_bytes()).to_vec();
         let sql = format!(
             "INSERT INTO peppol_transmissions (tenant_id, document_id, receiver_scheme, \

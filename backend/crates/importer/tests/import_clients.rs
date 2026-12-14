@@ -198,7 +198,7 @@ async fn e2_commit_creates_imported_documents_and_a_second_commit_changes_nothin
     let mut numbers = Vec::new();
     for id in &ids {
         let document = get_document(world.db(), world.org, *id).await.unwrap();
-        assert_eq!(document.status, "imported");
+        assert_eq!(document.status, documents::DocumentStatus::Imported);
         numbers.push(document.number.unwrap());
     }
     assert_eq!(
@@ -226,8 +226,8 @@ async fn e2_commit_creates_imported_documents_and_a_second_commit_changes_nothin
     assert_eq!(quote.valid_until.as_deref(), Some("2026-10-01"));
     let credit = get_document(world.db(), world.org, ids[3]).await.unwrap();
     assert_eq!(
-        (credit.kind.as_str(), credit.totals.payable.as_str()),
-        ("credit_note", "-121.00")
+        (credit.kind, credit.totals.payable.as_str()),
+        (documents::DocumentKind::CreditNote, "-121.00")
     );
     let sql = "SELECT source_status FROM documents WHERE id = $1";
     let status: Option<String> = sqlx::query_scalar(sql)

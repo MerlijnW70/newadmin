@@ -2,6 +2,7 @@
 
 use commands::{Command, execute};
 use db::{Db, TestDb};
+use documents::DocumentKind;
 use documents::{AddLine, CreateDocument, Document, HeaderInput, LineInput, LineVat, UpdateHeader};
 use importer::documents::INVALID_NUMBER;
 use importer::{
@@ -10,7 +11,7 @@ use importer::{
 };
 use invoicing::IssueInvoice;
 use kernel::{Actor, ActorKind, AppResult, MembershipRole as R, TenantId, UserId};
-use numbering::{Kind, UpdateSeries};
+use numbering::UpdateSeries;
 use org::{ProfileAddressInput, ProfileInput, UpdateProfile, get_profile};
 use serde_json::{Value, json};
 use sqlx::types::Uuid;
@@ -223,9 +224,9 @@ async fn e5_numbers_that_fit_the_template_raise_the_counter() {
         next,
     };
     let expected = vec![
-        raise(Kind::Invoice, "2025", 8),
-        raise(Kind::Invoice, "2026", 43),
-        raise(Kind::Quote, "2026", 4),
+        raise(DocumentKind::Invoice, "2025", 8),
+        raise(DocumentKind::Invoice, "2026", 43),
+        raise(DocumentKind::Quote, "2026", 4),
     ];
     assert_eq!(report.counters, expected);
     assert!(world.counters().await.is_empty());
@@ -258,7 +259,7 @@ async fn e5_numbers_that_fit_the_template_raise_the_counter() {
 async fn e5_the_current_template_and_reset_decide_the_period() {
     let world = World::new().await;
     let update = UpdateSeries {
-        kind: Kind::Invoice,
+        kind: DocumentKind::Invoice,
         expected_version: 0,
         template: "INV{YY}{MM}-{SEQ:3}".into(),
         reset: "monthly".into(),
@@ -272,12 +273,12 @@ async fn e5_the_current_template_and_reset_decide_the_period() {
     let report = world.dry(&docs).await;
     let expected = vec![
         CounterRaise {
-            kind: Kind::CreditNote,
+            kind: DocumentKind::CreditNote,
             period: "2026".into(),
             next: 3,
         },
         CounterRaise {
-            kind: Kind::Invoice,
+            kind: DocumentKind::Invoice,
             period: "2026-03".into(),
             next: 13,
         },

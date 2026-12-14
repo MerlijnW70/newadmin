@@ -2,8 +2,10 @@ import { messages } from "@app/i18n";
 import type {
   ClientOptionsView,
   CreateDocumentView,
+  DocumentKind,
   DocumentListView,
   DocumentState,
+  DocumentStatus,
   DocumentSummary,
   LinesDocument,
 } from "@app/logic";
@@ -12,7 +14,7 @@ import { userEvent } from "@testing-library/user-event";
 import { createRef, type MouseEvent } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import listStyles from "../src/documents/DocumentList.module.css";
-import { DocumentList, DocumentPage, documentLabel, NewDocumentActions, NewDocumentForm } from "../src/index";
+import { DocumentList, DocumentPage, kindLabel, NewDocumentActions, NewDocumentForm, statusLabel } from "../src/index";
 
 afterEach(cleanup);
 
@@ -129,10 +131,20 @@ describe("DocumentList (E1)", () => {
     expect(screen.queryByRole("table")).toBeNull();
   });
 
-  it("labels kinds and statuses per backend value and keeps an unknown value", () => {
-    expect(documentLabel("en", "kind", "credit_note")).toBe("Credit note");
-    expect(documentLabel("nl", "status", "accepted")).toBe("Geaccepteerd");
-    expect(documentLabel("en", "status", "mystery")).toBe("mystery");
+  it("labels every kind and status of the contract", () => {
+    const kinds: Record<DocumentKind, string> = { quote: "Quote", invoice: "Invoice", credit_note: "Credit note" };
+    for (const [kind, text] of Object.entries(kinds)) expect(kindLabel("en", kind as DocumentKind)).toBe(text);
+    const statuses: Record<DocumentStatus, string> = {
+      draft: "Concept",
+      sent: "Verzonden",
+      accepted: "Geaccepteerd",
+      declined: "Afgewezen",
+      issued: "Uitgegeven",
+      imported: "Geïmporteerd",
+    };
+    for (const [status, text] of Object.entries(statuses)) {
+      expect(statusLabel("nl", status as DocumentStatus)).toBe(text);
+    }
   });
 });
 

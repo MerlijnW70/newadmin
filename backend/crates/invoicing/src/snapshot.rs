@@ -1,5 +1,5 @@
 use db::DbError;
-use documents::header::DRAFT;
+use documents::DocumentStatus;
 use documents::{BuyerSnapshot, Document, SellerSnapshot, SnapshotAddress};
 use kernel::iban::format_iban_display;
 use kernel::{AppError, AppResult};
@@ -73,7 +73,7 @@ pub async fn parties_for(
     conn: &mut PgConnection,
     document: &Document,
 ) -> AppResult<(SellerSnapshot, BuyerSnapshot)> {
-    if document.status != DRAFT
+    if document.status != DocumentStatus::Draft
         && let (Some(seller), Some(buyer)) = (&document.seller, &document.buyer)
     {
         return Ok((seller.clone(), buyer.clone()));

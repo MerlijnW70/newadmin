@@ -5,7 +5,7 @@ pub mod rules;
 pub mod totals;
 pub mod writer;
 
-use documents::{CREDIT_NOTE, Document, INVOICE, ISSUED};
+use documents::{Document, DocumentKind, DocumentStatus};
 use kernel::Code;
 use kernel::date::Date;
 use kernel::{AppError, AppResult};
@@ -51,15 +51,15 @@ pub fn file_name(number: &str) -> String {
 }
 
 fn exportable(document: &Document) -> AppResult<bool> {
-    let credit = match document.kind.as_str() {
-        INVOICE => false,
-        CREDIT_NOTE => true,
-        _ => {
+    let credit = match document.kind {
+        DocumentKind::Invoice => false,
+        DocumentKind::CreditNote => true,
+        DocumentKind::Quote => {
             let message = "Only invoices and credit notes can be exported";
             return Err(refused(NOT_EXPORTABLE_KIND, message));
         }
     };
-    if document.status != ISSUED {
+    if document.status != DocumentStatus::Issued {
         let message = "Only issued documents can be exported";
         return Err(refused(NOT_EXPORTABLE_STATUS, message));
     }

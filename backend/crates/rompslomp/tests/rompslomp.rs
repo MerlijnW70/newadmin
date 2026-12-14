@@ -5,12 +5,12 @@ mod mock;
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::Ordering;
 
+use documents::DocumentKind;
 use importer::documents::paid_unknown;
 use importer::{ImportError, ImportWarning, RecordKind};
 use kernel::AppError;
 use kernel::codes::UNSUPPORTED_CURRENCY;
 use mock::{COMPANY, Mock, TOKEN};
-use numbering::Kind;
 use rompslomp::map::map_invoice;
 use rompslomp::model::{Contact, SalesInvoice};
 use rompslomp::{AdapterSummary, RompslompClient, fetch_batch};
@@ -153,15 +153,15 @@ async fn r6_fetch_calls_in_order_and_summarises() {
         "quotations?selection=&page=1&per_page=100",
     ];
     assert_eq!(order, expected_order);
-    let kinds: Vec<(Kind, &str, &str)> = batch
+    let kinds: Vec<(DocumentKind, &str, &str)> = batch
         .documents
         .iter()
         .map(|d| (d.kind, d.external_id.as_str(), d.number.as_str()))
         .collect();
     let expected_kinds = vec![
-        (Kind::Invoice, "invoice-201", "2026-0001"),
-        (Kind::CreditNote, "credit_note-202", "2026-0002"),
-        (Kind::Quote, "quote-301", "2026-O001"),
+        (DocumentKind::Invoice, "invoice-201", "2026-0001"),
+        (DocumentKind::CreditNote, "credit_note-202", "2026-0002"),
+        (DocumentKind::Quote, "quote-301", "2026-O001"),
     ];
     assert_eq!(kinds, expected_kinds);
     let line = &batch.documents[0].lines[0];
@@ -233,7 +233,10 @@ async fn e5_the_payment_status_decides_the_paid_amount() {
         assert_eq!(document.source_paid.as_deref(), expected, "{status:?}");
     }
     let credit = map(api_invoice(9, Some("paid"), Some("-60.50")));
-    assert_eq!((credit.kind, credit.source_paid), (Kind::CreditNote, None));
+    assert_eq!(
+        (credit.kind, credit.source_paid),
+        (DocumentKind::CreditNote, None)
+    );
     let partial = map(api_invoice(1, Some("partially_paid"), Some("605.00")));
     let warning = ImportWarning {
         code: "paid_amount_unknown".into(),

@@ -220,8 +220,8 @@ fn quote(lines: Vec<DocumentLine>) -> Document {
     let money = |value: &str| value.to_string();
     Document {
         id: Uuid::from_u128(9),
-        kind: "quote".into(),
-        status: "draft".into(),
+        kind: documents::DocumentKind::Quote,
+        status: documents::DocumentStatus::Draft,
         client_id: Uuid::from_u128(2),
         locale: Locale::Nl,
         currency: "EUR".into(),

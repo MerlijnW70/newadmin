@@ -4,12 +4,12 @@ use std::str::FromStr;
 use db::DbError;
 use documents::model::ValidLine;
 use documents::validate::normalize_header;
-use documents::{Descriptions, HeaderInput, validate_line_with};
+use documents::{Descriptions, DocumentKind, HeaderInput, validate_line_with};
 use kernel::Code;
 use kernel::date::Date;
 use kernel::money::{Currency, DocumentInput, LineAmount, Money, Totals, compute_totals, line_net};
 use kernel::{AppResult, Locale};
-use numbering::{Kind, series_key};
+use numbering::series_key;
 use rust_decimal::Decimal;
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
@@ -123,7 +123,7 @@ pub(crate) fn paid_amount(
     let Some(text) = document.source_paid.as_deref() else {
         return Ok(None);
     };
-    let allowed = document.kind == Kind::Invoice && document.source_totals.is_some();
+    let allowed = document.kind == DocumentKind::Invoice && document.source_totals.is_some();
     let paid = amount(text)
         .filter(|paid| allowed && *paid >= Decimal::ZERO)
         .ok_or(INVALID_AMOUNT)?;
@@ -139,7 +139,7 @@ pub(crate) fn opening_balance(valid: &ValidDocument) -> Option<Decimal> {
 }
 
 pub fn paid_unknown(document: &ImportDocument) -> Option<ImportWarning> {
-    let unknown = document.kind == Kind::Invoice
+    let unknown = document.kind == DocumentKind::Invoice
         && document.source_totals.is_some()
         && document.source_paid.is_none()
         && document.source_status.as_deref() == Some(PARTIALLY_PAID);
@@ -216,7 +216,7 @@ pub(crate) fn check(
         .ok();
     let mut lines = Vec::new();
     for (index, line) in document.lines.iter().enumerate() {
-        let kind = Some(document.kind.as_str());
+        let kind = Some(document.kind);
         match validate_line_with(kind, &line_input(line), Descriptions::MayBeEmpty) {
             Ok(valid) => lines.push(valid),
             Err(e) => errors.extend(
@@ -296,7 +296,7 @@ async fn taken_numbers(
             .await
             .map_err(DbError::from)?;
     rows.into_iter()
-        .map(|(kind, number)| Ok((series_key(Kind::parse(&kind)?).into(), number)))
+        .map(|(kind, number)| Ok((series_key(DocumentKind::stored(&kind)?).into(), number)))
         .collect()
 }
 

@@ -9,32 +9,28 @@ use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
-use crate::extras::QUOTE;
-use crate::frozen::{DRAFT, amount_of, frozen_amount};
+use crate::frozen::{amount_of, frozen_amount};
+use crate::kind::{DocumentKind, DocumentRelation, DocumentStatus};
 use crate::model::{DOCUMENT_COLUMNS, Document, LineRow, StoredRow};
 use crate::view::{build, load_lines, payable_amount};
-
-pub const INVOICE: &str = "invoice";
-pub const CREDIT_NOTE: &str = "credit_note";
-pub const CREDITS: &str = "credits";
-pub const CONVERTED_FROM: &str = "converted_from";
-pub const ISSUED: &str = "issued";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema, sqlx::FromRow)]
 pub struct RelatedDocument {
     pub id: Uuid,
-    pub kind: String,
+    #[sqlx(try_from = "String")]
+    pub kind: DocumentKind,
     pub number: Option<String>,
     #[schema(format = Date)]
     pub issue_date: Option<String>,
-    pub relation: String,
+    #[sqlx(try_from = "String")]
+    pub relation: DocumentRelation,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
 pub struct CreditNoteEntry {
     pub id: Uuid,
     pub number: Option<String>,
-    pub status: String,
+    pub status: DocumentStatus,
     pub payable: String,
 }
 
@@ -48,7 +44,8 @@ pub struct ConvertedTo {
 pub(crate) struct CreditRow {
     pub(crate) id: Uuid,
     pub(crate) number: Option<String>,
-    pub(crate) status: String,
+    #[sqlx(try_from = "String")]
+    pub(crate) status: DocumentStatus,
     pub(crate) discount_basis_points: Option<i32>,
     pub(crate) frozen_payable: Option<Decimal>,
 }
@@ -61,18 +58,19 @@ pub(crate) struct Credits {
 
 #[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
 struct PayableRow {
-    status: String,
+    #[sqlx(try_from = "String")]
+    status: DocumentStatus,
     discount_basis_points: Option<i32>,
     frozen_payable: Option<Decimal>,
 }
 
 fn payable_by_status(
-    status: &str,
+    status: DocumentStatus,
     discount: Option<i32>,
     frozen_payable: Option<Decimal>,
     lines: &[LineRow],
 ) -> AppResult<Money> {
-    if status == DRAFT {
+    if status == DocumentStatus::Draft {
         payable_amount(discount, lines)
     } else {
         frozen_amount(frozen_payable)
@@ -89,12 +87,12 @@ pub(crate) fn credits(rows: Vec<CreditRow>, lines: Vec<LineRow>) -> AppResult<Cr
     for row in rows {
         let lines = grouped.remove(&row.id).unwrap_or_default();
         let payable = payable_by_status(
-            &row.status,
+            row.status,
             row.discount_basis_points,
             row.frozen_payable,
             &lines,
         )?;
-        if row.status == ISSUED {
+        if row.status == DocumentStatus::Issued {
             credited = credited.checked_add(payable)?;
         }
         entries.push(CreditNoteEntry {
@@ -126,13 +124,13 @@ async fn load_credits(conn: &mut PgConnection, invoice: Uuid) -> AppResult<Credi
          WHERE related_document_id = $1 AND relation = $2 ORDER BY seq, id",
     )
     .bind(invoice)
-    .bind(CREDITS)
+    .bind(DocumentRelation::Credits.as_str())
     .fetch_all(&mut *conn)
     .await
     .map_err(DbError::from)?;
     let drafts: Vec<Uuid> = rows
         .iter()
-        .filter(|row| row.status == DRAFT)
+        .filter(|row| row.status == DocumentStatus::Draft)
         .map(|row| row.id)
         .collect();
     let lines = load_lines(conn, &drafts).await?;
@@ -158,7 +156,7 @@ async fn converted_to(conn: &mut PgConnection, id: Uuid) -> AppResult<Option<Con
         "SELECT id, number FROM documents WHERE related_document_id = $1 AND relation = $2",
     )
     .bind(id)
-    .bind(CONVERTED_FROM)
+    .bind(DocumentRelation::ConvertedFrom.as_str())
     .fetch_optional(conn)
     .await
     .map_err(DbError::from)?;
@@ -176,17 +174,17 @@ pub async fn load_document(conn: &mut PgConnection, id: Uuid) -> AppResult<Docum
     let lines = load_lines(&mut *conn, &[id]).await?;
     let mut document = build(stored.row, stored.frozen_totals, lines)?;
     document.related = related(&mut *conn, id).await?;
-    match document.kind.as_str() {
-        INVOICE => {
+    match document.kind {
+        DocumentKind::Invoice => {
             let payable = amount_of(&document.totals.payable)?;
             let credits = load_credits(conn, id).await?;
             with_credits(document, payable, credits)
         }
-        QUOTE => {
+        DocumentKind::Quote => {
             document.converted_to = converted_to(conn, id).await?;
             Ok(document)
         }
-        _ => Ok(document),
+        DocumentKind::CreditNote => Ok(document),
     }
 }
 
@@ -200,13 +198,13 @@ pub async fn payable_of(conn: &mut PgConnection, id: Uuid) -> AppResult<Money> {
     .await
     .map_err(DbError::from)?;
     let found = found.ok_or(AppError::NotFound)?;
-    let lines = if found.status == DRAFT {
+    let lines = if found.status == DocumentStatus::Draft {
         load_lines(conn, &[id]).await?
     } else {
         Vec::new()
     };
     payable_by_status(
-        &found.status,
+        found.status,
         found.discount_basis_points,
         found.frozen_payable,
         &lines,
@@ -222,6 +220,7 @@ pub async fn open_amount(conn: &mut PgConnection, invoice: Uuid) -> AppResult<Mo
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::kind::DocumentStatus::{Draft, Imported, Issued, Sent};
     use crate::tiers::TierMode;
     use crate::unit::Unit;
     use rust_decimal::Decimal;
@@ -248,11 +247,16 @@ mod tests {
         }
     }
 
-    fn row(id: u128, status: &str, discount: Option<i32>, frozen: Option<i64>) -> CreditRow {
+    fn row(
+        id: u128,
+        status: DocumentStatus,
+        discount: Option<i32>,
+        frozen: Option<i64>,
+    ) -> CreditRow {
         CreditRow {
             id: Uuid::from_u128(id),
             number: Some(format!("C-{id}")),
-            status: status.into(),
+            status,
             discount_basis_points: discount,
             frozen_payable: frozen.map(|cents| Decimal::new(cents, 2)),
         }
@@ -263,26 +267,12 @@ mod tests {
     }
 
     #[test]
-    fn constants_name_the_kinds_relations_and_issued_status() {
-        assert_eq!(
-            [INVOICE, CREDIT_NOTE, CREDITS, CONVERTED_FROM, ISSUED],
-            [
-                "invoice",
-                "credit_note",
-                "credits",
-                "converted_from",
-                "issued"
-            ]
-        );
-    }
-
-    #[test]
     fn issued_credit_notes_count_with_their_stored_payable_and_drafts_are_computed() {
         let rows = vec![
-            row(1, "issued", None, Some(-12_221)),
-            row(2, "draft", None, None),
-            row(3, "issued", Some(1000), Some(-2_178)),
-            row(6, "imported", None, Some(-700)),
+            row(1, Issued, None, Some(-12_221)),
+            row(2, Draft, None, None),
+            row(3, Issued, Some(1000), Some(-2_178)),
+            row(6, Imported, None, Some(-700)),
         ];
         let lines = vec![line(1, 99_900), line(2, 5_000), line(2, 100), line(6, 100)];
         let found = credits(rows, lines).unwrap();
@@ -290,22 +280,22 @@ mod tests {
         let entries: Vec<_> = found
             .entries
             .iter()
-            .map(|e| (e.number.as_deref(), e.status.as_str(), e.payable.as_str()))
+            .map(|e| (e.number.as_deref(), e.status, e.payable.as_str()))
             .collect();
         let expected = [
-            (Some("C-1"), "issued", "-122.21"),
-            (Some("C-2"), "draft", "-61.71"),
-            (Some("C-3"), "issued", "-21.78"),
-            (Some("C-6"), "imported", "-7.00"),
+            (Some("C-1"), Issued, "-122.21"),
+            (Some("C-2"), Draft, "-61.71"),
+            (Some("C-3"), Issued, "-21.78"),
+            (Some("C-6"), Imported, "-7.00"),
         ];
         assert_eq!(entries, expected);
         assert_eq!(found.entries[0].id, Uuid::from_u128(1));
-        let empty = credits(vec![row(4, "draft", None, Some(-100))], Vec::new()).unwrap();
+        let empty = credits(vec![row(4, Draft, None, Some(-100))], Vec::new()).unwrap();
         assert_eq!(empty.credited, eur(0));
         assert_eq!(empty.entries[0].payable, "0.00");
-        let bad = credits(vec![row(5, "draft", Some(-1), None)], Vec::new());
+        let bad = credits(vec![row(5, Draft, Some(-1), None)], Vec::new());
         assert_eq!(bad.unwrap_err().code(), "invalid_discount");
-        let missing = credits(vec![row(7, "issued", None, None)], vec![line(7, 100)]);
+        let missing = credits(vec![row(7, Issued, None, None)], vec![line(7, 100)]);
         assert_eq!(missing.unwrap_err(), crate::frozen::missing_totals());
     }
 
@@ -313,13 +303,13 @@ mod tests {
     fn payables_are_stored_unless_the_document_is_a_draft() {
         let lines = vec![line(1, 1_000)];
         let stored = Some(Decimal::new(55_555, 2));
-        let draft = payable_by_status("draft", None, stored, &lines).unwrap();
+        let draft = payable_by_status(Draft, None, stored, &lines).unwrap();
         assert_eq!(draft, eur(-1_210));
-        let issued = payable_by_status("issued", None, stored, &lines).unwrap();
+        let issued = payable_by_status(Issued, None, stored, &lines).unwrap();
         assert_eq!(issued, eur(55_555));
-        let sent = payable_by_status("sent", Some(-1), stored, &lines).unwrap();
+        let sent = payable_by_status(Sent, Some(-1), stored, &lines).unwrap();
         assert_eq!(sent, eur(55_555));
-        let missing = payable_by_status("issued", None, None, &lines);
+        let missing = payable_by_status(Issued, None, None, &lines);
         assert_eq!(missing.unwrap_err(), crate::frozen::missing_totals());
     }
 
@@ -330,7 +320,7 @@ mod tests {
             entries: vec![CreditNoteEntry {
                 id: Uuid::from_u128(7),
                 number: None,
-                status: "draft".into(),
+                status: Draft,
                 payable: "-1.00".into(),
             }],
             credited: eur(-5_450),
@@ -346,8 +336,8 @@ mod tests {
     fn build_empty() -> Document {
         let row = crate::model::DocumentRow {
             id: Uuid::from_u128(1),
-            kind: "invoice".into(),
-            status: "issued".into(),
+            kind: DocumentKind::Invoice,
+            status: Issued,
             client_id: Uuid::from_u128(2),
             locale: kernel::Locale::Nl,
             currency: "EUR".into(),

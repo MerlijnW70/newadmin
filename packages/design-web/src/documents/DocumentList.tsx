@@ -1,5 +1,11 @@
-import { errorMessage, formatDate, messages, t, type Locale, type MessageKey } from "@app/i18n";
-import { type DocumentFilter, type DocumentListView, type DocumentSummary } from "@app/logic";
+import { errorMessage, formatDate, t, type Locale } from "@app/i18n";
+import {
+  type DocumentFilter,
+  type DocumentKind,
+  type DocumentListView,
+  type DocumentStatus,
+  type DocumentSummary,
+} from "@app/logic";
 import type { MouseEvent, ReactNode, Ref } from "react";
 import { formatAmount } from "../document/TotalsCard";
 import { Button } from "../primitives/Button";
@@ -21,9 +27,12 @@ export interface DocumentListProps {
 const FILTERS: readonly DocumentFilter[] = ["all", "quote", "invoice"];
 const COLUMNS = ["number", "kind", "client", "status", "issue_date", "amount"] as const;
 
-export function documentLabel(locale: Locale, family: "kind" | "status", value: string): string {
-  const key = `documents.${family}.${value}`;
-  return Object.hasOwn(messages.en, key) ? t(locale, key as MessageKey) : value;
+export function kindLabel(locale: Locale, kind: DocumentKind): string {
+  return t(locale, `documents.kind.${kind}`);
+}
+
+export function statusLabel(locale: Locale, status: DocumentStatus): string {
+  return t(locale, `documents.status.${status}`);
 }
 
 interface RowProps {
@@ -42,9 +51,9 @@ function Row({ document, hrefOf, onLink, locale }: RowProps) {
           {document.number ?? t(locale, "documents.draft")}
         </a>
       </td>
-      <td className={styles.cell}>{documentLabel(locale, "kind", document.kind)}</td>
+      <td className={styles.cell}>{kindLabel(locale, document.kind)}</td>
       <td className={styles.cell}>{document.client_name}</td>
-      <td className={styles.cell}>{documentLabel(locale, "status", document.status)}</td>
+      <td className={styles.cell}>{statusLabel(locale, document.status)}</td>
       <td className={styles.cell}>{document.issue_date ? formatDate(locale, document.issue_date) : null}</td>
       <td className={`${styles.cell} ${styles.amount}`}>{formatAmount(locale, document.payable, document.currency)}</td>
     </tr>

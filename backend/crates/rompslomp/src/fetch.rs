@@ -69,8 +69,8 @@ pub fn merge_errors(report: &mut ImportReport, errors: Vec<ImportError>) {
 mod tests {
     use std::collections::HashMap;
 
+    use documents::DocumentKind;
     use importer::{ImportCounts, ImportSource, RecordKind};
-    use numbering::Kind;
 
     use super::*;
     use kernel::Code;
@@ -82,7 +82,7 @@ mod tests {
     fn plan(id: &str, action: Action) -> DocumentPlan {
         DocumentPlan {
             external_id: id.into(),
-            kind: Kind::Invoice,
+            kind: DocumentKind::Invoice,
             number: "1".into(),
             action,
             target_id: None,
@@ -108,15 +108,15 @@ mod tests {
             error("bad", "currency"),
         ];
         merge_errors(&mut report, errors.clone());
-        let plans: Vec<(&str, Kind, &str, Action)> = report
+        let plans: Vec<(&str, DocumentKind, &str, Action)> = report
             .documents
             .iter()
             .map(|p| (p.external_id.as_str(), p.kind, p.number.as_str(), p.action))
             .collect();
         let expected = vec![
-            ("invoice-1", Kind::Invoice, "1", Action::Create),
-            ("credit_note-2", Kind::CreditNote, "", Action::Error),
-            ("quote-3", Kind::Quote, "", Action::Error),
+            ("invoice-1", DocumentKind::Invoice, "1", Action::Create),
+            ("credit_note-2", DocumentKind::CreditNote, "", Action::Error),
+            ("quote-3", DocumentKind::Quote, "", Action::Error),
         ];
         assert_eq!(plans, expected);
         assert!(report.documents.iter().all(|p| p.target_id.is_none()));
@@ -156,7 +156,7 @@ mod tests {
         let document = map_quote(&quote, &HashMap::new()).unwrap();
         assert_eq!(
             (document.kind, document.external_id.as_str()),
-            (Kind::Quote, "quote-3")
+            (DocumentKind::Quote, "quote-3")
         );
         assert_eq!(
             (document.number.as_str(), document.issue_date.as_str()),
@@ -179,10 +179,10 @@ mod tests {
 
     #[test]
     fn external_ids_carry_their_kind() {
-        assert_eq!(external_id(Kind::CreditNote, 12), "credit_note-12");
-        assert_eq!(kind_of("credit_note-12"), Some(Kind::CreditNote));
-        assert_eq!(kind_of("quote-1"), Some(Kind::Quote));
-        assert_eq!(kind_of("invoice-1"), Some(Kind::Invoice));
+        assert_eq!(external_id(DocumentKind::CreditNote, 12), "credit_note-12");
+        assert_eq!(kind_of("credit_note-12"), Some(DocumentKind::CreditNote));
+        assert_eq!(kind_of("quote-1"), Some(DocumentKind::Quote));
+        assert_eq!(kind_of("invoice-1"), Some(DocumentKind::Invoice));
         assert_eq!(kind_of("other-1"), None);
         assert_eq!(kind_of("invoice"), None);
         assert_eq!(

@@ -1,7 +1,6 @@
 use commands::{Command, CommandCtx, DomainEvent, SubjectType, after_state, topics};
 use db::DbError;
-use documents::extras::QUOTE;
-use documents::{CONVERTED_FROM, Document, INVOICE, load_document};
+use documents::{Document, DocumentKind, DocumentRelation, DocumentStatus, load_document};
 use kernel::{AppError, AppResult, Permission};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -14,7 +13,6 @@ use crate::codes::{ALREADY_CONVERTED, UNKNOWN_LINE};
 use crate::copy::{Lines, check_source, copy_header, copy_lines};
 use crate::issue::document_event;
 
-pub const ACCEPTED: &str = "accepted";
 pub const CONVERTED_ONCE: &str = "documents_converted_once_key";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
@@ -97,14 +95,20 @@ impl Command for ConvertQuote {
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Document> {
         let conn = ctx.conn();
-        check_source(&mut *conn, self.id, self.expected_version, QUOTE, ACCEPTED).await?;
+        let (quote, accepted) = (DocumentKind::Quote, DocumentStatus::Accepted);
+        check_source(&mut *conn, self.id, self.expected_version, quote, accepted).await?;
         let chosen = self.include_optional.unwrap_or_default();
         ensure_optional(&chosen, &optional_lines(&mut *conn, self.id).await?)?;
         let choices = self.quantities.unwrap_or_default();
         let quantities = choose(&choices, &tiered_lines(&mut *conn, self.id).await?)?;
-        let invoice = copy_header(&mut *conn, self.id, INVOICE, CONVERTED_FROM)
-            .await
-            .map_err(insert_error)?;
+        let invoice = copy_header(
+            &mut *conn,
+            self.id,
+            DocumentKind::Invoice,
+            DocumentRelation::ConvertedFrom,
+        )
+        .await
+        .map_err(insert_error)?;
         let lines = Lines::Chosen(&chosen, &quantities);
         copy_lines(&mut *conn, self.id, invoice, lines).await?;
         load_document(conn, invoice).await
@@ -147,6 +151,5 @@ mod tests {
         assert_eq!(converted_once(None, duplicate()).code(), "conflict");
         assert_eq!(already_converted().code(), "already_converted");
         assert_eq!(already_converted().status_code(), 409);
-        assert_eq!(ACCEPTED, "accepted");
     }
 }

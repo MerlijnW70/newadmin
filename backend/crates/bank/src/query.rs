@@ -1,11 +1,10 @@
 use std::collections::HashMap;
 
 use db::{Db, DbError};
-use documents::{CREDIT_NOTE, CREDITS, INVOICE, ISSUED, amounts_due};
+use documents::{DocumentKind, DocumentRelation, DocumentStatus, amounts_due};
 use kernel::money::round_to_cents;
 use kernel::page::{Offset, PageSize};
 use kernel::{AppError, AppResult, TenantId, UserId};
-use payments::query::IMPORTED;
 use rust_decimal::Decimal;
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
@@ -153,9 +152,9 @@ async fn credit_numbers(
          AND status = $4 AND number IS NOT NULL ORDER BY number, id",
     )
     .bind(ids)
-    .bind(CREDITS)
-    .bind(CREDIT_NOTE)
-    .bind(ISSUED)
+    .bind(DocumentRelation::Credits.as_str())
+    .bind(DocumentKind::CreditNote.as_str())
+    .bind(DocumentStatus::Issued.as_str())
     .fetch_all(conn)
     .await
     .map_err(DbError::from)?;
@@ -173,9 +172,9 @@ pub async fn open_items(conn: &mut PgConnection) -> AppResult<Vec<OpenItem>> {
          WHERE d.kind = $1 AND d.status IN ($2, $3) AND d.number IS NOT NULL \
          ORDER BY d.number, d.id",
     )
-    .bind(INVOICE)
-    .bind(ISSUED)
-    .bind(IMPORTED)
+    .bind(DocumentKind::Invoice.as_str())
+    .bind(DocumentStatus::Issued.as_str())
+    .bind(DocumentStatus::Imported.as_str())
     .fetch_all(&mut *conn)
     .await
     .map_err(DbError::from)?;

@@ -412,8 +412,8 @@ fn line_input_has_the_kind_optional_and_tiers_properties() {
 fn numbering_enums_are_the_kinds_and_resets() {
     let schemas = &document()["components"]["schemas"];
     assert_eq!(
-        schemas["Kind"],
-        json!({ "type": "string", "enum": ["invoice", "quote", "credit_note"] })
+        schemas["SeriesView"]["properties"]["kind"],
+        json!({ "$ref": "#/components/schemas/DocumentKind" })
     );
     assert_eq!(
         schemas["Reset"],

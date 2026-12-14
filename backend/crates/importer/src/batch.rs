@@ -1,7 +1,7 @@
 use clients::{AddressInput, ClientInput};
+use documents::DocumentKind;
 use documents::{LineInput, LineVat};
 use kernel::{AppError, AppResult};
-use numbering::Kind;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
@@ -67,7 +67,7 @@ pub struct SourceTotals {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct ImportDocument {
     pub external_id: String,
-    pub kind: Kind,
+    pub kind: DocumentKind,
     pub number: String,
     pub client_external_id: String,
     #[schema(format = Date)]
@@ -177,7 +177,7 @@ mod tests {
     fn document(lines: usize) -> ImportDocument {
         ImportDocument {
             external_id: "d".into(),
-            kind: Kind::Invoice,
+            kind: DocumentKind::Invoice,
             number: "1".into(),
             client_external_id: "c".into(),
             issue_date: "2026-01-02".into(),

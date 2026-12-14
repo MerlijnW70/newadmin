@@ -1,8 +1,7 @@
 use commands::{Command, CommandCtx, DomainEvent, SubjectType, after_state, topics};
 use db::DbError;
-use documents::{Document, claim_status, load_document};
+use documents::{Document, DocumentKind, DocumentStatus, claim_status, load_document};
 use kernel::{AppResult, Permission};
-use numbering::Kind;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -11,8 +10,6 @@ use utoipa::ToSchema;
 
 use crate::issue::{Issue, document_event, issue};
 use crate::rules::valid_days;
-
-pub const SENT: &str = "sent";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct SendQuote {
@@ -56,8 +53,8 @@ impl Command for SendQuote {
             id: self.id,
             expected_version: self.expected_version,
             issue_date: self.issue_date.as_deref(),
-            kind: Kind::Quote,
-            status: SENT,
+            kind: DocumentKind::Quote,
+            status: DocumentStatus::Sent,
             valid_days: Some(valid_days(self.valid_days)?),
         };
         issue(ctx, plan).await
@@ -73,12 +70,12 @@ async fn decide(
     conn: &mut PgConnection,
     id: Uuid,
     expected_version: i32,
-    status: &str,
+    status: DocumentStatus,
 ) -> AppResult<Document> {
-    claim_status(&mut *conn, id, expected_version, SENT).await?;
+    claim_status(&mut *conn, id, expected_version, DocumentStatus::Sent).await?;
     sqlx::query("UPDATE documents SET status = $2 WHERE id = $1")
         .bind(id)
-        .bind(status)
+        .bind(status.as_str())
         .execute(&mut *conn)
         .await
         .map_err(DbError::from)?;
@@ -103,7 +100,13 @@ impl Command for AcceptQuote {
     }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Document> {
-        decide(ctx.conn(), self.id, self.expected_version, "accepted").await
+        decide(
+            ctx.conn(),
+            self.id,
+            self.expected_version,
+            DocumentStatus::Accepted,
+        )
+        .await
     }
 }
 
@@ -121,6 +124,12 @@ impl Command for DeclineQuote {
     }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Document> {
-        decide(ctx.conn(), self.id, self.expected_version, "declined").await
+        decide(
+            ctx.conn(),
+            self.id,
+            self.expected_version,
+            DocumentStatus::Declined,
+        )
+        .await
     }
 }

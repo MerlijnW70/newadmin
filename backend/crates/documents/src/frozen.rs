@@ -14,8 +14,6 @@ use crate::due::source_amount;
 use crate::model::DocumentTotals;
 use crate::view::{computed, load_lines, within_limits};
 
-pub const DRAFT: &str = "draft";
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FrozenTotals {
     #[serde(flatten)]
@@ -140,6 +138,5 @@ mod tests {
         };
         assert_eq!(amount_too_large(), expected);
         assert_eq!(AMOUNT_TOO_LARGE.as_str(), "amount_too_large");
-        assert_eq!(DRAFT, "draft");
     }
 }

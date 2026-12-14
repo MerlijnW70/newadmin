@@ -2,7 +2,7 @@ use commands::AuditTrail;
 use commands::topics::REMINDER_PREPARED;
 use db::clock::business_date;
 use db::{Db, DbError};
-use documents::{INVOICE, ISSUED};
+use documents::{DocumentKind, DocumentStatus};
 use kernel::{Actor, AppError, AppResult, MembershipRole, TenantId, UserId};
 use payments::status::UNSETTLED;
 use payments::validate::parse_cents;
@@ -130,8 +130,8 @@ async fn issued(conn: &mut PgConnection, ids: &[Uuid]) -> AppResult<Vec<Uuid>> {
         "SELECT id FROM documents WHERE id = ANY($1) AND kind = $2 AND status = $3",
     )
     .bind(ids)
-    .bind(INVOICE)
-    .bind(ISSUED)
+    .bind(DocumentKind::Invoice.as_str())
+    .bind(DocumentStatus::Issued.as_str())
     .fetch_all(conn)
     .await
     .map_err(DbError::from)?;

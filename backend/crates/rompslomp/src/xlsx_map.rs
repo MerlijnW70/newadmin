@@ -2,6 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::str::FromStr;
 
 use clients::AddressInput;
+use documents::DocumentKind;
 use importer::{
     Action, ActionCounts, ClientPlan, DocumentPlan, ImportBatch, ImportClient, ImportDocument,
     ImportError, ImportReport, RecordKind, SourceTotals,
@@ -9,7 +10,6 @@ use importer::{
 use kernel::AppResult;
 use kernel::Code;
 use kernel::date::Date;
-use numbering::Kind;
 use rust_decimal::Decimal;
 
 use crate::countries::country_code;
@@ -135,7 +135,7 @@ pub fn map_document(row: &ExportRow) -> Result<ImportDocument, Vec<ImportError>>
     };
     Ok(ImportDocument {
         external_id: id,
-        kind: Kind::Invoice,
+        kind: DocumentKind::Invoice,
         number: row.number.clone(),
         client_external_id: row.client_number.clone(),
         issue_date: row.date.clone(),
@@ -194,7 +194,7 @@ pub fn merge_xlsx_errors(report: &mut ImportReport, errors: Vec<ImportError>) {
             RecordKind::Document => report.documents.push(DocumentPlan {
                 number: id.strip_prefix(DOCUMENT_PREFIX).unwrap_or(&id).into(),
                 external_id: id,
-                kind: Kind::Invoice,
+                kind: DocumentKind::Invoice,
                 action: Action::Error,
                 target_id: None,
             }),

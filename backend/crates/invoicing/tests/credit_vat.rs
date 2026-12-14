@@ -121,7 +121,10 @@ async fn e3_a_number_an_invoice_has_is_taken() {
     let refused = w.run(issue(&draft, "2026-03-02")).await;
     assert_eq!(code(refused), "number_taken");
     let after = w.get(draft.id).await;
-    assert_eq!((after.status.as_str(), after.number), ("draft", None));
+    assert_eq!(
+        (after.status, after.number),
+        (documents::DocumentStatus::Draft, None)
+    );
     assert_eq!(after.version, draft.version);
     assert_eq!(w.counter("credit_note").await, None);
     w.drop().await;

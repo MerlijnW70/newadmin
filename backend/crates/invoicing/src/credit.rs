@@ -1,6 +1,6 @@
 use commands::{Command, CommandCtx, DomainEvent, SubjectType, after_state, topics};
 use db::DbError;
-use documents::{CREDIT_NOTE, CREDITS, Document, INVOICE, ISSUED, load_document};
+use documents::{Document, DocumentKind, DocumentRelation, DocumentStatus, load_document};
 use kernel::{AppResult, Permission};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -41,8 +41,10 @@ impl Command for CreditInvoice {
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Document> {
         let conn = ctx.conn();
-        check_source(&mut *conn, self.id, self.expected_version, INVOICE, ISSUED).await?;
-        let note = copy_header(&mut *conn, self.id, CREDIT_NOTE, CREDITS)
+        let (invoice, issued) = (DocumentKind::Invoice, DocumentStatus::Issued);
+        check_source(&mut *conn, self.id, self.expected_version, invoice, issued).await?;
+        let (kind, relation) = (DocumentKind::CreditNote, DocumentRelation::Credits);
+        let note = copy_header(&mut *conn, self.id, kind, relation)
             .await
             .map_err(DbError::from)?;
         copy_lines(&mut *conn, self.id, note, Lines::Negated).await?;

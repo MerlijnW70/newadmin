@@ -4,8 +4,8 @@ use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use commands::{Command, PERMISSION_DENIED, execute};
 use documents::{
-    AddLine, CreateDocument, Document, DocumentPage, DocumentQuery, HeaderInput, LineInput,
-    MoveLine, RemoveLine, UpdateHeader, UpdateLine,
+    AddLine, CreateDocument, Document, DocumentKind, DocumentPage, DocumentQuery, HeaderInput,
+    LineInput, MoveLine, RemoveLine, UpdateHeader, UpdateLine,
 };
 use kernel::{Actor, AppError, Permission, role_allows};
 use serde::Deserialize;
@@ -25,6 +25,7 @@ pub const MOVE_PATH: &str = "/api/v1/documents/{id}/lines/{line_id}/move";
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateDocumentBody {
+    #[schema(value_type = DocumentKind)]
     kind: String,
     header: HeaderInput,
 }
@@ -94,7 +95,7 @@ async fn run<C: Command>(
     path = DOCUMENTS_PATH,
     tag = "documents",
     params(
-        ("kind" = Option<String>, Query, description = "Only quotes or only invoices"),
+        ("kind" = Option<DocumentKind>, Query, description = "Only quotes or only invoices"),
         ("client_id" = Option<Uuid>, Query, description = "Only documents for this client"),
         ("limit" = Option<i64>, Query, description = "Page size, clamped to 1..=100, default 50"),
         ("cursor" = Option<String>, Query, description = "The next_cursor of the previous page"),

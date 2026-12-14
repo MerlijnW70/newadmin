@@ -48,8 +48,8 @@ mod tests {
     ) -> DocumentRow {
         DocumentRow {
             id: Uuid::from_u128(1),
-            kind: "invoice".into(),
-            status: "imported".into(),
+            kind: crate::kind::DocumentKind::Invoice,
+            status: crate::kind::DocumentStatus::Imported,
             client_id: Uuid::from_u128(2),
             locale: Locale::Nl,
             currency: "EUR".into(),

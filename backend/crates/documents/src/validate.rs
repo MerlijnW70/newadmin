@@ -11,13 +11,14 @@ use crate::codes::{
     PERIOD_END_BEFORE_START, PERIOD_LABEL_NEEDS_DATE, PERIOD_NOT_ALLOWED, UNKNOWN_CLIENT,
 };
 use crate::extras::{Descriptions, LineKind, extras};
+use crate::kind::DocumentKind;
 use crate::model::{
     ClientInfo, HeaderInput, LineInput, LineVat, Period, PeriodInput, ResolvedHeader, ValidHeader,
     ValidLine,
 };
 use crate::unit::Unit;
 
-pub const KINDS: [&str; 2] = ["quote", "invoice"];
+pub const KINDS: [DocumentKind; 2] = [DocumentKind::Quote, DocumentKind::Invoice];
 pub const MAX_DESCRIPTION_CHARS: usize = 2000;
 pub const MAX_NOTES_CHARS: usize = 4000;
 pub const MAX_DISCOUNT_BASIS_POINTS: u32 = 10_000;
@@ -104,7 +105,7 @@ impl Errors {
 }
 
 pub fn is_kind(value: &str) -> bool {
-    KINDS.contains(&value)
+    DocumentKind::parse(value).is_some_and(|kind| KINDS.contains(&kind))
 }
 
 pub fn vat_category(code: &str) -> Option<VatCategory> {
@@ -182,7 +183,7 @@ fn vat(input: &LineVat) -> Option<VatRate> {
 
 pub(crate) fn line_rules(
     input: &LineInput,
-    document_kind: Option<&str>,
+    document_kind: Option<DocumentKind>,
     descriptions: Descriptions,
 ) -> AppResult<ValidLine> {
     let mut errors = Errors(Vec::new());

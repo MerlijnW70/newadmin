@@ -1,7 +1,7 @@
 use db::{Db, DbError};
+use documents::DocumentKind;
 use kernel::Code;
 use kernel::{AppError, AppResult, FieldError, TenantId};
-use numbering::Kind;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -59,7 +59,7 @@ pub struct ClientPlan {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct DocumentPlan {
     pub external_id: String,
-    pub kind: Kind,
+    pub kind: DocumentKind,
     pub number: String,
     pub action: Action,
     pub target_id: Option<Uuid>,
@@ -115,7 +115,7 @@ pub struct ImportWarning {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct CounterRaise {
-    pub kind: Kind,
+    pub kind: DocumentKind,
     pub period: String,
     pub next: i64,
 }

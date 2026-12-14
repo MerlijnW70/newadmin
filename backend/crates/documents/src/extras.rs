@@ -4,11 +4,10 @@ use kernel::money::{Quantity, UnitPrice};
 use rust_decimal::Decimal;
 
 use crate::codes::{DISCOUNT_MUST_BE_NEGATIVE, OPTIONAL_NOT_ALLOWED};
+use crate::kind::DocumentKind;
 use crate::model::{LineInput, Period, ValidLine};
 use crate::tiers::{Tier, TierMode, validate_package, validate_tiers};
 use crate::validate::{Errors, Spec, line_rules, period};
-
-pub const QUOTE: &str = "quote";
 
 const KIND: Spec = (
     "line.kind",
@@ -79,15 +78,15 @@ fn priced_right(kind: Option<LineKind>, unit_price: Option<UnitPrice>) -> bool {
     !(kind == Some(LineKind::Discount) && positive)
 }
 
-fn optional_allowed(kind: Option<LineKind>, document_kind: Option<&str>) -> bool {
-    kind != Some(LineKind::Discount) && document_kind.is_none_or(|kind| kind == QUOTE)
+fn optional_allowed(kind: Option<LineKind>, document_kind: Option<DocumentKind>) -> bool {
+    kind != Some(LineKind::Discount) && document_kind.is_none_or(|kind| kind == DocumentKind::Quote)
 }
 
 pub(crate) fn extras(
     input: &LineInput,
     unit_price: Option<UnitPrice>,
     quantity: Option<Quantity>,
-    document_kind: Option<&str>,
+    document_kind: Option<DocumentKind>,
     errors: &mut Errors,
 ) -> Option<Extras> {
     let kind = LineKind::parse(input.kind.as_deref().unwrap_or("item"));
@@ -111,12 +110,15 @@ pub(crate) fn extras(
     })
 }
 
-pub fn validate_line_for(document_kind: Option<&str>, input: &LineInput) -> AppResult<ValidLine> {
+pub fn validate_line_for(
+    document_kind: Option<DocumentKind>,
+    input: &LineInput,
+) -> AppResult<ValidLine> {
     validate_line_with(document_kind, input, Descriptions::Required)
 }
 
 pub fn validate_line_with(
-    document_kind: Option<&str>,
+    document_kind: Option<DocumentKind>,
     input: &LineInput,
     descriptions: Descriptions,
 ) -> AppResult<ValidLine> {
@@ -130,6 +132,7 @@ mod tests {
         PACKAGE_NEEDS_TIERS, PACKAGE_QUANTITY_NOT_A_TIER, PERIOD_NOT_ALLOWED, TIERS_NOT_ALLOWED,
         TIERS_NOT_ASCENDING, TOO_MANY_TIERS,
     };
+    use crate::kind::DocumentKind::{Invoice, Quote};
     use crate::model::{LineVat, PeriodInput, TierInput};
     use crate::validate::validate_line;
     use kernel::AppError;
@@ -162,7 +165,7 @@ mod tests {
         Some(pairs.iter().map(tier).collect())
     }
 
-    fn errors(kind: Option<&str>, input: LineInput) -> Found {
+    fn errors(kind: Option<DocumentKind>, input: LineInput) -> Found {
         let AppError::Validation { fields } = validate_line_for(kind, &input).unwrap_err() else {
             unreachable!()
         };
@@ -186,19 +189,19 @@ mod tests {
         assert_eq!(Descriptions::MayBeEmpty.minimum(), 0);
         for text in ["", "   "] {
             let empty = line(|i| i.description = text.into());
-            let valid = validate_line_with(Some("invoice"), &empty, Descriptions::MayBeEmpty);
+            let valid = validate_line_with(Some(Invoice), &empty, Descriptions::MayBeEmpty);
             assert_eq!(valid.unwrap().description, "");
-            let required = errors(Some("invoice"), empty.clone());
+            let required = errors(Some(Invoice), empty.clone());
             assert_eq!(required, pairs(&[("line.description", INVALID_LENGTH)]));
-            let found = validate_line_with(Some("invoice"), &empty, Descriptions::Required);
-            assert_eq!(found, validate_line_for(Some("invoice"), &empty));
+            let found = validate_line_with(Some(Invoice), &empty, Descriptions::Required);
+            assert_eq!(found, validate_line_for(Some(Invoice), &empty));
         }
         let long = line(|i| i.description = "x".repeat(2001));
         let found = validate_line_with(None, &long, Descriptions::MayBeEmpty).unwrap_err();
         assert_eq!(found.code(), "validation_failed");
         let optional = line(|i| i.optional = Some(true));
-        assert!(validate_line_with(Some("invoice"), &optional, Descriptions::MayBeEmpty).is_err());
-        assert!(validate_line_with(Some("quote"), &optional, Descriptions::MayBeEmpty).is_ok());
+        assert!(validate_line_with(Some(Invoice), &optional, Descriptions::MayBeEmpty).is_err());
+        assert!(validate_line_with(Some(Quote), &optional, Descriptions::MayBeEmpty).is_ok());
     }
 
     #[test]
@@ -211,19 +214,18 @@ mod tests {
         for bad in ["", "Item", "credit", " item"] {
             assert_eq!(LineKind::parse(bad), None);
         }
-        assert_eq!(QUOTE, "quote");
     }
 
     #[test]
     fn omitted_extras_default_to_a_plain_item_line() {
-        let valid = validate_line_for(Some("invoice"), &line(|_| {})).unwrap();
+        let valid = validate_line_for(Some(Invoice), &line(|_| {})).unwrap();
         assert_eq!(valid.kind, LineKind::Item);
         assert!(!valid.optional);
         assert!(valid.tiers.is_empty());
         assert_eq!(validate_line(&line(|_| {})), Ok(valid));
         let empty = line(|i| i.tiers = Some(Vec::new()));
         assert!(
-            validate_line_for(Some("quote"), &empty)
+            validate_line_for(Some(Quote), &empty)
                 .unwrap()
                 .tiers
                 .is_empty()
@@ -234,12 +236,12 @@ mod tests {
 
     #[test]
     fn discount_lines_need_a_negative_price() {
-        let valid = validate_line_for(Some("invoice"), &discount("-50.00")).unwrap();
+        let valid = validate_line_for(Some(Invoice), &discount("-50.00")).unwrap();
         assert_eq!(valid.kind, LineKind::Discount);
         assert_eq!(valid.unit_price.amount().to_string(), "-50.00");
         for bad in ["50.00", "0", "0.0001"] {
             let expected = pairs(&[("line.unit_price", DISCOUNT_MUST_BE_NEGATIVE)]);
-            assert_eq!(errors(Some("invoice"), discount(bad)), expected, "{bad}");
+            assert_eq!(errors(Some(Invoice), discount(bad)), expected, "{bad}");
         }
         let unparsed = errors(None, discount("x"));
         assert_eq!(unparsed, pairs(&[("line.unit_price", INVALID_PRICE)]));
@@ -250,36 +252,32 @@ mod tests {
     #[test]
     fn only_item_lines_on_a_quote_are_optional() {
         let optional = line(|i| i.optional = Some(true));
-        assert!(
-            validate_line_for(Some("quote"), &optional)
-                .unwrap()
-                .optional
-        );
+        assert!(validate_line_for(Some(Quote), &optional).unwrap().optional);
         assert!(validate_line_for(None, &optional).unwrap().optional);
         let expected = pairs(&[("line.optional", OPTIONAL_NOT_ALLOWED)]);
-        assert_eq!(errors(Some("invoice"), optional.clone()), expected);
+        assert_eq!(errors(Some(Invoice), optional.clone()), expected);
         let both = LineInput {
             optional: Some(true),
             ..discount("-5")
         };
-        assert_eq!(errors(Some("quote"), both), expected);
+        assert_eq!(errors(Some(Quote), both), expected);
         let off = LineInput {
             optional: Some(false),
             ..discount("-5")
         };
-        assert!(!validate_line_for(Some("invoice"), &off).unwrap().optional);
+        assert!(!validate_line_for(Some(Invoice), &off).unwrap().optional);
         let unknown = line(|i| {
             i.kind = Some("x".into());
             i.optional = Some(true);
         });
-        let found = errors(Some("quote"), unknown);
+        let found = errors(Some(Quote), unknown);
         assert_eq!(found, pairs(&[("line.kind", INVALID_KIND)]));
     }
 
     #[test]
     fn tiers_are_parsed_in_input_order() {
         let input = line(|i| i.tiers = tiers(&[("100", "0.90"), ("1000.5", "-0.75")]));
-        let valid = validate_line_for(Some("invoice"), &input).unwrap();
+        let valid = validate_line_for(Some(Invoice), &input).unwrap();
         let found: Vec<_> = valid.tiers.iter().map(|t| t.audit()).collect();
         let expected = [
             serde_json::json!({ "from_quantity": "100", "unit_price": "0.9" }),
@@ -349,7 +347,7 @@ mod tests {
             ("line.optional", OPTIONAL_NOT_ALLOWED),
             ("line.tiers", TIERS_NOT_ALLOWED),
         ]);
-        assert_eq!(errors(Some("invoice"), input), expected);
+        assert_eq!(errors(Some(Invoice), input), expected);
     }
 
     fn package(quantity: &str) -> LineInput {
@@ -362,7 +360,7 @@ mod tests {
 
     #[test]
     fn a_package_line_takes_the_price_of_its_package() {
-        let valid = validate_line_for(Some("quote"), &package("1000")).unwrap();
+        let valid = validate_line_for(Some(Quote), &package("1000")).unwrap();
         assert_eq!(valid.tier_mode, TierMode::Package);
         assert_eq!(
             valid.unit_price,
@@ -370,7 +368,7 @@ mod tests {
         );
         assert_eq!(valid.tiers.len(), 2);
         let unit = line(|i| i.tiers = tiers(&[("500", "95.00")]));
-        let valid = validate_line_for(Some("quote"), &unit).unwrap();
+        let valid = validate_line_for(Some(Quote), &unit).unwrap();
         assert_eq!(valid.tier_mode, TierMode::Unit);
         assert_eq!(
             valid.unit_price,

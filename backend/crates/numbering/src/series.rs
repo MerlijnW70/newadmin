@@ -1,5 +1,6 @@
 use commands::{Command, CommandCtx};
 use db::{Db, DbError};
+use documents::DocumentKind;
 use kernel::Code;
 use kernel::{AppError, AppResult, Permission, TenantId};
 use serde::{Deserialize, Serialize};
@@ -17,57 +18,38 @@ pub const INVALID_NEXT: Code = Code::new("invalid_next");
 pub const WOULD_REUSE_NUMBER: Code = Code::new("would_reuse_number");
 pub const TEMPLATE_SHARED: Code = Code::new("template_shared");
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum Kind {
-    Invoice,
-    Quote,
-    CreditNote,
+pub const SERIES_KINDS: [DocumentKind; 3] = [
+    DocumentKind::Invoice,
+    DocumentKind::Quote,
+    DocumentKind::CreditNote,
+];
+
+pub fn partner(kind: DocumentKind) -> Option<DocumentKind> {
+    match kind {
+        DocumentKind::Invoice => Some(DocumentKind::CreditNote),
+        DocumentKind::CreditNote => Some(DocumentKind::Invoice),
+        DocumentKind::Quote => None,
+    }
 }
 
-impl Kind {
-    pub const ALL: [Kind; 3] = [Kind::Invoice, Kind::Quote, Kind::CreditNote];
-
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            Kind::Invoice => "invoice",
-            Kind::Quote => "quote",
-            Kind::CreditNote => "credit_note",
-        }
+pub fn default_template(kind: DocumentKind) -> &'static str {
+    match kind {
+        DocumentKind::Invoice => "F-{YYYY}-{SEQ:4}",
+        DocumentKind::Quote => "O-{YYYY}-{SEQ:4}",
+        DocumentKind::CreditNote => "C-{YYYY}-{SEQ:4}",
     }
+}
 
-    pub fn partner(&self) -> Option<Kind> {
-        match self {
-            Kind::Invoice => Some(Kind::CreditNote),
-            Kind::CreditNote => Some(Kind::Invoice),
-            Kind::Quote => None,
-        }
-    }
-
-    pub fn default_template(&self) -> &'static str {
-        match self {
-            Kind::Invoice => "F-{YYYY}-{SEQ:4}",
-            Kind::Quote => "O-{YYYY}-{SEQ:4}",
-            Kind::CreditNote => "C-{YYYY}-{SEQ:4}",
-        }
-    }
-
-    pub fn parse(text: &str) -> AppResult<Kind> {
-        match text {
-            "invoice" => Ok(Kind::Invoice),
-            "quote" => Ok(Kind::Quote),
-            "credit_note" => Ok(Kind::CreditNote),
-            _ => Err(AppError::BadRequest {
-                code: INVALID_KIND,
-                message: "Kind must be invoice, quote or credit_note".into(),
-            }),
-        }
-    }
+pub fn parse_kind(text: &str) -> AppResult<DocumentKind> {
+    DocumentKind::parse(text).ok_or_else(|| AppError::BadRequest {
+        code: INVALID_KIND,
+        message: "Kind must be invoice, quote or credit_note".into(),
+    })
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
 pub struct SeriesView {
-    pub kind: Kind,
+    pub kind: DocumentKind,
     pub template: String,
     pub reset: Reset,
     pub version: i32,
@@ -82,7 +64,7 @@ pub struct Numbering {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UpdateSeries {
-    pub kind: Kind,
+    pub kind: DocumentKind,
     pub expected_version: i32,
     pub template: String,
     pub reset: String,
@@ -90,7 +72,7 @@ pub struct UpdateSeries {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SetNext {
-    pub kind: Kind,
+    pub kind: DocumentKind,
     pub period_date: Option<String>,
     pub next: u32,
 }
@@ -139,7 +121,7 @@ fn series(text: String, reset: &str, version: i32) -> AppResult<Series> {
 pub async fn load_series(
     conn: &mut PgConnection,
     tenant: TenantId,
-    kind: Kind,
+    kind: DocumentKind,
 ) -> AppResult<Series> {
     let row: Option<(String, String, i32)> = sqlx::query_as(
         "SELECT template, reset, version FROM number_series \
@@ -152,17 +134,17 @@ pub async fn load_series(
     .map_err(DbError::from)?;
     match row {
         Some((text, reset, version)) => series(text, &reset, version),
-        None => series(kind.default_template().into(), Reset::Yearly.as_str(), 0),
+        None => series(default_template(kind).into(), Reset::Yearly.as_str(), 0),
     }
 }
 
 async fn ensure_own_template(
     conn: &mut PgConnection,
     tenant: TenantId,
-    kind: Kind,
+    kind: DocumentKind,
     template: &str,
 ) -> AppResult<()> {
-    let Some(other) = kind.partner() else {
+    let Some(other) = partner(kind) else {
         return Ok(());
     };
     if load_series(conn, tenant, other).await?.text == template {
@@ -172,7 +154,11 @@ async fn ensure_own_template(
     }
 }
 
-async fn view(conn: &mut PgConnection, tenant: TenantId, kind: Kind) -> AppResult<SeriesView> {
+async fn view(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    kind: DocumentKind,
+) -> AppResult<SeriesView> {
     let series = load_series(&mut *conn, tenant, kind).await?;
     let date = today(&mut *conn).await?;
     let period = period_key(series.reset, date);
@@ -200,7 +186,7 @@ async fn view(conn: &mut PgConnection, tenant: TenantId, kind: Kind) -> AppResul
 pub async fn get_numbering(db: &Db, tenant: TenantId) -> AppResult<Numbering> {
     let mut tx = db.tenant_tx(tenant).await?;
     let mut series = Vec::new();
-    for kind in Kind::ALL {
+    for kind in SERIES_KINDS {
         series.push(view(tx.conn(), tenant, kind).await?);
     }
     tx.commit().await?;

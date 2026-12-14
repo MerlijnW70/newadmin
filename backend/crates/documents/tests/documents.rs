@@ -138,8 +138,8 @@ async fn e1_create_takes_the_client_language_and_starts_empty() {
     let w = World::new().await;
     let client = w.client("Acme", "en").await;
     let document = w.create("quote", header(client)).await;
-    assert_eq!(document.kind, "quote");
-    assert_eq!(document.status, "draft");
+    assert_eq!(document.kind, documents::DocumentKind::Quote);
+    assert_eq!(document.status, documents::DocumentStatus::Draft);
     assert_eq!(document.client_id, client);
     assert_eq!(document.locale, Locale::En);
     assert_eq!(document.currency, "EUR");
