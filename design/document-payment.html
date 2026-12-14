@@ -103,8 +103,11 @@
         <!-- PAGE-HEADER START (per scherm) -->
         <div id="page-title" class="min-w-0 flex-1 flex items-center gap-x-3 gap-y-1">
           <nav aria-label="Kruimelpad" class="flex min-w-0 items-center gap-2 text-[0.875rem]">
-            <a href="documents.html?soort=facturen" class="shrink-0 text-slate-500 hover:text-indigo-700">Facturen</a>
-            <span class="text-slate-300" aria-hidden="true">/</span>
+            <a href="clients.html" class="hidden lg:inline shrink-0 text-slate-500 hover:text-indigo-700">Klanten</a>
+            <span class="hidden lg:inline text-slate-300" aria-hidden="true">/</span>
+            <a href="client-detail.html" title="Testbedrijf Noord BV" class="hidden lg:block min-w-0 max-w-[24rem] truncate text-slate-500 hover:text-indigo-700">Testbedrijf Noord BV</a>
+            <span class="hidden lg:inline text-slate-300" aria-hidden="true">/</span>
+            <a href="document.html" class="lg:hidden shrink-0 text-slate-500 hover:text-indigo-700">‹ Terug</a>
             <h1 class="min-w-0 truncate font-semibold text-slate-900 tabular-nums">F-2026-0012</h1>
           </nav>
         </div>
@@ -198,7 +201,7 @@
       </form>
       <div class="flex justify-end gap-2 border-t border-slate-200 px-5 py-3">
         <a href="document.html" class="h-9 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Annuleren</a>
-        <button type="button" onclick="location.href='document.html'" class="h-9 rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Betaling opslaan</button>
+        <button type="button" onclick="backToDocument(null, { kind: 'betaling', text: 'Betaling € 1.331,00 geregistreerd' })" class="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Betaling opslaan</button>
       </div>
     </div>
 
@@ -222,7 +225,7 @@
       <p class="mx-5 mt-3 rounded-md bg-rose-50 px-3 py-2 text-[0.8125rem] text-rose-700">Een uitgegeven creditnota kun je niet meer verwijderen.</p>
       <div class="mt-4 flex justify-end gap-2 border-t border-slate-200 px-5 py-3">
         <button type="button" data-dlg-go="pay" class="h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Annuleren</button>
-        <button type="button" data-dlg-go="stepup" class="h-9 rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Creditnota maken</button>
+        <button type="button" data-dlg-go="stepup" class="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Creditnota maken</button>
       </div>
     </div>
 
@@ -244,7 +247,7 @@
       </form>
       <div class="mt-4 flex justify-end gap-2 border-t border-slate-200 px-5 py-3">
         <button type="button" data-dlg-go="credit" class="h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Annuleren</button>
-        <button type="button" onclick="location.href='document.html'" class="h-9 rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Bevestigen</button>
+        <button type="button" onclick="backToDocument('CN-2026-0002', { text: 'Creditnota CN-2026-0002 uitgegeven voor F-2026-0012' })" class="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Bevestigen</button>
       </div>
     </div>
   </div>
@@ -321,6 +324,17 @@
     for (const b of document.querySelectorAll(".dlg-btn")) b.addEventListener("click", () => showDlg(b.dataset.dlg));
     for (const b of document.querySelectorAll("[data-dlg-go]")) b.addEventListener("click", () => showDlg(b.dataset.dlgGo));
     showDlg(location.hash === "#credit" ? "credit" : "pay");
+  </script>
+  <script>
+    // Terug naar het document met dezelfde herkomst en lijststand (?van=…&soort/filter/sort=…&nr=…): de knoppen hierboven gebruiken backToDocument()
+    const docSearch = location.search;
+    function backToDocument(nr, message) {
+      const p = new URLSearchParams(docSearch);
+      if (nr) p.set("nr", nr);
+      if (message) sessionStorage.setItem("newadmin.toast", JSON.stringify(message));
+      location.href = "document.html" + (p.toString() ? "?" + p : "");
+    }
+    for (const a of document.querySelectorAll('a[href^="document.html"]')) a.setAttribute("href", a.getAttribute("href").split(/[?#]/)[0] + docSearch);
   </script>
 </body>
 </html>

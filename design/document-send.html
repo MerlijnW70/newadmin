@@ -103,9 +103,11 @@
         <!-- PAGE-HEADER START (per scherm) -->
         <div id="page-title" class="min-w-0 flex-1 flex items-center gap-x-3 gap-y-1">
           <nav aria-label="Kruimelpad" class="flex min-w-0 items-center gap-2 text-[0.875rem]">
-            <a href="documents.html?soort=facturen" class="shrink-0 text-slate-500 hover:text-indigo-700">Facturen</a>
-            <span class="text-slate-300" aria-hidden="true">/</span>
-            <a href="document.html#uitgegeven" class="shrink-0 text-slate-500 hover:text-indigo-700">F-2026-0012</a>
+            <a href="clients.html" class="hidden lg:inline shrink-0 text-slate-500 hover:text-indigo-700">Klanten</a>
+            <span class="hidden lg:inline text-slate-300" aria-hidden="true">/</span>
+            <a href="client-detail.html" title="Testbedrijf Noord BV" class="hidden lg:block min-w-0 max-w-[24rem] truncate text-slate-500 hover:text-indigo-700">Testbedrijf Noord BV</a>
+            <span class="hidden lg:inline text-slate-300" aria-hidden="true">/</span>
+            <a href="document.html" class="shrink-0 text-slate-500 hover:text-indigo-700 tabular-nums">F-2026-0012</a>
             <span class="text-slate-300" aria-hidden="true">/</span>
             <h1 class="min-w-0 truncate font-semibold text-slate-900">Versturen</h1>
           </nav>
@@ -143,7 +145,7 @@
             </div>
 
             <!-- E-mail -->
-            <form data-panel="mail" role="tabpanel" class="p-4 sm:p-5 space-y-3 text-[0.875rem]" onsubmit="location.href='document.html'; return false">
+            <form data-panel="mail" role="tabpanel" class="p-4 sm:p-5 space-y-3 text-[0.875rem]" onsubmit="backToDocument(null, { text: 'Verstuurd naar facturen@example.com' }); return false">
               <div class="rounded-md bg-indigo-50/70 px-3 py-2 text-[0.8125rem] text-indigo-800"><span class="font-semibold">AI</span> · concepttekst opgesteld door de assistent. Pas gerust aan voor je verstuurt.</div>
               <div class="grid sm:grid-cols-[5rem_minmax(0,1fr)] sm:items-center gap-1 sm:gap-3">
                 <label for="m-to" class="text-[0.8125rem] font-medium text-slate-700">Aan</label>
@@ -180,9 +182,10 @@ Voorbeeld Studio</textarea>
                 </ul>
               </div>
               <label class="flex items-center gap-2 text-[0.875rem] text-slate-600"><input type="checkbox" checked class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" /> Kopie naar mijzelf</label>
-              <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <p class="pt-2 border-t border-slate-100 text-[0.8125rem] text-slate-500">Versturen kun je niet terughalen: de klant ontvangt de factuur direct. Corrigeren kan daarna met een creditnota.</p>
+              <div class="flex justify-end gap-2">
                 <a href="document.html" class="h-9 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Annuleren</a>
-                <button type="submit" class="h-9 rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">E-mail versturen</button>
+                <button type="submit" class="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">E-mail versturen</button>
               </div>
             </form>
 
@@ -209,7 +212,7 @@ Voorbeeld Studio</textarea>
               </div>
               <div class="flex justify-end gap-2">
                 <button type="button" data-tab-go="mail" class="h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Toch per e-mail</button>
-                <button type="button" id="p-send" class="h-9 rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed">Via Peppol versturen</button>
+                <button type="button" id="p-send" onclick="backToDocument(null, { text: 'Via Peppol verstuurd' })" class="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 disabled:opacity-40 disabled:cursor-not-allowed">Via Peppol versturen</button>
               </div>
               <div class="pt-4 border-t border-slate-100">
                 <h2 class="text-[0.8125rem] font-semibold text-slate-700">Bezorgstatus</h2>
@@ -331,6 +334,17 @@ Voorbeeld Studio</textarea>
     for (const b of document.querySelectorAll("[data-tab-go]")) b.addEventListener("click", () => showTab(b.dataset.tabGo));
     for (const b of document.querySelectorAll(".found-btn")) b.addEventListener("click", () => showFound(b.dataset.found));
     showTab("mail"); showFound("yes");
+  </script>
+  <script>
+    // Terug naar het document met dezelfde herkomst en lijststand (?van=…&soort/filter/sort=…&nr=…): de knoppen hierboven gebruiken backToDocument()
+    const docSearch = location.search;
+    function backToDocument(nr, message) {
+      const p = new URLSearchParams(docSearch);
+      if (nr) p.set("nr", nr);
+      if (message) sessionStorage.setItem("newadmin.toast", JSON.stringify(message));
+      location.href = "document.html" + (p.toString() ? "?" + p : "");
+    }
+    for (const a of document.querySelectorAll('a[href^="document.html"]')) a.setAttribute("href", a.getAttribute("href").split(/[?#]/)[0] + docSearch);
   </script>
 </body>
 </html>

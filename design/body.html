@@ -271,7 +271,8 @@
         on: document.documentElement.classList.contains('is-embedded'),
         kind: ['quote', 'invoice'].includes(params.get('kind')) ? params.get('kind') : null,
         number: params.get('number'),
-        mode: ['scan', 'write', 'client'].includes(params.get('mode')) ? params.get('mode') : null
+        mode: ['scan', 'write', 'client'].includes(params.get('mode')) ? params.get('mode') : null,
+        client: params.get('klant')
       };
 
       const state = {
@@ -1211,6 +1212,7 @@
         },
         draft: null
       };
+      if (embed.on && embed.client) client.data.name = embed.client;
 
       function documentLabelDefault() {
         return state.docType === 'quote'
