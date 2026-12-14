@@ -43,6 +43,7 @@ packages/design-web/src/document/TotalsCard.module.css
 packages/design-web/src/document/LinesEditor.module.css
 packages/design-web/test/lines-write.test.tsx
 packages/design-web/test/lines-scan-client.test.tsx
+packages/design-web/test/no-raw-values.test.ts
 ```
 
 ```lightjob-gate
@@ -90,14 +91,14 @@ R2: Design palette. Each colour token takes the value of the Tailwind shade the 
 
 R3: Fit.
 - **Quantity select.** The package-quantity select is wide enough for the longest package quantity it lists, formatted in the locale. Its value is never clipped. The unit select stays beside it as in the design.
-- **Option cards.** The client view's option cards sit in a grid of equal columns that fills the description column: three columns from the narrow breakpoint up, one column below it, as the design's `grid-cols-1 sm:grid-cols-3`. A card's text wraps inside the card and never overflows it.
+- **Option cards.** The client view's option cards sit in a grid of equal columns that fills the description column: as in the design: package cards in two columns (`grid-cols-1 sm:grid-cols-2`) and unit-tier options in three (`grid-cols-1 sm:grid-cols-3`) from the narrow breakpoint up, one column below it. A card's text wraps inside the card and never overflows it.
 - **Page width.** The signed-in page's main area uses a new size token `content-wide` (80rem, the design's `max-w-7xl`). `content` stays for the other users of that token.
 
 R4: Tests.
 - The token tests and contrast test as in R1 and R2.
 - `lines-write.test.tsx`: the package-quantity select lists every package quantity in full, formatted (for example "1.000" and "2.500" in nl).
 - `lines-scan-client.test.tsx`: the option cards render inside one grid container, with the saving badge using the saving role class.
-- The existing `no-raw-values` test covers every changed CSS module.
+- The existing `no-raw-values` test covers every changed CSS module; its assertion on the signed-in `.main` width expects `var(--size-content-wide)` and the token `size-content-wide` exists.
 
 ## Edge cases
 
