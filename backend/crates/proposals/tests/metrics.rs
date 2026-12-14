@@ -165,7 +165,7 @@ fn range_error(result: Result<AiMetrics, AppError>) {
     let error = result.err();
     assert_eq!(error, Some(range_invalid()));
     let Some(AppError::BadRequest { code, .. }) = error else {
-        unreachable!()
+        panic!()
     };
     assert_eq!(code, RANGE_INVALID);
 }

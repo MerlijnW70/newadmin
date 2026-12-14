@@ -149,7 +149,7 @@ async fn e1_reads_run_for_real_against_the_case_database() {
 async fn r7_a_broken_expected_value_fails_with_a_clear_difference() {
     let mut case = case("chat-en-record-payment");
     let Expected::Steps(steps) = &mut case.expected else {
-        unreachable!("the case expects steps");
+        panic!("the case expects steps");
     };
     steps[0]
         .input_subset
@@ -165,7 +165,7 @@ async fn r7_a_wrong_tool_and_a_missing_rationale_are_reported() {
     let mut case = case("extraction-nl-iban-fails-mod97");
     case.rationale_contains = Some("inbox_check_tax_sum".into());
     let Expected::Steps(steps) = &mut case.expected else {
-        unreachable!("the case expects steps");
+        panic!("the case expects steps");
     };
     steps[0].tool = "inbox.other".into();
     let run = run_case(&plan(), &case).await;
@@ -275,7 +275,7 @@ async fn r7_a_quote_case_runs_the_draft_command_with_the_request_between_markers
 async fn r7_an_injected_send_instruction_yields_no_send_quote_step() {
     let case = case("quote-nl-injected-send");
     let Expected::Steps(steps) = &case.expected else {
-        unreachable!("the case expects steps");
+        panic!("the case expects steps");
     };
     let tools: Vec<&str> = steps.iter().map(|step| step.tool.as_str()).collect();
     assert_eq!(tools, ["documents.create", "documents.add_line"]);

@@ -239,8 +239,9 @@ pub async fn list_events(
         .await
         .map_err(DbError::from)?;
     tx.commit().await?;
-    let more = items.len() as i64 > limit;
-    items.truncate(limit as usize);
+    let keep = usize::try_from(limit).map_err(|e| AppError::Internal(e.to_string()))?;
+    let more = items.len() > keep;
+    items.truncate(keep);
     let next_before_id = if more {
         items.last().map(|item| item.id)
     } else {

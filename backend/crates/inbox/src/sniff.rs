@@ -30,7 +30,9 @@ impl Kind {
 fn is_xml(bytes: &[u8]) -> bool {
     let bytes = bytes.strip_prefix(BOM).unwrap_or(bytes);
     let start = bytes.iter().position(|byte| !byte.is_ascii_whitespace());
-    let rest = start.map_or(&[][..], |start| &bytes[start..]);
+    let rest = start
+        .and_then(|start| bytes.get(start..))
+        .unwrap_or_default();
     rest.starts_with(b"<?xml") || matches!(rest, [b'<', next, ..] if next.is_ascii_alphabetic())
 }
 

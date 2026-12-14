@@ -30,7 +30,7 @@ fn rejected(pairs: &[(&str, &str)]) -> (&'static str, String) {
     let error = load(pairs).unwrap_err();
     let text = error.to_string();
     let ConfigError::InvalidVar { var, value, .. } = error else {
-        unreachable!("unexpected error {error:?}");
+        panic!("expected ConfigError::InvalidVar, got {error:?}");
     };
     assert!(text.contains(var), "{text}");
     (var, value)

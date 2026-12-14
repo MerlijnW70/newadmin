@@ -144,7 +144,7 @@ async fn r6_a_passkey_refreshes_the_session_of_its_owner_only() {
     enroll(db, &mut ann_key, ann).await;
     enroll(db, &mut bob_key, bob).await;
     let LoginOutcome::SignedIn(session) = password(db, "ann@example.com").await else {
-        unreachable!("no second factor is configured");
+        panic!("no second factor is configured");
     };
     let token = session.session.token;
     sqlx::query("UPDATE sessions SET authenticated_at = now() - interval '1 hour'")

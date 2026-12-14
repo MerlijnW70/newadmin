@@ -2,8 +2,10 @@ use std::time::Duration;
 
 use sqlx::types::Uuid;
 
-pub const BASE: Duration = Duration::from_secs(1);
-pub const CAP: Duration = Duration::from_secs(3600);
+const BASE_MILLIS: u64 = 1000;
+const CAP_MILLIS: u64 = 3_600_000;
+pub const BASE: Duration = Duration::from_millis(BASE_MILLIS);
+pub const CAP: Duration = Duration::from_millis(CAP_MILLIS);
 pub const JITTER_DIVISOR: u64 = 4;
 const MAX_EXPONENT: u32 = 31;
 const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
@@ -21,15 +23,17 @@ pub fn key_hash(event_id: Uuid, handler: &str) -> u64 {
         })
 }
 
-pub fn ceiling(attempts: u32) -> Duration {
+fn ceiling_millis(attempts: u32) -> u64 {
     let exponent = attempts.saturating_sub(1).min(MAX_EXPONENT);
-    let base = BASE.as_millis() as u64;
-    let cap = CAP.as_millis() as u64;
-    Duration::from_millis((base << exponent).min(cap))
+    (BASE_MILLIS << exponent).min(CAP_MILLIS)
+}
+
+pub fn ceiling(attempts: u32) -> Duration {
+    Duration::from_millis(ceiling_millis(attempts))
 }
 
 pub fn backoff(attempts: u32, event_id: Uuid, handler: &str) -> Duration {
-    let ceiling = ceiling(attempts).as_millis() as u64;
+    let ceiling = ceiling_millis(attempts);
     let jitter = key_hash(event_id, handler) % (ceiling / JITTER_DIVISOR + 1);
     Duration::from_millis(ceiling - jitter)
 }

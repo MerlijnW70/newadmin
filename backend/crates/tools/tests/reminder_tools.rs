@@ -217,7 +217,7 @@ async fn r7_reminder_writes_always_need_an_approval() {
         };
         let refused = w.run(everything).await.unwrap_err();
         let kernel::AppError::Validation { fields } = refused else {
-            unreachable!("{refused:?}")
+            panic!("expected kernel::AppError::Validation, got {refused:?}")
         };
         let codes: Vec<(&str, &str)> = fields
             .iter()

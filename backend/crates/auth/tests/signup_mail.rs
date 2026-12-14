@@ -248,7 +248,7 @@ async fn r2_validation_is_the_same_for_new_and_existing_addresses() {
         for (password, org) in [("short", "Fictional Works"), ("long enough pass", "")] {
             let result = mailed(db, &key, input(email, password, org)).await;
             let Err(AppError::Validation { fields }) = result else {
-                unreachable!("invalid input must fail validation");
+                panic!("invalid input must fail validation");
             };
             let codes: Vec<(String, &str)> = fields
                 .into_iter()

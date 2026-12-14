@@ -24,10 +24,13 @@ pub fn text_result(body: &Value, is_error: bool) -> Value {
 
 pub fn output_result(output: Value) -> Value {
     let mut result = text_result(&output, false);
-    result["structuredContent"] = match output {
+    let structured = match output {
         Value::Object(_) => output,
         other => json!({ "items": other }),
     };
+    if let Some(object) = result.as_object_mut() {
+        object.insert("structuredContent".to_string(), structured);
+    }
     result
 }
 
@@ -36,12 +39,14 @@ pub fn error_result(error: &AppError) -> Value {
         tracing::error!(error = %detail, "mcp tool call failed");
     }
     let mut body = json!({ "code": error.code(), "message": public_message(error) });
-    if let AppError::Validation { fields } = error {
+    if let AppError::Validation { fields } = error
+        && let Some(object) = body.as_object_mut()
+    {
         let fields: Vec<Value> = fields
             .iter()
             .map(|f| json!({ "field": f.field, "code": f.wire_code(), "message": f.message }))
             .collect();
-        body["fields"] = Value::Array(fields);
+        object.insert("fields".to_string(), Value::Array(fields));
     }
     text_result(&body, true)
 }
@@ -52,13 +57,15 @@ pub fn proposal_output(proposal: &Proposal) -> Value {
         "status": proposal.status,
         "approval": proposal.approval,
     });
-    if proposal.status == APPLIED {
+    if proposal.status == APPLIED
+        && let Some(object) = output.as_object_mut()
+    {
         let outputs: Vec<Value> = proposal
             .steps
             .iter()
             .filter_map(|step| step.output.clone())
             .collect();
-        output["outputs"] = Value::Array(outputs);
+        object.insert("outputs".to_string(), Value::Array(outputs));
     }
     output
 }

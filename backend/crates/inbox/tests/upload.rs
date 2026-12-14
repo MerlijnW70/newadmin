@@ -125,7 +125,7 @@ async fn r3_xml_is_read_at_once_and_received() {
     assert_eq!(stored.payable_cents, Some(30311));
     assert_eq!(stored.content_type.as_deref(), Some("application/xml"));
     assert_eq!(stored.file_name.as_deref(), Some("invoice.xml"));
-    assert_eq!(stored.size, INVOICE_XML.len() as i64);
+    assert_eq!(stored.size, i64::try_from(INVOICE_XML.len()).unwrap());
     assert_eq!(stored.external_id, digest(INVOICE_XML.as_bytes()));
     assert_eq!(
         inbox_raw(w.db(), w.tenant, stored.id).await.unwrap(),
@@ -183,7 +183,7 @@ async fn r3_unreadable_xml_is_stored_as_invalid() {
     assert_eq!(stored.status, "invalid");
     assert_eq!(stored.error_code.as_deref(), Some(XML_INVALID.as_str()));
     assert_eq!(stored.content_type.as_deref(), Some("application/xml"));
-    assert_eq!(stored.size, latin.len() as i64);
+    assert_eq!(stored.size, i64::try_from(latin.len()).unwrap());
     let raw = inbox_raw(w.db(), w.tenant, stored.id).await;
     assert_eq!(raw, Err(AppError::NotFound));
     let file = inbox_file(w.db(), w.tenant, stored.id).await.unwrap();
@@ -235,7 +235,7 @@ async fn r3_pdf_and_images_wait_for_extraction() {
         assert_eq!(stored.number, None);
         assert_eq!(stored.content_type.as_deref(), Some(content_type));
         assert_eq!(stored.file_name.as_deref(), Some(name));
-        assert_eq!(stored.size, bytes.len() as i64);
+        assert_eq!(stored.size, i64::try_from(bytes.len()).unwrap());
         assert_eq!(stored.external_id, digest(bytes));
         let raw = inbox_raw(w.db(), w.tenant, stored.id).await;
         assert_eq!(raw, Err(AppError::NotFound));

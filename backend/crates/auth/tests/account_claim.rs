@@ -180,7 +180,12 @@ async fn reset_token(db: &Db) -> String {
     let body = &sent.last().unwrap().text_body;
     let marker = format!("{TEST_ORIGIN}/reset-password#token=");
     let start = body.find(&marker).unwrap() + marker.len();
-    body[start..].split_whitespace().next().unwrap().to_string()
+    body.get(start..)
+        .unwrap()
+        .split_whitespace()
+        .next()
+        .unwrap()
+        .to_string()
 }
 
 async fn confirm(db: &Db, token: &str) -> Result<(), AppError> {

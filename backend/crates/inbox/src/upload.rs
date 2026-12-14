@@ -87,22 +87,22 @@ fn hex_pair(pair: &[u8]) -> Option<u8> {
         return None;
     };
     let digit = |byte: u8| char::from(byte).to_digit(16);
-    Some((digit(*high)? * 16 + digit(*low)?) as u8)
+    u8::try_from(digit(*high)? * 16 + digit(*low)?).ok()
 }
 
 pub fn percent_decode(text: &str) -> String {
     let bytes = text.as_bytes();
     let mut decoded = Vec::with_capacity(bytes.len());
     let mut at = 0;
-    while at < bytes.len() {
+    while let Some(&current) = bytes.get(at) {
         let escaped = bytes.get(at + 1..at + 3).and_then(hex_pair);
-        match escaped.filter(|_| bytes[at] == b'%') {
+        match escaped.filter(|_| current == b'%') {
             Some(byte) => {
                 decoded.push(byte);
                 at += 3;
             }
             None => {
-                decoded.push(bytes[at]);
+                decoded.push(current);
                 at += 1;
             }
         }

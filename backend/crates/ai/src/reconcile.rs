@@ -72,7 +72,8 @@ async fn open_count(db: &Db, tenant: TenantId, statement_id: Uuid) -> AppResult<
             .filter(|item| !item.auto_matchable)
             .count();
         offset += PAGE;
-        if offset >= page.count as i64 {
+        let count = i64::try_from(page.count).map_err(|e| AppError::Internal(e.to_string()))?;
+        if offset >= count {
             return Ok(open);
         }
     }

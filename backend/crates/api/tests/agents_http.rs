@@ -92,7 +92,7 @@ impl Reply {
     fn cookie(&self, name: &str) -> String {
         let prefix = format!("{name}=");
         let found = self.set_cookies.iter().find(|c| c.starts_with(&prefix));
-        let rest = &found.unwrap()[prefix.len()..];
+        let rest = found.unwrap().get(prefix.len()..).unwrap();
         rest.split(';').next().unwrap().to_string()
     }
 
@@ -326,7 +326,7 @@ async fn the_full_flow_shows_the_token_once_and_revocation_ends_it_e3_e4() {
     ] {
         assert!(!text.contains("agt_"), "{text}");
     }
-    let secret = &token[4..];
+    let secret = token.get(4..).unwrap();
     for table in ["audit_log", "auth_events"] {
         let rows = dump(test.db(), table).await;
         assert!(!rows.is_empty(), "{table}");
@@ -357,7 +357,9 @@ async fn bearer_tokens_and_cookies_never_stand_in_for_each_other() {
     for uri in [WHOAMI, TOOLS] {
         ann.go("GET", uri, NO).await.refused_bearer();
         bearer(&app, uri, "").await.refused_bearer();
-        bearer(&app, uri, &token[4..]).await.refused_bearer();
+        bearer(&app, uri, token.get(4..).unwrap())
+            .await
+            .refused_bearer();
         bearer(&app, uri, &format!("{token}A"))
             .await
             .refused_bearer();

@@ -232,6 +232,7 @@ fn request_span(request: &Request<Body>) -> Span {
 
 fn record_response(response: &Response<Body>, latency: std::time::Duration, span: &Span) {
     span.record("status", response.status().as_u16());
-    span.record("latency_ms", latency.as_millis() as u64);
+    let latency_ms = u64::try_from(latency.as_millis()).unwrap_or(u64::MAX);
+    span.record("latency_ms", latency_ms);
     tracing::info!("request completed");
 }

@@ -12,26 +12,30 @@ pub fn edges(flow: &Flow) -> Edges {
     let scale = flow.content_width() / total;
     let mut edges = [left; 7];
     let mut reached = left;
-    for (index, column) in columns.iter().enumerate() {
+    for (edge, column) in edges.iter_mut().skip(1).zip(columns) {
         reached += column.width * scale;
-        edges[index + 1] = reached;
+        *edge = reached;
     }
     edges
 }
 
-fn cell_x(edges: &Edges, index: usize, align: Align, padding: f32) -> f32 {
+fn spans(edges: &Edges) -> impl Iterator<Item = (f32, f32)> {
+    edges.iter().copied().zip(edges.iter().copied().skip(1))
+}
+
+fn cell_x((left, right): (f32, f32), align: Align, padding: f32) -> f32 {
     match align {
-        Align::Left => edges[index] + padding,
-        Align::Right => edges[index + 1] - padding,
+        Align::Left => left + padding,
+        Align::Right => right - padding,
     }
 }
 
 fn place(flow: &mut Flow, edges: &Edges, cells: &[Vec<(String, Style)>]) {
     let theme = flow.theme;
     let height = flow.line_height(theme.sizes.table);
-    for (index, lines) in cells.iter().enumerate() {
-        let align = theme.columns[index].align;
-        let x = cell_x(edges, index, align, theme.spacing.cell);
+    for ((lines, column), span) in cells.iter().zip(&theme.columns).zip(spans(edges)) {
+        let align = column.align;
+        let x = cell_x(span, align, theme.spacing.cell);
         let mut y = flow.cursor;
         for (text, style) in lines {
             flow.put(x, y, text.clone(), *style, align);
@@ -67,8 +71,8 @@ fn cells(flow: &mut Flow, row: &LineRow, edges: &Edges) -> Vec<Vec<(String, Styl
         &row.amount,
     ];
     let mut cells = Vec::new();
-    for (index, text) in texts.into_iter().enumerate() {
-        let room = edges[index + 1] - edges[index] - theme.spacing.cell - theme.spacing.cell;
+    for (index, (text, (left, right))) in texts.into_iter().zip(spans(edges)).enumerate() {
+        let room = right - left - theme.spacing.cell - theme.spacing.cell;
         let mut lines: Vec<(String, Style)> = flow
             .lines(text, style, room)
             .into_iter()

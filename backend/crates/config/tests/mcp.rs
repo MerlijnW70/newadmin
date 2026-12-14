@@ -68,7 +68,7 @@ fn r5_invalid_limits_are_startup_errors_naming_the_variable() {
             reason,
         } = &error
         else {
-            unreachable!("unexpected error {error:?}");
+            panic!("expected ConfigError::InvalidVar, got {error:?}");
         };
         assert_eq!((*var, shown.as_str()), (CALLS_PER_MINUTE_VAR, value));
         assert_eq!(reason, "must be a whole number from 1 to 10000");

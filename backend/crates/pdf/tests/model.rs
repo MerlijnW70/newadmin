@@ -58,7 +58,7 @@ fn line(position: i32, description: &str, quantity: &str, price: &str, rate: u32
         quantity.parse::<f64>().unwrap() * price.parse::<f64>().unwrap()
     );
     DocumentLine {
-        id: Uuid::from_u128(position as u128 + 100),
+        id: Uuid::from_u128(u128::try_from(position).unwrap() + 100),
         position,
         description: description.into(),
         quantity: quantity.into(),

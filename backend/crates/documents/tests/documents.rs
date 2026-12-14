@@ -117,7 +117,7 @@ fn add(document: &Document, line: LineInput) -> AddLine {
 
 fn fields<T: std::fmt::Debug>(result: AppResult<T>) -> Vec<(String, &'static str)> {
     let Err(AppError::Validation { fields }) = result else {
-        unreachable!("{result:?}")
+        panic!("expected Err(AppError::Validation), got {result:?}")
     };
     fields
         .into_iter()

@@ -3,8 +3,8 @@ use std::ops::RangeInclusive;
 use db::{Db, DbError};
 use kernel::codes::{INVALID_EMAIL, INVALID_LENGTH};
 use kernel::{AppError, FieldError, MembershipRole, TenantId, UserId};
-use rand::Rng;
 use rand::rngs::OsRng;
+use rand::seq::SliceRandom;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
@@ -131,7 +131,8 @@ pub fn slugify(name: &str) -> String {
 
 pub fn slug_suffix() -> String {
     (0..SLUG_SUFFIX_CHARS)
-        .map(|_| char::from(SLUG_ALPHABET[OsRng.gen_range(0..SLUG_ALPHABET.len())]))
+        .filter_map(|_| SLUG_ALPHABET.choose(&mut OsRng))
+        .map(|letter| char::from(*letter))
         .collect()
 }
 

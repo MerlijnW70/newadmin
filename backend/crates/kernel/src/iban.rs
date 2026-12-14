@@ -39,10 +39,12 @@ pub fn normalize_iban(value: &str) -> Option<String> {
     if !length_fits(compact.get(..2)?, chars.len()) {
         return None;
     }
-    let shaped = chars[..2].iter().all(char::is_ascii_uppercase)
-        && chars[2..4].iter().all(char::is_ascii_digit)
-        && chars[4..].iter().all(char::is_ascii_alphanumeric);
-    let rearranged = chars[4..].iter().chain(&chars[..4]);
+    let (head, tail) = chars.split_at_checked(4)?;
+    let (country, check) = head.split_at_checked(2)?;
+    let shaped = country.iter().all(char::is_ascii_uppercase)
+        && check.iter().all(char::is_ascii_digit)
+        && tail.iter().all(char::is_ascii_alphanumeric);
+    let rearranged = tail.iter().chain(head);
     let values = rearranged.filter_map(|c| c.to_digit(36));
     (shaped && remainder(values) == 1).then_some(compact)
 }
@@ -89,7 +91,11 @@ mod tests {
     }
 
     fn with_check(iban: &str, check: u64) -> String {
-        format!("{}{check:02}{}", &iban[..2], &iban[4..])
+        format!(
+            "{}{check:02}{}",
+            iban.get(..2).unwrap(),
+            iban.get(4..).unwrap()
+        )
     }
 
     #[test]
@@ -109,7 +115,7 @@ mod tests {
     #[test]
     fn every_check_digit_but_the_right_one_is_rejected() {
         let nl = build("NL", "ZZZZ0000000001");
-        let right: u64 = nl[2..4].parse().unwrap();
+        let right: u64 = nl.get(2..4).unwrap().parse().unwrap();
         for check in 0..100 {
             let iban = with_check(&nl, check);
             assert_eq!(normalize_iban(&iban).is_some(), check == right, "{check}");
@@ -154,20 +160,20 @@ mod tests {
     #[test]
     fn illegal_shapes_are_rejected() {
         let nl = build("NL", "ZZZZ0000000001");
-        let dollar = format!("{}${}", &nl[..8], &nl[9..]);
-        let tab = format!("{}\t{}", &nl[..8], &nl[9..]);
-        let accent = format!("{}é{}", &nl[..8], &nl[9..]);
-        let short = &nl[..17];
+        let dollar = format!("{}${}", nl.get(..8).unwrap(), nl.get(9..).unwrap());
+        let tab = format!("{}\t{}", nl.get(..8).unwrap(), nl.get(9..).unwrap());
+        let accent = format!("{}é{}", nl.get(..8).unwrap(), nl.get(9..).unwrap());
+        let short = nl.get(..17).unwrap();
         let long = format!("{nl}0");
         for bad in [dollar.as_str(), &tab, &accent, short, &long, "", "N", "NL"] {
             assert_eq!(normalize_iban(bad), None, "{bad}");
         }
         let digit_country = build("1L", &bban(18));
-        let letter_check = format!("{}A{}", &nl[..2], &nl[3..]);
+        let letter_check = format!("{}A{}", nl.get(..2).unwrap(), nl.get(3..).unwrap());
         assert_eq!(normalize_iban(&digit_country), None);
         assert_eq!(normalize_iban(&letter_check), None);
         let other = build("XK", &bban(16));
-        let lower_check = format!("XKA{}", &other[3..]);
+        let lower_check = format!("XKA{}", other.get(3..).unwrap());
         assert_eq!(normalize_iban(&lower_check), None);
     }
 
@@ -177,11 +183,11 @@ mod tests {
         let display = format_iban_display(&nl);
         let expected = format!(
             "{} {} {} {} {}",
-            &nl[..4],
-            &nl[4..8],
-            &nl[8..12],
-            &nl[12..16],
-            &nl[16..]
+            nl.get(..4).unwrap(),
+            nl.get(4..8).unwrap(),
+            nl.get(8..12).unwrap(),
+            nl.get(12..16).unwrap(),
+            nl.get(16..).unwrap()
         );
         assert_eq!(display, expected);
         assert_eq!(format_iban_display(""), "");

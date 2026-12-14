@@ -199,7 +199,50 @@ impl Text {
     ];
 
     fn entry(self) -> (&'static str, &'static str, &'static str) {
-        TEXTS[self as usize]
+        match self {
+            Text::TitleInvoice => TEXTS[0],
+            Text::TitleCreditNote => TEXTS[1],
+            Text::TitleQuote => TEXTS[2],
+            Text::Draft => TEXTS[3],
+            Text::InvoiceDate => TEXTS[4],
+            Text::CreditNoteDate => TEXTS[5],
+            Text::QuoteDate => TEXTS[6],
+            Text::DueDate => TEXTS[7],
+            Text::ValidUntil => TEXTS[8],
+            Text::Reference => TEXTS[9],
+            Text::CreditFor => TEXTS[10],
+            Text::CreditForDated => TEXTS[11],
+            Text::ColumnDescription => TEXTS[12],
+            Text::ColumnQuantity => TEXTS[13],
+            Text::ColumnUnit => TEXTS[14],
+            Text::ColumnPrice => TEXTS[15],
+            Text::ColumnVat => TEXTS[16],
+            Text::ColumnAmount => TEXTS[17],
+            Text::Optional => TEXTS[18],
+            Text::NotApplicable => TEXTS[19],
+            Text::Subtotal => TEXTS[20],
+            Text::Discount => TEXTS[21],
+            Text::VatRow => TEXTS[22],
+            Text::Total => TEXTS[23],
+            Text::OptionalTotal => TEXTS[24],
+            Text::TaxExclusive => TEXTS[25],
+            Text::VatTotal => TEXTS[26],
+            Text::ReverseCharge => TEXTS[27],
+            Text::IntraCommunity => TEXTS[28],
+            Text::Export => TEXTS[29],
+            Text::Exempt => TEXTS[30],
+            Text::BuyerVat => TEXTS[31],
+            Text::PaymentInvoice => TEXTS[32],
+            Text::PaymentDue => TEXTS[33],
+            Text::PaymentAccount => TEXTS[34],
+            Text::PaymentReference => TEXTS[35],
+            Text::PaymentCreditNote => TEXTS[36],
+            Text::Page => TEXTS[37],
+            Text::PartyVat => TEXTS[38],
+            Text::Coc => TEXTS[39],
+            Text::Iban => TEXTS[40],
+            Text::Bic => TEXTS[41],
+        }
     }
 
     pub fn key(self) -> &'static str {
@@ -226,23 +269,22 @@ fn pick(entry: (&'static str, &'static str, &'static str), locale: Locale) -> &'
 pub fn fill(template: &str, values: &[(&str, &str)]) -> String {
     let mut out = String::new();
     let mut rest = template;
-    while let Some(start) = rest.find('{') {
-        out.push_str(&rest[..start]);
-        let after = &rest[start..];
-        let found = values.iter().find(|(name, _)| {
+    while let Some((before, after)) = rest.split_once('{') {
+        out.push_str(before);
+        let found = values.iter().find_map(|(name, value)| {
             after
-                .strip_prefix('{')
-                .and_then(|tail| tail.strip_prefix(name))
-                .is_some_and(|tail| tail.starts_with('}'))
+                .strip_prefix(name)
+                .and_then(|tail| tail.strip_prefix('}'))
+                .map(|tail| (value, tail))
         });
         match found {
-            Some((name, value)) => {
+            Some((value, tail)) => {
                 out.push_str(value);
-                rest = &after[name.len() + 2..];
+                rest = tail;
             }
             None => {
                 out.push('{');
-                rest = &after[1..];
+                rest = after;
             }
         }
     }
@@ -269,7 +311,23 @@ pub const UNITS: [(Unit, &str, &str); 15] = [
 ];
 
 pub fn unit_label(unit: Unit, locale: Locale) -> &'static str {
-    let (_, nl, en) = UNITS[unit as usize];
+    let (_, nl, en) = match unit {
+        Unit::Piece => UNITS[0],
+        Unit::Hour => UNITS[1],
+        Unit::Day => UNITS[2],
+        Unit::Week => UNITS[3],
+        Unit::Month => UNITS[4],
+        Unit::Year => UNITS[5],
+        Unit::Kilometre => UNITS[6],
+        Unit::Metre => UNITS[7],
+        Unit::SquareMetre => UNITS[8],
+        Unit::CubicMetre => UNITS[9],
+        Unit::Kilogram => UNITS[10],
+        Unit::Litre => UNITS[11],
+        Unit::LumpSum => UNITS[12],
+        Unit::Sheet => UNITS[13],
+        Unit::Set => UNITS[14],
+    };
     match locale {
         Locale::Nl => nl,
         Locale::En => en,

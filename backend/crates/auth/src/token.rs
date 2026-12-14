@@ -80,11 +80,14 @@ mod tests {
     fn decode_rejects_bad_lengths_and_alphabets() {
         let text = Token::generate().encode();
         assert_eq!(Token::decode(""), None);
-        assert_eq!(Token::decode(&text[..42]), None);
+        assert_eq!(Token::decode(text.get(..42).unwrap()), None);
         assert_eq!(Token::decode(&format!("{text}A")), None);
-        assert_eq!(Token::decode(&format!("+{}", &text[1..])), None);
-        assert_eq!(Token::decode(&format!("/{}", &text[1..])), None);
-        assert_eq!(Token::decode(&format!("{}=", &text[..42])), None);
+        assert_eq!(Token::decode(&format!("+{}", text.get(1..).unwrap())), None);
+        assert_eq!(Token::decode(&format!("/{}", text.get(1..).unwrap())), None);
+        assert_eq!(
+            Token::decode(&format!("{}=", text.get(..42).unwrap())),
+            None
+        );
         assert_eq!(Token::decode(&"A".repeat(44)), None);
     }
 

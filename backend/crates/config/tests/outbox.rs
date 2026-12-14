@@ -125,7 +125,7 @@ fn invalid_values_are_startup_errors_naming_the_variable() {
             reason,
         } = &error
         else {
-            unreachable!("unexpected error {error:?}");
+            panic!("expected ConfigError::InvalidVar, got {error:?}");
         };
         assert_eq!((*named, shown.as_str()), (var, value));
         assert_eq!(reason, &format!("must be a whole number from {range}"));

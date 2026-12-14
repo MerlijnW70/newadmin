@@ -57,7 +57,9 @@ pub(crate) fn normalized_header(input: &HeaderInput) -> Value {
     ) {
         (Ok(valid), Ok(reference)) => {
             let mut value = json!(valid);
-            value["buyer_reference"] = json!(reference);
+            if let Some(object) = value.as_object_mut() {
+                object.insert("buyer_reference".to_string(), json!(reference));
+            }
             value
         }
         _ => json!(input),
@@ -342,7 +344,7 @@ mod tests {
             fields: vec![first.clone()],
         };
         let AppError::Validation { fields: second } = too_long() else {
-            unreachable!()
+            panic!()
         };
         let merged = AppError::Validation {
             fields: vec![first, second[0].clone()],

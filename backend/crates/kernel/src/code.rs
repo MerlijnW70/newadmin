@@ -6,18 +6,18 @@ use serde::{Serialize, Serializer};
 pub struct Code(&'static str);
 
 const fn valid(code: &str) -> bool {
-    let bytes = code.as_bytes();
-    let mut index = 0;
-    while index < bytes.len() {
-        let byte = bytes[index];
+    let mut rest = code.as_bytes();
+    let mut first = true;
+    while let [byte, tail @ ..] = rest {
         let allowed =
-            byte.is_ascii_lowercase() || (index > 0 && (byte.is_ascii_digit() || byte == b'_'));
+            byte.is_ascii_lowercase() || (!first && (byte.is_ascii_digit() || *byte == b'_'));
         if !allowed {
             return false;
         }
-        index += 1;
+        first = false;
+        rest = tail;
     }
-    index > 0
+    !first
 }
 
 impl Code {

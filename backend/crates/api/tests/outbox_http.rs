@@ -60,7 +60,13 @@ fn cookie(response: &axum::http::Response<Body>, name: &str) -> String {
         .map(|value| value.to_str().unwrap())
         .find(|value| value.starts_with(&prefix))
         .unwrap();
-    found[prefix.len()..].split(';').next().unwrap().to_string()
+    found
+        .get(prefix.len()..)
+        .unwrap()
+        .split(';')
+        .next()
+        .unwrap()
+        .to_string()
 }
 
 async fn reply(response: axum::http::Response<Body>) -> Reply {

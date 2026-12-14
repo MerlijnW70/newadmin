@@ -69,7 +69,7 @@ pub async fn prune_rate(db: &Db) -> AppResult<u64> {
     let deleted = sqlx::query(
         "DELETE FROM agent_rate WHERE window_start < now() - make_interval(hours => $1)",
     )
-    .bind(RATE_RETENTION_HOURS as i32)
+    .bind(i32::try_from(RATE_RETENTION_HOURS).map_err(|e| AppError::Internal(e.to_string()))?)
     .execute(tx.conn())
     .await
     .map_err(DbError::from)?;

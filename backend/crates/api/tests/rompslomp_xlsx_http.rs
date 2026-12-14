@@ -42,7 +42,7 @@ impl Reply {
     fn cookie(&self, name: &str) -> String {
         let prefix = format!("{name}=");
         let found = self.cookies.iter().find(|c| c.starts_with(&prefix));
-        let rest = &found.unwrap()[prefix.len()..];
+        let rest = found.unwrap().get(prefix.len()..).unwrap();
         rest.split(';').next().unwrap().to_string()
     }
 
@@ -173,12 +173,11 @@ fn export(invoices: &[Invoice], extra: usize) -> Vec<u8> {
     let mut book = Workbook::new();
     let sheet = book.add_worksheet();
     let date = Format::new().set_num_format("yyyy-mm-dd");
-    for (column, name) in HEADERS.split('|').enumerate() {
-        sheet.write_string(0, column as u16, name).unwrap();
+    for (column, name) in (0u16..).zip(HEADERS.split('|')) {
+        sheet.write_string(0, column, name).unwrap();
     }
     let mut seed: u64 = 7;
-    for (index, invoice) in invoices.iter().enumerate() {
-        let row = index as u32 + 1;
+    for (row, invoice) in (1u32..).zip(invoices) {
         let (year, month, day) = invoice.date;
         let moment = ExcelDateTime::from_ymd(year, month, day).unwrap();
         sheet.write_string(row, 0, &invoice.number).unwrap();
@@ -207,8 +206,8 @@ fn export(invoices: &[Invoice], extra: usize) -> Vec<u8> {
             "Teststad",
             country,
         ];
-        for (offset, value) in texts.into_iter().enumerate() {
-            sheet.write_string(row, 8 + offset as u16, value).unwrap();
+        for (column, value) in (8u16..).zip(texts) {
+            sheet.write_string(row, column, value).unwrap();
         }
         sheet.write_number(row, 17, 46_080.0).unwrap();
         let noise: String = (0..extra)
@@ -397,12 +396,9 @@ async fn e3_e6_bad_files_record_errors_and_manual_documents() {
     }
     let mut book = Workbook::new();
     let sheet = book.add_worksheet();
-    for (column, name) in HEADERS
-        .split("|")
-        .filter(|h| *h != "Factuurregels")
-        .enumerate()
-    {
-        sheet.write_string(0, column as u16, name).unwrap();
+    let kept = HEADERS.split("|").filter(|h| *h != "Factuurregels");
+    for (column, name) in (0u16..).zip(kept) {
+        sheet.write_string(0, column, name).unwrap();
     }
     let missing = owner
         .upload(DRY_RUN, XLSX, book.save_to_buffer().unwrap())

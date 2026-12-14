@@ -90,7 +90,7 @@ async fn r7_message_length_and_document_context() {
     for message in ["", "   ", &"m".repeat(4001)] {
         let error = w.turn(&DemoProvider, R::Owner, message).await.unwrap_err();
         let AppError::Validation { fields } = &error else {
-            unreachable!("{error:?}")
+            panic!("expected AppError::Validation, got {error:?}")
         };
         assert_eq!(
             (fields[0].field.as_str(), fields[0].code.as_str()),

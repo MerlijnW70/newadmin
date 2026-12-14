@@ -109,7 +109,10 @@ async fn e1_test_databases_are_independent_copies_of_one_template() {
     assert!(std::ptr::eq(name, template().await.unwrap()));
     assert_eq!(name, template_name());
     let identity = migrations_identity();
-    assert_eq!(name, format!("test_template_{}", &identity[..16]));
+    assert_eq!(
+        name,
+        format!("test_template_{}", identity.get(..16).unwrap())
+    );
     assert_eq!(TEMPLATE_PREFIX, "test_template_");
     let state = database_state(name).await;
     assert_eq!(state.len(), 1);

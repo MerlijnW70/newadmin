@@ -115,7 +115,7 @@ pub fn spawn_deliver(
     let (db, reg, steps) = (db.clone(), reg.clone(), gate.0.clone());
     tokio::spawn(async move {
         let result = deliver(&db, &reg, &settings).await;
-        let _ = steps.send(Step::Finished(result));
+        steps.send(Step::Finished(result)).unwrap();
     })
 }
 
@@ -206,7 +206,7 @@ impl World {
         sqlx::query_scalar(sql)
             .bind(self.tenant.as_uuid())
             .bind(topic)
-            .bind(Uuid::from_u128(n as u128))
+            .bind(Uuid::from_u128(u128::try_from(n).unwrap()))
             .bind(json!({ "n": n }))
             .fetch_one(self.db().pool())
             .await

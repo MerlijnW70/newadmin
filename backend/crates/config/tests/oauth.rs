@@ -107,7 +107,7 @@ fn r1_out_of_range_lifetimes_are_startup_errors_naming_the_variable() {
                 reason,
             } = &error
             else {
-                unreachable!("unexpected error {error:?}");
+                panic!("expected ConfigError::InvalidVar, got {error:?}");
             };
             assert_eq!((*var, shown.as_str()), (name, value));
             assert_eq!(reason, &format!("must be a whole number {range}"));

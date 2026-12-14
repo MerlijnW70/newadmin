@@ -93,7 +93,9 @@ mod tests {
     fn temp_tree(label: &str) -> PathBuf {
         let root =
             std::env::temp_dir().join(format!("config-identity-{label}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
+        if root.exists() {
+            std::fs::remove_dir_all(&root).unwrap();
+        }
         std::fs::create_dir_all(root.join("a/b/c/d")).unwrap();
         root
     }

@@ -211,7 +211,7 @@ mod tests {
 
     fn field(error: AppError) -> Vec<(String, &'static str)> {
         let AppError::Validation { fields } = error else {
-            unreachable!()
+            panic!()
         };
         fields
             .into_iter()

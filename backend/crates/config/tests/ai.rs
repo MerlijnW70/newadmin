@@ -23,7 +23,7 @@ fn parse(pairs: &[(&str, &str)]) -> Result<AiSettings, ConfigError> {
 fn rejected(pairs: &[(&str, &str)]) -> (&'static str, String, String) {
     match parse(pairs) {
         Err(ConfigError::InvalidVar { var, value, reason }) => (var, value, reason),
-        other => unreachable!("expected an invalid variable, got {other:?}"),
+        other => panic!("expected an invalid variable, got {other:?}"),
     }
 }
 

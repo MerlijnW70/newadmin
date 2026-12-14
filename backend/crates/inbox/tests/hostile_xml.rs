@@ -52,11 +52,11 @@ fn missing_lines() -> ReadError {
 fn real_sized(copies: usize) -> String {
     let start = INVOICE_XML.find("<cac:InvoiceLine>").unwrap();
     let end = INVOICE_XML.find(LINE_END).unwrap() + LINE_END.len();
-    let line = &INVOICE_XML[start..end];
+    let line = INVOICE_XML.get(start..end).unwrap();
     let last = INVOICE_XML.rfind(LINE_END).unwrap() + LINE_END.len();
-    let mut xml = INVOICE_XML[..last].to_string();
+    let mut xml = INVOICE_XML.get(..last).unwrap().to_string();
     xml.push_str(&line.repeat(copies));
-    xml.push_str(&INVOICE_XML[last..]);
+    xml.push_str(INVOICE_XML.get(last..).unwrap());
     xml
 }
 

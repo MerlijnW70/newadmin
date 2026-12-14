@@ -59,7 +59,8 @@ fn invalid_code() -> AppError {
 
 pub fn current_step() -> i64 {
     let elapsed = SystemTime::now().duration_since(UNIX_EPOCH);
-    totp::step_at(elapsed.unwrap_or_default().as_secs() as i64)
+    let secs = elapsed.unwrap_or_default().as_secs();
+    totp::step_at(i64::try_from(secs).unwrap_or(i64::MAX))
 }
 
 pub fn normalize_code(code: &str) -> String {
@@ -74,7 +75,10 @@ pub fn recovery_hash(normalized: &str) -> [u8; 32] {
 }
 
 fn display_code(raw: &str) -> String {
-    let groups: Vec<&str> = [0, 4, 8, 12].iter().map(|at| &raw[*at..*at + 4]).collect();
+    let groups: Vec<&str> = [0, 4, 8, 12]
+        .iter()
+        .filter_map(|at| raw.get(*at..*at + 4))
+        .collect();
     groups.join("-")
 }
 

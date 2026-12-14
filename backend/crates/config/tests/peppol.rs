@@ -26,7 +26,7 @@ fn parse(pairs: &[(&str, &str)]) -> Result<PeppolSettings, ConfigError> {
 fn refused(pairs: &[(&str, &str)]) -> (&'static str, String, String) {
     match parse(pairs) {
         Err(ConfigError::InvalidVar { var, value, reason }) => (var, value, reason),
-        other => unreachable!("unexpected {other:?}"),
+        other => panic!("expected Err(ConfigError::InvalidVar), got {other:?}"),
     }
 }
 
@@ -126,7 +126,7 @@ fn r2_the_poll_interval_bounds_are_inclusive() {
                 assert_eq!(shown, value);
                 assert_eq!(reason, "must be a whole number from 5 to 3600");
             }
-            other => unreachable!("unexpected {other:?} for {value:?}"),
+            other => panic!("expected Err(ConfigError::InvalidVar) for {value:?}, got {other:?}"),
         }
     }
 }

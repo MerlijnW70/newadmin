@@ -28,7 +28,10 @@ impl Command for Emit {
         (0..2)
             .map(|index| DomainEvent {
                 topic: "probe.emitted",
-                subject: Some((SubjectType::Client, Uuid::from_u128(*output as u128))),
+                subject: Some((
+                    SubjectType::Client,
+                    Uuid::from_u128(u128::try_from(*output).unwrap()),
+                )),
                 payload: json!({ "probe_id": output, "index": index }),
             })
             .collect()
@@ -207,7 +210,7 @@ async fn r2_events_are_written_with_their_audit_row() {
         .unwrap();
     let audit = w.audit_ids("probe.emit").await;
     assert_eq!(audit.len(), 1);
-    let subject = Uuid::from_u128(id as u128);
+    let subject = Uuid::from_u128(u128::try_from(id).unwrap());
     let expected: Vec<EventRow> = (0..2)
         .map(|index| {
             (

@@ -169,10 +169,11 @@ pub fn with_database(url: &str, name: &str) -> String {
         None => (url, String::new()),
     };
     let authority = base.find("://").map_or(0, |index| index + 3);
-    let server = match base[authority..].find('/') {
-        Some(index) => &base[..authority + index],
-        None => base,
-    };
+    let server = base
+        .get(authority..)
+        .and_then(|rest| rest.find('/'))
+        .and_then(|index| base.get(..authority + index))
+        .unwrap_or(base);
     format!("{server}/{name}{query}")
 }
 

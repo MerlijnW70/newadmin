@@ -10,16 +10,22 @@ pub const CURRENCY: Code = Code::new("inbox_check_currency");
 
 pub fn iban_valid(iban: &str) -> bool {
     let bytes = iban.as_bytes();
+    let Some((head, tail)) = bytes.split_at_checked(4) else {
+        return false;
+    };
+    let Some((country, check)) = head.split_at_checked(2) else {
+        return false;
+    };
     let shaped = (15..=34).contains(&bytes.len())
-        && bytes[..2].iter().all(u8::is_ascii_uppercase)
-        && bytes[2..4].iter().all(u8::is_ascii_digit)
-        && bytes[4..]
+        && country.iter().all(u8::is_ascii_uppercase)
+        && check.iter().all(u8::is_ascii_digit)
+        && tail
             .iter()
             .all(|byte| byte.is_ascii_uppercase() || byte.is_ascii_digit());
     if !shaped {
         return false;
     }
-    let rotated = bytes[4..].iter().chain(&bytes[..4]);
+    let rotated = tail.iter().chain(head);
     let remainder = rotated.fold(0u32, |remainder, &byte| {
         if byte.is_ascii_digit() {
             (remainder * 10 + u32::from(byte - b'0')) % 97

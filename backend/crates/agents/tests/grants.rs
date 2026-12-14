@@ -193,7 +193,7 @@ async fn the_audit_log_records_the_grant_but_never_the_token() {
     let token = created.token.encode();
     for (_, _, input) in &rows {
         assert!(!input.contains("agt_"), "{input}");
-        assert!(!input.contains(&token[4..]), "{input}");
+        assert!(!input.contains(token.get(4..).unwrap()), "{input}");
     }
     let recorded: Vec<Value> = rows
         .iter()

@@ -2,14 +2,13 @@ use std::collections::BTreeMap;
 use std::io::{Cursor, Read, Seek};
 
 use calamine::{Data, DataRef, Reader, Xlsx, XlsxError};
-use importer::batch::MAX_DOCUMENTS;
 use zip::ZipArchive;
 
 pub const MAX_ENTRIES: usize = 64;
 pub const MAX_ENTRY_BYTES: u64 = 50 * 1024 * 1024;
 pub const MAX_TOTAL_BYTES: u64 = 100 * 1024 * 1024;
 pub const MAX_RATIO: u64 = 200;
-pub const LAST_ROW: u32 = MAX_DOCUMENTS as u32 + 1;
+pub const LAST_ROW: u32 = 20_001;
 pub const MAX_COLUMNS: u32 = 64;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -113,8 +113,8 @@ pub fn percent_decode(text: &str) -> Option<String> {
     let bytes = text.as_bytes();
     let mut decoded = Vec::with_capacity(bytes.len());
     let mut index = 0;
-    while index < bytes.len() {
-        if bytes[index] == b'%' {
+    while let Some(&byte) = bytes.get(index) {
+        if byte == b'%' {
             let pair = text.get(index + 1..index + 3)?;
             if !pair.bytes().all(|byte| byte.is_ascii_hexdigit()) {
                 return None;
@@ -122,7 +122,7 @@ pub fn percent_decode(text: &str) -> Option<String> {
             decoded.push(u8::from_str_radix(pair, 16).ok()?);
             index += 3;
         } else {
-            decoded.push(bytes[index]);
+            decoded.push(byte);
             index += 1;
         }
     }

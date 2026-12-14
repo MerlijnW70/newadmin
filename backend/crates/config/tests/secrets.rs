@@ -14,7 +14,7 @@ fn settings(value: Option<&str>) -> Result<Settings, ConfigError> {
 fn rejection(value: &str) -> String {
     let error = settings(Some(value)).unwrap_err();
     let ConfigError::InvalidVar { var, value, reason } = &error else {
-        unreachable!("unexpected error {error:?}");
+        panic!("expected ConfigError::InvalidVar, got {error:?}");
     };
     assert_eq!(*var, "APP_DATA_KEY");
     assert_eq!(value, "***");

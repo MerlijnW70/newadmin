@@ -26,7 +26,7 @@ use uuid::Uuid;
 fn conflict_code(result: Result<Proposal, AppError>) -> kernel::Code {
     match result {
         Err(error @ AppError::Conflict { .. }) => error.code(),
-        other => unreachable!("expected a conflict, got {other:?}"),
+        other => panic!("expected a conflict, got {other:?}"),
     }
 }
 
@@ -402,8 +402,8 @@ async fn r5_usage_is_recorded_per_call_even_when_the_provider_fails() {
             "live".into(),
             SMALL.into(),
             1,
-            one.input_tokens as i64,
-            one.output_tokens as i64,
+            i64::try_from(one.input_tokens).unwrap(),
+            i64::try_from(one.output_tokens).unwrap(),
             1,
             2,
         ),
@@ -411,8 +411,8 @@ async fn r5_usage_is_recorded_per_call_even_when_the_provider_fails() {
             "live".into(),
             LARGE.into(),
             1,
-            two.input_tokens as i64,
-            two.output_tokens as i64,
+            i64::try_from(two.input_tokens).unwrap(),
+            i64::try_from(two.output_tokens).unwrap(),
             2,
             4,
         ),

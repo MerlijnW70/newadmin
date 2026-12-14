@@ -88,12 +88,12 @@ impl Template {
         let mut rest = text;
         while let Some(c) = rest.chars().next() {
             if c == '{' {
-                let end = rest.find('}')?;
-                parts.push(token(&rest[1..end])?);
-                rest = &rest[end + 1..];
+                let (inner, after) = rest.strip_prefix(c)?.split_once('}')?;
+                parts.push(token(inner)?);
+                rest = after;
             } else if literal(c) {
                 parts.push(Part::Literal(c));
-                rest = &rest[1..];
+                rest = rest.strip_prefix(c)?;
             } else {
                 return None;
             }

@@ -14,14 +14,16 @@ pub mod authorize_world;
 fn shown(result: Result<String, AuthorizeRejection>) -> &'static str {
     match result {
         Err(AuthorizeRejection::Shown(AppError::BadRequest { code, .. })) => code.as_str(),
-        other => unreachable!("unexpected {other:?}"),
+        other => {
+            panic!("expected Err(AuthorizeRejection::Shown(AppError::BadRequest)), got {other:?}")
+        }
     }
 }
 
 fn redirected(result: Result<String, AuthorizeRejection>) -> String {
     match result {
         Err(AuthorizeRejection::Redirect(url)) => url,
-        other => unreachable!("unexpected {other:?}"),
+        other => panic!("expected Err(AuthorizeRejection::Redirect), got {other:?}"),
     }
 }
 

@@ -19,7 +19,7 @@ fn codes(edit: impl Fn(&mut ProfileInput)) -> Vec<(String, &'static str)> {
     let mut input = ProfileInput::default();
     edit(&mut input);
     let Err(AppError::Validation { fields }) = validate(&input) else {
-        unreachable!("{input:?} must fail")
+        panic!("{input:?} must fail")
     };
     fields
         .into_iter()
@@ -97,8 +97,8 @@ fn bank_details_are_normalized_and_checked() {
     let nl = iban("NL", "ZZZZ0000000001");
     let lower = format!(" {} ", nl.to_lowercase());
     assert_eq!(ok(|p| p.iban = s(&lower)).iban, Some(nl.clone()));
-    let dollar = format!("{}$", &nl[..17]);
-    for bad in [bad_check(&nl), nl[..17].to_string(), dollar] {
+    let dollar = format!("{}$", nl.get(..17).unwrap());
+    for bad in [bad_check(&nl), nl.get(..17).unwrap().to_string(), dollar] {
         rejects("iban", INVALID_IBAN, |p| p.iban = s(&bad));
     }
     for (raw, clean) in [(" zzzz nl 2a ", "ZZZZNL2A"), ("ZZZZNL2A123", "ZZZZNL2A123")] {
@@ -164,7 +164,7 @@ fn every_failing_field_is_collected_in_order() {
         website: s("x"),
     };
     let Err(AppError::Validation { fields }) = validate(&input) else {
-        unreachable!()
+        panic!()
     };
     let expected = [
         (

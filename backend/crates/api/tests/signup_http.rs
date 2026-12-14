@@ -91,7 +91,7 @@ async fn deliver(db: &Db) -> Vec<OutgoingMail> {
 fn verify_token(mail: &OutgoingMail) -> String {
     let marker = format!("{TEST_ORIGIN}/verify-email#token=");
     let start = mail.text_body.find(&marker).unwrap() + marker.len();
-    let rest = &mail.text_body[start..];
+    let rest = mail.text_body.get(start..).unwrap();
     rest.split_whitespace().next().unwrap().to_string()
 }
 

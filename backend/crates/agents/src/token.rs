@@ -47,7 +47,8 @@ mod tests {
         assert_eq!(text.len(), ENCODED_LEN);
         assert!(text.starts_with("agt_"));
         assert!(
-            text[4..]
+            text.get(4..)
+                .unwrap()
                 .chars()
                 .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
         );
@@ -68,14 +69,14 @@ mod tests {
     fn parse_requires_the_exact_prefix_and_length() {
         let token = AgentToken::generate();
         let text = token.encode();
-        let body = &text[4..];
+        let body = text.get(4..).unwrap();
         assert_eq!(AgentToken::parse(body), None);
         assert_eq!(AgentToken::parse(&format!("AGT_{body}")), None);
         assert_eq!(AgentToken::parse(&format!("agt{body}")), None);
         assert_eq!(AgentToken::parse(&format!(" {text}")), None);
         assert_eq!(AgentToken::parse(&format!("{text} ")), None);
         assert_eq!(AgentToken::parse(&format!("{text}A")), None);
-        assert_eq!(AgentToken::parse(&text[..46]), None);
+        assert_eq!(AgentToken::parse(text.get(..46).unwrap()), None);
         assert_eq!(AgentToken::parse("agt_"), None);
         assert_eq!(AgentToken::parse(""), None);
         assert_eq!(AgentToken::parse(&format!("agt_{}", "A".repeat(44))), None);
@@ -86,6 +87,6 @@ mod tests {
         let token = AgentToken::generate();
         let debug = format!("{token:?}");
         assert_eq!(debug, "AgentToken(***)");
-        assert!(!debug.contains(&token.encode()[4..]));
+        assert!(!debug.contains(token.encode().get(4..).unwrap()));
     }
 }

@@ -134,8 +134,8 @@ fn level_of(
     steps: &[ProposalStepInput],
     facts: &Facts,
     at: usize,
+    step: &ProposalStepInput,
 ) -> Level {
-    let step = &steps[at];
     let current = facts.current.get(at).unwrap_or(&Value::Null);
     let automatable = spec_of(&step.tool)
         .is_some_and(|spec| spec.effect == Effect::Write && spec.auto_allowed)
@@ -174,8 +174,10 @@ pub fn evaluate_with(
         .tools
         .iter()
         .all(|rule| within_day(rule, steps, facts));
-    let levels: Vec<Level> = (0..steps.len())
-        .map(|at| level_of(policy, steps, facts, at))
+    let levels: Vec<Level> = steps
+        .iter()
+        .enumerate()
+        .map(|(at, step)| level_of(policy, steps, facts, at, step))
         .collect();
     if facts.untrusted || !daily || levels.is_empty() || levels.contains(&Level::Propose) {
         Decision::Review

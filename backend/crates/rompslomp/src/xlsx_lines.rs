@@ -81,9 +81,9 @@ fn euro(segment: &str, suffix: &str) -> Option<Decimal> {
 
 fn split_price(segment: &str) -> Option<(&str, &str)> {
     let digit = segment.find(|c: char| c.is_ascii_digit())?;
-    let (amount, number) = segment.split_at(digit);
+    let (_, number) = segment.split_at_checked(digit)?;
     let (number, unit) = number.split_once(' ')?;
-    Some((&segment[..amount.len() + number.len()], unit))
+    Some((segment.get(..digit + number.len())?, unit))
 }
 
 pub fn quantity(segment: &str) -> Option<&str> {

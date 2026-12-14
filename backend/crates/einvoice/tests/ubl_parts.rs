@@ -21,7 +21,7 @@ fn e4_the_buyer_reference_falls_back_to_the_number() {
 fn party(xml: &str, wrapper: &str) -> String {
     let start = xml.find(&format!("<{wrapper}>")).unwrap();
     let end = xml.find(&format!("</{wrapper}>")).unwrap();
-    xml[start..end].to_string()
+    xml.get(start..end).unwrap().to_string()
 }
 
 #[test]

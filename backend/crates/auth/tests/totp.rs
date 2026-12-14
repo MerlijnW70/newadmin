@@ -64,7 +64,7 @@ fn r3_rfc6238_sha1_vectors_reduced_to_six_digits() {
 #[test]
 fn r3_rfc4226_six_digit_vectors() {
     for (counter, expected) in RFC4226_SIX_DIGITS.iter().enumerate() {
-        let step = counter as i64;
+        let step = i64::try_from(counter).unwrap();
         assert_eq!(totp(SECRET, step), *expected, "{counter}");
         assert_eq!(
             hotp_value(SECRET, step),
@@ -136,9 +136,9 @@ fn r3_only_exactly_six_ascii_digits_are_accepted() {
     assert_eq!(verify(SECRET, &good, now, None), Some(now));
     for bad in [
         format!("{good}0"),
-        good[..5].to_string(),
-        format!(" {}", &good[1..]),
-        format!("{}a", &good[..5]),
+        good.get(..5).unwrap().to_string(),
+        format!(" {}", good.get(1..).unwrap()),
+        format!("{}a", good.get(..5).unwrap()),
         String::new(),
         "١٢٣٤٥٦".to_string(),
     ] {
@@ -186,7 +186,9 @@ fn r3_base32_known_values() {
 #[test]
 fn r3_base32_round_trips_every_length() {
     for length in 0..=40usize {
-        let bytes: Vec<u8> = (0..length).map(|i| (i * 37 + 251) as u8).collect();
+        let bytes: Vec<u8> = (0..length)
+            .map(|i| u8::try_from((i * 37 + 251) % 256).unwrap())
+            .collect();
         let text = base32_encode(&bytes);
         assert_eq!(text.len(), (length * 8).div_ceil(5));
         assert_eq!(base32_decode(&text), Some(bytes), "{length}");

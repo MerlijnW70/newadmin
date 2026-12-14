@@ -189,7 +189,7 @@ async fn r9_mail_send_is_always_a_proposal_and_marks_the_mail_ai_drafted() {
     };
     let refused = w.run(everything).await.unwrap_err();
     let kernel::AppError::Validation { fields } = refused else {
-        unreachable!("{refused:?}")
+        panic!("expected kernel::AppError::Validation, got {refused:?}")
     };
     let codes: Vec<(&str, &str)> = fields
         .iter()

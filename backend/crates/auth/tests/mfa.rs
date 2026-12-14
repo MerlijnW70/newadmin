@@ -225,7 +225,7 @@ async fn e3_without_a_key_everything_is_unavailable() {
         device: None,
     };
     let LoginOutcome::MfaRequired { challenge, .. } = login(db, None, input).await.unwrap() else {
-        unreachable!("the password alone signed in");
+        panic!("the password alone signed in");
     };
     let completed = complete_mfa(db, None, &challenge, &code_now(&secret), &ctx()).await;
     assert_eq!(completed.unwrap_err(), unavailable());
@@ -289,7 +289,7 @@ async fn r5_confirm_needs_a_pending_setup_and_a_valid_code() {
     assert_eq!(mfa_status(db, ann).await.unwrap(), status(false, true, 0));
     let step = current_step();
     let spaced = format_code(totp(&secret, step));
-    let spaced = format!("{} {}", &spaced[..3], &spaced[3..]);
+    let spaced = format!("{} {}", spaced.get(..3).unwrap(), spaced.get(3..).unwrap());
     let codes = confirm_totp(db, Some(&key()), ann, &spaced, &ctx())
         .await
         .unwrap();

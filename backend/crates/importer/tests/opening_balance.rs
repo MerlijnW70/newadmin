@@ -276,7 +276,7 @@ async fn e4_reimport_records_once_and_a_void_reopens() {
     };
     let refused = world.run(record).await.unwrap_err();
     let AppError::Validation { fields } = refused else {
-        unreachable!("{refused:?}")
+        panic!("expected AppError::Validation, got {refused:?}")
     };
     let found: Vec<(&str, &str)> = fields
         .iter()

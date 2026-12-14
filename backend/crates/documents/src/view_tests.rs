@@ -12,7 +12,7 @@ fn dec(text: &str) -> Decimal {
 
 fn line(position: i32, quantity: &str, price: &str, vat: (&str, i32)) -> LineRow {
     LineRow {
-        id: Uuid::from_u128(position as u128),
+        id: Uuid::from_u128(u128::try_from(position).unwrap()),
         document_id: Uuid::from_u128(99),
         position,
         description: format!("Line {position}"),
@@ -323,7 +323,7 @@ fn many(groups: &[(usize, &str, (&str, i32))]) -> Vec<LineRow> {
     let mut lines = Vec::new();
     for (count, price, vat) in groups {
         for _ in 0..*count {
-            let position = lines.len() as i32 + 1;
+            let position = i32::try_from(lines.len()).unwrap() + 1;
             lines.push(line(position, "1", price, *vat));
         }
     }

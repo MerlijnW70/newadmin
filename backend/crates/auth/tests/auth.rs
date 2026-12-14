@@ -129,7 +129,7 @@ async fn e1_hash_then_verify() {
 fn e2_password_lengths() {
     for password in ["a".repeat(11), "a".repeat(129)] {
         let Err(AppError::Validation { fields }) = validate_password(&password) else {
-            unreachable!("{} chars must be rejected", password.len());
+            panic!("{} chars must be rejected", password.len());
         };
         assert_eq!(fields.len(), 1);
         assert_eq!(fields[0].field, "password");
@@ -146,8 +146,11 @@ fn e3_token_encoding() {
     let text = token.encode();
     assert_eq!(text.len(), 43);
     assert_eq!(Token::decode(&text), Some(token.clone()));
-    assert_eq!(Token::decode(&text[..42]), None);
-    assert_eq!(Token::decode(&format!("{}+", &text[..42])), None);
+    assert_eq!(Token::decode(text.get(..42).unwrap()), None);
+    assert_eq!(
+        Token::decode(&format!("{}+", text.get(..42).unwrap())),
+        None
+    );
     assert_eq!(Token::decode(""), None);
     assert!(!format!("{token:?}").contains(&text));
 }

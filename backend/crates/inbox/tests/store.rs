@@ -388,7 +388,7 @@ async fn r1_r4_rls_keeps_uploads_apart_and_views_carry_file_fields() {
     assert_eq!(summary.status, "pending_extraction");
     assert_eq!(summary.content_type.as_deref(), Some("application/pdf"));
     assert_eq!(summary.file_name.as_deref(), Some("scan.pdf"));
-    assert_eq!(summary.size, PDF.len() as i64);
+    assert_eq!(summary.size, i64::try_from(PDF.len()).unwrap());
     let all = list_inbox(db, alpha, InboxQuery::default()).await.unwrap();
     let peppol = all
         .documents
@@ -399,7 +399,7 @@ async fn r1_r4_rls_keeps_uploads_apart_and_views_carry_file_fields() {
         (peppol.content_type.as_deref(), peppol.file_name.as_deref()),
         (None, None)
     );
-    assert_eq!(peppol.size, INVOICE_XML.len() as i64);
+    assert_eq!(peppol.size, i64::try_from(INVOICE_XML.len()).unwrap());
     assert_eq!(
         inbox_file(db, alpha, peppol.id).await,
         Err(AppError::NotFound)

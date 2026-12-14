@@ -157,7 +157,7 @@ async fn e2_every_bad_field_is_reported_at_once() {
     };
     let error = w.run(CreateClient { input: raw }).await.unwrap_err();
     let AppError::Validation { fields } = &error else {
-        unreachable!("{error:?}")
+        panic!("expected AppError::Validation, got {error:?}")
     };
     let found: Vec<_> = fields
         .iter()
@@ -402,7 +402,7 @@ fn localized(name: &str, locale: &str) -> ClientInput {
 
 fn found_fields(error: &AppError) -> Vec<(&str, &str)> {
     let AppError::Validation { fields } = error else {
-        unreachable!("{error:?}")
+        panic!("expected AppError::Validation, got {error:?}")
     };
     fields
         .iter()

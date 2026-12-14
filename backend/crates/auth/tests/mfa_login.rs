@@ -89,7 +89,7 @@ async fn sign_in(db: &Db, password: &str, device: Option<Token>) -> Result<Login
 async fn challenge(db: &Db, device: Option<Token>) -> Token {
     match sign_in(db, PASSWORD, device).await.unwrap() {
         LoginOutcome::MfaRequired { challenge, .. } => challenge,
-        LoginOutcome::SignedIn(_) => unreachable!("signed in without a second factor"),
+        LoginOutcome::SignedIn(_) => panic!("signed in without a second factor"),
     }
 }
 
@@ -136,7 +136,7 @@ async fn e1_the_password_alone_is_not_enough() {
     let ann = person(db, ANN).await;
     start_totp(db, Some(&key()), ann, "Test App").await.unwrap();
     let LoginOutcome::SignedIn(pending) = sign_in(db, PASSWORD, None).await.unwrap() else {
-        unreachable!("a pending setup asked for a second factor");
+        panic!("a pending setup asked for a second factor");
     };
     let (secret, _) = enable(db, ann).await;
     sqlx::query("DELETE FROM auth_events")
@@ -207,7 +207,7 @@ async fn r6_a_trusted_device_is_kept_and_unknown_or_expired_challenges_fail() {
     let db = test.db();
     let ann = person(db, ANN).await;
     let LoginOutcome::SignedIn(first) = sign_in(db, PASSWORD, None).await.unwrap() else {
-        unreachable!("signed in without a second factor");
+        panic!("signed in without a second factor");
     };
     let device = first.device.unwrap();
     let (secret, _) = enable(db, ann).await;

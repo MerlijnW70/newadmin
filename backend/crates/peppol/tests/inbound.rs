@@ -116,7 +116,7 @@ fn handled(message_id: &str, outcome: Outcome, acked: bool) -> Handled {
 fn stored_id(handled: &Handled) -> Uuid {
     match handled.outcome {
         Outcome::Stored { inbox_id, .. } => inbox_id,
-        ref other => unreachable!("unexpected {other:?}"),
+        ref other => panic!("expected Outcome::Stored, got {other:?}"),
     }
 }
 

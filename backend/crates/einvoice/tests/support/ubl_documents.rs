@@ -78,7 +78,7 @@ pub fn line(position: i32, spec: &str) -> DocumentLine {
         net,
     ] = parts(spec);
     DocumentLine {
-        id: Uuid::from_u128(position as u128),
+        id: Uuid::from_u128(u128::try_from(position).unwrap()),
         position,
         description,
         quantity,

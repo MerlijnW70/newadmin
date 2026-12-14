@@ -116,7 +116,7 @@ impl AiSettings {
             model,
             extract_model_small,
             extract_model_large,
-            max_tokens: max_tokens as u32,
+            max_tokens,
             timeout: Duration::from_secs(timeout),
             daily_token_budget: Some(budget),
         })
@@ -150,7 +150,7 @@ mod tests {
     fn rejected(env: Environment, pairs: &[(&str, &str)]) -> (&'static str, String) {
         let error = with(env, pairs).unwrap_err();
         let ConfigError::InvalidVar { var, value, .. } = &error else {
-            unreachable!("unexpected error {error:?}");
+            panic!("expected an InvalidVar error, got {error:?}");
         };
         (var, value.clone())
     }

@@ -43,7 +43,14 @@ impl Reply {
     fn cookie(&self, name: &str) -> Option<String> {
         let prefix = format!("{name}=");
         let found = self.set_cookies.iter().find(|c| c.starts_with(&prefix))?;
-        Some(found[prefix.len()..].split(';').next()?.to_string())
+        Some(
+            found
+                .get(prefix.len()..)
+                .unwrap()
+                .split(';')
+                .next()?
+                .to_string(),
+        )
     }
 }
 

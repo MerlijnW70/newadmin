@@ -128,7 +128,7 @@ fn period(start: Option<&str>, end: Option<&str>, label: Option<&str>) -> Option
 
 fn fields(result: AppResult<impl std::fmt::Debug>) -> Vec<(String, String)> {
     let Err(AppError::Validation { fields }) = result else {
-        unreachable!("{result:?}")
+        panic!("expected Err(AppError::Validation), got {result:?}")
     };
     let pairs = fields.into_iter();
     pairs

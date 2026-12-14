@@ -99,7 +99,7 @@ mod tests {
         assert_eq!(bearer_token(&headers(&format!("Bearer{text}"))), None);
         assert_eq!(bearer_token(&headers(&text)), None);
         assert_eq!(
-            bearer_token(&headers(&format!("Bearer {}", &text[4..]))),
+            bearer_token(&headers(&format!("Bearer {}", text.get(4..).unwrap()))),
             None
         );
         assert_eq!(bearer_token(&headers("Bearer ")), None);

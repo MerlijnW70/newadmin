@@ -13,7 +13,7 @@ async fn batch(db: &Db, tenant: TenantId) -> Result<usize, AppError> {
         "SELECT id FROM documents WHERE status <> $2 AND frozen_totals IS NULL \
          ORDER BY id LIMIT $1",
     )
-    .bind(BATCH as i64)
+    .bind(i64::try_from(BATCH).map_err(|e| AppError::Internal(e.to_string()))?)
     .bind(DocumentStatus::Draft.as_str())
     .fetch_all(tx.conn())
     .await
@@ -146,8 +146,8 @@ mod tests {
         assert_eq!(stored(db, invoice).await, Some(expected.clone()));
         clear(db, invoice).await;
         assert_eq!(stored(db, invoice).await, None);
-        bare_invoices(db, beta, beta_client, BATCH as i64 + 1).await;
-        assert_eq!(unfrozen(db).await, BATCH as i64 + 2);
+        bare_invoices(db, beta, beta_client, i64::try_from(BATCH).unwrap() + 1).await;
+        assert_eq!(unfrozen(db).await, i64::try_from(BATCH).unwrap() + 2);
         let beta = TenantId::from_uuid(beta);
         assert_eq!(batch(db, beta).await.unwrap(), BATCH);
         assert_eq!(unfrozen(db).await, 2);
@@ -156,7 +156,7 @@ mod tests {
         assert_eq!(stored(db, invoice).await, Some(expected));
         assert_eq!(batch(db, beta).await.unwrap(), 0);
         assert_eq!(freeze_legacy(db).await.unwrap(), 0);
-        bare_invoices(db, alpha, alpha_client, BATCH as i64).await;
+        bare_invoices(db, alpha, alpha_client, i64::try_from(BATCH).unwrap()).await;
         assert_eq!(freeze_legacy(db).await.unwrap(), BATCH);
         assert_eq!(unfrozen(db).await, 0);
         let sql = "SELECT count(DISTINCT frozen_totals) FROM documents WHERE number LIKE 'B-%'";

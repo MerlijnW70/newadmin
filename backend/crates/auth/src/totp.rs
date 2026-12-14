@@ -20,15 +20,14 @@ pub fn hotp_value(secret: &[u8; SECRET_BYTES], step: i64) -> u32 {
     block[..SECRET_BYTES].copy_from_slice(secret);
     let mut mac = HmacSha1::new(&block.into());
     mac.update(&step.to_be_bytes());
-    let digest = mac.finalize().into_bytes();
+    let digest: [u8; 20] = mac.finalize().into_bytes().into();
     let offset = usize::from(digest[19] & 0x0f);
-    let word = [
-        digest[offset],
-        digest[offset + 1],
-        digest[offset + 2],
-        digest[offset + 3],
-    ];
-    u32::from_be_bytes(word) & 0x7fff_ffff
+    let word = digest
+        .iter()
+        .skip(offset)
+        .take(4)
+        .fold(0u32, |word, byte| (word << 8) | u32::from(*byte));
+    word & 0x7fff_ffff
 }
 
 pub fn totp(secret: &[u8; SECRET_BYTES], step: i64) -> u32 {
@@ -71,6 +70,12 @@ pub fn generate_secret() -> [u8; SECRET_BYTES] {
     secret
 }
 
+fn letter(value: u32) -> Option<char> {
+    ALPHABET
+        .get(usize::try_from(value & 31).ok()?)
+        .map(|letter| char::from(*letter))
+}
+
 pub fn base32_encode(bytes: &[u8]) -> String {
     let mut out = String::new();
     let mut buffer: u32 = 0;
@@ -80,11 +85,11 @@ pub fn base32_encode(bytes: &[u8]) -> String {
         bits += 8;
         while bits >= 5 {
             bits -= 5;
-            out.push(char::from(ALPHABET[((buffer >> bits) & 31) as usize]));
+            out.extend(letter(buffer >> bits));
         }
     }
     if bits > 0 {
-        out.push(char::from(ALPHABET[((buffer << (5 - bits)) & 31) as usize]));
+        out.extend(letter(buffer << (5 - bits)));
     }
     out
 }
@@ -95,11 +100,11 @@ pub fn base32_decode(text: &str) -> Option<Vec<u8>> {
     let mut bits = 0u32;
     for byte in text.bytes() {
         let value = ALPHABET.iter().position(|&letter| letter == byte)?;
-        buffer = (buffer << 5) | value as u32;
+        buffer = (buffer << 5) | u32::try_from(value).ok()?;
         bits += 5;
         if bits >= 8 {
             bits -= 8;
-            out.push((buffer >> bits) as u8);
+            out.push(u8::try_from((buffer >> bits) & 0xff).ok()?);
         }
     }
     let leftover = buffer & ((1 << bits) - 1);

@@ -89,7 +89,12 @@ async fn latest_token(db: &Db, path: &str) -> String {
     let body = &sent.last().unwrap().text_body;
     let marker = format!("{TEST_ORIGIN}/{path}#token=");
     let start = body.find(&marker).unwrap() + marker.len();
-    body[start..].split_whitespace().next().unwrap().to_string()
+    body.get(start..)
+        .unwrap()
+        .split_whitespace()
+        .next()
+        .unwrap()
+        .to_string()
 }
 
 fn credentials() -> Value {

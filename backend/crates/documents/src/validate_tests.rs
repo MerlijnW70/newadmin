@@ -52,7 +52,7 @@ fn header(edit: impl Fn(&mut HeaderInput)) -> HeaderInput {
 
 fn found(result: AppError) -> Found {
     let AppError::Validation { fields } = result else {
-        unreachable!("{result:?}")
+        panic!("expected AppError::Validation, got {result:?}")
     };
     fields.into_iter().map(|f| (f.field, f.code)).collect()
 }

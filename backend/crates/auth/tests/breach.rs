@@ -34,7 +34,9 @@ impl Dir {
 
 impl Drop for Dir {
     fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
+        if let Err(error) = std::fs::remove_dir_all(&self.0) {
+            eprintln!("cannot remove {}: {error}", self.0.display());
+        }
     }
 }
 
@@ -233,7 +235,7 @@ fn every_open_error_is_reported() {
     let dir = Dir::new();
     let missing = dir.0.join("missing.txt");
     let Err(BreachListError::Unreadable(detail)) = BreachList::open(&missing) else {
-        unreachable!("a missing file must be unreadable");
+        panic!("a missing file must be unreadable");
     };
     assert!(!detail.is_empty());
     assert_eq!(open_error(&dir, b""), BreachListError::Empty);
@@ -318,7 +320,7 @@ fn a_removed_file_is_an_internal_error_on_lookup() {
     assert_eq!(list.path(), path.as_path());
     std::fs::remove_file(&path).unwrap();
     let Err(kernel::AppError::Internal(message)) = list.contains(PRESENT[0]) else {
-        unreachable!("a removed file must fail the lookup");
+        panic!("a removed file must fail the lookup");
     };
     assert!(
         message.starts_with("cannot read the breached password list: "),

@@ -165,7 +165,7 @@ async fn e1_a_stranger_cannot_lock_out_the_owner() {
         match login(db, WRONG, "198.51.100.66", None).await.err() {
             Some(AppError::Unauthorized) => unauthorized += 1,
             Some(AppError::RateLimited) => limited += 1,
-            other => unreachable!("unexpected {other:?}"),
+            other => panic!("expected Unauthorized or RateLimited, got {other:?}"),
         }
     }
     assert_eq!((unauthorized, limited), (5, 195));

@@ -30,7 +30,7 @@ fn parse(pairs: &[(&str, &str)]) -> Result<MailSettings, ConfigError> {
 fn refused(pairs: &[(&str, &str)]) -> (&'static str, String, String) {
     match parse(pairs) {
         Err(ConfigError::InvalidVar { var, value, reason }) => (var, value, reason),
-        other => unreachable!("unexpected {other:?}"),
+        other => panic!("expected Err(ConfigError::InvalidVar), got {other:?}"),
     }
 }
 
@@ -53,7 +53,7 @@ fn smtp(extra: &[(&'static str, &'static str)]) -> Vec<(&'static str, &'static s
 fn smtp_settings(pairs: &[(&str, &str)]) -> SmtpSettings {
     match parse(pairs).unwrap() {
         MailSettings::Smtp(settings) => settings,
-        other => unreachable!("unexpected {other:?}"),
+        other => panic!("expected MailSettings::Smtp, got {other:?}"),
     }
 }
 

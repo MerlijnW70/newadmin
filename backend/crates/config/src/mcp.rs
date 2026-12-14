@@ -35,7 +35,7 @@ impl McpSettings {
             })
             .unwrap_or_default();
         Ok(McpSettings {
-            calls_per_minute: calls_per_minute as u32,
+            calls_per_minute,
             allowed_origins,
         })
     }

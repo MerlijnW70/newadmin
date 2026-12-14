@@ -83,7 +83,13 @@ impl Session {
         let cookie = |name: &str| {
             let prefix = format!("{name}=");
             let found = cookies.iter().find(|c| c.starts_with(&prefix)).unwrap();
-            found[prefix.len()..].split(';').next().unwrap().to_string()
+            found
+                .get(prefix.len()..)
+                .unwrap()
+                .split(';')
+                .next()
+                .unwrap()
+                .to_string()
         };
         Session {
             app: app.clone(),

@@ -24,7 +24,7 @@ fn rejected(body: &str) -> Rejection {
 fn request(body: Value) -> Request {
     match parse(body.to_string().as_bytes()).unwrap() {
         Message::Request(request) => request,
-        other => unreachable!("{other:?}"),
+        other => panic!("expected Message::Request, got {other:?}"),
     }
 }
 
@@ -185,7 +185,7 @@ fn r1_requests_and_notifications_parse() {
     assert_eq!(parsed.method(), "notifications/initialized");
     let with_params = json!({ "jsonrpc": "2.0", "method": "x", "params": [1] });
     let Message::Notification(note) = parse(with_params.to_string().as_bytes()).unwrap() else {
-        unreachable!("a message without an id is a notification");
+        panic!("a message without an id is a notification");
     };
     assert_eq!(note.params, Some(json!([1])));
     assert_eq!(

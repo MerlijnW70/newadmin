@@ -120,7 +120,7 @@ async fn r1_a_credit_note_always_references_an_invoice() {
     };
     let constraint = |error: sqlx::Error| {
         let sqlx::Error::Database(error) = error else {
-            unreachable!()
+            panic!()
         };
         error.constraint().map(String::from)
     };

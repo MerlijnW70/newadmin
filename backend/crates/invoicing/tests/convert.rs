@@ -83,7 +83,7 @@ fn code<T: std::fmt::Debug>(result: AppResult<T>) -> &'static str {
 
 fn fields<T: std::fmt::Debug>(result: AppResult<T>) -> Vec<(String, &'static str)> {
     let Err(AppError::Validation { fields }) = result else {
-        unreachable!("{result:?}")
+        panic!("expected Err(AppError::Validation), got {result:?}")
     };
     fields
         .into_iter()

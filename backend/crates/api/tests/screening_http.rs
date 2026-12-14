@@ -34,7 +34,9 @@ struct ListFile(PathBuf);
 
 impl Drop for ListFile {
     fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.0);
+        if let Err(error) = std::fs::remove_file(&self.0) {
+            eprintln!("cannot remove {}: {error}", self.0.display());
+        }
     }
 }
 
@@ -87,7 +89,7 @@ impl Reply {
     fn cookie(&self, name: &str) -> String {
         let prefix = format!("{name}=");
         let found = self.set_cookies.iter().find(|c| c.starts_with(&prefix));
-        let value = &found.unwrap()[prefix.len()..];
+        let value = found.unwrap().get(prefix.len()..).unwrap();
         value.split(';').next().unwrap().to_string()
     }
 

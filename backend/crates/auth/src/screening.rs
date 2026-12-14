@@ -38,8 +38,9 @@ pub fn is_simple_pattern(password: &str) -> bool {
         return false;
     }
     let steps: Vec<i64> = chars
-        .windows(2)
-        .map(|pair| i64::from(u32::from(pair[1])) - i64::from(u32::from(pair[0])))
+        .iter()
+        .zip(chars.iter().skip(1))
+        .map(|(before, after)| i64::from(u32::from(*after)) - i64::from(u32::from(*before)))
         .collect();
     steps.iter().all(|&step| step == 1) || steps.iter().all(|&step| step == -1)
 }

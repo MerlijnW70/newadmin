@@ -189,18 +189,16 @@ pub fn write_case(dir: &Path, case: &Case) -> AppResult<PathBuf> {
 pub fn fill_text(text: &str, refs: &Refs) -> AppResult<String> {
     let mut out = String::new();
     let mut rest = text;
-    while let Some(start) = rest.find(OPEN) {
-        let after = &rest[start + OPEN.len()..];
-        let Some(end) = after.find(CLOSE) else {
+    while let Some((before, after)) = rest.split_once(OPEN) {
+        let Some((key, tail)) = after.split_once(CLOSE) else {
             break;
         };
-        let key = &after[..end];
         let id = refs
             .get(key)
             .ok_or_else(|| AppError::Internal(format!("unknown reference {OPEN}{key}{CLOSE}")))?;
-        out.push_str(&rest[..start]);
+        out.push_str(before);
         out.push_str(id);
-        rest = &after[end + CLOSE.len()..];
+        rest = tail;
     }
     out.push_str(rest);
     Ok(out)

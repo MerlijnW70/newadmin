@@ -16,7 +16,7 @@ fn with(pairs: &[(&str, &str)]) -> Result<Settings, ConfigError> {
 fn rejected_var(pairs: &[(&str, &str)]) -> &'static str {
     let error = with(pairs).unwrap_err();
     let ConfigError::InvalidVar { var, .. } = &error else {
-        unreachable!("unexpected error {error:?}");
+        panic!("expected an InvalidVar error, got {error:?}");
     };
     assert!(error.to_string().contains(var));
     var

@@ -357,7 +357,7 @@ mod tests {
             Err(invalid_rationale())
         );
         let AppError::Validation { fields } = invalid_rationale() else {
-            unreachable!()
+            panic!()
         };
         let found: Vec<_> = fields
             .iter()

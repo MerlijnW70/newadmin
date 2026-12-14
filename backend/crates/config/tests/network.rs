@@ -106,7 +106,7 @@ fn an_invalid_entry_is_named() {
     ] {
         let error = settings(Some(&format!("192.0.2.1, {entry}"))).unwrap_err();
         let ConfigError::InvalidVar { var, value, reason } = &error else {
-            unreachable!("unexpected error {error:?}");
+            panic!("expected ConfigError::InvalidVar, got {error:?}");
         };
         assert_eq!((*var, value.as_str()), ("APP_TRUSTED_PROXIES", entry));
         assert_eq!(reason, "must be an IP address or CIDR range");

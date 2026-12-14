@@ -54,7 +54,7 @@ fn call(name: &str, input: Value) -> Value {
 fn invalid(parsed: Parsed) -> String {
     match parsed {
         Parsed::Invalid(reason) => reason,
-        other => unreachable!("expected invalid, got {other:?}"),
+        other => panic!("expected invalid, got {other:?}"),
     }
 }
 
@@ -82,7 +82,7 @@ fn r4_the_first_record_fields_call_is_taken() {
         call(TOOL_NAME, second),
     ];
     let Parsed::Valid { fields, .. } = parse(&content) else {
-        unreachable!("expected valid");
+        panic!("expected valid");
     };
     assert_eq!(fields.number, "SUP-2026-0302");
 }
@@ -151,7 +151,7 @@ fn r4_soft_failures_are_kept_with_the_fields() {
     changed["payable_cents"] = json!(9999);
     changed["payee_iban"] = json!("DE89370400440532013001");
     let Parsed::Valid { fields, failures } = parse(&[call(TOOL_NAME, changed)]) else {
-        unreachable!("expected valid");
+        panic!("expected valid");
     };
     assert_eq!(failures, [LINE_SUM, TAX_SUM, PAYABLE, IBAN]);
     assert_eq!(fields.payable_cents, 9999);

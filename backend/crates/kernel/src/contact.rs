@@ -21,12 +21,18 @@ pub fn normalize_vat_number(value: &str) -> Option<String> {
         .collect();
     let chars: Vec<char> = value.chars().collect();
     let general = (4..=15).contains(&chars.len())
-        && chars[..2].iter().all(char::is_ascii_uppercase)
-        && chars[2..]
-            .iter()
-            .all(|c| c.is_ascii_digit() || c.is_ascii_uppercase());
+        && chars
+            .get(..2)
+            .is_some_and(|prefix| prefix.iter().all(char::is_ascii_uppercase))
+        && chars.get(2..).is_some_and(|rest| {
+            rest.iter()
+                .all(|c| c.is_ascii_digit() || c.is_ascii_uppercase())
+        });
     let dutch = !value.starts_with("NL")
-        || (chars.len() == 14 && digits(&chars[2..11]) && chars[11] == 'B' && digits(&chars[12..]));
+        || (chars.len() == 14
+            && chars.get(2..11).is_some_and(digits)
+            && chars.get(11) == Some(&'B')
+            && chars.get(12..).is_some_and(digits));
     (general && dutch).then_some(value)
 }
 
@@ -46,8 +52,11 @@ pub fn normalize_postal_code(value: &str, dutch: bool) -> Option<String> {
         return (value.chars().count() <= MAX_POSTAL_CODE_CHARS).then(|| value.to_string());
     }
     let chars: Vec<char> = without_spaces(value).to_uppercase().chars().collect();
-    let valid =
-        chars.len() == 6 && digits(&chars[..4]) && chars[4..].iter().all(char::is_ascii_uppercase);
+    let valid = chars.len() == 6
+        && chars.get(..4).is_some_and(digits)
+        && chars
+            .get(4..)
+            .is_some_and(|letters| letters.iter().all(char::is_ascii_uppercase));
     valid.then(|| {
         let (number, letters) = chars.split_at(4);
         format!(

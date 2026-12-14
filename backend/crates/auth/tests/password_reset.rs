@@ -89,7 +89,7 @@ async fn deliver(db: &Db, mailer: &MemoryMailer) -> Vec<OutgoingMail> {
 fn token_in(mail: &OutgoingMail, path: &str) -> String {
     let marker = format!("{ORIGIN}/{path}#token=");
     let start = mail.text_body.find(&marker).unwrap() + marker.len();
-    let rest = &mail.text_body[start..];
+    let rest = mail.text_body.get(start..).unwrap();
     rest.split_whitespace().next().unwrap().to_string()
 }
 
@@ -119,7 +119,7 @@ fn field(error: Result<(), AppError>) -> Vec<&'static str> {
             .iter()
             .map(|f: &FieldError| f.code.as_str())
             .collect(),
-        other => unreachable!("{other:?}"),
+        other => panic!("expected Err(AppError::Validation), got {other:?}"),
     }
 }
 
@@ -274,7 +274,7 @@ async fn r4_new_passwords_go_through_the_screening() {
         field(confirm(db, &token, &"a".repeat(14)).await),
         ["password_pattern"]
     );
-    let named = format!("{}fictional", &password()[..8]);
+    let named = format!("{}fictional", password().get(..8).unwrap());
     assert_eq!(
         field(confirm(db, &token, &named).await),
         ["password_context"]

@@ -34,7 +34,7 @@ impl Reply {
     fn cookie(&self, name: &str) -> String {
         let prefix = format!("{name}=");
         let found = self.set_cookies.iter().find(|c| c.starts_with(&prefix));
-        let rest = &found.unwrap()[prefix.len()..];
+        let rest = found.unwrap().get(prefix.len()..).unwrap();
         rest.split(';').next().unwrap().to_string()
     }
 
@@ -160,8 +160,8 @@ fn iban(bban: &str) -> String {
 }
 
 fn bad_check(iban: &str) -> String {
-    let check: u32 = iban[2..4].parse().unwrap();
-    format!("NL{:02}{}", (check + 1) % 100, &iban[4..])
+    let check: u32 = iban.get(2..4).unwrap().parse().unwrap();
+    format!("NL{:02}{}", (check + 1) % 100, iban.get(4..).unwrap())
 }
 
 fn field_codes(reply: &Reply) -> Vec<(String, String)> {
@@ -232,7 +232,12 @@ async fn e7_owners_read_and_replace_the_profile_over_http() {
     let fresh = owner.go("GET", PROFILE, NO).await;
     assert_eq!(fresh.is(200), &empty_profile(1));
     let compact = iban("ZZZZ0000000001");
-    let typed = format!("{} {}", &compact[..9], &compact[9..]).to_lowercase();
+    let typed = format!(
+        "{} {}",
+        compact.get(..9).unwrap(),
+        compact.get(9..).unwrap()
+    )
+    .to_lowercase();
     let body = json!({ "version": 1, "profile": typed_profile(&typed) });
     let bare = send(&app, "PUT", PROFILE, &owner.cookie, "", body.clone()).await;
     bare.fails(403, "csrf_failed");

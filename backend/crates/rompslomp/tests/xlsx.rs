@@ -49,7 +49,12 @@ fn workbook(sheets: &[Vec<Vec<Cell>>]) -> Vec<u8> {
         let sheet = book.add_worksheet();
         for (r, cells) in rows.iter().enumerate() {
             for (c, cell) in cells.iter().enumerate() {
-                put(sheet, r as u32, c as u16, cell);
+                put(
+                    sheet,
+                    u32::try_from(r).unwrap(),
+                    u16::try_from(c).unwrap(),
+                    cell,
+                );
             }
         }
     }
@@ -118,7 +123,7 @@ fn expected() -> ExportRow {
 
 fn file_error(error: AppError) -> (String, String) {
     let AppError::Validation { fields } = error else {
-        unreachable!("{error:?}")
+        panic!("expected AppError::Validation, got {error:?}")
     };
     assert_eq!(fields.len(), 1);
     (fields[0].field.clone(), fields[0].wire_code())

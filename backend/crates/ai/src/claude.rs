@@ -26,9 +26,14 @@ pub fn auth_failed() -> AppError {
 
 pub fn api_error(status: u16, body: &[u8]) -> AppError {
     let parsed: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
-    let error = &parsed["error"];
-    let kind = error["type"].as_str().unwrap_or("unknown");
-    let message = error["message"].as_str().unwrap_or("");
+    let error = parsed.get("error");
+    let field = |name: &str| {
+        error
+            .and_then(|error| error.get(name))
+            .and_then(Value::as_str)
+    };
+    let kind = field("type").unwrap_or("unknown");
+    let message = field("message").unwrap_or("");
     AppError::Internal(format!("AI provider returned {status}: {kind}: {message}"))
 }
 

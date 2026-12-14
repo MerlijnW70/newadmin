@@ -102,7 +102,7 @@ fn fields(result: AppResult<AutonomyView>) -> Vec<(String, &'static str)> {
             .into_iter()
             .map(|FieldError { field, code, .. }| (field, code.as_str()))
             .collect(),
-        other => unreachable!("{other:?}"),
+        other => panic!("expected Err(AppError::Validation), got {other:?}"),
     }
 }
 

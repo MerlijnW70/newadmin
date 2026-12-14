@@ -336,12 +336,14 @@ pub async fn record_failure(db: &Db, path: LoginPath<'_>) -> Result<(), AppError
 }
 
 pub fn lock_id(scope: Scope, key: &[u8; 32]) -> i64 {
-    let digest = Sha256::new()
+    let digest: [u8; 32] = Sha256::new()
         .chain_update(scope.as_str())
         .chain_update(b"|")
         .chain_update(key)
-        .finalize();
-    i64::from_be_bytes(std::array::from_fn(|index| digest[index]))
+        .finalize()
+        .into();
+    let [a, b, c, d, e, f, g, h, ..] = digest;
+    i64::from_be_bytes([a, b, c, d, e, f, g, h])
 }
 
 pub fn lock_ids(path: LoginPath<'_>) -> Vec<i64> {

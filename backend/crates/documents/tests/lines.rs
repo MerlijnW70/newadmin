@@ -104,7 +104,7 @@ fn order(document: &Document) -> Vec<(i32, String)> {
 fn expect(texts: &[&str]) -> Vec<(i32, String)> {
     let numbered = texts.iter().enumerate();
     numbered
-        .map(|(i, t)| (i as i32 + 1, t.to_string()))
+        .map(|(i, t)| (i32::try_from(i).unwrap() + 1, t.to_string()))
         .collect()
 }
 

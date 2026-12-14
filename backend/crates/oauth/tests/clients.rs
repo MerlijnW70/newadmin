@@ -394,7 +394,7 @@ async fn r4_invalid_metadata_registers_nothing() {
     let bad = with("redirect_uris", json!(["http://client.example.com/cb"]));
     match register(db, &bad, ip).await {
         Err(Failure::Oauth(error)) => assert_eq!(error.error, "invalid_redirect_uri"),
-        other => unreachable!("unexpected {other:?}"),
+        other => panic!("expected Err(Failure::Oauth), got {other:?}"),
     }
     let count: i64 = sqlx::query_scalar("SELECT count(*) FROM oauth_clients")
         .fetch_one(db.pool())

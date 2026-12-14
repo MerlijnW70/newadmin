@@ -290,7 +290,7 @@ async fn r5_provenance_is_stored_and_exposed() {
         ..command(chained(), None)
     };
     let AppError::Validation { fields } = w.create(cmd).await.unwrap_err() else {
-        unreachable!()
+        panic!()
     };
     let found: Vec<_> = fields
         .iter()

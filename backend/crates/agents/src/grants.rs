@@ -424,7 +424,7 @@ mod tests {
             ..input.clone()
         };
         let Err(AppError::Validation { fields }) = validate_oauth(&empty) else {
-            unreachable!("expected a validation error");
+            panic!("expected a validation error");
         };
         let codes: Vec<&str> = fields.iter().map(|field| field.code.as_str()).collect();
         assert_eq!(codes, ["scopes_invalid", "tool_unknown"]);

@@ -37,9 +37,9 @@ impl OutboxSettings {
         let batch = ranged(lookup, BATCH_VAR, 50, 1, 500)?;
         Ok(OutboxSettings {
             poll: Duration::from_millis(poll),
-            max_attempts: max_attempts as u32,
+            max_attempts,
             lease: Duration::from_secs(lease),
-            batch: batch as u32,
+            batch,
         })
     }
 }

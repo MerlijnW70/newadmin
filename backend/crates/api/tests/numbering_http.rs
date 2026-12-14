@@ -34,7 +34,7 @@ impl Reply {
     fn cookie(&self, name: &str) -> String {
         let prefix = format!("{name}=");
         let found = self.set_cookies.iter().find(|c| c.starts_with(&prefix));
-        let rest = &found.unwrap()[prefix.len()..];
+        let rest = found.unwrap().get(prefix.len()..).unwrap();
         rest.split(';').next().unwrap().to_string()
     }
 
@@ -164,7 +164,7 @@ async fn e8_owner_reads_and_changes_numbering_over_http() {
     let uri = format!("{NUMBERING}/invoice");
     let change = json!({ "version": 0, "template": "F{YY}-{SEQ:3}", "reset": "yearly" });
     let saved = owner.go("PUT", &uri, change.clone()).await;
-    let short = &year[2..];
+    let short = year.get(2..).unwrap();
     let expected = json!({
         "kind": "invoice",
         "template": "F{YY}-{SEQ:3}",

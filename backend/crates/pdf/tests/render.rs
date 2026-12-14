@@ -59,7 +59,7 @@ fn line(position: i32, description: &str, quantity: &str, price: &str, rate: u32
         quantity.parse::<f64>().unwrap() * price.parse::<f64>().unwrap()
     );
     DocumentLine {
-        id: Uuid::from_u128(position as u128 + 100),
+        id: Uuid::from_u128(u128::try_from(position).unwrap() + 100),
         position,
         description: description.into(),
         quantity: quantity.into(),
@@ -150,7 +150,7 @@ fn in_order(text: &str, expected: &[&str]) {
     for part in expected {
         let found = rest.find(part);
         assert!(found.is_some(), "{part:?} missing in order in {text}");
-        rest = &rest[found.unwrap() + part.len()..];
+        rest = rest.get(found.unwrap() + part.len()..).unwrap();
     }
 }
 

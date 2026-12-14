@@ -22,7 +22,7 @@ fn void(id: Uuid, reason: &str) -> VoidPayment {
 fn conflict<T: std::fmt::Debug>(result: AppResult<T>) -> &'static str {
     match result {
         Err(AppError::Conflict { code, .. }) => code.as_str(),
-        other => unreachable!("{other:?}"),
+        other => panic!("expected Err(AppError::Conflict), got {other:?}"),
     }
 }
 

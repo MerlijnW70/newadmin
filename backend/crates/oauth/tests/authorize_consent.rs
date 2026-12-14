@@ -180,7 +180,7 @@ fn r6_chosen_scopes_are_a_non_empty_subset_of_the_requested() {
     assert!(chosen_scopes(&both, Some(&[])).is_err());
     let unknown = ["tools:write".to_string()];
     let Err(AppError::Validation { fields }) = chosen_scopes(&both, Some(&unknown)) else {
-        unreachable!("expected a validation error");
+        panic!("expected a validation error");
     };
     assert_eq!(
         (fields[0].field.as_str(), fields[0].code.as_str()),

@@ -168,7 +168,12 @@ async fn verify_latest(db: &Db) {
     let body = &sent.last().unwrap().text_body;
     let marker = format!("{TEST_ORIGIN}/verify-email#token=");
     let start = body.find(&marker).unwrap() + marker.len();
-    let token = body[start..].split_whitespace().next().unwrap();
+    let token = body
+        .get(start..)
+        .unwrap()
+        .split_whitespace()
+        .next()
+        .unwrap();
     verify_email(db, token, &ctx()).await.unwrap();
 }
 
@@ -218,7 +223,7 @@ async fn e1_a_trusted_device_does_not_skip_the_check() {
     person(db, ANN).await;
     let LoginOutcome::SignedIn(first) = sign_in(db, None, ANN, PASSWORD, None).await.unwrap()
     else {
-        unreachable!("a second factor was asked");
+        panic!("a second factor was asked");
     };
     let sessions_before = sessions(db).await;
     let again = sign_in(db, Some(setup(&key)), ANN, PASSWORD, first.device).await;

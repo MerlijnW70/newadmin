@@ -168,7 +168,7 @@ pub async fn start_registration(
     let mut tx = db.system_tx().await?;
     let (email, display_name) = profile(tx.conn(), user).await?;
     let exclude = credential_ids(tx.conn(), user).await?;
-    if exclude.len() as i64 >= MAX_PASSKEYS {
+    if !i64::try_from(exclude.len()).is_ok_and(|count| count < MAX_PASSKEYS) {
         return Err(limit_reached());
     }
     let (mut challenge, state) = webauthn
@@ -334,7 +334,7 @@ mod tests {
         assert_eq!(valid_name("a").unwrap(), "a");
         for bad in ["", "   ", &"a".repeat(61)] {
             let AppError::Validation { fields } = valid_name(bad).unwrap_err() else {
-                unreachable!("expected a validation error");
+                panic!("expected a validation error");
             };
             assert_eq!(fields[0].field, "name");
             assert_eq!(fields[0].code, "invalid_length");
@@ -348,7 +348,7 @@ mod tests {
         assert_eq!(ceremony_invalid().code(), "ceremony_invalid");
         assert_eq!(ceremony_invalid().status_code(), 400);
         let AppError::Validation { fields } = passkey_invalid() else {
-            unreachable!("expected a validation error");
+            panic!("expected a validation error");
         };
         assert_eq!(
             (fields[0].field.as_str(), fields[0].code.as_str()),

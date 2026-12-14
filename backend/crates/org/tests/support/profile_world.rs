@@ -24,8 +24,13 @@ pub fn iban(country: &str, bban: &str) -> String {
 }
 
 pub fn bad_check(iban: &str) -> String {
-    let check: u32 = iban[2..4].parse().unwrap();
-    format!("{}{:02}{}", &iban[..2], (check + 1) % 100, &iban[4..])
+    let check: u32 = iban.get(2..4).unwrap().parse().unwrap();
+    format!(
+        "{}{:02}{}",
+        iban.get(..2).unwrap(),
+        (check + 1) % 100,
+        iban.get(4..).unwrap()
+    )
 }
 
 pub fn s(value: &str) -> Option<String> {
@@ -34,7 +39,7 @@ pub fn s(value: &str) -> Option<String> {
 
 pub fn complete() -> ProfileInput {
     let spaced = iban("NL", "ZZZZ0000000001").to_lowercase();
-    let spaced = format!("{} {}", &spaced[..9], &spaced[9..]);
+    let spaced = format!("{} {}", spaced.get(..9).unwrap(), spaced.get(9..).unwrap());
     ProfileInput {
         legal_name: s("  Acme Holding BV "),
         address: ProfileAddressInput {

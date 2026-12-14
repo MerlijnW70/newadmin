@@ -16,13 +16,15 @@ pub fn mentions(haystack: &[String], number: &str) -> bool {
     if wanted.is_empty() {
         return false;
     }
-    (0..haystack.len()).any(|start| {
-        let mut joined = String::new();
-        haystack[start..].iter().any(|token| {
-            joined.push_str(token);
-            joined == wanted
+    (0..haystack.len())
+        .filter_map(|start| haystack.get(start..))
+        .any(|tail| {
+            let mut joined = String::new();
+            tail.iter().any(|token| {
+                joined.push_str(token);
+                joined == wanted
+            })
         })
-    })
 }
 
 pub fn normalize_name(name: &str) -> String {

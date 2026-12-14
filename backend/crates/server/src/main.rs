@@ -68,9 +68,12 @@ async fn run() -> Result<(), String> {
     let (identity, settings) = match config::load() {
         Ok(loaded) => loaded,
         Err(error) => {
-            let _ = tracing_subscriber::fmt()
+            if let Err(init_error) = tracing_subscriber::fmt()
                 .with_writer(std::io::stderr)
-                .try_init();
+                .try_init()
+            {
+                eprintln!("cannot initialize logging: {init_error}");
+            }
             return Err(error.to_string());
         }
     };
@@ -147,7 +150,9 @@ async fn run() -> Result<(), String> {
     )
     .with_graceful_shutdown(async move {
         shutdown_signal().await;
-        let _ = stop.send(true);
+        if let Err(error) = stop.send(true) {
+            tracing::warn!(error = %error, "no background task received the stop signal");
+        }
     })
     .await
     .map_err(|error| format!("server error: {error}"))?;
@@ -231,9 +236,27 @@ fn init_tracing(settings: &Settings) -> Result<(), String> {
     result.map_err(|error| format!("cannot initialize logging: {error}"))
 }
 
+#[derive(Debug, PartialEq, Eq)]
+enum CtrlC {
+    Received,
+    HandlerFailed,
+}
+
+fn ctrl_c_outcome(result: std::io::Result<()>) -> CtrlC {
+    match result {
+        Ok(()) => CtrlC::Received,
+        Err(error) => {
+            tracing::warn!(error = %error, "cannot listen for Ctrl-C; waiting for the other shutdown signal");
+            CtrlC::HandlerFailed
+        }
+    }
+}
+
 async fn shutdown_signal() {
     let ctrl_c = async {
-        let _ = tokio::signal::ctrl_c().await;
+        if ctrl_c_outcome(tokio::signal::ctrl_c().await) == CtrlC::HandlerFailed {
+            std::future::pending::<()>().await;
+        }
     };
     #[cfg(unix)]
     let terminate = async {
@@ -269,6 +292,13 @@ mod tests {
         let live = ai_provider(&settings).unwrap();
         assert_eq!(live.mode(), ai::Mode::Live);
         assert_eq!(live.model(), "claude-opus-5-5");
+    }
+
+    #[test]
+    fn a_received_ctrl_c_stops_and_a_failed_handler_keeps_waiting() {
+        assert_eq!(ctrl_c_outcome(Ok(())), CtrlC::Received);
+        let failed = std::io::Error::other("no signal handler");
+        assert_eq!(ctrl_c_outcome(Err(failed)), CtrlC::HandlerFailed);
     }
 
     #[test]

@@ -50,7 +50,13 @@ impl Reply {
             .iter()
             .find(|c| c.starts_with(&prefix))
             .unwrap();
-        found[prefix.len()..].split(';').next().unwrap().to_string()
+        found
+            .get(prefix.len()..)
+            .unwrap()
+            .split(';')
+            .next()
+            .unwrap()
+            .to_string()
     }
 
     fn is(&self, status: u16) -> &Value {

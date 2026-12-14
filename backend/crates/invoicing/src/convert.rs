@@ -128,7 +128,7 @@ mod tests {
         assert_eq!(ensure_optional(&[a], &[b, c]), Err(unknown_line()));
         assert_eq!(ensure_optional(&[b, a], &[b, c]), Err(unknown_line()));
         let AppError::Validation { fields } = unknown_line() else {
-            unreachable!()
+            panic!()
         };
         let found: Vec<_> = fields
             .iter()

@@ -23,14 +23,11 @@ pub struct Outgoing {
 pub async fn round(db: &Db, outgoing: &Outgoing) -> Result<Vec<Handled>, AppError> {
     let mailer = outgoing.mailer.as_ref();
     let handled = deliver_due(db, &outgoing.key, mailer, &outgoing.from).await;
-    match &handled {
-        Ok(handled) => {
-            for mail in handled {
-                let outcome = mail.outcome.as_str();
-                tracing::info!(id = %mail.id, kind = %mail.kind, outcome, "account mail");
-            }
+    if let Ok(handled) = &handled {
+        for mail in handled {
+            let outcome = mail.outcome.as_str();
+            tracing::info!(id = %mail.id, kind = %mail.kind, outcome, "account mail");
         }
-        Err(error) => tracing::warn!(code = error.code().as_str(), "account mail round failed"),
     }
     handled
 }
@@ -52,7 +49,9 @@ pub async fn run(
                 }
             }
             _ = ticker.tick() => {
-                let _ = round(&db, &outgoing).await;
+                if let Err(error) = round(&db, &outgoing).await {
+                    tracing::warn!(code = error.code().as_str(), "account mail round failed");
+                }
                 rounds += 1;
             }
         }

@@ -217,7 +217,7 @@ async fn r3_the_current_window_uses_the_database_clock() {
     let grant = w.grant().await;
     assert_eq!(hit(w.db(), grant, 1).await.unwrap(), ALLOWED);
     let RateDecision::Limited { retry_after } = hit(w.db(), grant, 1).await.unwrap() else {
-        unreachable!("the second call must be limited");
+        panic!("the second call must be limited");
     };
     assert!((1..=60).contains(&retry_after), "{retry_after}");
     let current: i64 = sqlx::query_scalar(

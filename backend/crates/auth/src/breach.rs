@@ -54,8 +54,12 @@ fn trim_line(line: &[u8]) -> &[u8] {
 
 pub fn parse_hash(line: &[u8]) -> Option<[u8; HASH_CHARS]> {
     let line = trim_line(line);
-    let (hash, count) = match line.iter().position(|&byte| byte == b':') {
-        Some(at) => (&line[..at], Some(&line[at + 1..])),
+    let split = line
+        .iter()
+        .position(|&byte| byte == b':')
+        .and_then(|at| line.split_at_checked(at));
+    let (hash, count) = match split {
+        Some((hash, rest)) => (hash, rest.get(1..)),
         None => (line, None),
     };
     if let Some(count) = count
@@ -69,13 +73,22 @@ pub fn parse_hash(line: &[u8]) -> Option<[u8; HASH_CHARS]> {
         .then(|| hash.map(|byte| byte.to_ascii_uppercase()))
 }
 
+fn hex_digit(nibble: u8) -> u8 {
+    if nibble < 10 {
+        b'0' + nibble
+    } else {
+        b'A' + nibble - 10
+    }
+}
+
 pub fn sha1_hex(password: &str) -> [u8; HASH_CHARS] {
-    const DIGITS: &[u8; 16] = b"0123456789ABCDEF";
     let digest = Sha1::digest(password.as_bytes());
     let mut hex = [0u8; HASH_CHARS];
-    for (at, byte) in digest.iter().enumerate() {
-        hex[2 * at] = DIGITS[usize::from(byte >> 4)];
-        hex[2 * at + 1] = DIGITS[usize::from(byte & 0x0f)];
+    for (pair, byte) in hex.chunks_exact_mut(2).zip(digest.iter()) {
+        if let [high, low] = pair {
+            *high = hex_digit(byte >> 4);
+            *low = hex_digit(byte & 0x0f);
+        }
     }
     hex
 }
@@ -86,8 +99,12 @@ fn last_line(file: &mut File, size: u64) -> Result<Vec<u8>, BreachListError> {
     let mut tail = Vec::new();
     file.read_to_end(&mut tail).map_err(unreadable)?;
     let body = trim_line(&tail);
-    match body.iter().rposition(|&byte| byte == b'\n') {
-        Some(at) => Ok(body[at + 1..].to_vec()),
+    let last = body
+        .iter()
+        .rposition(|&byte| byte == b'\n')
+        .and_then(|at| body.get(at + 1..));
+    match last {
+        Some(last) => Ok(last.to_vec()),
         None if start == 0 => Ok(body.to_vec()),
         None => Err(BreachListError::InvalidLastLine),
     }

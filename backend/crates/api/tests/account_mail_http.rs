@@ -54,7 +54,7 @@ impl Reply {
     fn cookie(&self, name: &str) -> String {
         let prefix = format!("{name}=");
         let found = self.set_cookies.iter().find(|c| c.starts_with(&prefix));
-        let rest = &found.unwrap()[prefix.len()..];
+        let rest = found.unwrap().get(prefix.len()..).unwrap();
         rest.split(';').next().unwrap().to_string()
     }
 
@@ -138,7 +138,7 @@ async fn deliver(db: &Db) -> Vec<OutgoingMail> {
 fn token_in(mail: &OutgoingMail, path: &str) -> String {
     let marker = format!("{TEST_ORIGIN}/{path}#token=");
     let start = mail.text_body.find(&marker).unwrap() + marker.len();
-    let rest = &mail.text_body[start..];
+    let rest = mail.text_body.get(start..).unwrap();
     rest.split_whitespace().next().unwrap().to_string()
 }
 

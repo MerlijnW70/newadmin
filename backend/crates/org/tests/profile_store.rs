@@ -149,7 +149,7 @@ async fn e5_every_field_error_is_reported_at_once() {
     };
     let result = w.update(w.org, R::Owner, 1, input.clone()).await;
     let Err(AppError::Validation { fields }) = result else {
-        unreachable!()
+        panic!()
     };
     let found: Vec<(&str, &str)> = fields
         .iter()

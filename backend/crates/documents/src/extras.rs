@@ -167,7 +167,7 @@ mod tests {
 
     fn errors(kind: Option<DocumentKind>, input: LineInput) -> Found {
         let AppError::Validation { fields } = validate_line_for(kind, &input).unwrap_err() else {
-            unreachable!()
+            panic!()
         };
         fields.into_iter().map(|f| (f.field, f.code)).collect()
     }

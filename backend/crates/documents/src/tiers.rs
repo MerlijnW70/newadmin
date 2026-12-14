@@ -205,7 +205,9 @@ fn tier(index: usize, input: &TierInput, errors: &mut Errors) -> Option<Tier> {
 
 fn ascending(tiers: &[Option<Tier>]) -> bool {
     let quantities: Vec<Quantity> = tiers.iter().flatten().map(|t| t.from_quantity).collect();
-    quantities.windows(2).all(|pair| pair[0] < pair[1])
+    quantities
+        .windows(2)
+        .all(|pair| matches!(pair, [lower, higher] if lower < higher))
 }
 
 pub(crate) fn validate_tiers(

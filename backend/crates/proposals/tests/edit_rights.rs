@@ -130,7 +130,7 @@ fn r6_rights_need_the_creator_or_every_tool() {
     ));
     assert_eq!(PROPOSAL_NOT_YOURS.as_str(), "proposal_not_yours");
     let AppError::Denied { code } = proposal_not_yours() else {
-        unreachable!()
+        panic!()
     };
     assert_eq!(code, PROPOSAL_NOT_YOURS);
 }

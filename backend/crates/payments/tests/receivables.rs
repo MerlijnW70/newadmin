@@ -417,7 +417,7 @@ async fn r5_status_filters_limits_and_tenants() {
         };
         let result = receivables(w.db(), w.org, query).await;
         let Err(AppError::BadRequest { code, .. }) = result else {
-            unreachable!("{result:?}")
+            panic!("expected Err(AppError::BadRequest), got {result:?}")
         };
         assert_eq!(code, "invalid_status");
     }

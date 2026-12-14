@@ -14,7 +14,7 @@ type Found = Vec<(String, &'static str)>;
 
 fn fields<T: std::fmt::Debug>(result: AppResult<T>) -> Found {
     let Err(AppError::Validation { fields }) = result else {
-        unreachable!("{result:?}")
+        panic!("expected Err(AppError::Validation), got {result:?}")
     };
     fields
         .into_iter()

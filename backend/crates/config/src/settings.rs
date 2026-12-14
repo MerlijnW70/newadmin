@@ -136,11 +136,11 @@ impl Settings {
         Ok(Settings {
             bind,
             env,
-            body_limit_bytes: body_limit_bytes as usize,
+            body_limit_bytes,
             request_timeout: Duration::from_secs(timeout_secs),
             log: lookup("APP_LOG").unwrap_or_else(|| "info".to_string()),
             database_url,
-            db_max_connections: db_max_connections as u32,
+            db_max_connections,
             allow_signup,
             rompslomp_base_url,
             import_timeout: Duration::from_secs(import_secs),
@@ -189,17 +189,20 @@ pub(crate) fn service_url(
     })
 }
 
-pub(crate) fn ranged(
+pub(crate) fn ranged<T>(
     lookup: &dyn Fn(&str) -> Option<String>,
     var: &'static str,
-    default: u64,
-    min: u64,
-    max: u64,
-) -> Result<u64, ConfigError> {
+    default: T,
+    min: T,
+    max: T,
+) -> Result<T, ConfigError>
+where
+    T: std::str::FromStr + PartialOrd + fmt::Display + Copy,
+{
     let Some(value) = lookup(var) else {
         return Ok(default);
     };
-    match value.parse::<u64>() {
+    match value.parse::<T>() {
         Ok(number) if (min..=max).contains(&number) => Ok(number),
         _ => Err(ConfigError::InvalidVar {
             var,

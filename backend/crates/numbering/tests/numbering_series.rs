@@ -133,7 +133,7 @@ async fn e7_update_series_is_versioned_and_validated() {
             update(DocumentKind::Invoice, 1, "F{YY}-{SEQ:3}", "yearly"),
         )
         .await;
-    let short = &year[2..];
+    let short = year.get(2..).unwrap();
     let next = format!("F{short}-001");
     let yearly = view(
         DocumentKind::Invoice,

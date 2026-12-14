@@ -13,11 +13,7 @@ pub fn polls(settings: &PeppolSettings) -> bool {
 }
 
 pub async fn round(db: &Db, access_point: &SharedAccessPoint) -> Result<Vec<Handled>, ApError> {
-    let polled = poll_once(db, access_point.as_ref(), BATCH).await;
-    if let Err(error) = &polled {
-        tracing::warn!(error = ?error, "peppol inbound fetch failed");
-    }
-    polled
+    poll_once(db, access_point.as_ref(), BATCH).await
 }
 
 pub async fn run(
@@ -37,7 +33,9 @@ pub async fn run(
                 }
             }
             _ = ticker.tick() => {
-                let _ = round(&db, &access_point).await;
+                if let Err(error) = round(&db, &access_point).await {
+                    tracing::warn!(error = ?error, "peppol inbound fetch failed");
+                }
                 rounds += 1;
             }
         }

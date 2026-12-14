@@ -112,7 +112,13 @@ impl Reply {
         let cookies = self.headers.get_all(header::SET_COOKIE).iter();
         let mut values = cookies.map(|value| value.to_str().unwrap());
         let found = values.find(|cookie| cookie.starts_with(&prefix)).unwrap();
-        found[prefix.len()..].split(';').next().unwrap().to_string()
+        found
+            .get(prefix.len()..)
+            .unwrap()
+            .split(';')
+            .next()
+            .unwrap()
+            .to_string()
     }
 
     fn is(&self, status: u16) -> &Value {

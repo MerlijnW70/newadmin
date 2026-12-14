@@ -204,7 +204,7 @@ mod tests {
 
     fn fails(edit: impl Fn(&mut ClientInput), spec: Spec) {
         let Err(AppError::Validation { fields }) = validate(&with(edit)) else {
-            unreachable!("{spec:?} must fail")
+            panic!("{spec:?} must fail")
         };
         let found: Vec<_> = fields.iter().map(|f| (f.field.as_str(), f.code)).collect();
         assert_eq!(found, [(spec.0, spec.1)]);
@@ -429,7 +429,7 @@ mod tests {
             document_locale: s("fr"),
         };
         let Err(AppError::Validation { fields }) = validate(&input) else {
-            unreachable!()
+            panic!()
         };
         let found: Vec<_> = fields.iter().map(|f| (f.field.as_str(), f.code)).collect();
         let specs = [KIND, NAME, EMAIL, PHONE, VAT, COC, STREET, POSTAL, CITY];

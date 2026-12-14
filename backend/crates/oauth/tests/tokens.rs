@@ -43,7 +43,7 @@ fn params(pairs: &[(&str, &str)]) -> Params {
 fn fails(result: Reply, code: &str) {
     match result {
         Err(Failure::Oauth(error)) => assert_eq!(error.error, code),
-        other => unreachable!("unexpected {other:?}"),
+        other => panic!("expected Err(Failure::Oauth), got {other:?}"),
     }
 }
 
@@ -161,7 +161,7 @@ fn r7_pkce_is_s256_over_unreserved_verifiers() {
     assert!(verify(VERIFIER, CHALLENGE));
     assert!(!verify(VERIFIER, &CHALLENGE.replace('e', "f")));
     assert!(!verify(&VERIFIER.replace('d', "e"), CHALLENGE));
-    let short = &VERIFIER[..42];
+    let short = VERIFIER.get(..42).unwrap();
     assert!(!verify(short, &challenge_of(short)));
     assert_eq!((MIN_LEN, MAX_LEN, METHOD), (43, 128, "S256"));
     for text in ["A".repeat(43), "a-._~".repeat(25) + "xyz", "Z".repeat(128)] {
@@ -280,7 +280,10 @@ async fn r7_e1_a_code_needs_its_verifier_client_and_redirect() {
     let w = World::new().await;
     let code = w.code().await;
     fails(w.redeem(&code, &"A".repeat(43)).await, "invalid_grant");
-    fails(w.redeem(&code, &VERIFIER[..42]).await, "invalid_grant");
+    fails(
+        w.redeem(&code, VERIFIER.get(..42).unwrap()).await,
+        "invalid_grant",
+    );
     let mut pairs = [
         ("grant_type", AUTH_CODE),
         ("code", code.as_str()),

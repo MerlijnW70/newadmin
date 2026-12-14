@@ -270,7 +270,10 @@ impl Parser {
             _ => {}
         }
         if let Some(index) = TOTALS.iter().position(|total| *total == path) {
-            self.draft.totals[index] = Some(self.amount(&self.at(path)?)?);
+            let amount = self.amount(&self.at(path)?)?;
+            if let Some(slot) = self.draft.totals.get_mut(index) {
+                *slot = Some(amount);
+            }
         }
         Ok(())
     }
@@ -376,7 +379,8 @@ impl Parser {
         let draft = self.draft;
         let missing = |path: &str| detailed(FIELD_MISSING, format!("{}/{path}", root.name));
         let [line_total, exclusive, inclusive, payable] = draft.totals;
-        let total = |value: Option<i64>, index: usize| value.ok_or_else(|| missing(TOTALS[index]));
+        let [line_path, exclusive_path, inclusive_path, payable_path] = TOTALS;
+        let total = |value: Option<i64>, path: &str| value.ok_or_else(|| missing(path));
         if draft.lines.is_empty() {
             return Err(missing(root.line));
         }
@@ -404,11 +408,11 @@ impl Parser {
             buyer_reference: draft.buyer_reference,
             payee_iban: draft.payee_iban,
             lines: draft.lines,
-            line_extension_cents: total(line_total, 0)?,
-            tax_exclusive_cents: total(exclusive, 1)?,
+            line_extension_cents: total(line_total, line_path)?,
+            tax_exclusive_cents: total(exclusive, exclusive_path)?,
             tax_cents: draft.tax_cents.ok_or_else(|| missing(TAX_AMOUNT))?,
-            tax_inclusive_cents: total(inclusive, 2)?,
-            payable_cents: total(payable, 3)?,
+            tax_inclusive_cents: total(inclusive, inclusive_path)?,
+            payable_cents: total(payable, payable_path)?,
         })
     }
 }

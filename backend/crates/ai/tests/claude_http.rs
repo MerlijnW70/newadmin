@@ -174,7 +174,7 @@ async fn r3_client_errors_are_internal_with_the_api_error() {
 async fn r3_an_unparseable_200_is_internal() {
     let error = failure(200, "{\"content\": 5}").await;
     let AppError::Internal(message) = &error else {
-        unreachable!("unexpected {error:?}");
+        panic!("expected AppError::Internal(..), got {error:?}");
     };
     assert!(message.starts_with("unreadable AI response: "), "{message}");
 }

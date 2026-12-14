@@ -235,7 +235,7 @@ async fn r4_record_fields_is_a_write_tool_that_is_never_autonomous() {
     };
     let refused = execute(w.db(), human, w.org, R::Owner, update).await;
     let Err(AppError::Validation { fields }) = refused else {
-        unreachable!("{refused:?}")
+        panic!("expected Err(AppError::Validation), got {refused:?}")
     };
     let codes: Vec<(&str, &str)> = fields
         .iter()

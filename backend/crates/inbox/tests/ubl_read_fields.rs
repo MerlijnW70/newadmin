@@ -127,14 +127,18 @@ fn r3_a_missing_field_gives_its_path() {
 fn r3_a_document_without_lines_is_missing_its_line() {
     let start = INVOICE_XML.find("  <cac:InvoiceLine>").unwrap();
     let end = INVOICE_XML.find("</Invoice>").unwrap();
-    let bare = format!("{}{}", &INVOICE_XML[..start], &INVOICE_XML[end..]);
+    let bare = format!(
+        "{}{}",
+        INVOICE_XML.get(..start).unwrap(),
+        INVOICE_XML.get(end..).unwrap()
+    );
     assert_eq!(rejected(&bare), at(FIELD_MISSING, "Invoice/InvoiceLine"));
     let credit_start = CREDIT_XML.find("  <cac:CreditNoteLine>").unwrap();
     let credit_end = CREDIT_XML.find("</CreditNote>").unwrap();
     let credit = format!(
         "{}{}",
-        &CREDIT_XML[..credit_start],
-        &CREDIT_XML[credit_end..]
+        CREDIT_XML.get(..credit_start).unwrap(),
+        CREDIT_XML.get(credit_end..).unwrap()
     );
     let path = "CreditNote/CreditNoteLine";
     assert_eq!(rejected(&credit), at(FIELD_MISSING, path));

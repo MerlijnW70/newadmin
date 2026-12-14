@@ -133,7 +133,7 @@ fn r1_be_enterprise_numbers_pass_mod_97() {
     let mut wrong = zero.clone();
     let last = wrong.pop().unwrap();
     wrong.push(if last == '9' { '0' } else { '9' });
-    let short = &zero[1..];
+    let short = zero.get(1..).unwrap();
     let long = format!("{zero}0");
     let signed = format!("+{short}");
     for value in [wrong.as_str(), short, &long, &signed, "", "01234567ab"] {

@@ -24,7 +24,7 @@ const ATTACH: &str = "mail_attachment_required";
 
 fn fields(error: AppError) -> Fields {
     let AppError::Validation { fields } = error else {
-        unreachable!("{error:?}")
+        panic!("expected AppError::Validation, got {error:?}")
     };
     fields
         .into_iter()
@@ -188,7 +188,7 @@ async fn r6_attachments_are_rendered_once_and_frozen_with_their_hashes() {
     assert_eq!(stored.len(), 2);
     for ((_, bytes, sha), file) in stored.iter().zip(&view.attachments) {
         assert_eq!(sha, &Sha256::digest(bytes).to_vec());
-        assert_eq!(file.size, bytes.len() as i64);
+        assert_eq!(file.size, i64::try_from(bytes.len()).unwrap());
     }
     assert!(stored[0].1.starts_with(b"%PDF-"));
     assert_eq!(stored[1].1, ubl.xml.into_bytes());

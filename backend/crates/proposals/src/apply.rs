@@ -39,9 +39,11 @@ impl Approval {
 
     pub fn audit_input(self, id: Uuid, expected_version: i32, steps: usize) -> Value {
         let mut input = json!({ "id": id, "expected_version": expected_version, "steps": steps });
-        if let Approval::Auto { policy_version, .. } = self {
-            input["approval"] = json!(AUTO_APPROVED);
-            input["policy_version"] = json!(policy_version);
+        if let Approval::Auto { policy_version, .. } = self
+            && let Some(object) = input.as_object_mut()
+        {
+            object.insert("approval".to_string(), json!(AUTO_APPROVED));
+            object.insert("policy_version".to_string(), json!(policy_version));
         }
         input
     }

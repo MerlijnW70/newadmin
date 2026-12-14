@@ -53,7 +53,7 @@ impl Reply {
     fn cookie(&self, name: &str) -> String {
         let prefix = format!("{name}=");
         let found = self.set_cookies.iter().find(|c| c.starts_with(&prefix));
-        let rest = &found.unwrap()[prefix.len()..];
+        let rest = found.unwrap().get(prefix.len()..).unwrap();
         rest.split(';').next().unwrap().to_string()
     }
 
@@ -136,7 +136,12 @@ impl Client {
         let marker = format!("{TEST_ORIGIN}/verify-email#token=");
         let text = &mailer.sent()[0].text_body;
         let start = text.find(&marker).unwrap() + marker.len();
-        let token = text[start..].split_whitespace().next().unwrap();
+        let token = text
+            .get(start..)
+            .unwrap()
+            .split_whitespace()
+            .next()
+            .unwrap();
         let verify = json!({ "token": token });
         let verified = send(app, "POST", "/api/v1/auth/verify-email", "", "", verify).await;
         assert_eq!(verified.status, 204, "{}", verified.body);

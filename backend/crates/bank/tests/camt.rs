@@ -303,9 +303,14 @@ fn files_over_the_limits_are_too_large() {
 fn e1_malformed_input_is_a_clean_invalid_camt() {
     let good = document(Version::V02, &[statement("S", vec![credit("1.00")])]);
     assert!(parse(&good).is_ok());
-    assert_eq!(parse(&good[..good.len() - 20]), invalid("BkToCstmrStmt"));
     assert_eq!(
-        parse(&good[..good.len() / 2]).unwrap_err().code(),
+        parse(good.get(..good.len() - 20).unwrap()),
+        invalid("BkToCstmrStmt")
+    );
+    assert_eq!(
+        parse(good.get(..good.len() / 2).unwrap())
+            .unwrap_err()
+            .code(),
         "invalid_camt"
     );
     assert_eq!(parse(""), invalid("Stmt"));

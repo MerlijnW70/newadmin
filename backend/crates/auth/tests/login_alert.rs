@@ -111,7 +111,7 @@ async fn r5_a_new_device_queues_an_alert_and_a_known_one_does_not() {
     let day = amsterdam(db, "DD-MM-YYYY").await;
     let LoginOutcome::SignedIn(first) = sign_in(db, Some(setup(&key)), &password, None).await
     else {
-        unreachable!("a second factor was asked");
+        panic!("a second factor was asked");
     };
     assert_eq!(alerts(db).await, 1);
     let device = first.device.unwrap();
@@ -185,7 +185,7 @@ async fn r5_a_second_factor_login_on_a_new_device_queues_an_alert() {
     let mut finish = async |device: Option<Token>| -> LoginResult {
         let outcome = sign_in(db, Some(setup(&key)), &password, device).await;
         let LoginOutcome::MfaRequired { challenge, .. } = outcome else {
-            unreachable!("no second factor was asked");
+            panic!("no second factor was asked");
         };
         let code = recovery.next().unwrap();
         complete_mfa(db, Some(&key), &challenge, &code, &ctx())

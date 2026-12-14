@@ -3,6 +3,7 @@
 use std::io::{Cursor, Write};
 use std::time::{Duration, Instant};
 
+use importer::batch::MAX_DOCUMENTS;
 use kernel::codes::SPREADSHEET_TOO_LARGE;
 use kernel::{AppError, FieldError};
 use rompslomp::xlsx::{ExportRow, REQUIRED, read_invoice_export};
@@ -58,7 +59,7 @@ fn export(top: u32, left: u16, rows: &[(u32, u16, &'static str)]) -> Vec<u8> {
     let mut cells: Vec<(u32, u16, &str)> = REQUIRED
         .iter()
         .enumerate()
-        .map(|(index, name)| (top, left + index as u16, *name))
+        .map(|(index, name)| (top, left + u16::try_from(index).unwrap(), *name))
         .collect();
     cells.extend_from_slice(rows);
     sheet(&cells)
@@ -81,6 +82,7 @@ fn e4_a_sparse_sheet_is_refused_without_a_dense_range() {
 #[test]
 fn e4_the_row_cap_admits_a_header_plus_one_over_the_batch() {
     assert_eq!(LAST_ROW, 20_001);
+    assert_eq!(usize::try_from(LAST_ROW).unwrap(), MAX_DOCUMENTS + 1);
     let last = read_invoice_export(&export(0, 0, &[(LAST_ROW, 0, "F-1")])).unwrap();
     assert_eq!(last.len(), 1);
     assert_eq!(last[0].number, "F-1");
@@ -123,7 +125,7 @@ fn r4_an_empty_sheet_misses_its_columns() {
 
 #[test]
 fn e5_a_sixty_mebibyte_entry_is_refused_before_calamine() {
-    let large = vec![b'x'; (60 * MIB) as usize];
+    let large = vec![b'x'; usize::try_from(60 * MIB).unwrap()];
     let bytes = archive(&[("xl/huge.bin", &large, CompressionMethod::Stored)]);
     assert_eq!(check_archive(&bytes), Err(Refusal::TooLarge));
     assert_eq!(read_invoice_export(&bytes), Err(too_large()));
@@ -131,7 +133,7 @@ fn e5_a_sixty_mebibyte_entry_is_refused_before_calamine() {
 
 #[test]
 fn e5_a_compression_ratio_above_two_hundred_is_refused_before_calamine() {
-    let zeros = vec![0u8; MIB as usize];
+    let zeros = vec![0u8; usize::try_from(MIB).unwrap()];
     let bytes = archive(&[("xl/zeros.bin", &zeros, CompressionMethod::Deflated)]);
     assert!(bytes.len() < (MIB / MAX_RATIO) as usize);
     assert_eq!(check_archive(&bytes), Err(Refusal::TooLarge));

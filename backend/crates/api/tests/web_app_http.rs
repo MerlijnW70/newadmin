@@ -27,7 +27,9 @@ struct Build {
 
 impl Drop for Build {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.base);
+        if let Err(error) = fs::remove_dir_all(&self.base) {
+            eprintln!("cannot remove {}: {error}", self.base.display());
+        }
     }
 }
 

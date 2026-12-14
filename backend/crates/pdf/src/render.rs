@@ -52,11 +52,13 @@ pub fn render(layout: &Layout, theme: &PdfTheme) -> Vec<u8> {
     let bold = Ref::new(4);
     let info = Ref::new(5);
     let first = 6;
-    let page_ids: Vec<Ref> = (0..layout.pages.len())
-        .map(|index| Ref::new(first + 2 * index as i32))
+    let page_ids: Vec<Ref> = (0..)
+        .step_by(2)
+        .take(layout.pages.len())
+        .map(|offset| Ref::new(first + offset))
         .collect();
     pdf.catalog(catalog).pages(tree);
-    let count = page_ids.len() as i32;
+    let count: i32 = page_ids.iter().map(|_| 1).sum();
     pdf.pages(tree).kids(page_ids.iter().copied()).count(count);
     let size = theme.page;
     for (page, id) in layout.pages.iter().zip(&page_ids) {

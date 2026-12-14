@@ -31,9 +31,9 @@ impl OauthSettings {
         let refresh = ranged(lookup, REFRESH_TTL_VAR, 30, 1, 90)?;
         let grant = ranged(lookup, GRANT_TTL_VAR, 90, 1, 365)?;
         Ok(OauthSettings {
-            access_ttl_secs: access as u32,
-            refresh_ttl_days: refresh as u32,
-            grant_ttl_days: grant as u32,
+            access_ttl_secs: access,
+            refresh_ttl_days: refresh,
+            grant_ttl_days: grant,
         })
     }
 }

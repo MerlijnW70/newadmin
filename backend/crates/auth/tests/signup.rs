@@ -136,7 +136,7 @@ async fn e5_duplicate_email_and_shared_org_names() {
     )
     .await;
     let Err(AppError::Conflict { code, .. }) = again else {
-        unreachable!("duplicate email must conflict");
+        panic!("duplicate email must conflict");
     };
     assert_eq!(code, "email_taken");
     assert_eq!(count(db, "SELECT count(*) FROM organizations").await, 1);
@@ -162,7 +162,7 @@ async fn e6_validation_lists_every_failing_field() {
     let Err(AppError::Validation { fields }) =
         signup(db, &PasswordPolicy::default(), None, bad, &CX).await
     else {
-        unreachable!("invalid input must fail validation");
+        panic!("invalid input must fail validation");
     };
     let names: Vec<&str> = fields.iter().map(|f| f.field.as_str()).collect();
     assert_eq!(names, vec!["email", "password"]);

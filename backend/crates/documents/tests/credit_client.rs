@@ -105,7 +105,7 @@ async fn e6_a_credit_note_keeps_the_client_of_its_invoice() {
     let moved = w.run(update(&note, header(other, None))).await;
     assert_eq!(moved, Err(credit_note_client()));
     let AppError::Validation { fields } = credit_note_client() else {
-        unreachable!()
+        panic!()
     };
     assert_eq!(fields[0].field, "client_id");
     assert_eq!(fields[0].code, CREDIT_NOTE_CLIENT);
