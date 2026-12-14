@@ -131,14 +131,14 @@
       </header>
       <main class="w-full max-w-[120rem] mx-auto px-4 sm:px-8 xl:px-12 py-6">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
-        <!-- Klantpagina: één blok met tabs (aandacht als er iets te doen is, klantgegevens, vestigingen, documenten,
-             betalingen, tijdlijn). De gekozen tab staat in de URL (?tab=…), net als filter, sortering, zoekterm, periode en pagina
+        <!-- Klantpagina: één blok met tabs (aandacht als er iets te doen is, basis, contactpersonen, vestigingen, documenten,
+             betalingen, tijdlijn). De gekozen tab staat in de URL (?tab=…; het oude tab=gegevens opent Basis), net als filter, sortering, zoekterm, periode en pagina
              van de documentenlijst; terugkomen van een document opent dus weer de lijst zoals je hem achterliet.
              Een klant kan honderden documenten hebben: lijsten tonen 25 regels per keer; sorteren, filteren en zoeken werken op de hele set
              (in de echte app op de server). Voorbeeld van een klant met één vestiging: ?vestigingen=1 -->
 
         <!-- Eén blok met tabs. Tabs volgen het WAI-ARIA-patroon: ←/→ (en Home/End) wisselen van tab.
-             Klantgegevens en vestigingen: klik op een waarde (of het potlood) om die ter plekke te wijzigen. Enter of Opslaan bewaart,
+             Basis, contactpersonen en vestigingen: klik op een waarde of regel (of het potlood) om die ter plekke te wijzigen. Enter of Opslaan bewaart,
              Escape of Annuleren annuleert. Er staat steeds maar één veld open. -->
         <!-- Klantkop: alleen de naam (plus een klein "Gearchiveerd" als dat zo is). Volgt de gegevens via renderHead(). -->
         <div id="client-head" class="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -148,7 +148,8 @@
         <section id="client-tabs" aria-label="Klant" class="rounded-xl border border-slate-200 bg-white">
           <div role="tablist" aria-label="Klant" class="flex flex-wrap gap-x-6 border-b border-slate-200 px-5 text-[0.9375rem]">
             <button type="button" role="tab" id="tab-aandacht" aria-controls="panel-aandacht" data-tab="aandacht" class="tab-btn -mb-px inline-flex items-center gap-1.5 border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700">Aandacht <span data-attention-count class="inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-rose-500 px-1 text-[0.75rem] font-medium leading-none text-white tabular-nums"></span></button>
-            <button type="button" role="tab" id="tab-gegevens" aria-controls="panel-gegevens" data-tab="gegevens" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700">Klantgegevens</button>
+            <button type="button" role="tab" id="tab-basis" aria-controls="panel-basis" data-tab="basis" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700">Basis</button>
+            <button type="button" role="tab" id="tab-contactpersonen" aria-controls="panel-contactpersonen" data-tab="contactpersonen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700">Contactpersonen</button>
             <button type="button" role="tab" id="tab-vestigingen" aria-controls="panel-vestigingen" data-tab="vestigingen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700">Vestigingen</button>
             <button type="button" role="tab" id="tab-documenten" aria-controls="panel-documenten" data-tab="documenten" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700">Documenten</button>
             <button type="button" role="tab" id="tab-betalingen" aria-controls="panel-betalingen" data-tab="betalingen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700">Betalingen</button>
@@ -173,7 +174,7 @@
             </ul>
           </div>
 
-          <div id="panel-gegevens" data-panel="gegevens" role="tabpanel" aria-labelledby="tab-gegevens" tabindex="0" class="focus:outline-none">
+          <div id="panel-basis" data-panel="basis" role="tabpanel" aria-labelledby="tab-basis" tabindex="0" class="focus:outline-none">
             <!-- Drie groepen (Facturatie, Contact, Bedrijf): naast elkaar vanaf xl, daaronder gestapeld. Elke regel: label links, waarde rechts.
                  Wijzigbare waarden: hele waardecel is klikbaar (lichte achtergrond en potlood bij hover/focus); alleen-lezen regels reageren niet. -->
             <div id="fields" class="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-x-10 2xl:gap-x-16 gap-y-6 px-5 pt-5 pb-4"></div>
@@ -184,6 +185,21 @@
               <span title="Kan niet: deze klant heeft documenten. Archiveer de klant in plaats daarvan."><button type="button" disabled aria-describedby="delete-reason" class="text-slate-400 cursor-not-allowed">Klant verwijderen</button><span id="delete-reason" class="sr-only">Kan niet: deze klant heeft documenten. Archiveer de klant in plaats daarvan.</span></span>
             </div>
             <p id="saved-status" class="sr-only" aria-live="polite"></p>
+          </div>
+
+          <!-- Contactpersonen: klik op een regel om die ter plekke te wijzigen (rollen via vinkjes). Precies één hoofdcontact.
+               Verwijderen kan zonder bevestiging: de regel blijft even staan met "Ongedaan maken". -->
+          <div id="panel-contactpersonen" data-panel="contactpersonen" role="tabpanel" aria-labelledby="tab-contactpersonen" tabindex="0" hidden class="focus:outline-none">
+            <div class="flex flex-wrap items-center justify-end gap-4 px-5 pt-4">
+              <button type="button" data-add-contact class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Contactpersoon</button>
+            </div>
+            <div class="mt-3 overflow-x-auto xl:overflow-visible">
+              <table class="w-full min-w-[56rem] table-fixed text-[0.875rem]">
+                <colgroup id="ct-cols"></colgroup>
+                <thead id="ct-head" class="text-[0.75rem] font-medium uppercase tracking-wide text-slate-400 text-left"></thead>
+                <tbody id="ct-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
           </div>
 
           <div id="panel-vestigingen" data-panel="vestigingen" role="tabpanel" aria-labelledby="tab-vestigingen" tabindex="0" hidden class="focus:outline-none">
@@ -395,7 +411,9 @@
       { date: "2021-06-30", time: "09:12", type: "change", text: "Betaaltermijn gewijzigd van 14 naar 30 dagen", by: "Door Sanne de Vries" },
       { date: "2022-03-08", time: "14:05", type: "change", text: "Vestiging Werkplaats Assen toegevoegd", by: "Door Pieter Smit" },
       { date: "2023-05-15", time: "10:41", type: "change", text: "E-mail voor facturen gewijzigd van administratie@example.com naar facturen@example.com", by: "Door Sanne de Vries" },
-      { date: "2024-02-19", time: "16:20", type: "change", text: "Contactpersoon gewijzigd naar Femke Bakker", by: "Door Pieter Smit" },
+      { date: "2023-05-15", time: "10:44", type: "change", text: "Contactpersoon Lotte Visser toegevoegd", by: "Door Sanne de Vries" },
+      { date: "2024-02-19", time: "16:20", type: "change", text: "Hoofdcontact gewijzigd naar Femke Bakker", by: "Door Pieter Smit" },
+      { date: "2025-09-02", time: "11:15", type: "change", text: "Contactpersoon Ruud Hoekstra gewijzigd", by: "Door Pieter Smit" },
       { date: "2026-03-28", time: "09:02", type: "pay", text: "Betaling € 6.925,00 gekoppeld aan F-2026-0003", by: "Door Sanne de Vries" },
       { date: "2026-09-14", time: "13:48", type: "doc", text: "F-2026-0008 uitgegeven en verstuurd per e-mail", by: "Door Sanne de Vries" },
       { date: "2026-10-10", time: "08:31", type: "ai", text: "Betaling € 9.680,00 gekoppeld aan F-2026-0008", by: "Bevestigd door Sanne de Vries" },
@@ -412,13 +430,20 @@
 
     // ---------- Gedeeld: sorteerbare kolomkoppen (klik: oplopend of aflopend, nogmaals: omgekeerd, derde keer: standaard) ----------
     const SORT_ICON = '<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg>';
+    function sortBtn(c, st) {
+      const on = st.sortKey === c.key;
+      return `<button type="button" data-sort="${c.key}" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700 ${on ? "text-slate-700" : ""}">${c.label}${SORT_ICON.replace('class="h-3.5 w-3.5 opacity-0', `style="${on && st.sortDir < 0 ? "transform:rotate(180deg)" : ""}" class="h-3.5 w-3.5 ${on ? "text-indigo-600" : "opacity-0"}`)}</button>`;
+    }
+    // Kolom met c.sub: twee sorteerknoppen in één kop (bijv. Naam / Functie); c.nosort: alleen een label
     function headRow(cols, st) {
       return "<tr>" + cols.map((c, i) => {
-        const on = st.sortKey === c.key;
+        const on = [c, c.sub].find((x) => x && st.sortKey === x.key);
         const aria = on ? (st.sortDir > 0 ? "ascending" : "descending") : "none";
         const pad = i === 0 ? "pl-5 pr-3" : i === cols.length - 1 ? "pl-3 pr-5" : "px-3";
-        return `<th scope="col" aria-sort="${aria}" class="sticky top-14 z-[1] bg-slate-50 ${pad} py-2.5 font-medium border-b border-slate-100 ${c.right ? "text-right" : ""}">
-          <button type="button" data-sort="${c.key}" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700 ${on ? "text-slate-700" : ""}">${c.label}${SORT_ICON.replace('class="h-3.5 w-3.5 opacity-0', `style="${on && st.sortDir < 0 ? "transform:rotate(180deg)" : ""}" class="h-3.5 w-3.5 ${on ? "text-indigo-600" : "opacity-0"}`)}</button></th>`;
+        const inner = c.nosort ? `<span class="uppercase tracking-wide">${c.label}</span>`
+          : sortBtn(c, st) + (c.sub ? `<span class="mr-1.5 text-slate-300" aria-hidden="true">/</span>${sortBtn(c.sub, st)}` : "");
+        return `<th scope="col"${c.nosort ? "" : ` aria-sort="${aria}"`} class="sticky top-14 z-[1] bg-slate-50 ${pad} py-2.5 font-medium border-b border-slate-100 ${c.right ? "text-right" : ""}">
+          ${inner}</th>`;
       }).join("") + "</tr>";
     }
     function cycleSort(st, key, cols) {
@@ -468,15 +493,16 @@
       { key: "status", label: "Status", type: "text", get: (d) => d.status },
     ];
     // Standaard: wat aandacht vraagt eerst (Open als er iets open staat), nieuwste bovenaan. Stand komt uit de URL (terugkomen = zelfde weergave).
-    // Tab ook uit de URL; zonder tab maar met lijst-parameters (terug van een document) opent Documenten, anders altijd Klantgegevens.
+    // Tab ook uit de URL; zonder tab maar met lijst-parameters (terug van een document) opent Documenten, anders altijd Basis.
     const params = new URLSearchParams(location.search);
     // Aandacht bestaat alleen als er iets te doen is; dan staat die als eerste tab (badge = aantal regels), maar is niet de standaardtab
     const attentionCount = document.querySelectorAll("#attention-list > li").length;
     document.querySelector("[data-attention-count]").textContent = attentionCount;
     if (!attentionCount) { document.getElementById("tab-aandacht").remove(); document.getElementById("panel-aandacht").remove(); }
-    const TABS = [...(attentionCount ? ["aandacht"] : []), "gegevens", "vestigingen", "documenten", "betalingen", "tijdlijn"];
+    const TABS = [...(attentionCount ? ["aandacht"] : []), "basis", "contactpersonen", "vestigingen", "documenten", "betalingen", "tijdlijn"];
     const DOC_PARAMS = ["filter", "sort", "q", "periode", "pagina"];
-    let tab = TABS.includes(params.get("tab")) ? params.get("tab") : DOC_PARAMS.some((k) => params.has(k)) ? "documenten" : "gegevens";
+    const tabParam = params.get("tab") === "gegevens" ? "basis" : params.get("tab"); // oude naam blijft werken
+    let tab = TABS.includes(tabParam) ? tabParam : DOC_PARAMS.some((k) => params.has(k)) ? "documenten" : "basis";
     const ONE_BRANCH_DEMO = params.get("vestigingen") === "1";
     const docSt = { filter: DOCS.some((d) => d.open > 0) ? "open" : "alle", q: "", period: "alle", sortKey: null, sortDir: -1, pages: 1 };
     if (CHIPS.some(([k]) => k === params.get("filter"))) docSt.filter = params.get("filter");
@@ -637,15 +663,16 @@
       renderLog();
     }
 
-    // ---------- Gegevens: drie groepen, direct bewerken, één veld tegelijk ----------
+    // ---------- Basis: drie groepen, direct bewerken, één veld tegelijk ----------
     const GROUPS = [["facturatie", "Facturatie"], ["contact", "Contact"], ["bedrijf", "Bedrijf"]];
+    // "Facturen naar": de contactpersonen met de rol Facturen; zonder zo iemand het e-mailadres van de klant zelf (dit veld)
     const FIELDS = [
-      { key: "email", group: "facturatie", label: "E-mail voor facturen", type: "email", value: "facturen@example.com" },
+      { key: "email", group: "facturatie", label: "Facturen naar", type: "email", value: "facturen@example.com" },
       { key: "term", group: "facturatie", label: "Betaaltermijn", type: "number", value: "30", suffix: "dagen" },
       { key: "lang", group: "facturatie", label: "Documenttaal", type: "select", options: ["Nederlands", "Engels", "Duits", "Frans"], value: "Nederlands" },
       { key: "peppol", group: "facturatie", label: "Peppol", special: true },
-      { key: "contact", group: "contact", label: "Contactpersoon", type: "text", value: "Femke Bakker" },
-      { key: "phone", group: "contact", label: "Telefoon", type: "tel", value: "050 000 1234" },
+      { key: "primary", group: "contact", label: "Hoofdcontact", special: true },
+      { key: "phone", group: "contact", label: "Telefoon algemeen", type: "tel", value: "050 000 1234" },
       { key: "addr", group: "contact", label: "Adres", special: true }, // alleen bij precies één vestiging
       { key: "branches", group: "contact", label: "Vestigingen", special: true }, // alleen bij meer dan één vestiging
       { key: "name", group: "bedrijf", label: "Naam", type: "text", value: "Testbedrijf Noord BV" },
@@ -661,6 +688,27 @@
       { name: "Werkplaats Assen", street: "Stationsplein 4", zip: "9401 LB", city: "Assen", country: "Nederland", email: "werkplaats.assen@example.com" },
     ];
     if (ONE_BRANCH_DEMO) BRANCHES.length = 1;
+    // Contactpersonen: vestiging "" = niet aan een vestiging gebonden (Alle). Rollen bepalen wie welke mail krijgt; precies één hoofdcontact.
+    const ROLES = [["facturen", "Facturen"], ["offertes", "Offertes"], ["herinneringen", "Herinneringen"]];
+    const CONTACTS = [
+      { id: "c1", name: "Femke Bakker", title: "Officemanager", email: "femke.bakker@example.com", phone: "050 000 1240", branch: "Kantoor Groningen", primary: true, roles: { facturen: false, offertes: true, herinneringen: false } },
+      { id: "c2", name: "Lotte Visser", title: "Crediteurenadministratie", email: "facturen@example.com", phone: "050 000 1241", branch: "", primary: false, roles: { facturen: true, offertes: false, herinneringen: true } },
+      { id: "c3", name: "Ruud Hoekstra", title: "Financieel controller", email: "ruud.hoekstra@example.com", phone: "06 0000 1242", branch: "", primary: false, roles: { facturen: true, offertes: false, herinneringen: false } },
+      { id: "c4", name: "Johan de Boer", title: "Bedrijfsleider werkplaats", email: "johan.deboer@example.com", phone: "0592 000 345", branch: "Werkplaats Assen", primary: false, roles: { facturen: false, offertes: true, herinneringen: false } },
+      { id: "c5", name: "Anouk Meijer", title: "Inkoper", email: "anouk.meijer@example.com", phone: "", branch: "Kantoor Groningen", primary: false, roles: { facturen: false, offertes: false, herinneringen: false } },
+    ];
+    let contactSeq = CONTACTS.length;
+    const liveContacts = () => CONTACTS.filter((c) => !c.removed && !c.isNew);
+    const byName = (a, b) => a.name.localeCompare(b.name, "nl");
+    const invoiceContacts = () => liveContacts().filter((c) => c.roles.facturen && c.email).sort(byName);
+    const contactBranch = (c) => BRANCHES.some((b) => b.name === c.branch) ? c.branch : "";
+    const andList = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " en " + a[a.length - 1];
+    // Waar gaan facturen van een vestiging heen: eigen e-mailadres, anders de factuurcontacten (van die vestiging of Alle), anders het adres van de klant
+    function branchInvoiceTo(b) {
+      if (b.email) return { text: b.email, own: true };
+      const cs = invoiceContacts().filter((c) => !contactBranch(c) || c.branch === b.name);
+      return { text: cs.length ? andList(cs.map((c) => c.name)) : FIELDS.find((f) => f.key === "email").value, own: false, ph: cs.length ? cs[0].email : FIELDS.find((f) => f.key === "email").value };
+    }
     let editing = null, justSaved = null, savedTimer = null;
     const PENCIL = '<svg class="h-3.5 w-3.5 shrink-0 text-slate-400 opacity-0 group-hover/val:opacity-100 group-focus-visible/val:opacity-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z" /></svg>';
     const SAVED = '<span class="ml-1 font-normal text-emerald-700">Opgeslagen</span>';
@@ -699,9 +747,22 @@
           ${PEPPOL.justChecked ? '<span class="ml-auto text-[0.8125rem] text-emerald-700">Gecontroleerd</span>' : `<button type="button" data-peppol-recheck class="ml-auto sr-only group-hover/row:not-sr-only focus:not-sr-only ${QUIET_ACTION}">Opnieuw controleren</button>`}
         </div>`);
     }
+    const LINK = "text-left text-slate-900 underline decoration-slate-300 underline-offset-2 hover:decoration-slate-600";
+    function renderPrimary(f) {
+      const p = liveContacts().find((c) => c.primary);
+      return row(f.label, `<div class="${CELL}">${p ? `<button type="button" data-goto-contact="${p.id}" class="${LINK}">${esc(p.name)}</button>` : `<button type="button" data-add-contact class="${QUIET_ACTION}">Contactpersoon toevoegen</button>`}</div>`);
+    }
+    // Facturen naar met factuurcontacten: naam en e-mail per regel; klikken opent Contactpersonen op de eerste
+    function renderInvoiceTo(f, list) {
+      return row(f.label, `<button type="button" data-goto-contact="${list[0].id}" aria-label="${f.label} wijzigen" class="group/val flex w-full min-h-9 items-start gap-2 rounded-md px-2 py-1.5 text-left text-[0.9375rem] text-slate-900 hover:bg-slate-50 focus:outline-none focus-visible:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-500/30">
+          <span class="min-w-0 flex-1 space-y-0.5">${list.map((c) => `<span class="block break-words"><span class="mr-2">${esc(c.name)}</span><span class="text-slate-500">${esc(c.email)}</span></span>`).join("")}</span>
+          <span class="ml-auto pl-1 pt-1">${PENCIL}</span></button>`);
+    }
     function renderField(f) {
       if (f.key === "addr") return renderAddr(f);
       if (f.key === "peppol") return renderPeppol(f);
+      if (f.key === "primary") return renderPrimary(f);
+      if (f.key === "email" && invoiceContacts().length) return renderInvoiceTo(f, invoiceContacts());
       if (f.key === "branches") return row(f.label, `<div class="${CELL}"><button type="button" data-goto-tab="vestigingen" class="text-slate-900 underline decoration-slate-300 underline-offset-2 hover:decoration-slate-600">${BRANCHES.length} vestigingen</button></div>`);
       if (f.readonly) return row(f.label, `<div class="${CELL} ${f.quiet ? "text-slate-500" : "text-slate-900"} tabular-nums"${f.title ? ` title="${f.title}"` : ""}>${esc(f.value)}</div>`);
       if (editing === f.key) {
@@ -722,14 +783,13 @@
       document.getElementById("note-field").innerHTML = renderField(FIELDS.find((f) => f.key === "note"));
     }
     function renderBranches() {
-      const mainEmail = FIELDS.find((f) => f.key === "email").value;
       document.getElementById("branches").innerHTML = BRANCHES.map((b, i) => {
-        const key = "branch:" + i;
+        const key = "branch:" + i, to = branchInvoiceTo({ ...b, email: "" });
         if (editing === key) {
           return `<li class="py-3"><form data-edit-form="${key}" novalidate>
             <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-3">
               ${branchInput(b, "name", "Naam vestiging", "xl:col-span-2")}${branchInput(b, "street", "Straat en huisnummer", "xl:col-span-2")}${branchInput(b, "zip", "Postcode")}${branchInput(b, "city", "Plaats")}
-              ${branchInput(b, "country", "Land")}${branchInput(b, "email", "E-mail voor facturen", "xl:col-span-3", mainEmail)}
+              ${branchInput(b, "country", "Land")}${branchInput(b, "email", "E-mail voor facturen", "xl:col-span-3", to.ph)}
               ${i > 0 ? `<label class="flex items-end gap-2 pb-2 text-[0.875rem] text-slate-700 xl:col-span-2"><input data-b="main" type="checkbox" class="h-4 w-4 rounded border-slate-300" /> Hoofdvestiging maken</label>` : ""}
             </div>
             <div class="mt-3 flex items-center gap-2">${saveBtn}${cancelBtn}<p data-error class="hidden text-[0.8125rem] text-rose-700"></p></div>
@@ -738,12 +798,153 @@
         return `<li><button type="button" data-edit="${key}" aria-label="Vestiging ${esc(b.name)} wijzigen" class="group/val grid w-full grid-cols-1 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_minmax(0,1fr)_1rem] items-baseline gap-x-6 gap-y-0.5 py-2.5 text-left hover:bg-slate-50 -mx-2 px-2 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">
           <span class="min-w-0 font-medium">${esc(b.name)}${i === 0 ? ' <span class="ml-1 text-[0.75rem] font-normal text-slate-500">Hoofdvestiging</span>' : ""}${justSaved === key ? " " + SAVED.replace("font-normal", "text-[0.75rem] font-normal") : ""}</span>
           <span class="min-w-0 text-slate-600">${esc(addrLine(b))}</span>
-          <span class="min-w-0 truncate text-[0.875rem] ${b.email ? "text-slate-600" : "text-slate-400"}">${b.email ? "Facturen naar " + esc(b.email) : "Facturen naar " + esc(mainEmail)}</span>
+          <span class="min-w-0 truncate text-[0.875rem] ${b.email ? "text-slate-600" : "text-slate-400"}">Facturen naar ${esc(b.email || to.text)}</span>
           ${PENCIL}</button></li>`;
       }).join("");
       // De tab Vestigingen bestaat alleen bij meer dan één vestiging
       document.getElementById("tab-vestigingen").hidden = BRANCHES.length < 2;
-      if (BRANCHES.length < 2 && tab === "vestigingen") showTab("gegevens");
+      if (BRANCHES.length < 2 && tab === "vestigingen") showTab("basis");
+    }
+
+    // ---------- Contactpersonen: tabel, sorteerbaar; regel klikken = ter plekke wijzigen ----------
+    const CONTACT_COLS = [
+      { key: "naam", label: "Naam", type: "text", get: (c) => c.name },
+      { key: "functie", label: "Functie", type: "text", get: (c) => c.title },
+      { key: "email", label: "E-mail", type: "text", get: (c) => c.email },
+      { key: "vestiging", label: "Vestiging", type: "text", get: (c) => contactBranch(c) || "Alle" },
+    ];
+    const ctSt = { sortKey: null, sortDir: 1, pages: 1 };
+    // Standaard: nieuw bovenaan, dan het hoofdcontact, dan op naam
+    const ctDefault = (a, b) => (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0) || (b.primary ? 1 : 0) - (a.primary ? 1 : 0) || byName(a, b);
+    const PILL = "whitespace-nowrap rounded-full px-2 py-0.5 text-[0.75rem] font-medium";
+    const ROW_PENCIL = '<svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z" /></svg>';
+    const ctInput = (c, k, label, type = "text") => `<label class="block min-w-0"><span class="text-[0.75rem] font-medium text-slate-500">${label}</span><input data-c="${k}" type="${type}" value="${esc(c[k])}" class="${inputCls} mt-1 w-full" /></label>`;
+    const ctCheck = (k, label, on, disabled, title) => `<label class="inline-flex items-center gap-2 ${disabled ? "text-slate-500" : ""}"${title ? ` title="${title}"` : ""}><input data-c="${k}" type="checkbox" ${on ? "checked" : ""} ${disabled ? "disabled" : ""} class="h-4 w-4 rounded border-slate-300" />${label}</label>`;
+    function renderContacts() {
+      const multi = BRANCHES.length > 1;
+      const cols = [{ ...CONTACT_COLS[0], sub: CONTACT_COLS[1] }, CONTACT_COLS[2], { key: "tel", label: "Telefoon", nosort: true },
+        ...(multi ? [CONTACT_COLS[3]] : []), { key: "rollen", label: "Rollen", nosort: true }, { key: "x", label: "", nosort: true }];
+      const n = cols.length;
+      document.getElementById("ct-cols").innerHTML = `<col /><col /><col class="w-[10rem]" />${multi ? '<col class="w-[12rem]" />' : ""}<col class="w-[22rem]" /><col class="w-[3.5rem]" />`;
+      document.getElementById("ct-head").innerHTML = headRow(cols, ctSt);
+      const set = CONTACTS.slice().sort((a, b) => compare(CONTACT_COLS, ctSt, a, b, ctDefault));
+      document.getElementById("ct-body").innerHTML = set.map((c) => {
+        const key = "contact:" + c.id;
+        if (c.removed) return `<tr><td colspan="${n}" class="px-5 py-3.5"><span class="text-slate-500">${esc(c.name)} verwijderd</span><button type="button" data-undo-contact="${c.id}" class="ml-4 ${QUIET_ACTION}">Ongedaan maken</button></td></tr>`;
+        if (editing === key) {
+          const others = liveContacts().some((x) => x !== c);
+          return `<tr class="bg-slate-50/60"><td colspan="${n}" class="px-5 py-4"><form data-edit-form="${key}" novalidate>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-3">
+              ${ctInput(c, "name", "Naam")}${ctInput(c, "title", "Functie")}${ctInput(c, "email", "E-mail", "email")}${ctInput(c, "phone", "Telefoon", "tel")}
+              ${multi ? `<label class="block min-w-0"><span class="text-[0.75rem] font-medium text-slate-500">Vestiging</span><select data-c="branch" class="${inputCls} mt-1 w-full"><option value="">Alle</option>${BRANCHES.map((b) => `<option ${contactBranch(c) === b.name ? "selected" : ""}>${esc(b.name)}</option>`).join("")}</select></label>` : ""}
+            </div>
+            <fieldset class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-[0.875rem] text-slate-700"><legend class="sr-only">Rollen</legend>
+              ${ctCheck("primary", "Hoofdcontact", c.primary || !others, c.primary || !others, c.primary ? "Maak iemand anders hoofdcontact om dit te wijzigen" : "")}
+              ${ROLES.map(([k, t]) => ctCheck(k, t, c.roles[k], false)).join("")}
+            </fieldset>
+            <div class="mt-3 flex flex-wrap items-center gap-2">${saveBtn}${cancelBtn}<p data-error class="hidden text-[0.8125rem] text-rose-700"></p>
+              ${c.isNew ? "" : `<button type="button" data-delete-contact="${c.id}" ${c.primary ? 'disabled title="Maak eerst iemand anders hoofdcontact"' : ""} class="ml-auto text-[0.8125rem] ${c.primary ? "text-slate-300 cursor-not-allowed" : "text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-rose-700"}">Verwijderen</button>`}</div>
+          </form></td></tr>`;
+        }
+        const pills = (c.primary ? [`<span class="${PILL} bg-white text-slate-800 ring-1 ring-inset ring-slate-300">Hoofdcontact</span>`] : [])
+          .concat(ROLES.filter(([k]) => c.roles[k]).map(([, t]) => `<span class="${PILL} bg-slate-100 text-slate-600">${t}</span>`));
+        return `<tr data-contact-row="${c.id}" class="group/val cursor-pointer transition-colors hover:bg-slate-50">
+          <td class="pl-5 pr-3 py-2.5"><div class="truncate font-medium text-slate-900">${esc(c.name)}${justSaved === key ? " " + SAVED.replace("font-normal", "text-[0.75rem] font-normal") : ""}</div><div class="truncate text-[0.8125rem] text-slate-500">${c.title ? esc(c.title) : "&nbsp;"}</div></td>
+          <td class="px-3 py-2.5 truncate ${c.email ? "text-slate-700" : "text-slate-300"}" title="${esc(c.email)}">${c.email ? esc(c.email) : "—"}</td>
+          <td class="px-3 py-2.5 truncate tabular-nums ${c.phone ? "text-slate-600" : "text-slate-300"}">${c.phone ? esc(c.phone) : "—"}</td>
+          ${multi ? `<td class="px-3 py-2.5 truncate ${contactBranch(c) ? "text-slate-600" : "text-slate-400"}">${esc(contactBranch(c) || "Alle")}</td>` : ""}
+          <td class="px-3 py-2"><div class="flex flex-wrap gap-1.5">${pills.join("")}</div></td>
+          <td class="pl-3 pr-5 py-2 text-right"><button type="button" data-edit="${key}" aria-label="Contactpersoon ${esc(c.name)} wijzigen" class="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 opacity-0 group-hover/val:opacity-100 focus:opacity-100 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">${ROW_PENCIL}</button></td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="${n}" class="px-5 py-10 text-center text-slate-500">Geen contactpersonen</td></tr>`;
+    }
+    document.getElementById("ct-head").addEventListener("click", (e) => { const b = e.target.closest("[data-sort]"); if (b) { cycleSort(ctSt, b.dataset.sort, CONTACT_COLS); renderContacts(); } });
+    function contactError(form, k, msg) {
+      const p = form.querySelector("[data-error]");
+      p.textContent = msg; p.classList.remove("hidden");
+      for (const el of form.querySelectorAll("[aria-invalid]")) { el.removeAttribute("aria-invalid"); el.classList.remove("border-rose-400"); }
+      const input = form.querySelector(`[data-c="${k}"]`);
+      input.setAttribute("aria-invalid", "true"); input.classList.add("border-rose-400"); input.focus();
+    }
+    function saveContact(form) {
+      const c = CONTACTS.find((x) => x.id === form.dataset.editForm.split(":")[1]);
+      const val = (k) => { const el = form.querySelector(`[data-c="${k}"]`); return el ? el.value.trim() : null; };
+      const chk = (k) => form.querySelector(`[data-c="${k}"]`).checked;
+      const next = { name: val("name"), title: val("title"), email: val("email"), phone: val("phone"), branch: val("branch") ?? c.branch,
+        roles: Object.fromEntries(ROLES.map(([k]) => [k, chk(k)])) };
+      if (!next.name) return contactError(form, "name", "Naam is verplicht");
+      if (next.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(next.email)) return contactError(form, "email", "Dit is geen geldig e-mailadres");
+      const roleNames = ROLES.filter(([k]) => next.roles[k]).map(([, t]) => t);
+      if (!next.email && roleNames.length) return contactError(form, "email", `E-mail is nodig voor ${andList(roleNames)}`);
+      const wasNew = c.isNew;
+      const changed = JSON.stringify(next) !== JSON.stringify({ name: c.name, title: c.title, email: c.email, phone: c.phone, branch: c.branch, roles: c.roles });
+      Object.assign(c, next); delete c.isNew;
+      // Precies één hoofdcontact: een ander aanvinken verplaatst het
+      const old = CONTACTS.find((x) => x.primary && x !== c && !x.removed);
+      const makePrimary = !c.primary && (chk("primary") || !old);
+      editing = null;
+      if (wasNew) addEvent(`Contactpersoon ${c.name} toegevoegd`);
+      else if (changed) addEvent(`Contactpersoon ${c.name} gewijzigd`);
+      if (makePrimary) {
+        if (old) old.primary = false;
+        c.primary = true;
+        if (old) addEvent(`Hoofdcontact gewijzigd van ${old.name} naar ${c.name}`);
+      }
+      if (wasNew || changed || makePrimary) flashSaved("contact:" + c.id, "Contactpersoon");
+      stopEdit("contact:" + c.id);
+    }
+    function addContact() {
+      stopEdit();
+      const c = { id: "c" + ++contactSeq, name: "", title: "", email: "", phone: "", branch: "", primary: false, roles: { facturen: false, offertes: false, herinneringen: false }, isNew: true };
+      CONTACTS.push(c);
+      editing = "contact:" + c.id;
+      showTab("contactpersonen");
+      renderData();
+    }
+    // Verwijderen zonder bevestiging; de regel blijft 10 seconden staan met "Ongedaan maken"
+    function deleteContact(id) {
+      const c = CONTACTS.find((x) => x.id === id);
+      if (!c || c.primary) return;
+      editing = null;
+      c.removed = true;
+      addEvent(`Contactpersoon ${c.name} verwijderd`);
+      c.removedEvent = EVENTS[0];
+      clearTimeout(c.timer);
+      c.timer = setTimeout(() => {
+        const i = CONTACTS.indexOf(c);
+        if (i >= 0 && c.removed) CONTACTS.splice(i, 1);
+        if (!editing) renderData(); // een open formulier niet weggooien; de regel verdwijnt bij de volgende weergave
+      }, 10000);
+      renderData();
+      document.getElementById("saved-status").textContent = `${c.name} verwijderd`;
+      const undo = document.querySelector(`[data-undo-contact="${id}"]`);
+      if (undo) undo.focus();
+    }
+    function undoDelete(id) {
+      const c = CONTACTS.find((x) => x.id === id);
+      if (!c) return;
+      clearTimeout(c.timer);
+      delete c.removed;
+      const i = EVENTS.indexOf(c.removedEvent);
+      if (i >= 0) EVENTS.splice(i, 1);
+      delete c.removedEvent;
+      renderLog();
+      renderData();
+      document.getElementById("saved-status").textContent = `${c.name} teruggezet`;
+      const btn = document.querySelector(`[data-edit="contact:${id}"]`);
+      if (btn) btn.focus();
+    }
+    // Vanuit Basis (Hoofdcontact, Facturen naar): open Contactpersonen met die regel even gemarkeerd
+    function gotoContact(id) {
+      if (editing) stopEdit();
+      showTab("contactpersonen");
+      const btn = document.querySelector(`[data-edit="contact:${id}"]`);
+      if (!btn) return;
+      const tr = btn.closest("tr");
+      tr.classList.add("bg-amber-50");
+      tr.scrollIntoView({ block: "nearest" });
+      btn.focus();
+      setTimeout(() => tr.classList.remove("bg-amber-50"), 2500);
     }
     function renderHead() {
       const val = (k) => FIELDS.find((f) => f.key === k).value;
@@ -751,13 +952,14 @@
       document.getElementById("client-archived").hidden = !archived;
     }
     function renderData() {
-      renderHead(); renderFields(); renderBranches();
+      renderHead(); renderFields(); renderBranches(); renderContacts();
       const input = document.querySelector("#edit-input, [data-edit-form] input");
       if (input) { input.focus(); if (input.select && input.type !== "number") input.select(); }
     }
     function startEdit(key) { stopEdit(); editing = key; justSaved = null; renderData(); }
     function stopEdit(focusKey) {
       if (editing && editing.startsWith("branch:")) { const i = +editing.split(":")[1]; if (BRANCHES[i] && BRANCHES[i].isNew) BRANCHES.splice(i, 1); }
+      if (editing && editing.startsWith("contact:")) { const i = CONTACTS.findIndex((c) => "contact:" + c.id === editing); if (i >= 0 && CONTACTS[i].isNew) CONTACTS.splice(i, 1); }
       const was = focusKey || editing;
       editing = null;
       renderData();
@@ -812,8 +1014,9 @@
       if (!next.name || !next.street || !next.city) return showError(form, "Naam, straat en plaats zijn verplicht");
       if (next.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(next.email)) return showError(form, "Dit is geen geldig e-mailadres");
       const makeMain = form.querySelector('[data-b="main"]')?.checked;
-      const wasNew = b.isNew, changed = JSON.stringify(next) !== JSON.stringify({ name: b.name, street: b.street, zip: b.zip, city: b.city, country: b.country, email: b.email });
+      const oldName = b.name, wasNew = b.isNew, changed = JSON.stringify(next) !== JSON.stringify({ name: b.name, street: b.street, zip: b.zip, city: b.city, country: b.country, email: b.email });
       Object.assign(b, next); delete b.isNew;
+      if (oldName && oldName !== b.name) for (const c of CONTACTS) if (c.branch === oldName) c.branch = b.name; // contactpersonen volgen de nieuwe naam
       let key = "branch:" + i;
       if (makeMain) { BRANCHES.splice(i, 1); BRANCHES.unshift(b); key = "branch:0"; }
       editing = null;
@@ -826,17 +1029,26 @@
     const tabsSection = document.getElementById("client-tabs");
     tabsSection.addEventListener("click", (e) => {
       if (e.target.closest("[data-add-branch]")) return addBranch();
+      if (e.target.closest("[data-add-contact]")) return addContact();
+      const gc = e.target.closest("[data-goto-contact]");
+      if (gc) return gotoContact(gc.dataset.gotoContact);
+      const del = e.target.closest("[data-delete-contact]");
+      if (del) return deleteContact(del.dataset.deleteContact);
+      const undo = e.target.closest("[data-undo-contact]");
+      if (undo) return undoDelete(undo.dataset.undoContact);
       const go = e.target.closest("[data-goto-tab]");
       if (go) { showTab(go.dataset.gotoTab); return document.querySelector(`[data-tab="${go.dataset.gotoTab}"]`).focus(); }
       if (e.target.closest("[data-peppol-recheck]")) return recheckPeppol();
       const ed = e.target.closest("[data-edit]");
       if (ed) return startEdit(ed.dataset.edit);
+      const ctRow = e.target.closest("tr[data-contact-row]");
+      if (ctRow && !e.target.closest("a, button, input, select, label")) return startEdit("contact:" + ctRow.dataset.contactRow);
       if (e.target.closest("[data-cancel]")) stopEdit();
     });
     tabsSection.addEventListener("submit", (e) => {
       e.preventDefault();
       const form = e.target, key = form.dataset.editForm;
-      if (key.startsWith("branch:")) saveBranch(form); else if (key === "addr") saveAddr(form); else saveField(form);
+      if (key.startsWith("branch:")) saveBranch(form); else if (key.startsWith("contact:")) saveContact(form); else if (key === "addr") saveAddr(form); else saveField(form);
     });
     tabsSection.addEventListener("keydown", (e) => { if (e.key === "Escape" && editing) { e.preventDefault(); stopEdit(); } });
     // Nieuwe vestiging: altijd op de tab Vestigingen (die verschijnt zodra er een tweede vestiging bij komt; Annuleren haalt hem weer weg)
@@ -858,7 +1070,7 @@
       peppolTimer = setTimeout(() => { PEPPOL.justChecked = false; PEPPOL.checked = "zojuist"; if (!editing) renderFields(); }, 2500);
     }
 
-    // ---------- Archiveren (onderaan Klantgegevens; nogmaals klikken zet terug) ----------
+    // ---------- Archiveren (onderaan Basis; nogmaals klikken zet terug) ----------
     let archived = false;
     document.getElementById("archive-btn").addEventListener("click", () => {
       archived = !archived;
@@ -894,7 +1106,7 @@
     });
     // "te laat" (in Aandacht) opent Documenten met het filter Te laat
 
-    if (tab === "vestigingen" && BRANCHES.length < 2) tab = "gegevens";
+    if (tab === "vestigingen" && BRANCHES.length < 2) tab = "basis";
     renderDocs(); renderPays(); renderLog(); showTab(tab); renderData();
   </script>
 </body>

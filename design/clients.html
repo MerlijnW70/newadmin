@@ -322,7 +322,8 @@
   </script>
   <script>
     // Voorbeelddata (fictief). Een klant heeft één of meer vestigingen; de eerste is de hoofdvestiging.
-    // Een vestiging kan een eigen e-mailadres voor facturen hebben; anders gaat de factuur naar dat van de klant.
+    // Een vestiging kan een eigen e-mailadres voor facturen hebben; anders gaat de factuur naar de contactpersonen met de rol
+    // Facturen, en zonder die naar het e-mailadres van de klant. Contactpersonen: roles = facturen, offertes, herinneringen; één hoofdcontact.
     const CLIENTS_RAW = [
       { id: "testbedrijf-noord", name: "Testbedrijf Noord BV", kind: "company", kvk: "12345678", vat: "", email: "facturen@example.com", phone: "050 000 1234", term: 30, lang: "Nederlands", open: 1331.00, overdue: 1331.00,
         branches: [
@@ -333,6 +334,13 @@
           { no: "F-2026-0012", date: "2 nov 2026", amount: 1815.00, status: "Te laat" },
           { no: "OF-2026-0003", date: "20 okt 2026", amount: 1815.00, status: "Geaccepteerd" },
           { no: "F-2026-0008", date: "14 sep 2026", amount: 9680.00, status: "Betaald" },
+        ],
+        contacts: [
+          { name: "Femke Bakker", title: "Officemanager", email: "femke.bakker@example.com", primary: true, roles: ["offertes"] },
+          { name: "Lotte Visser", title: "Crediteurenadministratie", email: "facturen@example.com", roles: ["facturen", "herinneringen"] },
+          { name: "Ruud Hoekstra", title: "Financieel controller", email: "ruud.hoekstra@example.com", roles: ["facturen"] },
+          { name: "Johan de Boer", title: "Bedrijfsleider werkplaats", email: "johan.deboer@example.com", roles: ["offertes"] },
+          { name: "Anouk Meijer", title: "Inkoper", email: "anouk.meijer@example.com", roles: [] },
         ] },
       { id: "testbedrijf-noordzee", name: "Testbedrijf Noordzee BV", kind: "company", kvk: "34567812", vat: "NL000099998B57", email: "boekhouding@example.com", phone: "0223 000 456", term: 30, lang: "Nederlands", open: 0, overdue: 0,
         branches: [{ name: "Den Helder", street: "Havenweg 3", zip: "1781 AB", city: "Den Helder", country: "Nederland" }],
@@ -350,6 +358,10 @@
           { no: "F-2026-0016", date: "1 dec 2026", amount: 6534.00, status: "Open" },
           { no: "F-2026-0011", date: "20 okt 2026", amount: 2057.50, status: "Te laat" },
           { no: "F-2026-0006", date: "15 jul 2026", amount: 3990.00, status: "Betaald" },
+        ],
+        contacts: [
+          { name: "Sander Mulder", title: "Bedrijfsleider", email: "sander.mulder@example.com", primary: true, roles: ["offertes"] },
+          { name: "Esther de Graaf", title: "Administratie", email: "facturen.huisenhaard@example.com", roles: ["facturen", "herinneringen"] },
         ] },
       { id: "bakkerij-zuid", name: "Bakkerij Zuid VOF", kind: "company", kvk: "56781234", vat: "NL000056781B02", email: "administratie@example.com", phone: "040 000 2211", term: 14, lang: "Nederlands", open: 2178.00, overdue: 2178.00,
         branches: [{ name: "Eindhoven", street: "Stratumseind 8", zip: "5611 ER", city: "Eindhoven", country: "Nederland" }],
@@ -370,7 +382,8 @@
           { no: "F-2026-0018", date: "10 dec 2026", amount: 2057.00, status: "Open" },
           { no: "F-2026-0015", date: "3 nov 2026", amount: 1210.00, status: "Te laat" },
           { no: "F-2026-0007", date: "28 jul 2026", amount: 968.00, status: "Betaald" },
-        ] },
+        ],
+        contacts: [{ name: "Noor Jansen", title: "Eigenaar", email: "noor@example.com", primary: true, roles: ["facturen", "offertes", "herinneringen"] }] },
       { id: "pieter-van-dijk", name: "Pieter van Dijk", kind: "person", kvk: "", vat: "", email: "pieter.vandijk@example.com", phone: "06 0000 1122", term: 14, lang: "Nederlands", open: 0, overdue: 0,
         branches: [{ name: "Leiden", street: "Breestraat 77", zip: "2311 CJ", city: "Leiden", country: "Nederland" }],
         docs: [{ no: "F-2026-0002", date: "15 feb 2026", amount: 350.00, status: "Betaald" }] },
@@ -388,7 +401,8 @@
         docs: [{ no: "F-2026-0014", date: "10 nov 2026", amount: 485.00, status: "Te laat" }] },
       { id: "kooij", name: "Advies Kooij & Co", kind: "company", kvk: "35792468", vat: "NL000035792B07", email: "finance@example.com", phone: "070 000 6677", term: 30, lang: "Engels", open: 0, overdue: 0,
         branches: [{ name: "Den Haag", street: "Lange Voorhout 9", zip: "2514 EA", city: "Den Haag", country: "Nederland" }],
-        docs: [{ no: "OF-2026-0005", date: "28 nov 2026", amount: 4235.00, status: "Verstuurd" }] },
+        docs: [{ no: "OF-2026-0005", date: "28 nov 2026", amount: 4235.00, status: "Verstuurd" }],
+        contacts: [{ name: "Maarten Kooij", title: "Partner", email: "maarten.kooij@example.com", primary: true, roles: ["offertes"] }] },
       { id: "brouwer", name: "Installatiebedrijf Brouwer VOF", kind: "company", kvk: "46813579", vat: "NL000046813B08", email: "brouwer.administratie@example.com", phone: "0592 000 112", term: 30, lang: "Nederlands", open: 1694.00, overdue: 0,
         branches: [{ name: "Assen", street: "Industrieweg 40", zip: "9403 AB", city: "Assen", country: "Nederland" }],
         docs: [
@@ -405,7 +419,10 @@
         branches: [{ name: "Groningen", street: "Poelestraat 1", zip: "9711 PK", city: "Groningen", country: "Nederland" }],
         docs: [] },
     ];
-    const CLIENTS = CLIENTS_RAW.map((c, i) => ({ ...c, no: c.no || "K-" + String(1001 + i) }));
+    const CLIENTS = CLIENTS_RAW.map((c, i) => ({ contacts: [], ...c, no: c.no || "K-" + String(1001 + i) }));
+    // Factuurcontacten (rol Facturen); de lijst toont het eerste adres, of dat van de klant als er geen factuurcontact is
+    const invoiceContacts = (c) => c.contacts.filter((p) => p.roles.includes("facturen") && p.email).sort((a, b) => a.name.localeCompare(b.name, "nl"));
+    const listEmail = (c) => (invoiceContacts(c)[0] || c).email;
 
     const STATUS_STYLE = {
       "Te laat": "bg-rose-50 text-rose-700", "Open": "bg-slate-100 text-slate-700", "Betaald": "bg-emerald-50 text-emerald-700",
@@ -448,7 +465,7 @@
     const mainCity = (c) => c.branches[0].city;
     const branchText = (b) => [b.name, b.street, b.zip, b.city, b.email].join(" ");
     function matches(c, ts) {
-      const hay = [c.no, c.name, c.email, c.kvk, c.vat, ...c.branches.map(branchText)];
+      const hay = [c.no, c.name, c.email, c.kvk, c.vat, ...c.branches.map(branchText), ...c.contacts.flatMap((p) => [p.name, p.email])];
       return ts.every((t) => hay.some((h) => has(h, t)));
     }
     // Waarom past een klant bij de zoekopdracht, als dat niet al in de regel zelf te zien is (vestiging, KvK, btw)
@@ -463,6 +480,7 @@
           out.push([label, hl(`${b.street}, ${b.zip} ${b.city}`, tokens), b.email ? hl(b.email, tokens) : ""]);
         }
       });
+      for (const p of c.contacts) if (tokens.some((t) => has(p.name, t) || has(p.email, t))) out.push(["Contactpersoon " + hl(p.name, tokens), hl(p.email, tokens), ""]);
       if (c.kvk && tokens.some((t) => has(c.kvk, t))) out.push(["KvK", hl(c.kvk, tokens), ""]);
       if (c.vat && tokens.some((t) => has(c.vat, t))) out.push(["Btw", hl(c.vat, tokens), ""]);
       return out;
@@ -481,13 +499,13 @@
         <div class="hidden md:block tabular-nums text-slate-500">${hl(c.no, tokens)}</div>
         <button type="button" data-peek-open tabindex="-1" title="Snel bekijken" aria-label="Snel bekijken: ${esc(c.name)}" class="hidden md:inline-flex self-center -my-1 -ml-2 h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3.75" y="4.5" width="16.5" height="15" rx="2" /><path stroke-linecap="round" d="M14.25 4.5v15" /></svg></button>
         <div class="min-w-0 flex items-baseline gap-x-2">
-          <a href="client-detail.html?tab=gegevens" tabindex="-1" class="min-w-0 truncate font-medium text-slate-900 hover:text-indigo-700">${hl(c.name, tokens)}</a>
+          <a href="client-detail.html?tab=basis" tabindex="-1" class="min-w-0 truncate font-medium text-slate-900 hover:text-indigo-700">${hl(c.name, tokens)}</a>
           ${c.kind === "person" ? '<span class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-600">Particulier</span>' : ""}
           ${c.archived ? '<span class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-500">Gearchiveerd</span>' : ""}
           ${n > 1 ? `<span class="shrink-0 text-[0.8125rem] text-slate-500">${n} vestigingen</span>` : ""}
         </div>
         <div class="hidden md:block min-w-0 truncate text-slate-600">${hl(mainCity(c), tokens)}</div>
-        <div class="hidden md:block min-w-0 truncate text-slate-600">${hl(c.email, tokens)}</div>
+        <div class="hidden md:block min-w-0 truncate text-slate-600">${hl(listEmail(c), tokens)}</div>
         <div class="hidden md:block text-right tabular-nums font-medium text-rose-600">${c.overdue > 0 ? money.format(c.overdue) : ""}</div>
         <div class="text-right tabular-nums ${c.open > 0 ? "font-semibold text-slate-900" : "text-slate-300"}">${c.open > 0 ? money.format(c.open) : "—"}${c.overdue > 0 ? `<div class="md:hidden text-[0.75rem] font-medium text-rose-600">${money.format(c.overdue)} te laat</div>` : ""}</div>
         ${why.length ? `<div class="col-span-full mt-1 space-y-0.5 text-[0.8125rem] text-slate-500">${why.map(([k, v, x]) => `<div class="grid grid-cols-[1rem_minmax(0,14rem)_minmax(0,1fr)_minmax(0,1fr)] gap-x-4"><span class="text-slate-300" aria-hidden="true">↳</span><span class="truncate">${k}</span><span class="truncate text-slate-600">${v}</span><span class="truncate">${x}</span></div>`).join("")}</div>` : ""}
@@ -496,7 +514,7 @@
 
     // Sorteren: klik op een kolomkop (nogmaals: omgekeerd, derde keer: standaardvolgorde)
     let sortKey = null, sortDir = 1;
-    const sortValue = { no: (c) => c.no, name: (c) => c.name, city: (c) => mainCity(c), email: (c) => c.email, overdue: (c) => c.overdue, open: (c) => c.open };
+    const sortValue = { no: (c) => c.no, name: (c) => c.name, city: (c) => mainCity(c), email: (c) => listEmail(c), overdue: (c) => c.overdue, open: (c) => c.open };
     function bySort(a, b) {
       const va = sortValue[sortKey](a), vb = sortValue[sortKey](b);
       const d = typeof va === "number" ? va - vb : String(va).localeCompare(String(vb), "nl", { numeric: true });
@@ -565,7 +583,7 @@
       active = active < 0 ? (step > 0 ? 0 : results.length - 1) : Math.min(results.length - 1, Math.max(0, active + step));
       syncActive();
     }
-    const openClientPage = () => { location.href = 'client-detail.html?tab=gegevens'; };
+    const openClientPage = () => { location.href = 'client-detail.html?tab=basis'; };
 
     search.addEventListener("input", () => { active = -1; render(); });
     search.addEventListener("keydown", (e) => {
@@ -578,14 +596,14 @@
         if (e.shiftKey) openPeek(active); else openClientPage();
       } else if (e.key === "Escape" && search.value) { e.preventDefault(); search.value = ""; active = -1; render(); }
     });
-    // Klik op een klant: klantpagina (tab Klantgegevens). Het paneel-icoon (of Shift+Enter): snel bekijken.
+    // Klik op een klant: klantpagina (tab Basis). Het paneel-icoon (of Shift+Enter): snel bekijken.
     list.addEventListener("click", (e) => {
       const li = e.target.closest("li[role=option]");
       if (!li) return;
       if (e.target.closest("a")) return;
       e.preventDefault();
       if (e.target.closest("[data-peek-open]")) openPeek(Number(li.dataset.index));
-      else if (e.ctrlKey || e.metaKey) window.open("client-detail.html?tab=gegevens", "_blank");
+      else if (e.ctrlKey || e.metaKey) window.open("client-detail.html?tab=basis", "_blank");
       else openClientPage();
     });
     archivedToggle.addEventListener("click", () => { showArchived = !showArchived; render(); });
@@ -631,6 +649,11 @@
         </li>`;
       const late = c.docs.filter((d) => d.status === "Te laat");
       const shown = mb >= 0 ? c.branches[mb] : c.branches[0];
+      const primary = c.contacts.find((p) => p.primary);
+      // Facturen naar: eigen adres van de vestiging, anders de factuurcontacten (naam en e-mail per regel), anders het adres van de klant
+      const invoiceTo = (b) => b.email ? hl(b.email, tokens) : invoiceContacts(c).length
+        ? invoiceContacts(c).map((p) => `<span class="block"><span class="mr-2">${hl(p.name, tokens)}</span><span class="text-slate-500">${hl(p.email, tokens)}</span></span>`).join("")
+        : hl(c.email, tokens);
 
       let body = "";
       if (peekTab === "overview") {
@@ -639,7 +662,7 @@
           <dl class="-my-1.5">
             ${row(mb >= 0 ? "Gevonden vestiging" : n > 1 ? "Hoofdvestiging" : "Adres", (n > 1 ? `<span class="font-medium">${hl(shown.name, tokens)}</span><br>` : "") + addr(shown) + (n > 1 ? ` <button type="button" data-peek-tab="branches" class="ml-1 text-[0.8125rem] text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-slate-800">alle ${n}</button>` : ""))}
             ${c.kind === "person" ? "" : row("KvK-nummer", c.kvk ? hl(c.kvk, tokens) : none, "tabular-nums")}
-            ${row("Facturen naar", hl(shown.email || c.email, tokens))}
+            ${row("Facturen naar", invoiceTo(shown))}
           </dl>
         </section>
         <section aria-label="Openstaand">
@@ -666,7 +689,8 @@
             ${row("Soort", c.kind === "person" ? "Particulier" : "Bedrijf")}
             ${c.kind === "person" ? "" : row("KvK-nummer", c.kvk ? hl(c.kvk, tokens) : none, "tabular-nums")}
             ${c.kind === "person" ? "" : row("Btw-nummer", c.vat ? hl(c.vat, tokens) : none, "tabular-nums")}
-            ${row("E-mail voor facturen", hl(c.email, tokens))}
+            ${row("Facturen naar", invoiceTo(c.branches[0]))}
+            ${primary ? row("Hoofdcontact", hl(primary.name, tokens)) : ""}
             ${row("Telefoon", esc(c.phone), "tabular-nums")}
             ${row("Betaaltermijn", c.term + " dagen")}
             ${row("Documenttaal", esc(c.lang))}
@@ -678,7 +702,7 @@
         c.overdue > 0 ? btn("reminders.html", "Herinnering", BELL) : "",
         btn("documents.html?soort=facturen#nieuwe-factuur", "Factuur", PLUS),
         btn("document.html#offerte", "Offerte", PLUS),
-        btn("client-detail.html?tab=gegevens", "Open klant"),
+        btn("client-detail.html?tab=basis", "Open klant"),
       ].join("");
       peekBody.scrollTop = 0;
     }
