@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Klanten · lijst en nieuwe klant</title>
+  <title>Klanten · zoeken en snel controleren</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,8 +14,10 @@
     .tabular-nums { font-variant-numeric: tabular-nums; }
   </style>
   <style>html{font-size:clamp(16px,calc(16px + (100vw - 1440px) * 0.003571),20px)}</style>
+  <!-- Dit scherm verbergt "+ Nieuw" uit de kopbalk (body[data-hide-new]); een nieuwe klant maak je vanuit het zoekveld -->
+  <style>body[data-hide-new] header details[data-menu]:has(a[href="clients.html#nieuwe-klant"]){display:none}</style>
 </head>
-<body class="min-h-screen text-slate-900" data-nav="clients">
+<body class="min-h-screen text-slate-900" data-nav="clients" data-hide-new>
   <!-- APP-FRAME: kopieer alles van APP-FRAME START t/m APP-FRAME END naar elk ingelogd scherm (bron: shell.html).
        Alleen het stuk tussen PAGE-HEADER START en PAGE-HEADER END is per scherm: #page-title (kruimelpad/titel, links)
        en, als het scherm eigen acties heeft, #page-tools (rechts, vóór zoeken en + Nieuw). -->
@@ -103,9 +105,6 @@
         <div id="page-title" class="min-w-0 flex-1 flex items-center gap-x-3 gap-y-1">
           <h1 class="min-w-0 truncate text-[0.875rem] font-semibold text-slate-900">Klanten</h1>
         </div>
-        <div id="page-tools" class="flex flex-wrap items-center gap-x-3 gap-y-2 sm:pr-3 sm:border-r sm:border-slate-200">
-          <button type="button" data-open-drawer class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">+ Klant</button>
-        </div>
         <!-- PAGE-HEADER END -->
         <div class="ml-auto flex items-center gap-2">
           <div data-search class="relative">
@@ -137,84 +136,36 @@
       </header>
       <main class="w-full max-w-[120rem] mx-auto px-4 sm:px-8 xl:px-12 py-6">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
-        <p class="mb-5 text-[0.875rem] text-slate-500">12 actieve klanten · € 14.380,50 openstaand</p>
-
-        <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-          <div class="flex-1 max-w-sm">
-            <label for="client-search" class="sr-only">Zoek klant</label>
-            <input id="client-search" type="search" placeholder="Zoek op naam, e-mail of plaats…" class="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
-          </div>
-          <div class="inline-flex self-start rounded-lg bg-slate-200/70 p-0.5 text-xs" role="group" aria-label="Filter op status">
-            <button type="button" aria-pressed="true" class="px-2.5 py-1 rounded-md font-medium bg-white text-slate-900 shadow-sm">Actief <span class="tabular-nums text-slate-400">12</span></button>
-            <button type="button" aria-pressed="false" class="px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-800">Gearchiveerd <span class="tabular-nums text-slate-400">3</span></button>
+        <!-- Klanten: één groot zoekveld, daaronder de lijst (één regel per klant). Een klik of Enter opent
+             het snelcontrole-paneel van rechts; de klantpagina blijft één klik verder ("Open klant"). -->
+        <div class="relative">
+          <label for="client-search" class="sr-only">Zoek een klant</label>
+          <svg class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
+          <input id="client-search" type="text" role="combobox" aria-expanded="true" aria-controls="client-list" aria-autocomplete="list" aria-describedby="client-search-hint" autocomplete="off" spellcheck="false" placeholder="Zoek op naam, vestiging, plaats, e-mail, KvK- of btw-nummer" class="w-full h-14 rounded-xl border border-slate-200 bg-white pl-12 pr-4 sm:pr-72 text-[1.0625rem] shadow-sm placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10" />
+          <div id="client-search-hint" class="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 hidden sm:flex items-center gap-1.5 text-[0.75rem] text-slate-400">
+            <kbd class="rounded border border-slate-200 bg-slate-50 px-1.5 font-sans">↑</kbd><kbd class="rounded border border-slate-200 bg-slate-50 px-1.5 font-sans">↓</kbd><span>kiezen</span>
+            <kbd class="ml-2 rounded border border-slate-200 bg-slate-50 px-1.5 font-sans">Enter</kbd><span>bekijken</span>
+            <kbd class="ml-2 rounded border border-slate-200 bg-slate-50 px-1.5 font-sans">/</kbd><span>zoeken</span>
           </div>
         </div>
+        <p id="client-status" class="sr-only" aria-live="polite"></p>
 
-        <div class="mt-4 rounded-xl border border-slate-200 bg-white overflow-x-auto">
-          <table class="w-full min-w-[42.5rem] text-[0.875rem]">
-            <thead class="bg-slate-50/80 text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400 text-left">
-              <tr>
-                <th scope="col" class="px-4 py-2.5">Naam</th>
-                <th scope="col" class="px-3 py-2.5">Type</th>
-                <th scope="col" class="px-3 py-2.5">E-mail</th>
-                <th scope="col" class="px-3 py-2.5">Plaats</th>
-                <th scope="col" class="px-4 py-2.5 text-right">Openstaand</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              <tr data-row-link class="hover:bg-slate-50">
-                <td class="px-4 py-3"><a href="client-detail.html" class="font-medium text-slate-900 hover:text-indigo-700">Bakkerij Zuid VOF</a></td>
-                <td class="px-3 py-3 text-slate-600">Bedrijf</td>
-                <td class="px-3 py-3 text-slate-600">administratie@example.com</td>
-                <td class="px-3 py-3 text-slate-600">Eindhoven</td>
-                <td class="px-4 py-3 text-right tabular-nums font-semibold text-rose-600">€ 2.178,00</td>
-              </tr>
-              <tr data-row-link class="hover:bg-slate-50">
-                <td class="px-4 py-3"><a href="client-detail.html" class="font-medium text-slate-900 hover:text-indigo-700">Testbedrijf Noord BV</a></td>
-                <td class="px-3 py-3 text-slate-600">Bedrijf</td>
-                <td class="px-3 py-3 text-slate-600">facturen@example.com</td>
-                <td class="px-3 py-3 text-slate-600">Groningen</td>
-                <td class="px-4 py-3 text-right tabular-nums font-semibold text-rose-600">€ 1.331,00</td>
-              </tr>
-              <tr data-row-link class="hover:bg-slate-50">
-                <td class="px-4 py-3"><a href="client-detail.html" class="font-medium text-slate-900 hover:text-indigo-700">Voorbeeld Drukwerk BV</a></td>
-                <td class="px-3 py-3 text-slate-600">Bedrijf</td>
-                <td class="px-3 py-3 text-slate-600">inkoop@example.com</td>
-                <td class="px-3 py-3 text-slate-600">Utrecht</td>
-                <td class="px-4 py-3 text-right tabular-nums font-semibold text-slate-900">€ 4.840,00</td>
-              </tr>
-              <tr data-row-link class="hover:bg-slate-50">
-                <td class="px-4 py-3"><a href="client-detail.html" class="font-medium text-slate-900 hover:text-indigo-700">Sanne de Vries</a></td>
-                <td class="px-3 py-3 text-slate-600">Persoon</td>
-                <td class="px-3 py-3 text-slate-600">sanne@example.com</td>
-                <td class="px-3 py-3 text-slate-600">Zwolle</td>
-                <td class="px-4 py-3 text-right tabular-nums font-semibold text-amber-700">€ 617,80</td>
-              </tr>
-              <tr data-row-link class="hover:bg-slate-50">
-                <td class="px-4 py-3"><a href="client-detail.html" class="font-medium text-slate-900 hover:text-indigo-700">Studio Oost Ontwerp</a></td>
-                <td class="px-3 py-3 text-slate-600">Bedrijf</td>
-                <td class="px-3 py-3 text-slate-600">hallo@example.com</td>
-                <td class="px-3 py-3 text-slate-600">Arnhem</td>
-                <td class="px-4 py-3 text-right tabular-nums font-semibold text-slate-900">€ 3.267,00</td>
-              </tr>
-              <tr data-row-link class="hover:bg-slate-50">
-                <td class="px-4 py-3"><a href="client-detail.html" class="font-medium text-slate-900 hover:text-indigo-700">Jan Jansen</a></td>
-                <td class="px-3 py-3 text-slate-600">Persoon</td>
-                <td class="px-3 py-3 text-slate-600">jan.jansen@example.com</td>
-                <td class="px-3 py-3 text-slate-600">Leiden</td>
-                <td class="px-4 py-3 text-right tabular-nums text-slate-400">€ 0,00</td>
-              </tr>
-              <tr data-row-link class="hover:bg-slate-50">
-                <td class="px-4 py-3"><a href="client-detail.html" class="font-medium text-slate-900 hover:text-indigo-700">Proefstichting West</a></td>
-                <td class="px-3 py-3 text-slate-600">Bedrijf</td>
-                <td class="px-3 py-3 text-slate-600">secretariaat@example.com</td>
-                <td class="px-3 py-3 text-slate-600">Haarlem</td>
-                <td class="px-4 py-3 text-right tabular-nums font-semibold text-slate-900">€ 2.146,70</td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="mt-4 rounded-xl border border-slate-200 bg-white">
+          <div id="client-head" aria-hidden="true" class="hidden md:grid grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.6fr)_minmax(8rem,0.6fr)_minmax(8rem,0.6fr)] gap-x-6 px-5 py-2.5 border-b border-slate-100 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">
+            <span>Klant</span><span>Plaats</span><span>E-mail voor facturen</span><span class="text-right">Te laat</span><span class="text-right">Openstaand</span>
+          </div>
+          <ul id="client-list" role="listbox" aria-label="Klanten" class="divide-y divide-slate-100 text-[0.875rem]"></ul>
+          <div id="no-match" hidden class="px-5 py-12 text-center">
+            <p class="text-[0.9375rem] text-slate-600">Geen klant gevonden voor <span class="font-medium text-slate-900">“<span data-term></span>”</span>.</p>
+            <button type="button" data-create class="mt-4 h-10 rounded-md bg-indigo-600 px-4 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Nieuwe klant “<span data-term></span>” aanmaken</button>
+            <p class="mt-2 text-[0.75rem] text-slate-400">of druk op Enter</p>
+            <button type="button" id="archived-hint" hidden class="mt-4 text-[0.8125rem] text-slate-500 underline underline-offset-2 hover:text-slate-800"></button>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-slate-100 px-5 py-3 text-[0.8125rem]">
+            <button type="button" id="create-quiet" data-create class="font-medium text-slate-500 hover:text-indigo-700">Nieuwe klant</button>
+            <button type="button" id="archived-toggle" aria-pressed="false" class="text-slate-400 hover:text-slate-700"></button>
+          </div>
         </div>
-        <p class="mt-3 text-[0.8125rem] text-slate-500">7 van 12 klanten · rood = te laat, oranje = bijna te laat</p>
       </main>
     </div>
   </div>
@@ -280,7 +231,7 @@
             <input id="c-peppol" type="text" value="0106:12345678" class="flex-1 min-w-0 h-9 rounded-md border border-slate-200 px-3 tabular-nums focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
             <button type="button" class="h-9 shrink-0 rounded-md border border-slate-200 bg-white px-3 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50">Opzoeken</button>
           </div>
-          <p class="mt-1.5 rounded-md bg-emerald-50 px-2.5 py-1.5 text-[0.8125rem] text-emerald-700" role="status">Gevonden in het Peppol-netwerk · ontvangt e-facturen</p>
+          <p id="c-peppol-status" class="mt-1.5 rounded-md bg-emerald-50 px-2.5 py-1.5 text-[0.8125rem] text-emerald-700" role="status">Gevonden in het Peppol-netwerk · ontvangt e-facturen</p>
           <p class="mt-1 text-[0.75rem] text-slate-500">Afgeleid uit het KvK-nummer. Je kunt het ook handmatig invullen.</p>
         </div>
       </form>
@@ -290,6 +241,36 @@
       </div>
     </aside>
   </div>
+
+  <!-- Snelcontrole: paneel van rechts over de lijst (de lijst blijft staan). ↑/↓ wisselt van klant, Escape sluit. -->
+  <div id="peek" class="fixed inset-0 z-30 hidden">
+    <div data-peek-close class="absolute inset-0 bg-slate-900/10"></div>
+    <aside role="dialog" aria-modal="true" aria-labelledby="peek-title" class="absolute inset-y-0 right-0 w-full max-w-[34rem] flex flex-col bg-white border-l border-slate-200 shadow-xl">
+      <div class="shrink-0 flex items-start gap-3 px-6 pt-5 pb-4 border-b border-slate-100">
+        <div class="min-w-0 flex-1">
+          <h2 id="peek-title" tabindex="-1" class="text-[1.125rem] font-semibold leading-snug break-words focus:outline-none"></h2>
+          <div id="peek-sub" class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] text-slate-500"></div>
+        </div>
+        <div class="shrink-0 flex items-center gap-1">
+          <span id="peek-pos" class="mr-1 text-[0.75rem] tabular-nums text-slate-400"></span>
+          <button type="button" data-peek-step="-1" aria-label="Vorige klant (↑)" title="Vorige klant (↑)" class="h-8 w-8 inline-flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-30 disabled:hover:bg-transparent">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 15.75 7.5-7.5 7.5 7.5" /></svg>
+          </button>
+          <button type="button" data-peek-step="1" aria-label="Volgende klant (↓)" title="Volgende klant (↓)" class="h-8 w-8 inline-flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-30 disabled:hover:bg-transparent">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
+          </button>
+          <button type="button" data-peek-close aria-label="Sluiten (Escape)" title="Sluiten (Escape)" class="h-8 w-8 rounded-md text-[1.25rem] leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800">×</button>
+        </div>
+      </div>
+      <div id="peek-body" class="flex-1 overflow-y-auto px-6 py-5 space-y-7 text-[0.875rem]"></div>
+      <div class="shrink-0 flex flex-wrap items-center gap-2 border-t border-slate-200 px-6 py-3">
+        <a href="client-detail.html" class="h-9 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Open klant</a>
+        <a href="documents.html?soort=facturen#nieuwe-factuur" class="h-9 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Nieuwe factuur</a>
+        <a href="document.html#offerte" class="h-9 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Nieuwe offerte</a>
+      </div>
+    </aside>
+  </div>
+
   <script>
     // Actief menu-item volgt document.body.dataset.nav; een scherm dat dit later wijzigt (parameter of #) roept markNav() opnieuw aan
     function markNav() {
@@ -356,13 +337,381 @@
     }
   </script>
   <script>
+    // Voorbeelddata (fictief). Een klant heeft één of meer vestigingen; de eerste is de hoofdvestiging.
+    // Een vestiging kan een eigen e-mailadres voor facturen hebben; anders gaat de factuur naar dat van de klant.
+    const CLIENTS = [
+      { id: "testbedrijf-noord", name: "Testbedrijf Noord BV", kind: "company", kvk: "12345678", vat: "", email: "facturen@example.com", phone: "050 000 1234", term: 30, lang: "Nederlands", open: 1331.00, overdue: 1331.00,
+        branches: [
+          { name: "Kantoor Groningen", street: "Voorbeeldstraat 12", zip: "9711 AA", city: "Groningen", country: "Nederland" },
+          { name: "Werkplaats Assen", street: "Stationsplein 4", zip: "9401 LB", city: "Assen", country: "Nederland", email: "werkplaats.assen@example.com" },
+        ],
+        docs: [
+          { no: "F-2026-0012", date: "2 nov 2026", amount: 1815.00, status: "Te laat" },
+          { no: "OF-2026-0003", date: "20 okt 2026", amount: 1815.00, status: "Geaccepteerd" },
+          { no: "F-2026-0008", date: "14 sep 2026", amount: 9680.00, status: "Betaald" },
+        ] },
+      { id: "testbedrijf-noordzee", name: "Testbedrijf Noordzee BV", kind: "company", kvk: "34567812", vat: "NL000099998B57", email: "boekhouding@example.com", phone: "0223 000 456", term: 30, lang: "Nederlands", open: 0, overdue: 0,
+        branches: [{ name: "Den Helder", street: "Havenweg 3", zip: "1781 AB", city: "Den Helder", country: "Nederland" }],
+        docs: [
+          { no: "F-2026-0005", date: "12 jun 2026", amount: 2420.00, status: "Betaald" },
+          { no: "OF-2026-0001", date: "4 mei 2026", amount: 2420.00, status: "Geaccepteerd" },
+        ] },
+      { id: "huis-en-haard", name: "Huis & Haard Winkels BV", kind: "company", kvk: "45678123", vat: "NL000045678B01", email: "facturen.huisenhaard@example.com", phone: "030 000 4455", term: 30, lang: "Nederlands", open: 8591.50, overdue: 2057.50,
+        branches: [
+          { name: "Hoofdkantoor Utrecht", street: "Oudegracht 120", zip: "3511 AX", city: "Utrecht", country: "Nederland" },
+          { name: "Winkel Amersfoort", street: "Langestraat 45", zip: "3811 AB", city: "Amersfoort", country: "Nederland", email: "amersfoort.huisenhaard@example.com" },
+          { name: "Winkel Zwolle", street: "Diezerstraat 18", zip: "8011 RJ", city: "Zwolle", country: "Nederland" },
+        ],
+        docs: [
+          { no: "F-2026-0016", date: "1 dec 2026", amount: 6534.00, status: "Open" },
+          { no: "F-2026-0011", date: "20 okt 2026", amount: 2057.50, status: "Te laat" },
+          { no: "F-2026-0006", date: "15 jul 2026", amount: 3990.00, status: "Betaald" },
+        ] },
+      { id: "bakkerij-zuid", name: "Bakkerij Zuid VOF", kind: "company", kvk: "56781234", vat: "NL000056781B02", email: "administratie@example.com", phone: "040 000 2211", term: 14, lang: "Nederlands", open: 2178.00, overdue: 2178.00,
+        branches: [{ name: "Eindhoven", street: "Stratumseind 8", zip: "5611 ER", city: "Eindhoven", country: "Nederland" }],
+        docs: [
+          { no: "F-2026-0013", date: "5 nov 2026", amount: 2178.00, status: "Te laat" },
+          { no: "F-2026-0004", date: "2 apr 2026", amount: 1452.00, status: "Betaald" },
+        ] },
+      { id: "voorbeeld-drukwerk", name: "Voorbeeld Drukwerk BV", kind: "company", kvk: "67812345", vat: "NL000067812B03", email: "inkoop@example.com", phone: "030 000 7788", term: 30, lang: "Nederlands", open: 4840.00, overdue: 0,
+        branches: [{ name: "Utrecht", street: "Drukkerijweg 5", zip: "3542 AD", city: "Utrecht", country: "Nederland" }],
+        docs: [
+          { no: "F-2026-0017", date: "8 dec 2026", amount: 4840.00, status: "Open" },
+          { no: "F-2026-0010", date: "1 okt 2026", amount: 3025.00, status: "Betaald" },
+          { no: "OF-2026-0004", date: "25 sep 2026", amount: 3025.00, status: "Geaccepteerd" },
+        ] },
+      { id: "studio-oost", name: "Studio Oost Ontwerp", kind: "company", kvk: "78123456", vat: "NL000078123B04", email: "hallo@example.com", phone: "026 000 3344", term: 14, lang: "Engels", open: 3267.00, overdue: 1210.00,
+        branches: [{ name: "Arnhem", street: "Steenstraat 22", zip: "6828 CJ", city: "Arnhem", country: "Nederland" }],
+        docs: [
+          { no: "F-2026-0018", date: "10 dec 2026", amount: 2057.00, status: "Open" },
+          { no: "F-2026-0015", date: "3 nov 2026", amount: 1210.00, status: "Te laat" },
+          { no: "F-2026-0007", date: "28 jul 2026", amount: 968.00, status: "Betaald" },
+        ] },
+      { id: "pieter-van-dijk", name: "Pieter van Dijk", kind: "person", kvk: "", vat: "", email: "pieter.vandijk@example.com", phone: "06 0000 1122", term: 14, lang: "Nederlands", open: 0, overdue: 0,
+        branches: [{ name: "Leiden", street: "Breestraat 77", zip: "2311 CJ", city: "Leiden", country: "Nederland" }],
+        docs: [{ no: "F-2026-0002", date: "15 feb 2026", amount: 350.00, status: "Betaald" }] },
+      { id: "proefstichting-west", name: "Proefstichting West", kind: "company", kvk: "81234567", vat: "", email: "secretariaat@example.com", phone: "023 000 5566", term: 30, lang: "Nederlands", open: 2146.70, overdue: 0,
+        branches: [{ name: "Haarlem", street: "Grote Markt 2", zip: "2011 RD", city: "Haarlem", country: "Nederland" }],
+        docs: [
+          { no: "F-2026-0019", date: "11 dec 2026", amount: 2146.70, status: "Open" },
+          { no: "Concept", date: "2 dec 2026", amount: 990.00, status: "Concept" },
+        ] },
+      { id: "het-anker", name: "Koffiebranderij Het Anker", kind: "company", kvk: "13572468", vat: "NL000013572B05", email: "bestellingen@example.com", phone: "033 000 9900", term: 30, lang: "Nederlands", open: 0, overdue: 0,
+        branches: [{ name: "Amersfoort", street: "Kamp 14", zip: "3811 AR", city: "Amersfoort", country: "Nederland" }],
+        docs: [{ no: "F-2026-0009", date: "20 sep 2026", amount: 1108.00, status: "Betaald" }] },
+      { id: "lindeboom", name: "Bloemenhandel Lindeboom", kind: "company", kvk: "24681357", vat: "NL000024681B06", email: "info.lindeboom@example.com", phone: "015 000 4433", term: 14, lang: "Nederlands", open: 485.00, overdue: 485.00,
+        branches: [{ name: "Delft", street: "Markt 31", zip: "2611 GS", city: "Delft", country: "Nederland" }],
+        docs: [{ no: "F-2026-0014", date: "10 nov 2026", amount: 485.00, status: "Te laat" }] },
+      { id: "kooij", name: "Advies Kooij & Co", kind: "company", kvk: "35792468", vat: "NL000035792B07", email: "finance@example.com", phone: "070 000 6677", term: 30, lang: "Engels", open: 0, overdue: 0,
+        branches: [{ name: "Den Haag", street: "Lange Voorhout 9", zip: "2514 EA", city: "Den Haag", country: "Nederland" }],
+        docs: [{ no: "OF-2026-0005", date: "28 nov 2026", amount: 4235.00, status: "Verstuurd" }] },
+      { id: "brouwer", name: "Installatiebedrijf Brouwer VOF", kind: "company", kvk: "46813579", vat: "NL000046813B08", email: "brouwer.administratie@example.com", phone: "0592 000 112", term: 30, lang: "Nederlands", open: 1694.00, overdue: 0,
+        branches: [{ name: "Assen", street: "Industrieweg 40", zip: "9403 AB", city: "Assen", country: "Nederland" }],
+        docs: [
+          { no: "F-2026-0020", date: "12 dec 2026", amount: 1694.00, status: "Open" },
+          { no: "F-2026-0001", date: "20 jan 2026", amount: 2299.00, status: "Betaald" },
+        ] },
+      { id: "molenzicht", name: "Tandartspraktijk Molenzicht", kind: "company", kvk: "57924680", vat: "", email: "praktijk@example.com", phone: "038 000 2299", term: 14, lang: "Nederlands", open: 634.00, overdue: 634.00,
+        branches: [{ name: "Zwolle", street: "Molenweg 6", zip: "8012 WA", city: "Zwolle", country: "Nederland" }],
+        docs: [{ no: "F-2026-0003", date: "1 okt 2026", amount: 634.00, status: "Te laat" }] },
+      { id: "visser-bouw", archived: true, name: "Visser Bouw BV", kind: "company", kvk: "68024681", vat: "NL000068024B09", email: "visser.bouw@example.com", phone: "038 000 7711", term: 30, lang: "Nederlands", open: 0, overdue: 0,
+        branches: [{ name: "Zwolle", street: "Ceintuurbaan 50", zip: "8024 AA", city: "Zwolle", country: "Nederland" }],
+        docs: [] },
+      { id: "cafe-de-hoek", archived: true, name: "Café De Hoek", kind: "company", kvk: "79135792", vat: "NL000079135B10", email: "cafedehoek@example.com", phone: "050 000 8822", term: 14, lang: "Nederlands", open: 0, overdue: 0,
+        branches: [{ name: "Groningen", street: "Poelestraat 1", zip: "9711 PK", city: "Groningen", country: "Nederland" }],
+        docs: [] },
+    ];
+
+    const STATUS_STYLE = {
+      "Te laat": "bg-rose-50 text-rose-700", "Open": "bg-slate-100 text-slate-700", "Betaald": "bg-emerald-50 text-emerald-700",
+      "Concept": "bg-slate-100 text-slate-500", "Verstuurd": "bg-indigo-50 text-indigo-700", "Geaccepteerd": "bg-emerald-50 text-emerald-700",
+    };
+    const money = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" });
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    // Zoeken negeert hoofdletters en accenten ("cafe" vindt "Café"); KvK en btw ook zonder spaties of punten
+    const fold = (c) => { const f = c.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); return f.length === 1 ? f : c.toLowerCase().charAt(0) || c; };
+    const norm = (s) => Array.from(String(s || "")).map(fold).join("");
+    const compact = (s) => norm(s).replace(/[\s.]/g, "");
+    const has = (text, t) => norm(text).includes(t) || (/\d/.test(t) && compact(text).includes(t));
+
+    // Markeert de zoektermen in een tekst (ook als de tekst accenten heeft)
+    function hl(text, tokens) {
+      text = String(text || "");
+      if (!tokens.length) return esc(text);
+      const chars = Array.from(text), folded = chars.map(fold).join("");
+      const marks = new Array(chars.length).fill(false);
+      for (const t of tokens) { let i = folded.indexOf(t); while (i !== -1) { for (let k = i; k < i + t.length; k++) marks[k] = true; i = folded.indexOf(t, i + 1); } }
+      let out = "", open = false;
+      chars.forEach((c, i) => {
+        if (marks[i] && !open) { out += '<mark class="rounded-[0.125rem] bg-amber-100 text-inherit">'; open = true; }
+        if (!marks[i] && open) { out += "</mark>"; open = false; }
+        out += esc(c);
+      });
+      return out + (open ? "</mark>" : "");
+    }
+
+    const search = document.getElementById("client-search");
+    const list = document.getElementById("client-list");
+    const head = document.getElementById("client-head");
+    const noMatch = document.getElementById("no-match");
+    const status = document.getElementById("client-status");
+    const archivedToggle = document.getElementById("archived-toggle");
+    const archivedHint = document.getElementById("archived-hint");
+    const createQuiet = document.getElementById("create-quiet");
+    let showArchived = false, results = [], tokens = [], active = -1;
+
+    const mainCity = (c) => c.branches[0].city;
+    const branchText = (b) => [b.name, b.street, b.zip, b.city, b.email].join(" ");
+    function matches(c, ts) {
+      const hay = [c.name, c.email, c.kvk, c.vat, ...c.branches.map(branchText)];
+      return ts.every((t) => hay.some((h) => has(h, t)));
+    }
+    // Waarom past een klant bij de zoekopdracht, als dat niet al in de regel zelf te zien is (vestiging, KvK, btw)
+    function reasons(c) {
+      if (!tokens.length) return [];
+      const out = [];
+      c.branches.forEach((b, i) => {
+        const fields = i === 0 ? [b.name, b.street, b.zip, b.email] : [b.name, b.street, b.zip, b.city, b.email];
+        if (c.branches.length === 1 && i === 0) fields.shift(); // enige vestiging: naam is gelijk aan de plaats
+        if (tokens.some((t) => fields.some((f) => f && has(f, t)))) {
+          const label = c.branches.length > 1 ? (i === 0 ? "Hoofdvestiging " : "Vestiging ") + hl(b.name, tokens) + " · " : "Adres · ";
+          out.push(label + hl(`${b.street}, ${b.zip} ${b.city}`, tokens) + (b.email ? " · " + hl(b.email, tokens) : ""));
+        }
+      });
+      if (c.kvk && tokens.some((t) => has(c.kvk, t))) out.push("KvK " + hl(c.kvk, tokens));
+      if (c.vat && tokens.some((t) => has(c.vat, t))) out.push("Btw " + hl(c.vat, tokens));
+      return out;
+    }
+    function score(c) {
+      const n = norm(c.name), q = tokens.join(" ");
+      if (n.startsWith(q)) return 0;
+      if (n.split(/\s+/).some((w) => w.startsWith(tokens[0]))) return 1;
+      return tokens.every((t) => n.includes(t)) ? 2 : 3;
+    }
+
+    function rowHtml(c, i) {
+      const why = reasons(c);
+      const n = c.branches.length;
+      return `<li role="option" id="client-${c.id}" data-index="${i}" aria-selected="${i === active}" class="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.6fr)_minmax(8rem,0.6fr)_minmax(8rem,0.6fr)] items-baseline gap-x-6 px-5 py-3 cursor-pointer hover:bg-slate-50 aria-selected:bg-indigo-50/70 aria-selected:shadow-[inset_0.1875rem_0_0_#4f46e5]">
+        <div class="min-w-0 flex items-baseline gap-x-2">
+          <a href="client-detail.html" tabindex="-1" class="min-w-0 truncate font-medium text-slate-900 hover:text-indigo-700">${hl(c.name, tokens)}</a>
+          ${c.kind === "person" ? '<span class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-600">Particulier</span>' : ""}
+          ${c.archived ? '<span class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-500">Gearchiveerd</span>' : ""}
+          ${n > 1 ? `<span class="shrink-0 text-[0.8125rem] text-slate-500">${n} vestigingen</span>` : ""}
+        </div>
+        <div class="hidden md:block min-w-0 truncate text-slate-600">${hl(mainCity(c), tokens)}</div>
+        <div class="hidden md:block min-w-0 truncate text-slate-600">${hl(c.email, tokens)}</div>
+        <div class="hidden md:block text-right tabular-nums font-medium text-rose-600">${c.overdue > 0 ? money.format(c.overdue) : ""}</div>
+        <div class="text-right tabular-nums ${c.open > 0 ? "font-semibold text-slate-900" : "text-slate-300"}">${c.open > 0 ? money.format(c.open) : "—"}${c.overdue > 0 ? `<div class="md:hidden text-[0.75rem] font-medium text-rose-600">${money.format(c.overdue)} te laat</div>` : ""}</div>
+        ${why.length ? `<div class="col-span-full mt-1 space-y-0.5 text-[0.8125rem] text-slate-500">${why.map((w) => `<div class="truncate"><span class="text-slate-300" aria-hidden="true">↳ </span>${w}</div>`).join("")}</div>` : ""}
+      </li>`;
+    }
+
+    function render() {
+      const q = search.value.trim();
+      tokens = norm(q).split(/\s+/).filter(Boolean);
+      // KvK- of btw-nummer met spaties of punten ("4567 8123", "NL0000.99998.B57") is één zoekterm
+      const nr = norm(q).replace(/[\s.]/g, "");
+      if (/^([a-z]{2})?\d[\db]{5,}$/.test(nr)) tokens = [nr];
+      const pool = CLIENTS.filter((c) => showArchived || !c.archived);
+      results = pool.filter((c) => matches(c, tokens));
+      if (tokens.length) results.sort((a, b) => score(a) - score(b) || a.name.localeCompare(b.name, "nl"));
+      else results.sort((a, b) => a.name.localeCompare(b.name, "nl"));
+      if (active >= results.length) active = results.length - 1;
+      if (tokens.length && active < 0 && results.length) active = 0;
+      list.innerHTML = results.map(rowHtml).join("");
+      const empty = results.length === 0;
+      noMatch.hidden = !empty;
+      head.classList.toggle("md:grid", !empty);
+      createQuiet.hidden = empty && !!q;
+      for (const el of document.querySelectorAll("[data-term]")) el.textContent = q;
+      const archivedCount = CLIENTS.filter((c) => c.archived).length;
+      archivedToggle.textContent = showArchived ? "Gearchiveerde klanten verbergen" : `Gearchiveerde klanten tonen (${archivedCount})`;
+      archivedToggle.setAttribute("aria-pressed", showArchived);
+      const archivedHits = showArchived ? 0 : CLIENTS.filter((c) => c.archived && matches(c, tokens)).length;
+      archivedHint.hidden = !(empty && archivedHits);
+      archivedHint.textContent = archivedHits === 1 ? "1 gearchiveerde klant komt overeen · tonen" : `${archivedHits} gearchiveerde klanten komen overeen · tonen`;
+      status.textContent = empty ? `Geen klant gevonden voor ${q}` : `${results.length} ${results.length === 1 ? "klant" : "klanten"}`;
+      syncActive(false);
+    }
+
+    function syncActive(scroll = true) {
+      for (const li of list.children) li.setAttribute("aria-selected", Number(li.dataset.index) === active);
+      const li = list.children[active];
+      if (li) { search.setAttribute("aria-activedescendant", li.id); if (scroll) li.scrollIntoView({ block: "nearest" }); }
+      else search.removeAttribute("aria-activedescendant");
+    }
+    function move(step) {
+      if (!results.length) return;
+      active = active < 0 ? (step > 0 ? 0 : results.length - 1) : Math.min(results.length - 1, Math.max(0, active + step));
+      syncActive();
+    }
+    const openClientPage = () => { location.href = 'client-detail.html'; };
+
+    search.addEventListener("input", () => { active = -1; render(); });
+    search.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
+      else if (e.key === "Enter") {
+        e.preventDefault();
+        if (!results.length) { if (search.value.trim()) openDrawer(search.value.trim()); return; }
+        if (active < 0) active = 0;
+        if (e.ctrlKey || e.metaKey) openClientPage(); else openPeek(active);
+      } else if (e.key === "Escape" && search.value) { e.preventDefault(); search.value = ""; active = -1; render(); }
+    });
+    // Klik op een regel: snelcontrole. Dubbelklik (of Ctrl/middenklik op de naam): klantpagina.
+    let clickTimer;
+    list.addEventListener("click", (e) => {
+      const li = e.target.closest("li[role=option]");
+      if (!li) return;
+      const link = e.target.closest("a");
+      if (link && (e.ctrlKey || e.metaKey || e.shiftKey)) return;
+      e.preventDefault();
+      clearTimeout(clickTimer);
+      if (e.detail >= 2) { openClientPage(); return; }
+      active = Number(li.dataset.index);
+      syncActive(false);
+      clickTimer = setTimeout(() => openPeek(active), 220);
+    });
+    archivedToggle.addEventListener("click", () => { showArchived = !showArchived; render(); });
+    archivedHint.addEventListener("click", () => { showArchived = true; render(); search.focus(); });
+
+    // Snelcontrole-paneel
+    const peek = document.getElementById("peek");
+    const peekBody = document.getElementById("peek-body");
+    const peekOpen = () => !peek.classList.contains("hidden");
+    function renderPeek() {
+      const c = results[active];
+      document.getElementById("peek-title").innerHTML = hl(c.name, tokens);
+      const n = c.branches.length;
+      document.getElementById("peek-sub").innerHTML = [
+        `<span class="rounded-full bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-600">${c.kind === "person" ? "Particulier" : "Bedrijf"}</span>`,
+        c.archived ? '<span class="rounded-full bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-500">Gearchiveerd</span>' : "",
+        `<span>${hl(mainCity(c), tokens)}</span>`,
+        n > 1 ? `<span aria-hidden="true">·</span><span>${n} vestigingen</span>` : "",
+      ].join("");
+      document.getElementById("peek-pos").textContent = `${active + 1} van ${results.length}`;
+      for (const b of peek.querySelectorAll("[data-peek-step]")) b.disabled = (Number(b.dataset.peekStep) < 0 ? active === 0 : active === results.length - 1);
+      const label = (t) => `<h3 class="text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">${t}</h3>`;
+      const field = (dt, dd, cls = "", wrap = "") => `<div class="min-w-0 ${wrap}"><dt class="text-[0.75rem] text-slate-500">${dt}</dt><dd class="mt-0.5 break-words ${cls}">${dd}</dd></div>`;
+      const none = '<span class="text-slate-400">—</span>';
+      const branches = c.branches.map((b, i) => {
+        const hit = tokens.length && tokens.some((t) => has(branchText(b), t)) && n > 1;
+        return `<li class="rounded-lg border ${hit ? "border-amber-200 bg-amber-50/40" : "border-slate-200"} px-3.5 py-2.5">
+          ${n > 1 ? `<div class="flex items-baseline gap-2"><span class="font-medium">${hl(b.name, tokens)}</span>${i === 0 ? '<span class="rounded-full bg-indigo-50 px-2 py-0.5 text-[0.75rem] font-medium text-indigo-700">Hoofdvestiging</span>' : ""}</div>` : ""}
+          <div class="${n > 1 ? "mt-0.5 " : ""}text-slate-600">${hl(b.street, tokens)}, ${hl(b.zip, tokens)} ${hl(b.city, tokens)}${b.country !== "Nederland" ? ", " + esc(b.country) : ""}</div>
+          ${b.email ? `<div class="mt-0.5 text-[0.8125rem] text-slate-500">Facturen naar ${hl(b.email, tokens)}</div>` : ""}
+        </li>`;
+      }).join("");
+      const docs = c.docs.slice(0, 3).map((d) => {
+        const href = d.status === "Concept" ? "document.html#concept" : d.no.startsWith("OF-") ? "document.html#offerte" : "document.html";
+        return `<li class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-4 py-2">
+          <span class="min-w-0 truncate"><a href="${href}" class="font-medium text-slate-900 hover:text-indigo-700 tabular-nums">${esc(d.no)}</a> <span class="text-[0.8125rem] text-slate-500 tabular-nums">· ${esc(d.date)}</span></span>
+          <span class="text-right tabular-nums">${money.format(d.amount)}</span>
+          <span class="justify-self-end whitespace-nowrap rounded-full px-2 py-0.5 text-[0.75rem] font-medium ${STATUS_STYLE[d.status]}">${esc(d.status)}</span>
+        </li>`;
+      }).join("");
+      peekBody.innerHTML = `
+        <section aria-label="Openstaand">
+          ${c.open > 0 ? `<dl class="grid grid-cols-2 gap-3">
+            <div class="rounded-lg bg-slate-50 px-4 py-3"><dt class="text-[0.75rem] text-slate-500">Openstaand</dt><dd class="mt-0.5 text-[1.125rem] font-semibold tabular-nums">${money.format(c.open)}</dd></div>
+            <div class="rounded-lg ${c.overdue > 0 ? "bg-rose-50/70" : "bg-slate-50"} px-4 py-3"><dt class="text-[0.75rem] ${c.overdue > 0 ? "text-rose-700" : "text-slate-500"}">Waarvan te laat</dt><dd class="mt-0.5 text-[1.125rem] font-semibold tabular-nums ${c.overdue > 0 ? "text-rose-600" : "text-slate-400"}">${c.overdue > 0 ? money.format(c.overdue) : "Niets"}</dd></div>
+          </dl>` : '<p class="rounded-lg bg-slate-50 px-4 py-3 text-slate-600">Niets openstaand</p>'}
+        </section>
+        <section>
+          ${label(n > 1 ? `Vestigingen (${n})` : "Adres")}
+          <ul class="mt-2.5 space-y-2">${branches}</ul>
+        </section>
+        <section>
+          ${label("Gegevens")}
+          <dl class="mt-2.5 grid grid-cols-2 gap-x-6 gap-y-3">
+            ${c.kind === "person" ? "" : field("KvK-nummer", c.kvk ? hl(c.kvk, tokens) : none, "tabular-nums")}
+            ${c.kind === "person" ? "" : field("Btw-nummer", c.vat ? hl(c.vat, tokens) : none, "tabular-nums")}
+            ${field("E-mail voor facturen", hl(c.email, tokens), "", "col-span-2")}
+            ${field("Telefoon", esc(c.phone), "tabular-nums")}
+            ${field("Betaaltermijn", c.term + " dagen")}
+            ${field("Documenttaal", esc(c.lang))}
+          </dl>
+        </section>
+        <section>
+          <div class="flex items-baseline justify-between">${label("Laatste documenten")}<a href="client-detail.html" class="text-[0.8125rem] font-medium text-indigo-600 hover:text-indigo-800">Alle documenten</a></div>
+          ${docs ? `<ul class="mt-1.5 divide-y divide-slate-100">${docs}</ul>` : '<p class="mt-2.5 text-slate-500">Nog geen documenten</p>'}
+        </section>`;
+      peekBody.scrollTop = 0;
+    }
+    function openPeek(i) {
+      if (!results[i]) return;
+      active = i;
+      syncActive();
+      renderPeek();
+      peek.classList.remove("hidden");
+      document.getElementById("peek-title").focus();
+    }
+    function closePeek() {
+      if (!peekOpen()) return;
+      peek.classList.add("hidden");
+      syncActive();
+      search.focus(); // de gekozen regel blijft actief (aria-activedescendant), ↑/↓ gaat daar verder
+    }
+    function stepPeek(step) {
+      const next = active + step;
+      if (next < 0 || next >= results.length) return;
+      active = next;
+      syncActive();
+      renderPeek();
+    }
+    for (const el of peek.querySelectorAll("[data-peek-close]")) el.addEventListener("click", closePeek);
+    for (const b of peek.querySelectorAll("[data-peek-step]")) b.addEventListener("click", () => stepPeek(Number(b.dataset.peekStep)));
+    peek.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closePeek(); }
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); stepPeek(e.key === "ArrowDown" ? 1 : -1); }
+      else if (e.key === "Tab") { // focus blijft in het paneel
+        const items = [...peek.querySelectorAll("aside a[href], aside button:not([disabled])")];
+        const first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && (document.activeElement === first || document.activeElement.id === "peek-title")) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    });
+
+    // Nieuwe klant: vanuit het zoekveld (de zoekterm wordt de naam, of het KvK-, btw-nummer of e-mailadres) of via clients.html#nieuwe-klant
     const drawer = document.getElementById("drawer");
-    function closeDrawer() { drawer.classList.add("hidden"); if (location.hash === "#nieuwe-klant") history.replaceState(null, "", location.pathname); }
-    function drawerFromHash() { if (location.hash === "#nieuwe-klant") drawer.classList.remove("hidden"); }
+    function openDrawer(term) {
+      if (typeof term === "string") {
+        for (const id of ["c-name", "c-mail", "c-street", "c-zip", "c-city", "c-kvk", "c-vat", "c-peppol"]) document.getElementById(id).value = "";
+        document.getElementById("c-peppol-status").hidden = true;
+        const t = term.trim();
+        const target = /^\d{8}$/.test(t.replace(/[\s.]/g, "")) ? "c-kvk" : /^[A-Za-z]{2}\d{9}B\d{2}$/.test(t.replace(/[\s.]/g, "")) ? "c-vat" : /@/.test(t) ? "c-mail" : "c-name";
+        document.getElementById(target).value = t;
+      }
+      drawer.classList.remove("hidden");
+      document.getElementById("c-name").focus();
+    }
+    function closeDrawer() {
+      drawer.classList.add("hidden");
+      if (location.hash === "#nieuwe-klant") history.replaceState(null, "", location.pathname);
+      search.focus();
+    }
+    function drawerFromHash() { if (location.hash === "#nieuwe-klant") openDrawer(); }
     for (const b of document.querySelectorAll("[data-close-drawer]")) b.addEventListener("click", closeDrawer);
-    for (const b of document.querySelectorAll("[data-open-drawer]")) b.addEventListener("click", () => drawer.classList.remove("hidden"));
+    for (const b of document.querySelectorAll("[data-create]")) b.addEventListener("click", () => openDrawer(search.value.trim()));
+    drawer.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeDrawer(); } });
     addEventListener("hashchange", drawerFromHash);
-    drawerFromHash();
+
+    // "/" zet de cursor in het zoekveld van deze pagina (vóór de algemene zoekknop in de kopbalk)
+    addEventListener("keydown", (e) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
+      if (!drawer.classList.contains("hidden")) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (peekOpen()) closePeek();
+      search.focus();
+      search.select();
+    }, true);
+
+    render();
+    if (location.hash === "#nieuwe-klant") drawerFromHash();
+    else search.focus();
   </script>
 </body>
 </html>
