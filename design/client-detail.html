@@ -131,152 +131,144 @@
       </header>
       <main class="w-full max-w-[120rem] mx-auto px-4 sm:px-8 xl:px-12 py-6">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
-        <!-- Kop van de klant: labels links, acties rechts (de kopbalk heeft geen knoppen) -->
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="whitespace-nowrap rounded-full bg-slate-100 text-slate-600 px-2 py-0.5 text-[0.75rem] font-medium">Bedrijf</span>
-            <span class="whitespace-nowrap rounded-full bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[0.75rem] font-medium">Actief</span>
-            <span class="whitespace-nowrap rounded-full bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[0.75rem] font-medium">Peppol bereikbaar</span>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <a href="document.html#concept" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Factuur</a>
-            <a href="clients.html#nieuwe-klant" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Bewerken</a>
-            <button type="button" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Archiveren</button>
+        <!-- Klantpagina, van boven naar beneden: (1) hoe staan we ervoor en moet ik iets doen, (2) gegevens die je hier direct wijzigt,
+             (3) historie om in op te zoeken. Eén kolom over de volle breedte; zeldzame acties zitten achter "⋯".
+             Een klant kan honderden documenten hebben: lijsten tonen 25 regels per keer; sorteren, filteren en zoeken werken op de hele set
+             (in de echte app op de server). -->
+        <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <p id="identity" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.9375rem] text-slate-600">
+            <span class="font-medium text-slate-900 tabular-nums">K-1001</span>
+            <span class="text-slate-300" aria-hidden="true">·</span>
+            <span>Bedrijf</span>
+            <span class="text-slate-300" aria-hidden="true">·</span>
+            <button type="button" data-goto-branches class="hover:text-slate-900 underline decoration-slate-300 underline-offset-2"><span data-main-city>Groningen</span> (<span data-branch-count>2 vestigingen</span>)</button>
+            <span class="text-slate-300" aria-hidden="true">·</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true"></span>Peppol bereikbaar</span>
+            <span id="archived-badge" hidden class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-600">Gearchiveerd</span>
+          </p>
+          <div class="flex items-center gap-2">
+            <a href="document.html?van=klant#concept" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Factuur</a>
+            <a href="document.html?van=klant#offerte" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Offerte</a>
+            <details data-menu class="relative">
+              <summary aria-label="Meer acties" title="Meer acties" class="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 cursor-pointer list-none [&::-webkit-details-marker]:hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">
+                <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="10" r="1.6" /><circle cx="10" cy="10" r="1.6" /><circle cx="16" cy="10" r="1.6" /></svg>
+              </summary>
+              <div class="absolute right-0 z-20 mt-1 w-80 rounded-lg border border-slate-200 bg-white py-1 text-[0.875rem] shadow-lg">
+                <button type="button" id="archive-btn" class="block w-full px-3 py-2 text-left text-slate-700 hover:bg-slate-50"><span data-archive-label>Archiveren</span><span class="block text-[0.75rem] text-slate-500">Verdwijnt uit de klantenlijst; documenten blijven bewaard</span></button>
+                <button type="button" disabled class="block w-full px-3 py-2 text-left text-slate-400 cursor-not-allowed">Klant verwijderen<span class="block text-[0.75rem]">Kan niet: deze klant heeft documenten. Archiveer de klant in plaats daarvan.</span></button>
+              </div>
+            </details>
           </div>
         </div>
-        <dl class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">
-            <dt class="text-[0.75rem] font-medium text-slate-500">Openstaand</dt>
-            <dd class="mt-0.5 text-[1rem] font-semibold tabular-nums">€ 1.331,00</dd>
-          </div>
-          <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">
-            <dt class="text-[0.75rem] font-medium text-slate-500">Waarvan te laat</dt>
-            <dd class="mt-0.5 text-[1rem] font-semibold tabular-nums text-rose-600">€ 1.331,00</dd>
-          </div>
-          <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">
-            <dt class="text-[0.75rem] font-medium text-slate-500">Gefactureerd in 2026</dt>
-            <dd class="mt-0.5 text-[1rem] font-semibold tabular-nums">€ 18.420,00</dd>
-          </div>
+
+        <!-- Stand in één regel; bedragen blijven op één regel, ook bij grote getallen -->
+        <dl class="mt-2 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-[0.9375rem]">
+          <div class="whitespace-nowrap"><dt class="inline text-slate-500">Openstaand</dt> <dd class="inline font-semibold tabular-nums" data-stat="open"></dd></div>
+          <div class="whitespace-nowrap"><dt class="inline text-slate-500">waarvan te laat</dt> <dd class="inline"><button type="button" data-goto-late class="font-semibold tabular-nums text-rose-600 hover:underline" data-stat="late"></button></dd></div>
+          <div class="whitespace-nowrap"><dt class="inline text-slate-500">gefactureerd 2026</dt> <dd class="inline font-semibold tabular-nums" data-stat="year"></dd></div>
+          <div class="whitespace-nowrap"><dt class="inline text-slate-500">sinds 2021</dt> <dd class="inline font-semibold tabular-nums" data-stat="total"></dd></div>
+          <div class="whitespace-nowrap"><dt class="inline text-slate-500">gemiddeld betaald na</dt> <dd class="inline font-semibold tabular-nums" data-stat="days"></dd></div>
         </dl>
 
-        <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] items-start">
-          <!-- Tabs -->
-          <section class="min-w-0 rounded-xl border border-slate-200 bg-white">
-            <div class="flex gap-1 border-b border-slate-200 px-3 overflow-x-auto" role="tablist" aria-label="Klantgegevens">
-              <button type="button" role="tab" data-tab="docs" aria-selected="true" class="tab-btn px-3 py-3 text-[0.875rem] font-medium border-b-2 -mb-px">Documenten</button>
-              <button type="button" role="tab" data-tab="pays" aria-selected="false" class="tab-btn px-3 py-3 text-[0.875rem] font-medium border-b-2 -mb-px">Betalingen</button>
-              <button type="button" role="tab" data-tab="log" aria-selected="false" class="tab-btn px-3 py-3 text-[0.875rem] font-medium border-b-2 -mb-px">Tijdlijn</button>
-            </div>
+        <!-- Aandacht: alleen zichtbaar als er iets te doen is; elke regel met zijn actie -->
+        <section id="attention" aria-labelledby="attention-title" class="mt-5 rounded-xl border border-slate-200 bg-white">
+          <h2 id="attention-title" class="px-5 pt-3 pb-1 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Aandacht</h2>
+          <ul class="divide-y divide-slate-100 text-[0.9375rem]">
+            <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-2.5">
+              <span class="h-2 w-2 shrink-0 rounded-full bg-rose-500" aria-hidden="true"></span>
+              <span class="min-w-0 flex-1"><a href="document.html?van=klant&amp;nr=F-2026-0012&amp;filter=open&amp;sort=datum-desc" class="font-medium text-slate-900 hover:text-indigo-700 tabular-nums">F-2026-0012</a> <span class="text-slate-400">·</span> <span class="tabular-nums">€ 1.331,00 open</span> <span class="text-slate-400">·</span> <span class="text-rose-700">12 dagen te laat</span></span>
+              <a href="reminders.html" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" /></svg>Herinnering sturen</a>
+            </li>
+            <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-2.5">
+              <span class="shrink-0 rounded-md bg-indigo-50 px-1.5 py-0.5 text-[0.75rem] font-semibold text-indigo-700">AI</span>
+              <span class="min-w-0 flex-1">Assistent stelt een herinnering voor F-2026-0012 voor <span class="text-slate-500">· wacht op jouw goedkeuring</span></span>
+              <a href="ai-proposals.html" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900">Bekijken</a>
+            </li>
+          </ul>
+        </section>
 
-            <div data-panel="docs" role="tabpanel" class="overflow-x-auto">
-              <table class="w-full min-w-[35rem] text-[0.875rem]">
-                <thead class="text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400 text-left bg-slate-50/80">
-                  <tr><th scope="col" class="px-4 py-2.5">Nummer</th><th scope="col" class="px-3 py-2.5">Datum</th><th scope="col" class="px-3 py-2.5">Vervaldatum</th><th scope="col" class="px-3 py-2.5 text-right">Bedrag</th><th scope="col" class="px-4 py-2.5">Status</th></tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                  <tr data-row-link><td class="px-4 py-3"><a href="document.html" class="font-medium hover:text-indigo-700">F-2026-0012</a></td><td class="px-3 py-3 text-slate-600 tabular-nums">2 nov 2026</td><td class="px-3 py-3 text-slate-600 tabular-nums">2 dec 2026</td><td class="px-3 py-3 text-right tabular-nums font-semibold">€ 1.815,00</td><td class="px-4 py-3"><span class="rounded-full bg-rose-50 text-rose-700 px-2 py-0.5 text-[0.75rem] font-medium">Te laat</span></td></tr>
-                  <tr data-row-link><td class="px-4 py-3"><a href="document.html#offerte" class="font-medium hover:text-indigo-700">OF-2026-0003</a></td><td class="px-3 py-3 text-slate-600 tabular-nums">20 okt 2026</td><td class="px-3 py-3 text-slate-600 tabular-nums">19 nov 2026</td><td class="px-3 py-3 text-right tabular-nums font-semibold">€ 1.815,00</td><td class="px-4 py-3"><span class="rounded-full bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[0.75rem] font-medium">Geaccepteerd</span></td></tr>
-                  <tr data-row-link><td class="px-4 py-3"><a href="document.html" class="font-medium hover:text-indigo-700">F-2026-0008</a></td><td class="px-3 py-3 text-slate-600 tabular-nums">14 sep 2026</td><td class="px-3 py-3 text-slate-600 tabular-nums">14 okt 2026</td><td class="px-3 py-3 text-right tabular-nums font-semibold">€ 9.680,00</td><td class="px-4 py-3"><span class="rounded-full bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[0.75rem] font-medium">Betaald</span></td></tr>
-                  <tr data-row-link><td class="px-4 py-3"><a href="document.html" class="font-medium hover:text-indigo-700">F-2026-0003</a></td><td class="px-3 py-3 text-slate-600 tabular-nums">3 mrt 2026</td><td class="px-3 py-3 text-slate-600 tabular-nums">2 apr 2026</td><td class="px-3 py-3 text-right tabular-nums font-semibold">€ 6.925,00</td><td class="px-4 py-3"><span class="rounded-full bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[0.75rem] font-medium">Betaald</span></td></tr>
-                </tbody>
-              </table>
+        <!-- Gegevens: klik op een waarde (of het potlood) om die ter plekke te wijzigen. Enter of Opslaan bewaart, Escape of Annuleren annuleert.
+             Er staat steeds maar één veld open. -->
+        <section aria-labelledby="data-title" class="mt-6 rounded-xl border border-slate-200 bg-white">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 pt-4">
+            <h2 id="data-title" class="text-[0.9375rem] font-semibold">Gegevens</h2>
+            <p class="text-[0.8125rem] text-slate-400">Klik op een waarde om die te wijzigen</p>
+          </div>
+          <dl id="fields" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-x-8 gap-y-4 px-5 py-4"></dl>
+          <div class="border-t border-slate-100 px-5 py-4" id="branches-block">
+            <div class="flex items-center justify-between gap-4">
+              <h3 class="text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Vestigingen <span data-branch-total class="normal-case tracking-normal"></span></h3>
+              <button type="button" id="add-branch" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Vestiging</button>
             </div>
+            <ul id="branches" class="mt-2 divide-y divide-slate-100 text-[0.9375rem]"></ul>
+          </div>
+          <p class="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-slate-100 px-5 py-3 text-[0.875rem] text-slate-600">
+            <span class="font-medium text-slate-900">Peppol:</span>
+            <span class="inline-flex items-center gap-1.5 text-emerald-700"><span class="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true"></span>bereikbaar</span>
+            <span class="text-slate-300" aria-hidden="true">·</span><span class="tabular-nums">0106:12345678</span>
+            <span class="text-slate-300" aria-hidden="true">·</span><span>ontvangt facturen en creditnota's (UBL)</span>
+            <span class="text-slate-300" aria-hidden="true">·</span><span>gecontroleerd <span id="peppol-checked" title="12 dec 2026, 07:55">2 dagen geleden</span></span>
+            <span class="text-slate-300" aria-hidden="true">·</span><button type="button" id="peppol-recheck" class="text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-900">Opnieuw controleren</button>
+          </p>
+          <p id="saved-status" class="sr-only" aria-live="polite"></p>
+        </section>
 
-            <div data-panel="pays" role="tabpanel" class="hidden overflow-x-auto">
-              <table class="w-full min-w-[32.5rem] text-[0.875rem]">
-                <thead class="text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400 text-left bg-slate-50/80">
-                  <tr><th scope="col" class="px-4 py-2.5">Datum</th><th scope="col" class="px-3 py-2.5">Factuur</th><th scope="col" class="px-3 py-2.5">Methode</th><th scope="col" class="px-4 py-2.5 text-right">Bedrag</th></tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                  <tr data-row-link><td class="px-4 py-3 tabular-nums text-slate-600">25 nov 2026</td><td class="px-3 py-3"><a href="document.html" class="font-medium hover:text-indigo-700">F-2026-0012</a> <span class="text-[0.75rem] text-slate-500">deelbetaling</span></td><td class="px-3 py-3 text-slate-600">Bankoverschrijving</td><td class="px-4 py-3 text-right tabular-nums font-semibold text-emerald-700">€ 484,00</td></tr>
-                  <tr data-row-link><td class="px-4 py-3 tabular-nums text-slate-600">10 okt 2026</td><td class="px-3 py-3"><a href="document.html" class="font-medium hover:text-indigo-700">F-2026-0008</a></td><td class="px-3 py-3 text-slate-600">Bankoverschrijving</td><td class="px-4 py-3 text-right tabular-nums font-semibold text-emerald-700">€ 9.680,00</td></tr>
-                  <tr data-row-link><td class="px-4 py-3 tabular-nums text-slate-600">28 mrt 2026</td><td class="px-3 py-3"><a href="document.html" class="font-medium hover:text-indigo-700">F-2026-0003</a></td><td class="px-3 py-3 text-slate-600">Bankoverschrijving</td><td class="px-4 py-3 text-right tabular-nums font-semibold text-emerald-700">€ 6.925,00</td></tr>
-                </tbody>
-              </table>
-            </div>
+        <!-- Historie: documenten, betalingen en tijdlijn in één sectie met tabs -->
+        <section aria-label="Historie" class="mt-6 rounded-xl border border-slate-200 bg-white">
+          <div role="tablist" aria-label="Historie" class="flex gap-6 border-b border-slate-200 px-5 text-[0.9375rem]">
+            <button type="button" role="tab" data-tab="docs" class="tab-btn -mb-px border-b-2 py-3">Documenten <span data-count="docs" class="tabular-nums text-slate-400"></span></button>
+            <button type="button" role="tab" data-tab="pays" class="tab-btn -mb-px border-b-2 py-3">Betalingen <span data-count="pays" class="tabular-nums text-slate-400"></span></button>
+            <button type="button" role="tab" data-tab="log" class="tab-btn -mb-px border-b-2 py-3">Tijdlijn <span data-count="log" class="tabular-nums text-slate-400"></span></button>
+          </div>
 
-            <div data-panel="log" role="tabpanel" class="hidden px-4 sm:px-5 py-4">
-              <ol class="relative border-l border-slate-200 ml-1.5 space-y-5">
-                <li class="pl-5 relative">
-                  <span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-indigo-500 ring-4 ring-white"></span>
-                  <div class="flex flex-wrap items-center gap-1.5 text-[0.875rem]"><span class="rounded-md bg-indigo-50 text-indigo-700 text-[0.75rem] font-semibold px-1.5 py-0.5">AI</span><span class="font-medium">Herinnering voorgesteld voor F-2026-0012</span></div>
-                  <div class="mt-0.5 text-[0.8125rem] text-slate-500">Door assistent · wacht op goedkeuring · 14 dec 2026, 08:00</div>
-                </li>
-                <li class="pl-5 relative">
-                  <span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-slate-300 ring-4 ring-white"></span>
-                  <div class="text-[0.875rem] font-medium">Betaling <span class="tabular-nums">€ 484,00</span> gekoppeld aan F-2026-0012</div>
-                  <div class="mt-0.5 text-[0.8125rem] text-slate-500">Door Sanne de Vries · 25 nov 2026, 16:42</div>
-                </li>
-                <li class="pl-5 relative">
-                  <span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-indigo-500 ring-4 ring-white"></span>
-                  <div class="flex flex-wrap items-center gap-1.5 text-[0.875rem]"><span class="rounded-md bg-indigo-50 text-indigo-700 text-[0.75rem] font-semibold px-1.5 py-0.5">AI</span><span class="font-medium">Peppol-ID 0106:12345678 toegevoegd</span></div>
-                  <div class="mt-0.5 text-[0.8125rem] text-slate-500">Voorgesteld door assistent · goedgekeurd door Sanne de Vries · 3 nov 2026, 10:05</div>
-                </li>
-                <li class="pl-5 relative">
-                  <span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-slate-300 ring-4 ring-white"></span>
-                  <div class="text-[0.875rem] font-medium">F-2026-0012 uitgegeven en verstuurd per e-mail</div>
-                  <div class="mt-0.5 text-[0.8125rem] text-slate-500">Door Sanne de Vries · 2 nov 2026, 14:20</div>
-                </li>
-                <li class="pl-5 relative">
-                  <span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-slate-300 ring-4 ring-white"></span>
-                  <div class="text-[0.875rem] font-medium">Betaaltermijn gewijzigd van 14 naar 30 dagen</div>
-                  <div class="mt-0.5 text-[0.8125rem] text-slate-500">Door Sanne de Vries · 20 okt 2026, 09:12</div>
-                </li>
-                <li class="pl-5 relative">
-                  <span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-slate-300 ring-4 ring-white"></span>
-                  <div class="text-[0.875rem] font-medium">Klant aangemaakt</div>
-                  <div class="mt-0.5 text-[0.8125rem] text-slate-500">Door Sanne de Vries · 1 mrt 2026, 11:30</div>
-                </li>
-              </ol>
-            </div>
-          </section>
-
-          <!-- Rechterkolom -->
-          <aside class="min-w-0 space-y-4">
-            <section class="rounded-xl border border-slate-200 bg-white p-5" aria-labelledby="det-title">
-              <h2 id="det-title" class="text-sm font-semibold">Contact &amp; fiscaal</h2>
-              <dl class="mt-3 space-y-2.5 text-[0.875rem]">
-                <div><dt class="text-[0.75rem] font-medium text-slate-500">E-mail voor facturen</dt><dd>facturen@example.com</dd></div>
-                <div><dt class="text-[0.75rem] font-medium text-slate-500">Telefoon</dt><dd class="tabular-nums">050 000 1234</dd></div>
-                <div class="grid grid-cols-2 gap-3">
-                  <div><dt class="text-[0.75rem] font-medium text-slate-500">KvK-nummer</dt><dd class="tabular-nums">12345678</dd></div>
-                  <div><dt class="text-[0.75rem] font-medium text-slate-500">Btw-nummer</dt><dd class="text-slate-400">Niet ingevuld · <button type="button" class="text-indigo-600 hover:text-indigo-800 font-medium">Toevoegen</button></dd></div>
+          <div data-panel="docs" role="tabpanel">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 pt-4">
+              <div id="doc-chips" class="flex flex-wrap items-center gap-2" role="group" aria-label="Snelfilter"></div>
+              <div class="ml-auto flex flex-wrap items-center gap-2">
+                <div class="relative">
+                  <label for="doc-search" class="sr-only">Zoek in documenten</label>
+                  <svg class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
+                  <input id="doc-search" type="search" autocomplete="off" placeholder="Nummer, bedrag, omschrijving of referentie" class="h-9 w-[22rem] max-w-full rounded-lg border border-slate-200 bg-white pl-8 pr-3 text-[0.875rem] placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
                 </div>
-                <div class="grid grid-cols-2 gap-3">
-                  <div><dt class="text-[0.75rem] font-medium text-slate-500">Betaaltermijn</dt><dd>30 dagen</dd></div>
-                  <div><dt class="text-[0.75rem] font-medium text-slate-500">Documenttaal</dt><dd>Nederlands</dd></div>
-                </div>
-              </dl>
-            </section>
-            <!-- Vestigingen: de eerste is de hoofdvestiging (adres op de factuur, tenzij je een andere vestiging kiest) -->
-            <section class="rounded-xl border border-slate-200 bg-white p-5" aria-labelledby="branches-title">
-              <h2 id="branches-title" class="text-sm font-semibold">Vestigingen <span class="font-normal text-slate-400">(2)</span></h2>
-              <ul class="mt-3 space-y-3 text-[0.875rem]">
-                <li>
-                  <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1"><span class="font-medium">Kantoor Groningen</span><span class="rounded-full bg-indigo-50 px-2 py-0.5 text-[0.75rem] font-medium text-indigo-700">Hoofdvestiging</span></div>
-                  <div class="mt-0.5 text-slate-600">Voorbeeldstraat 12<br />9711 AA Groningen<br />Nederland</div>
-                </li>
-                <li class="pt-3 border-t border-slate-100">
-                  <div class="font-medium">Werkplaats Assen</div>
-                  <div class="mt-0.5 text-slate-600">Stationsplein 4<br />9401 LB Assen<br />Nederland</div>
-                  <div class="mt-0.5 text-[0.8125rem] text-slate-500">Facturen naar werkplaats.assen@example.com</div>
-                </li>
-              </ul>
-            </section>
-            <section class="rounded-xl border border-slate-200 bg-white p-5" aria-labelledby="peppol-title">
-              <div class="flex items-center justify-between">
-                <h2 id="peppol-title" class="text-sm font-semibold">Peppol</h2>
-                <span class="rounded-full bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[0.75rem] font-medium">Bereikbaar</span>
+                <label for="doc-period" class="sr-only">Periode</label>
+                <select id="doc-period" data-period class="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-[0.875rem] text-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15"></select>
               </div>
-              <dl class="mt-3 space-y-2 text-[0.875rem]">
-                <div><dt class="text-[0.75rem] font-medium text-slate-500">Peppol-ID</dt><dd class="tabular-nums">0106:12345678</dd></div>
-                <div><dt class="text-[0.75rem] font-medium text-slate-500">Ontvangt</dt><dd>Facturen en creditnota's (UBL)</dd></div>
-                <div><dt class="text-[0.75rem] font-medium text-slate-500">Laatst gecontroleerd</dt><dd>14 dec 2026, 07:55</dd></div>
-              </dl>
-              <button type="button" class="mt-3 h-8 rounded-md border border-slate-200 bg-white px-3 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50">Opnieuw controleren</button>
-            </section>
-          </aside>
-        </div>
+            </div>
+            <p id="doc-summary" class="px-5 pt-3 pb-2 text-[0.8125rem] text-slate-500 tabular-nums" aria-live="polite"></p>
+            <div class="overflow-x-auto xl:overflow-visible">
+              <table class="w-full min-w-[56rem] table-fixed text-[0.875rem]">
+                <colgroup><col class="w-[10rem]" /><col /><col class="w-[7rem]" /><col class="w-[9rem]" /><col class="w-[9rem]" /><col class="w-[11rem]" /><col class="w-[9rem]" /></colgroup>
+                <thead id="doc-head" class="text-[0.75rem] font-medium uppercase tracking-wide text-slate-400 text-left"></thead>
+                <tbody id="doc-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+            <div id="doc-foot" class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-[0.8125rem] text-slate-500"></div>
+          </div>
+
+          <div data-panel="pays" role="tabpanel" hidden>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 pt-4">
+              <p id="pay-summary" class="text-[0.8125rem] text-slate-500 tabular-nums" aria-live="polite"></p>
+              <label for="pay-period" class="sr-only">Periode</label>
+              <select id="pay-period" data-period class="ml-auto h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-[0.875rem] text-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15"></select>
+            </div>
+            <div class="mt-3 overflow-x-auto xl:overflow-visible">
+              <table class="w-full min-w-[40rem] table-fixed text-[0.875rem]">
+                <colgroup><col class="w-[10rem]" /><col /><col class="w-[14rem]" /><col class="w-[11rem]" /></colgroup>
+                <thead id="pay-head" class="text-[0.75rem] font-medium uppercase tracking-wide text-slate-400 text-left"></thead>
+                <tbody id="pay-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+            <div id="pay-foot" class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-[0.8125rem] text-slate-500"></div>
+          </div>
+
+          <div data-panel="log" role="tabpanel" hidden>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 pt-4">
+              <div id="log-chips" class="flex flex-wrap items-center gap-2" role="group" aria-label="Soort gebeurtenis"></div>
+            </div>
+            <ol id="timeline" class="px-5 py-4"></ol>
+            <div id="log-foot" class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-[0.8125rem] text-slate-500"></div>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -346,16 +338,512 @@
     }
   </script>
   <script>
+    // ---------- Voorbeelddata (fictief, vast: elke keer laden geeft dezelfde set) ----------
+    // Een klant met zes jaar historie: 340 documenten, ruim 300 betalingen, ruim 100 tijdlijnregels.
+    // Alleen F-2026-0012 staat open (€ 1.331,00, te laat). In de echte app komen lijsten, tellingen en totalen van de server.
+    const MONTHS = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+    const TODAY = "2026-12-14", THIS_YEAR = 2026, ME = "Sanne de Vries";
+    const money = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" });
+    const eur = (n) => money.format(n);
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const dnum = (s) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 864e5;
+    const iso = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
+    const fmtDate = (s) => `${+s.slice(8, 10)} ${MONTHS[+s.slice(5, 7) - 1]} ${s.slice(0, 4)}`;
+    const pad = (n, l = 2) => String(n).padStart(l, "0");
+    const round2 = (n) => Math.round(n * 100) / 100;
+    function rng(seed) { return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+    const R = rng(1001);
+    const pick = (a) => a[Math.floor(R() * a.length)];
+    const DESCS = ["Onderhoud installatie", "Reparatie werkplaats", "Levering materialen", "Advies en inspectie", "Storingsdienst", "Servicecontract kwartaal", "Montage kantoor", "Keuring en certificering", "Vervanging onderdelen", "Projectbegeleiding", "Meerwerk volgens afspraak", "Jaarlijkse controle"];
+    const USERS = ["Sanne de Vries", "Pieter Smit"];
+    const TERM_CHANGE = "2021-06-30", ASSEN_ADDED = "2022-03-08";
+    const DOCS = [], PAYS = [], EVENTS = [];
+    const time = () => `${8 + Math.floor(R() * 9)}:${pad(Math.floor(R() * 60))}`;
+
+    for (const [y, ni, nq] of [[2021, 52, 11], [2022, 55, 11], [2023, 56, 11], [2024, 57, 11], [2025, 57, 11]]) {
+      const start = dnum(`${y}-01-05`);
+      let seq = 1, qseq = 0;
+      for (let i = 0; i < ni; i++) {
+        seq += 1 + Math.floor(R() * 4);
+        const date = iso(start + Math.floor((i + R() * 0.8) * 350 / ni));
+        const amount = round2(Math.round((300 + R() * R() * 16000) / 5) * 5 * 1.21);
+        const term = date < TERM_CHANGE ? 14 : 30;
+        const assen = date >= ASSEN_ADDED && R() < 0.35;
+        const doc = { no: `F-${y}-${pad(seq, 4)}`, kind: "Factuur", date, due: iso(dnum(date) + term), amount, open: 0, status: "Betaald",
+          desc: pick(DESCS) + (assen ? " · Werkplaats Assen" : ""), ref: R() < 0.6 ? `PO-${4000 + Math.floor(R() * 5000)}` : "" };
+        const days = term - 9 + Math.floor(R() * 17);
+        doc.paid = iso(dnum(date) + days);
+        DOCS.push(doc);
+        const method = R() < 0.85 ? "Bankoverschrijving" : "iDEAL";
+        if (R() < 0.08) {
+          const part = round2(amount * 0.4);
+          PAYS.push({ date: iso(dnum(date) + Math.floor(days / 2)), inv: doc.no, method, amount: part, partial: true });
+          PAYS.push({ date: doc.paid, inv: doc.no, method, amount: round2(amount - part) });
+        } else PAYS.push({ date: doc.paid, inv: doc.no, method, amount });
+      }
+      for (let i = 0; i < nq; i++) {
+        qseq += 1 + Math.floor(R() * 3);
+        const date = iso(start + 10 + Math.floor((i + R() * 0.8) * 330 / nq));
+        const r = R();
+        DOCS.push({ no: `OF-${y}-${pad(qseq, 4)}`, kind: "Offerte", date, due: iso(dnum(date) + 30), open: 0,
+          amount: round2(Math.round((800 + R() * 20000) / 5) * 5 * 1.21), status: r < 0.7 ? "Geaccepteerd" : r < 0.9 ? "Afgewezen" : "Verlopen", desc: pick(DESCS), ref: "" });
+      }
+    }
+    // 2026: de documenten die ook op andere schermen staan
+    DOCS.push(
+      { no: "F-2026-0003", kind: "Factuur", date: "2026-03-03", due: "2026-04-02", amount: 6925, open: 0, status: "Betaald", desc: "Servicecontract kwartaal", ref: "PO-8120", paid: "2026-03-28" },
+      { no: "OF-2026-0002", kind: "Offerte", date: "2026-08-28", due: "2026-09-27", amount: 9680, open: 0, status: "Geaccepteerd", desc: "Vervanging installatie Werkplaats Assen", ref: "" },
+      { no: "F-2026-0008", kind: "Factuur", date: "2026-09-14", due: "2026-10-14", amount: 9680, open: 0, status: "Betaald", desc: "Vervanging installatie · Werkplaats Assen", ref: "PO-8344", paid: "2026-10-10" },
+      { no: "OF-2026-0003", kind: "Offerte", date: "2026-10-20", due: "2026-11-19", amount: 1815, open: 0, status: "Geaccepteerd", desc: "Keuring en certificering", ref: "" },
+      { no: "F-2026-0012", kind: "Factuur", date: "2026-11-02", due: "2026-12-02", amount: 1815, open: 1331, status: "Te laat", desc: "Keuring en certificering", ref: "PO-8410" },
+      { no: "OF-2026-0007", kind: "Offerte", date: "2026-12-01", due: "2026-12-31", amount: 3267, open: 0, status: "Verstuurd", desc: "Uitbreiding kantoor Groningen", ref: "" },
+      { no: "", kind: "Factuur", date: "2026-12-10", due: "", amount: 847, open: 0, status: "Concept", desc: "Storingsdienst december", ref: "" },
+      { no: "", kind: "Factuur", date: "2026-12-12", due: "", amount: 1210, open: 0, status: "Concept", desc: "Meerwerk volgens afspraak", ref: "PO-8467" },
+    );
+    PAYS.push(
+      { date: "2026-03-28", inv: "F-2026-0003", method: "Bankoverschrijving", amount: 6925 },
+      { date: "2026-10-10", inv: "F-2026-0008", method: "Bankoverschrijving", amount: 9680 },
+      { date: "2026-11-25", inv: "F-2026-0012", method: "Bankoverschrijving", amount: 484, partial: true },
+    );
+    DOCS.forEach((d, i) => { d.id = i; });
+    const isInvoice = (d) => d.kind === "Factuur" && d.status !== "Concept";
+
+    // Tijdlijn: een deel van de documenten en betalingen, plus wijzigingen en assistent
+    DOCS.filter((d) => isInvoice(d) && d.date < "2026").forEach((d, i) => { if (i % 6 === 0) EVENTS.push({ date: d.date, time: time(), type: "doc", text: `${d.no} uitgegeven en verstuurd per e-mail`, by: "Door " + pick(USERS) }); });
+    DOCS.filter((d) => d.kind === "Offerte" && d.status === "Geaccepteerd" && d.date < "2026").forEach((d, i) => { if (i % 3 === 0) EVENTS.push({ date: iso(dnum(d.date) + 6), time: time(), type: "doc", text: `${d.no} geaccepteerd door klant`, by: "Via de acceptatielink" }); });
+    PAYS.filter((p) => p.date < "2026").forEach((p, i) => {
+      if (i % 7 !== 0) return;
+      const ai = p.date >= "2024-06-01";
+      EVENTS.push({ date: p.date, time: time(), type: ai ? "ai" : "pay", text: `Betaling ${eur(p.amount)} gekoppeld aan ${p.inv}`, by: ai ? "Automatisch gekoppeld door assistent · bevestigd door " + pick(USERS) : "Door " + pick(USERS) });
+    });
+    EVENTS.push(
+      { date: "2021-01-11", time: "11:30", type: "change", text: "Klant aangemaakt", by: "Door Sanne de Vries" },
+      { date: "2021-06-30", time: "09:12", type: "change", text: "Betaaltermijn gewijzigd van 14 naar 30 dagen", by: "Door Sanne de Vries" },
+      { date: "2022-03-08", time: "14:05", type: "change", text: "Vestiging Werkplaats Assen toegevoegd", by: "Door Pieter Smit" },
+      { date: "2023-05-15", time: "10:41", type: "change", text: "E-mail voor facturen gewijzigd van administratie@example.com naar facturen@example.com", by: "Door Sanne de Vries" },
+      { date: "2024-02-19", time: "16:20", type: "change", text: "Contactpersoon gewijzigd naar Femke Bakker", by: "Door Pieter Smit" },
+      { date: "2026-03-28", time: "09:02", type: "pay", text: "Betaling € 6.925,00 gekoppeld aan F-2026-0003", by: "Door Sanne de Vries" },
+      { date: "2026-09-14", time: "13:48", type: "doc", text: "F-2026-0008 uitgegeven en verstuurd per e-mail", by: "Door Sanne de Vries" },
+      { date: "2026-10-10", time: "08:31", type: "ai", text: "Betaling € 9.680,00 gekoppeld aan F-2026-0008", by: "Automatisch gekoppeld door assistent · bevestigd door Sanne de Vries" },
+      { date: "2026-11-02", time: "14:20", type: "doc", text: "F-2026-0012 uitgegeven en verstuurd per e-mail", by: "Door Sanne de Vries" },
+      { date: "2026-11-03", time: "10:05", type: "ai", text: "Peppol-ID 0106:12345678 toegevoegd", by: "Voorgesteld door assistent · goedgekeurd door Sanne de Vries" },
+      { date: "2026-11-25", time: "16:42", type: "pay", text: "Betaling € 484,00 gekoppeld aan F-2026-0012 (deelbetaling)", by: "Door Sanne de Vries" },
+      { date: "2026-12-01", time: "11:04", type: "doc", text: "OF-2026-0007 verstuurd per e-mail", by: "Door Pieter Smit" },
+      { date: "2026-12-10", time: "15:31", type: "doc", text: "Conceptfactuur aangemaakt (€ 847,00)", by: "Door Sanne de Vries" },
+      { date: "2026-12-12", time: "09:47", type: "doc", text: "Conceptfactuur aangemaakt (€ 1.210,00)", by: "Door Pieter Smit" },
+      { date: "2026-12-14", time: "08:00", type: "ai", text: "Herinnering voorgesteld voor F-2026-0012", by: "Door assistent · wacht op goedkeuring", link: "ai-proposals.html" },
+    );
+    const evKey = (e) => e.date + " " + pad(e.time, 5);
+    EVENTS.sort((a, b) => evKey(b).localeCompare(evKey(a)));
+
+    // ---------- Stand ----------
+    const invoices = DOCS.filter(isInvoice);
+    const openSum = invoices.reduce((s, d) => s + d.open, 0);
+    const lateSum = invoices.filter((d) => d.status === "Te laat").reduce((s, d) => s + d.open, 0);
+    const paidInv = invoices.filter((d) => d.paid);
+    const avgDays = Math.round(paidInv.reduce((s, d) => s + dnum(d.paid) - dnum(d.date), 0) / paidInv.length);
+    const stat = (k) => document.querySelector(`[data-stat="${k}"]`);
+    stat("open").textContent = eur(openSum);
+    stat("late").textContent = eur(lateSum);
+    stat("year").textContent = eur(invoices.filter((d) => d.date.startsWith(String(THIS_YEAR))).reduce((s, d) => s + d.amount, 0));
+    stat("total").textContent = eur(invoices.reduce((s, d) => s + d.amount, 0));
+    stat("days").textContent = avgDays + " dagen";
+    stat("days").title = `Gemiddelde over ${paidInv.length} betaalde facturen`;
+
+    // ---------- Gedeeld: sorteerbare kolomkoppen (klik: oplopend of aflopend, nogmaals: omgekeerd, derde keer: standaard) ----------
+    const SORT_ICON = '<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg>';
+    function headRow(cols, st) {
+      return "<tr>" + cols.map((c, i) => {
+        const on = st.sortKey === c.key;
+        const aria = on ? (st.sortDir > 0 ? "ascending" : "descending") : "none";
+        const pad = i === 0 ? "pl-5 pr-3" : i === cols.length - 1 ? "pl-3 pr-5" : "px-3";
+        return `<th scope="col" aria-sort="${aria}" class="sticky top-14 z-[1] bg-slate-50 ${pad} py-2.5 font-medium border-b border-slate-100 ${c.right ? "text-right" : ""}">
+          <button type="button" data-sort="${c.key}" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700 ${on ? "text-slate-700" : ""}">${c.label}${SORT_ICON.replace('class="h-3.5 w-3.5 opacity-0', `style="${on && st.sortDir < 0 ? "transform:rotate(180deg)" : ""}" class="h-3.5 w-3.5 ${on ? "text-indigo-600" : "opacity-0"}`)}</button></th>`;
+      }).join("") + "</tr>";
+    }
+    function cycleSort(st, key, cols) {
+      const c = cols.find((x) => x.key === key);
+      const first = c.type === "text" ? 1 : -1;
+      if (st.sortKey !== key) { st.sortKey = key; st.sortDir = first; }
+      else if (st.sortDir === first) st.sortDir = -first;
+      else st.sortKey = null;
+      st.pages = 1;
+    }
+    function compare(cols, st, a, b, fallback) {
+      if (!st.sortKey) return fallback(a, b);
+      const c = cols.find((x) => x.key === st.sortKey);
+      const va = c.get(a), vb = c.get(b);
+      if (va === "" && vb !== "") return 1;
+      if (vb === "" && va !== "") return -1;
+      const d = typeof va === "number" ? va - vb : String(va).localeCompare(String(vb), "nl", { numeric: true });
+      return d * st.sortDir || fallback(a, b);
+    }
+    const PAGE = 25;
+    function footer(el, shown, total, noun, older) {
+      const rest = Math.min(PAGE, total - shown);
+      el.innerHTML = total ? `<span class="tabular-nums">${shown ? 1 : 0}–${shown} van ${total} ${total === 1 ? noun[0] : noun[1]}</span>
+        ${rest > 0 ? `<button type="button" data-more class="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900">${older ? "Ouder laden" : "Meer laden"} (${rest})</button>` : '<span class="text-slate-400">Alles getoond</span>'}` : "";
+    }
+    const yearRow = (span, year, text) => `<tr aria-hidden="true"><td colspan="${span}" class="bg-white px-5 pt-4 pb-1.5 text-[0.75rem] font-medium text-slate-400 tabular-nums"><span class="text-slate-600">${year}</span> · ${text}</td></tr>`;
+    function fillPeriods(sel) {
+      const opts = [["alle", "Alle jaren"], [String(THIS_YEAR), `Dit jaar (${THIS_YEAR})`], [String(THIS_YEAR - 1), `Vorig jaar (${THIS_YEAR - 1})`]];
+      for (let y = THIS_YEAR - 2; y >= 2021; y--) opts.push([String(y), String(y)]);
+      sel.innerHTML = opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+    }
+    const inPeriod = (date, p) => p === "alle" || date.startsWith(p);
+
+    // ---------- Documenten ----------
+    const STATUS_STYLE = { "Te laat": "bg-rose-50 text-rose-700", "Open": "bg-slate-100 text-slate-700", "Betaald": "bg-emerald-50 text-emerald-700", "Concept": "bg-slate-100 text-slate-500",
+      "Verstuurd": "bg-indigo-50 text-indigo-700", "Geaccepteerd": "bg-emerald-50 text-emerald-700", "Afgewezen": "bg-slate-100 text-slate-500", "Verlopen": "bg-slate-100 text-slate-500" };
+    const CHIPS = [["alle", "Alle", () => true], ["open", "Open", (d) => d.open > 0], ["te-laat", "Te laat", (d) => d.status === "Te laat"], ["concepten", "Concepten", (d) => d.status === "Concept"], ["offertes", "Offertes", (d) => d.kind === "Offerte"]];
+    const DOC_COLS = [
+      { key: "nummer", label: "Nummer", type: "text", get: (d) => d.no },
+      { key: "omschrijving", label: "Omschrijving", type: "text", get: (d) => d.desc },
+      { key: "soort", label: "Soort", type: "text", get: (d) => d.kind },
+      { key: "datum", label: "Datum", type: "date", get: (d) => d.date },
+      { key: "vervaldatum", label: "Vervaldatum", type: "date", get: (d) => d.due },
+      { key: "bedrag", label: "Bedrag", type: "num", right: true, get: (d) => d.amount },
+      { key: "status", label: "Status", type: "text", get: (d) => d.status },
+    ];
+    // Standaard: wat aandacht vraagt eerst (Open als er iets open staat), nieuwste bovenaan. Stand komt uit de URL (terugkomen = zelfde weergave).
+    const params = new URLSearchParams(location.search);
+    const docSt = { filter: DOCS.some((d) => d.open > 0) ? "open" : "alle", q: "", period: "alle", sortKey: null, sortDir: -1, pages: 1 };
+    if (CHIPS.some(([k]) => k === params.get("filter"))) docSt.filter = params.get("filter");
+    if (params.get("q")) docSt.q = params.get("q");
+    if (params.get("periode")) docSt.period = params.get("periode");
+    const sortParam = /^([a-z]+)-(asc|desc)$/.exec(params.get("sort") || "");
+    if (sortParam && DOC_COLS.some((c) => c.key === sortParam[1]) && params.get("sort") !== "datum-desc") { docSt.sortKey = sortParam[1]; docSt.sortDir = sortParam[2] === "asc" ? 1 : -1; }
+    if (+params.get("pagina") > 1) docSt.pages = Math.floor(+params.get("pagina"));
+    const sortToken = (st) => st.sortKey ? `${st.sortKey}-${st.sortDir > 0 ? "asc" : "desc"}` : "datum-desc";
+    function syncUrl() {
+      const p = new URLSearchParams();
+      p.set("filter", docSt.filter);
+      p.set("sort", sortToken(docSt));
+      if (docSt.q) p.set("q", docSt.q);
+      if (docSt.period !== "alle") p.set("periode", docSt.period);
+      if (docSt.pages > 1) p.set("pagina", docSt.pages);
+      history.replaceState(null, "", "?" + p.toString() + location.hash);
+    }
+    const docHref = (d) => {
+      const p = new URLSearchParams({ van: "klant", nr: d.no || "concept", filter: docSt.filter, sort: sortToken(docSt) });
+      return "document.html?" + p.toString() + (d.status === "Concept" ? "#concept" : d.kind === "Offerte" ? "#offerte" : "");
+    };
+    const normQ = (s) => s.toLowerCase().replace(/[€\s]/g, "");
+    function docMatchesQuery(d, q) {
+      if (!q) return true;
+      const hay = [d.no, d.desc, d.ref, d.status === "Concept" ? "concept" : ""].join(" ").toLowerCase();
+      if (hay.includes(q.toLowerCase().trim())) return true;
+      const nq = normQ(q);
+      const amounts = [eur(d.amount), d.amount.toFixed(2), d.amount.toFixed(2).replace(".", ","), String(Math.round(d.amount))].map(normQ);
+      return amounts.some((a) => a.startsWith(nq));
+    }
+    const docDefault = (a, b) => b.date.localeCompare(a.date) || b.no.localeCompare(a.no, "nl", { numeric: true });
+    const docSearch = document.getElementById("doc-search"), docPeriod = document.getElementById("doc-period");
+    fillPeriods(docPeriod);
+    if (![...docPeriod.options].some((o) => o.value === docSt.period)) docSt.period = "alle";
+    docPeriod.value = docSt.period;
+    docSearch.value = docSt.q;
+    function renderDocs() {
+      const base = DOCS.filter((d) => inPeriod(d.date, docSt.period) && docMatchesQuery(d, docSt.q));
+      document.getElementById("doc-chips").innerHTML = CHIPS.map(([k, t, f]) => {
+        const n = base.filter(f).length, on = k === docSt.filter;
+        return `<button type="button" data-chip="${k}" aria-pressed="${on}" class="inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[0.8125rem] ${on ? "border-slate-300 bg-slate-100 font-medium text-slate-900" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900"}">${t}<span class="tabular-nums ${k === "te-laat" && n ? "text-rose-600" : "text-slate-400"}">${n}</span></button>`;
+      }).join("");
+      const set = base.filter(CHIPS.find(([k]) => k === docSt.filter)[2]).sort((a, b) => compare(DOC_COLS, docSt, a, b, docDefault));
+      // Samenvatting: facturen, offertes en concepten apart opgeteld (een offerte is geen omzet)
+      const total = (f) => set.filter(f).reduce((s, d) => s + d.amount, 0);
+      const invSum = total(isInvoice), quoteSum = total((d) => d.kind === "Offerte"), conceptSum = total((d) => d.status === "Concept"), open = set.filter((d) => d.open > 0).length;
+      document.getElementById("doc-summary").textContent = [`${set.length} ${set.length === 1 ? "document" : "documenten"}`,
+        invSum ? `gefactureerd ${eur(invSum)}` : "", quoteSum ? `offertes ${eur(quoteSum)}` : "", conceptSum ? `concepten ${eur(conceptSum)}` : "", `${open} open`].filter(Boolean).join(" · ");
+      document.getElementById("doc-head").innerHTML = headRow(DOC_COLS, docSt);
+      const shown = Math.min(set.length, docSt.pages * PAGE);
+      const byDate = !docSt.sortKey || docSt.sortKey === "datum";
+      const perYear = {};
+      if (byDate) for (const d of set) { const y = d.date.slice(0, 4); (perYear[y] ||= { n: 0, s: 0 }); perYear[y].n++; perYear[y].s += d.amount; }
+      let html = "", lastYear = null;
+      for (const d of set.slice(0, shown)) {
+        const y = d.date.slice(0, 4);
+        if (byDate && y !== lastYear) { html += yearRow(7, y, `${perYear[y].n} ${perYear[y].n === 1 ? "document" : "documenten"} · ${eur(perYear[y].s)}`); lastYear = y; }
+        html += `<tr data-href="${esc(docHref(d))}" class="cursor-pointer hover:bg-slate-50">
+          <td class="pl-5 pr-3 py-2.5"><a href="${esc(docHref(d))}" class="font-medium text-slate-900 hover:text-indigo-700 tabular-nums">${d.no ? esc(d.no) : '<span class="text-slate-500">Concept</span>'}</a></td>
+          <td class="px-3 py-2.5 truncate text-slate-700" title="${esc(d.desc + (d.ref ? " · " + d.ref : ""))}">${esc(d.desc)}${d.ref ? ` <span class="text-slate-400 tabular-nums">· ${esc(d.ref)}</span>` : ""}</td>
+          <td class="px-3 py-2.5 text-slate-600">${d.kind}</td>
+          <td class="px-3 py-2.5 text-slate-600 tabular-nums whitespace-nowrap">${fmtDate(d.date)}</td>
+          <td class="px-3 py-2.5 text-slate-600 tabular-nums whitespace-nowrap">${d.due ? fmtDate(d.due) : '<span class="text-slate-300">—</span>'}</td>
+          <td class="px-3 py-2.5 text-right tabular-nums whitespace-nowrap"><span class="font-semibold">${eur(d.amount)}</span>${d.open ? `<span class="block text-[0.75rem] text-rose-700">${eur(d.open)} open</span>` : ""}</td>
+          <td class="pl-3 pr-5 py-2.5"><span class="whitespace-nowrap rounded-full px-2 py-0.5 text-[0.75rem] font-medium ${STATUS_STYLE[d.status]}">${d.status}</span></td>
+        </tr>`;
+      }
+      if (!set.length) html = `<tr><td colspan="7" class="px-5 py-10 text-center text-slate-500">Geen documenten in deze selectie</td></tr>`;
+      document.getElementById("doc-body").innerHTML = html;
+      footer(document.getElementById("doc-foot"), shown, set.length, ["document", "documenten"]);
+      syncUrl();
+    }
+    document.getElementById("doc-chips").addEventListener("click", (e) => { const b = e.target.closest("[data-chip]"); if (b) { docSt.filter = b.dataset.chip; docSt.pages = 1; renderDocs(); } });
+    document.getElementById("doc-head").addEventListener("click", (e) => { const b = e.target.closest("[data-sort]"); if (b) { cycleSort(docSt, b.dataset.sort, DOC_COLS); renderDocs(); } });
+    document.getElementById("doc-foot").addEventListener("click", (e) => { if (e.target.closest("[data-more]")) { docSt.pages++; renderDocs(); } });
+    docSearch.addEventListener("input", () => { docSt.q = docSearch.value.trim(); docSt.pages = 1; renderDocs(); });
+    docPeriod.addEventListener("change", () => { docSt.period = docPeriod.value; docSt.pages = 1; renderDocs(); });
+
+    // ---------- Betalingen ----------
+    const PAY_COLS = [
+      { key: "datum", label: "Datum", type: "date", get: (p) => p.date },
+      { key: "factuur", label: "Factuur", type: "text", get: (p) => p.inv },
+      { key: "methode", label: "Methode", type: "text", get: (p) => p.method },
+      { key: "bedrag", label: "Bedrag", type: "num", right: true, get: (p) => p.amount },
+    ];
+    const paySt = { period: "alle", sortKey: null, sortDir: -1, pages: 1 };
+    const payPeriod = document.getElementById("pay-period");
+    fillPeriods(payPeriod);
+    const payDefault = (a, b) => b.date.localeCompare(a.date) || b.inv.localeCompare(a.inv, "nl", { numeric: true });
+    const payHref = (p) => "document.html?" + new URLSearchParams({ van: "klant", nr: p.inv, filter: "alle", sort: "datum-desc" }).toString();
+    function renderPays() {
+      const set = PAYS.filter((p) => inPeriod(p.date, paySt.period)).sort((a, b) => compare(PAY_COLS, paySt, a, b, payDefault));
+      const sum = set.reduce((s, p) => s + p.amount, 0);
+      document.getElementById("pay-summary").textContent = `${set.length} ${set.length === 1 ? "betaling" : "betalingen"} · ${eur(sum)} ontvangen`;
+      document.getElementById("pay-head").innerHTML = headRow(PAY_COLS, paySt);
+      const shown = Math.min(set.length, paySt.pages * PAGE);
+      const byDate = !paySt.sortKey || paySt.sortKey === "datum";
+      const perYear = {};
+      if (byDate) for (const p of set) { const y = p.date.slice(0, 4); (perYear[y] ||= { n: 0, s: 0 }); perYear[y].n++; perYear[y].s += p.amount; }
+      let html = "", lastYear = null;
+      for (const p of set.slice(0, shown)) {
+        const y = p.date.slice(0, 4);
+        if (byDate && y !== lastYear) { html += yearRow(4, y, `${perYear[y].n} ${perYear[y].n === 1 ? "betaling" : "betalingen"} · ${eur(perYear[y].s)}`); lastYear = y; }
+        html += `<tr data-href="${esc(payHref(p))}" class="cursor-pointer hover:bg-slate-50">
+          <td class="pl-5 pr-3 py-2.5 tabular-nums text-slate-600 whitespace-nowrap">${fmtDate(p.date)}</td>
+          <td class="px-3 py-2.5"><a href="${esc(payHref(p))}" class="font-medium text-slate-900 hover:text-indigo-700 tabular-nums">${esc(p.inv)}</a>${p.partial ? ' <span class="text-[0.75rem] text-slate-500">deelbetaling</span>' : ""}</td>
+          <td class="px-3 py-2.5 text-slate-600">${p.method}</td>
+          <td class="pl-3 pr-5 py-2.5 text-right tabular-nums font-semibold text-emerald-700 whitespace-nowrap">${eur(p.amount)}</td>
+        </tr>`;
+      }
+      if (!set.length) html = `<tr><td colspan="4" class="px-5 py-10 text-center text-slate-500">Geen betalingen in deze periode</td></tr>`;
+      document.getElementById("pay-body").innerHTML = html;
+      footer(document.getElementById("pay-foot"), shown, set.length, ["betaling", "betalingen"]);
+    }
+    document.getElementById("pay-head").addEventListener("click", (e) => { const b = e.target.closest("[data-sort]"); if (b) { cycleSort(paySt, b.dataset.sort, PAY_COLS); renderPays(); } });
+    document.getElementById("pay-foot").addEventListener("click", (e) => { if (e.target.closest("[data-more]")) { paySt.pages++; renderPays(); } });
+    payPeriod.addEventListener("change", () => { paySt.period = payPeriod.value; paySt.pages = 1; renderPays(); });
+
+    // Klikbare rijen (de rijen worden door het script gemaakt): een klik op de rij volgt de link in de rij
+    for (const id of ["doc-body", "pay-body"]) document.getElementById(id).addEventListener("click", (e) => {
+      const row = e.target.closest("tr[data-href]");
+      if (row && !e.target.closest("a, button")) location.href = row.dataset.href;
+    });
+
+    // ---------- Tijdlijn ----------
+    const LOG_TYPES = [["alles", "Alles"], ["doc", "Documenten"], ["pay", "Betalingen"], ["change", "Wijzigingen"], ["ai", "Assistent"]];
+    const logSt = { type: "alles", pages: 1 };
+    function renderLog() {
+      document.getElementById("log-chips").innerHTML = LOG_TYPES.map(([k, t]) => {
+        const n = k === "alles" ? EVENTS.length : EVENTS.filter((e) => e.type === k).length, on = k === logSt.type;
+        return `<button type="button" data-log-type="${k}" aria-pressed="${on}" class="inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[0.8125rem] ${on ? "border-slate-300 bg-slate-100 font-medium text-slate-900" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900"}">${t}<span class="tabular-nums text-slate-400">${n}</span></button>`;
+      }).join("");
+      const set = EVENTS.filter((e) => logSt.type === "alles" || e.type === logSt.type);
+      const shown = Math.min(set.length, logSt.pages * PAGE);
+      let html = "", lastYear = null;
+      for (const e of set.slice(0, shown)) {
+        const y = e.date.slice(0, 4);
+        if (y !== lastYear) { html += `<li class="${lastYear ? "pt-5" : ""} pb-2 text-[0.75rem] font-medium text-slate-600 tabular-nums">${y}</li>`; lastYear = y; }
+        const ai = e.type === "ai";
+        html += `<li class="relative border-l border-slate-200 ml-1.5 pl-5 pb-4">
+          <span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full ${ai ? "bg-indigo-500" : e.type === "change" ? "bg-slate-500" : "bg-slate-300"} ring-4 ring-white"></span>
+          <div class="flex flex-wrap items-center gap-1.5 text-[0.875rem]">${ai ? '<span class="rounded-md bg-indigo-50 text-indigo-700 text-[0.75rem] font-semibold px-1.5 py-0.5">AI</span>' : ""}<span class="font-medium">${esc(e.text)}</span>${e.link ? ` <a href="${e.link}" class="text-[0.8125rem] text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-900">Bekijken</a>` : ""}</div>
+          <div class="mt-0.5 text-[0.8125rem] text-slate-500">${esc(e.by)} · ${e.now ? "zojuist" : fmtDate(e.date) + ", " + e.time}</div>
+        </li>`;
+      }
+      document.getElementById("timeline").innerHTML = html;
+      footer(document.getElementById("log-foot"), shown, set.length, ["gebeurtenis", "gebeurtenissen"], true);
+      document.querySelector('[data-count="log"]').textContent = EVENTS.length;
+    }
+    document.getElementById("log-chips").addEventListener("click", (e) => { const b = e.target.closest("[data-log-type]"); if (b) { logSt.type = b.dataset.logType; logSt.pages = 1; renderLog(); } });
+    document.getElementById("log-foot").addEventListener("click", (e) => { if (e.target.closest("[data-more]")) { logSt.pages++; renderLog(); } });
+    function addEvent(text, type = "change") {
+      const d = new Date();
+      EVENTS.unshift({ date: TODAY, time: `${d.getHours()}:${pad(d.getMinutes())}`, type, text, by: "Door " + ME, now: true });
+      renderLog();
+    }
+
+    // ---------- Tabs ----------
+    document.querySelector('[data-count="docs"]').textContent = DOCS.length;
+    document.querySelector('[data-count="pays"]').textContent = PAYS.length;
     function showTab(key) {
       for (const b of document.querySelectorAll(".tab-btn")) {
         const on = b.dataset.tab === key;
         b.setAttribute("aria-selected", on);
-        b.className = "tab-btn px-3 py-3 text-[0.875rem] font-medium border-b-2 -mb-px " + (on ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-500 hover:text-slate-800");
+        b.classList.toggle("border-slate-900", on); b.classList.toggle("font-medium", on); b.classList.toggle("text-slate-900", on);
+        b.classList.toggle("border-transparent", !on); b.classList.toggle("text-slate-500", !on);
       }
-      for (const p of document.querySelectorAll("[data-panel]")) p.classList.toggle("hidden", p.dataset.panel !== key);
+      for (const p of document.querySelectorAll("[data-panel]")) p.hidden = p.dataset.panel !== key;
     }
     for (const b of document.querySelectorAll(".tab-btn")) b.addEventListener("click", () => showTab(b.dataset.tab));
-    showTab("docs");
+    document.querySelector("[data-goto-late]").addEventListener("click", () => {
+      showTab("docs"); docSt.filter = "te-laat"; docSt.pages = 1; renderDocs();
+      document.querySelector('[data-panel="docs"]').scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    // ---------- Gegevens: direct bewerken, één veld tegelijk ----------
+    const FIELDS = [
+      { key: "email", label: "E-mail voor facturen", type: "email", value: "facturen@example.com" },
+      { key: "term", label: "Betaaltermijn", type: "number", value: "30", suffix: "dagen" },
+      { key: "contact", label: "Contactpersoon", type: "text", value: "Femke Bakker" },
+      { key: "phone", label: "Telefoon", type: "tel", value: "050 000 1234" },
+      { key: "kvk", label: "KvK-nummer", type: "text", value: "12345678" },
+      { key: "vat", label: "Btw-nummer", type: "text", value: "", placeholder: "NL000000000B00" },
+      { key: "lang", label: "Documenttaal", type: "select", options: ["Nederlands", "Engels", "Duits", "Frans"], value: "Nederlands" },
+      { key: "name", label: "Naam", type: "text", value: "Testbedrijf Noord BV" },
+      { key: "note", label: "Interne notitie", type: "text", value: "Factuur altijd met inkoopnummer (PO) van de klant; bij vragen Femke bellen.", wide: true, hint: "Alleen intern, komt niet op documenten" },
+    ];
+    const BRANCHES = [
+      { name: "Kantoor Groningen", street: "Voorbeeldstraat 12", zip: "9711 AA", city: "Groningen", country: "Nederland", email: "" },
+      { name: "Werkplaats Assen", street: "Stationsplein 4", zip: "9401 LB", city: "Assen", country: "Nederland", email: "werkplaats.assen@example.com" },
+    ];
+    let editing = null, justSaved = null, savedTimer = null;
+    const PENCIL = '<svg class="h-3.5 w-3.5 shrink-0 text-slate-400 opacity-0 group-hover/val:opacity-100 group-focus-visible/val:opacity-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z" /></svg>';
+    const SAVED = '<span class="font-normal text-emerald-700">· Opgeslagen</span>';
+    const inputCls = "h-9 min-w-0 rounded-md border border-slate-300 bg-white px-2.5 text-[0.9375rem] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15";
+    const saveBtn = '<button type="submit" class="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900">Opslaan</button>';
+    const cancelBtn = '<button type="button" data-cancel class="h-9 px-2 text-[0.875rem] text-slate-500 hover:text-slate-800">Annuleren</button>';
+    const display = (f) => f.suffix ? `${f.value} ${f.suffix}` : f.value;
+
+    function renderFields() {
+      document.getElementById("fields").innerHTML = FIELDS.map((f) => {
+        const wide = f.wide ? "col-span-full" : "";
+        if (editing === f.key) {
+          const ctl = f.type === "select"
+            ? `<select id="edit-input" class="${inputCls} flex-1 basis-40">${f.options.map((o) => `<option ${o === f.value ? "selected" : ""}>${o}</option>`).join("")}</select>`
+            : `<input id="edit-input" type="${f.type}" value="${esc(f.value)}" ${f.placeholder ? `placeholder="${f.placeholder}"` : ""} ${f.type === "number" ? 'min="0" max="120"' : ""} class="${inputCls} ${f.type === "number" ? "w-24" : "flex-1 basis-48"}" />`;
+          return `<div class="min-w-0 ${wide}">
+            <dt><label for="edit-input" class="text-[0.75rem] font-medium text-slate-500">${f.label}</label></dt>
+            <dd><form data-edit-form="${f.key}" novalidate class="mt-1 flex flex-wrap items-center gap-2">${ctl}${f.suffix ? `<span class="text-slate-500">${f.suffix}</span>` : ""}${saveBtn}${cancelBtn}</form>
+            <p data-error class="mt-1 hidden text-[0.8125rem] text-rose-700"></p></dd></div>`;
+        }
+        return `<div class="min-w-0 ${wide}">
+          <dt class="flex items-center gap-1.5 text-[0.75rem] font-medium text-slate-500">${f.label}${f.hint ? `<span class="font-normal text-slate-400">· ${f.hint}</span>` : ""}${justSaved === f.key ? SAVED : ""}</dt>
+          <dd class="mt-0.5"><button type="button" data-edit="${f.key}" aria-label="${f.label} wijzigen" class="group/val -ml-1.5 inline-flex max-w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-[0.9375rem] hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">
+            ${f.value ? `<span class="min-w-0 break-words ${f.type === "number" || f.key === "kvk" || f.key === "phone" ? "tabular-nums" : ""}">${esc(display(f))}</span>` : '<span class="text-slate-500 underline decoration-slate-300 underline-offset-2">Toevoegen</span>'}${PENCIL}</button></dd>
+        </div>`;
+      }).join("");
+    }
+    const addrLine = (b) => `${b.street}, ${b.zip} ${b.city}${b.country && b.country !== "Nederland" ? ", " + b.country : ""}`;
+    function renderBranches() {
+      const mainEmail = FIELDS.find((f) => f.key === "email").value;
+      document.getElementById("branches").innerHTML = BRANCHES.map((b, i) => {
+        const key = "branch:" + i;
+        if (editing === key) {
+          const inp = (k, label, extra = "", ph = "") => `<label class="block min-w-0 ${extra}"><span class="text-[0.75rem] font-medium text-slate-500">${label}</span><input data-b="${k}" type="${k === "email" ? "email" : "text"}" value="${esc(b[k])}" placeholder="${ph}" class="${inputCls} mt-1 w-full" /></label>`;
+          return `<li class="py-3"><form data-edit-form="${key}" novalidate>
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-3">
+              ${inp("name", "Naam vestiging", "xl:col-span-2")}${inp("street", "Straat en huisnummer", "xl:col-span-2")}${inp("zip", "Postcode")}${inp("city", "Plaats")}
+              ${inp("country", "Land")}${inp("email", "Eigen e-mail voor facturen (optioneel)", "xl:col-span-3", "Leeg: " + mainEmail)}
+              ${i > 0 ? `<label class="flex items-end gap-2 pb-2 text-[0.875rem] text-slate-700 xl:col-span-2"><input data-b="main" type="checkbox" class="h-4 w-4 rounded border-slate-300" /> Hoofdvestiging maken</label>` : ""}
+            </div>
+            <div class="mt-3 flex items-center gap-2">${saveBtn}${cancelBtn}<p data-error class="hidden text-[0.8125rem] text-rose-700"></p></div>
+          </form></li>`;
+        }
+        return `<li><button type="button" data-edit="${key}" aria-label="Vestiging ${esc(b.name)} wijzigen" class="group/val grid w-full grid-cols-1 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_minmax(0,1fr)_1rem] items-baseline gap-x-6 gap-y-0.5 py-2.5 text-left hover:bg-slate-50 -mx-2 px-2 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">
+          <span class="min-w-0 font-medium">${esc(b.name)}${i === 0 ? ' <span class="ml-1 text-[0.75rem] font-normal text-slate-500">Hoofdvestiging</span>' : ""}${justSaved === key ? " " + SAVED.replace("font-normal", "text-[0.75rem] font-normal") : ""}</span>
+          <span class="min-w-0 text-slate-600">${esc(addrLine(b))}</span>
+          <span class="min-w-0 truncate text-[0.875rem] ${b.email ? "text-slate-600" : "text-slate-400"}">${b.email ? "Facturen naar " + esc(b.email) : "Facturen naar " + esc(mainEmail)}</span>
+          ${PENCIL}</button></li>`;
+      }).join("");
+      const n = BRANCHES.length;
+      document.querySelector("[data-branch-total]").textContent = `(${n})`;
+      document.querySelector("[data-branch-count]").textContent = n === 1 ? "1 vestiging" : `${n} vestigingen`;
+      document.querySelector("[data-main-city]").textContent = BRANCHES[0].city;
+    }
+    function renderData() {
+      renderFields(); renderBranches();
+      const input = document.querySelector("#edit-input, [data-edit-form] input");
+      if (input) { input.focus(); if (input.select && input.type !== "number") input.select(); }
+    }
+    function startEdit(key) { stopEdit(); editing = key; justSaved = null; renderData(); }
+    function stopEdit(focusKey) {
+      if (editing && editing.startsWith("branch:")) { const i = +editing.split(":")[1]; if (BRANCHES[i] && BRANCHES[i].isNew) BRANCHES.splice(i, 1); }
+      const was = focusKey || editing;
+      editing = null;
+      renderData();
+      const btn = was && document.querySelector(`[data-edit="${was}"]`);
+      if (btn) btn.focus();
+    }
+    function flashSaved(key, label) {
+      justSaved = key;
+      document.getElementById("saved-status").textContent = label + " opgeslagen";
+      clearTimeout(savedTimer);
+      savedTimer = setTimeout(() => { justSaved = null; if (!editing) renderData(); }, 2500);
+    }
+    function showError(form, msg) { const p = form.parentElement.querySelector("[data-error]") || form.querySelector("[data-error]"); p.textContent = msg; p.classList.remove("hidden"); }
+    function saveField(form) {
+      const f = FIELDS.find((x) => x.key === form.dataset.editForm);
+      const v = form.querySelector("#edit-input").value.trim();
+      if (f.type === "email" && v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return showError(form, "Dit is geen geldig e-mailadres");
+      if (f.type === "number" && (!/^\d+$/.test(v) || +v > 120)) return showError(form, "Vul een aantal dagen in (0–120)");
+      if ((f.key === "email" || f.key === "name") && !v) return showError(form, f.label + " is verplicht");
+      const old = f.value;
+      editing = null;
+      if (v !== old) {
+        f.value = v;
+        const show = (x) => f.suffix ? `${x} ${f.suffix}` : x;
+        addEvent(!old ? `${f.label} toegevoegd: ${show(v)}` : !v ? `${f.label} verwijderd` : f.key === "note" ? "Interne notitie gewijzigd" : `${f.label} gewijzigd van ${show(old)} naar ${show(v)}`);
+        if (f.key === "name") { document.querySelector("#page-title h1").textContent = v; document.title = "Klant · " + v; }
+        flashSaved(f.key, f.label);
+      }
+      stopEdit(f.key);
+    }
+    function saveBranch(form) {
+      const i = +form.dataset.editForm.split(":")[1], b = BRANCHES[i];
+      const val = (k) => form.querySelector(`[data-b="${k}"]`).value.trim();
+      const next = { name: val("name"), street: val("street"), zip: val("zip"), city: val("city"), country: val("country") || "Nederland", email: val("email") };
+      if (!next.name || !next.street || !next.city) return showError(form, "Naam, straat en plaats zijn verplicht");
+      if (next.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(next.email)) return showError(form, "Dit is geen geldig e-mailadres");
+      const makeMain = form.querySelector('[data-b="main"]')?.checked;
+      const wasNew = b.isNew, changed = JSON.stringify(next) !== JSON.stringify({ name: b.name, street: b.street, zip: b.zip, city: b.city, country: b.country, email: b.email });
+      Object.assign(b, next); delete b.isNew;
+      let key = "branch:" + i;
+      if (makeMain) { BRANCHES.splice(i, 1); BRANCHES.unshift(b); key = "branch:0"; }
+      editing = null;
+      if (wasNew) addEvent(`Vestiging ${b.name} toegevoegd`);
+      else if (changed) addEvent(`Vestiging ${b.name} gewijzigd`);
+      if (makeMain) addEvent(`Hoofdvestiging gewijzigd naar ${b.name}`);
+      if (wasNew || changed || makeMain) flashSaved(key, "Vestiging");
+      stopEdit(key);
+    }
+    const dataSection = document.getElementById("data-title").closest("section");
+    dataSection.addEventListener("click", (e) => {
+      const ed = e.target.closest("[data-edit]");
+      if (ed) return startEdit(ed.dataset.edit);
+      if (e.target.closest("[data-cancel]")) stopEdit();
+    });
+    dataSection.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const form = e.target;
+      if (form.dataset.editForm.startsWith("branch:")) saveBranch(form); else saveField(form);
+    });
+    dataSection.addEventListener("keydown", (e) => { if (e.key === "Escape" && editing) { e.preventDefault(); stopEdit(); } });
+    document.getElementById("add-branch").addEventListener("click", () => {
+      stopEdit();
+      BRANCHES.push({ name: "", street: "", zip: "", city: "", country: "Nederland", email: "", isNew: true });
+      editing = "branch:" + (BRANCHES.length - 1);
+      renderData();
+    });
+    document.querySelector("[data-goto-branches]").addEventListener("click", () => document.getElementById("branches-block").scrollIntoView({ behavior: "smooth", block: "center" }));
+    document.getElementById("peppol-recheck").addEventListener("click", () => {
+      const el = document.getElementById("peppol-checked");
+      el.textContent = "zojuist"; el.title = "";
+      addEvent("Peppol-bereikbaarheid gecontroleerd: bereikbaar");
+    });
+
+    // ---------- Meer acties (⋯) ----------
+    let archived = false;
+    document.getElementById("archive-btn").addEventListener("click", () => {
+      archived = !archived;
+      document.getElementById("archived-badge").hidden = !archived;
+      document.querySelector("[data-archive-label]").textContent = archived ? "Terugzetten uit archief" : "Archiveren";
+      addEvent(archived ? "Klant gearchiveerd" : "Klant teruggezet uit archief");
+      document.getElementById("archive-btn").closest("details").open = false;
+    });
+
+    renderData(); renderDocs(); renderPays(); renderLog(); showTab("docs");
   </script>
 </body>
 </html>
