@@ -11,6 +11,7 @@ use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
 use crate::codes::{ALREADY_ARCHIVED, NOT_ARCHIVED};
+use crate::contact_query::contacts_of;
 use crate::model::{CLIENT_COLUMNS, Client, ClientInput, ClientRow, ValidClient};
 use crate::validate::validate;
 
@@ -105,7 +106,9 @@ async fn settle(
     wanted: Wanted,
 ) -> AppResult<Client> {
     if let Some(row) = row {
-        return Ok(row.into());
+        let mut client = Client::from(row);
+        client.contacts = Some(contacts_of(conn, id).await?);
+        return Ok(client);
     }
     let stored =
         sqlx::query_as("SELECT version, archived_at IS NOT NULL FROM clients WHERE id = $1")
@@ -173,7 +176,9 @@ impl Command for CreateClient {
             .fetch_one(ctx.conn())
             .await
             .map_err(DbError::from)?;
-        Ok(row.into())
+        let mut client = Client::from(row);
+        client.contacts = Some(Vec::new());
+        Ok(client)
     }
 }
 

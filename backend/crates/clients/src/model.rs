@@ -3,6 +3,8 @@ use serde::{Deserialize, Serialize};
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
+use crate::contact::Contact;
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
 pub struct Address {
     pub street: Option<String>,
@@ -31,6 +33,8 @@ pub struct Client {
     #[schema(format = DateTime)]
     pub updated_at: String,
     pub version: i32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub contacts: Option<Vec<Contact>>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
@@ -139,6 +143,7 @@ impl From<ClientRow> for Client {
             created_at: row.created_at,
             updated_at: row.updated_at,
             version: row.version,
+            contacts: None,
         }
     }
 }

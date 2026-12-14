@@ -1,7 +1,8 @@
+use clients::{Purpose, recipients};
 use commands::{AuditTrail, Batch, Command, CommandCtx, SubjectType, after_state};
 use db::{Db, DbError};
 use documents::{Document, load_document};
-use invoicing::snapshot::{load_client, parties_for};
+use invoicing::snapshot::parties_for;
 use kernel::Code;
 use kernel::format::inconsistent;
 use kernel::{Actor, AppError, AppResult, MembershipRole, Permission, TenantId, UserId};
@@ -110,10 +111,10 @@ async fn compose(
     level: i32,
     now: &Standing,
 ) -> AppResult<SendDocumentMail> {
-    let client = load_client(&mut *conn, document.client_id).await?;
-    let to = client
-        .email
-        .ok_or_else(|| refused(NO_RECIPIENT, "The client has no email address"))?;
+    let to = recipients(&mut *conn, document.client_id, Purpose::Reminder).await?;
+    if to.is_empty() {
+        return Err(refused(NO_RECIPIENT, "The client has no email address"));
+    }
     let (seller, buyer) = parties_for(conn, document).await?;
     let outstanding = now.outstanding.to_plain_string();
     let fill = ReminderFill {
@@ -139,7 +140,7 @@ async fn compose(
     let text = reminder_text(&fill, document.locale)?;
     Ok(SendDocumentMail {
         document_id: document.id,
-        to: vec![to],
+        to,
         cc: Vec::new(),
         subject: text.subject,
         body: text.body,

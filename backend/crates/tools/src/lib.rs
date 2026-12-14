@@ -1,4 +1,5 @@
 pub mod bank_read;
+pub mod contact_tools;
 pub mod dispatch;
 pub mod inbox_tools;
 pub mod mail_tools;
@@ -10,6 +11,7 @@ pub mod reminder_tools;
 pub mod schema;
 
 pub use bank_read::BankListTransactions;
+pub use contact_tools::{ClientIdInput, ContactsList};
 pub use dispatch::{
     Call, INVALID_TOOL_INPUT, UNKNOWN_TOOL, WRITE_TOOL_REQUIRED, Write, dispatch, dispatch_in,
 };

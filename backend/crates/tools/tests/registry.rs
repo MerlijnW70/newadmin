@@ -3,7 +3,10 @@
 use std::collections::BTreeSet;
 
 use bank::{IgnoreTransaction, LinkBankTransaction};
-use clients::{ArchiveClient, CreateClient, RestoreClient, UpdateClient};
+use clients::{
+    AddContact, ArchiveClient, CreateClient, MakePrimaryContact, RemoveContact, RestoreClient,
+    UpdateClient, UpdateContact,
+};
 use commands::Command;
 use documents::{AddLine, CreateDocument, MoveLine, RemoveLine, UpdateHeader, UpdateLine};
 use inbox::RecordInboxFields;
@@ -16,13 +19,18 @@ use reminders::DismissReminder;
 use serde_json::{Value, json};
 use tools::{Effect, IdInput, RemindersSend, Tool, ToolSpec, input_schema, registry, tools_for};
 
-const NAMES: [&str; 38] = [
+const NAMES: [&str; 43] = [
     "clients.list",
     "clients.get",
     "clients.create",
     "clients.update",
     "clients.archive",
     "clients.restore",
+    "contacts.list",
+    "contacts.add",
+    "contacts.update",
+    "contacts.remove",
+    "contacts.make_primary",
     "documents.list",
     "documents.get",
     "documents.create",
@@ -57,9 +65,10 @@ const NAMES: [&str; 38] = [
     "documents.price_history",
 ];
 
-const READS: [(&str, Permission); 13] = [
+const READS: [(&str, Permission); 14] = [
     ("clients.list", Permission::ClientsRead),
     ("clients.get", Permission::ClientsRead),
+    ("contacts.list", Permission::ClientsRead),
     ("documents.list", Permission::DocumentsRead),
     ("documents.get", Permission::DocumentsRead),
     ("payments.list", Permission::DocumentsRead),
@@ -73,9 +82,10 @@ const READS: [(&str, Permission); 13] = [
     ("documents.price_history", Permission::DocumentsRead),
 ];
 
-const READ_ONLY: [&str; 12] = [
+const READ_ONLY: [&str; 13] = [
     "clients.list",
     "clients.get",
+    "contacts.list",
     "documents.list",
     "documents.get",
     "payments.list",
@@ -94,6 +104,10 @@ fn writes() -> Vec<(&'static str, Permission)> {
         (UpdateClient::NAME, UpdateClient::PERMISSION),
         (ArchiveClient::NAME, ArchiveClient::PERMISSION),
         (RestoreClient::NAME, RestoreClient::PERMISSION),
+        (AddContact::NAME, AddContact::PERMISSION),
+        (UpdateContact::NAME, UpdateContact::PERMISSION),
+        (RemoveContact::NAME, RemoveContact::PERMISSION),
+        (MakePrimaryContact::NAME, MakePrimaryContact::PERMISSION),
         (CreateDocument::NAME, CreateDocument::PERMISSION),
         (UpdateHeader::NAME, UpdateHeader::PERMISSION),
         (AddLine::NAME, AddLine::PERMISSION),
@@ -162,7 +176,7 @@ fn the_registry_holds_exactly_the_thirty_one_tools_in_order() {
     let all: Vec<&ToolSpec> = registry().iter().collect();
     assert_eq!(names(&all), NAMES);
     let unique: BTreeSet<&str> = registry().iter().map(|spec| spec.name).collect();
-    assert_eq!(unique.len(), 38);
+    assert_eq!(unique.len(), 43);
     for spec in registry() {
         assert!(spec.description.ends_with('.'), "{}", spec.name);
         assert!(spec.description.len() > 20, "{}", spec.name);
@@ -177,7 +191,7 @@ fn write_tools_carry_their_command_name_and_permission() {
         .map(|spec| (spec.name, spec.permission))
         .collect();
     assert_eq!(found, writes());
-    assert_eq!(found.len(), 25);
+    assert_eq!(found.len(), 29);
     let reads: Vec<(&str, Permission)> = registry()
         .iter()
         .filter(|spec| spec.effect == Effect::Read)
@@ -218,6 +232,10 @@ fn r1_only_the_non_final_write_tools_may_run_automatically() {
     assert_eq!(
         refused,
         [
+            "contacts.add",
+            "contacts.update",
+            "contacts.remove",
+            "contacts.make_primary",
             "documents.issue",
             "documents.credit_invoice",
             "documents.send_quote",
@@ -374,6 +392,7 @@ fn bookkeeper_gets_what_its_role_allows() {
         [
             "clients.list",
             "clients.get",
+            "contacts.list",
             "documents.list",
             "documents.get",
             "documents.issue",

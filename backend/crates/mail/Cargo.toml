@@ -9,6 +9,7 @@ kernel.workspace = true
 mail_transport.workspace = true
 db.workspace = true
 commands.workspace = true
+clients.workspace = true
 documents.workspace = true
 invoicing.workspace = true
 org.workspace = true

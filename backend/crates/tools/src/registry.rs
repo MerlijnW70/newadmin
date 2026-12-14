@@ -2,7 +2,10 @@ use std::future::Future;
 use std::sync::LazyLock;
 
 use bank::{IgnoreTransaction, LinkBankTransaction};
-use clients::{ArchiveClient, CreateClient, RestoreClient, UpdateClient};
+use clients::{
+    AddContact, ArchiveClient, CreateClient, MakePrimaryContact, RemoveContact, RestoreClient,
+    UpdateClient, UpdateContact,
+};
 use commands::Batch;
 use documents::{AddLine, CreateDocument, MoveLine, RemoveLine, UpdateHeader, UpdateLine};
 use inbox::RecordInboxFields;
@@ -17,6 +20,7 @@ use serde_json::Value;
 use utoipa::ToSchema;
 
 use crate::bank_read::BankListTransactions;
+use crate::contact_tools::ContactsList;
 use crate::dispatch::{Call, Write, unknown_tool};
 use crate::inbox_tools::{InboxGet, InboxList};
 use crate::mail_tools::MailMessages;
@@ -116,6 +120,11 @@ tools! {
     Write<UpdateClient> => true, "Replace the details of a client. The expected version must match the stored version.",
     Write<ArchiveClient> => true, "Archive an active client.",
     Write<RestoreClient> => true, "Restore an archived client.",
+    Read<ContactsList> => false, "List the contact persons of one client, primary contact first, with their email address and whether they receive invoices, quotes or reminders.",
+    Write<AddContact> => false, "Add a contact person to an active client; the first contact becomes the primary contact. A contact who receives invoices, quotes or reminders needs an email address.",
+    Write<UpdateContact> => false, "Replace the details and roles of a contact person. The expected version must match the stored version.",
+    Write<RemoveContact> => false, "Remove a contact person from a client; the primary contact can only be removed when it is the last contact.",
+    Write<MakePrimaryContact> => false, "Make a contact person the primary contact of its client, in place of the current one.",
     Read<DocumentsList> => false, "List quotes, invoices and credit notes, optionally filtered by kind or client, one page at a time.",
     Read<DocumentsGet> => false, "Get one document with its lines and totals by its id.",
     Write<CreateDocument> => true, "Create a draft quote or invoice for a client.",

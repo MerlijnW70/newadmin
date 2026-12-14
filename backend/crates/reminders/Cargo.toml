@@ -8,6 +8,7 @@ publish.workspace = true
 kernel.workspace = true
 db.workspace = true
 commands.workspace = true
+clients.workspace = true
 documents.workspace = true
 invoicing.workspace = true
 payments.workspace = true

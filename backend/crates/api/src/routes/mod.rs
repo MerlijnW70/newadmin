@@ -9,6 +9,7 @@ pub mod auth;
 pub mod autonomy;
 pub mod bank;
 pub mod clients;
+pub mod contacts;
 pub mod documents;
 pub mod einvoice;
 pub mod health;
@@ -63,6 +64,7 @@ pub fn router(settings: &Settings) -> Router<AppState> {
         .merge(members::router())
         .merge(agents::router())
         .merge(clients::router())
+        .merge(contacts::router())
         .merge(documents::router())
         .merge(einvoice::router())
         .merge(peppol::router())

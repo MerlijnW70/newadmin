@@ -1866,6 +1866,7 @@ checksum = "4050469837a6ff301cd14c1f8f24f88549e6d548f24f64e2148eb0f72cebc51f"
 name = "mail"
 version = "0.1.0"
 dependencies = [
+ "clients",
  "commands",
  "config",
  "db",
@@ -2732,6 +2733,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 name = "reminders"
 version = "0.1.0"
 dependencies = [
+ "clients",
  "commands",
  "db",
  "documents",

@@ -5,6 +5,7 @@ use serde::Deserialize;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
+use crate::contact_query::contacts_of;
 use crate::model::{CLIENT_COLUMNS, Client, ClientPage, ClientRow};
 
 pub const PAGE_SIZE: PageSize = PageSize::new(50, 100);
@@ -50,8 +51,10 @@ pub async fn get_client(db: &Db, tenant: TenantId, id: Uuid) -> AppResult<Client
         .fetch_optional(tx.conn())
         .await
         .map_err(DbError::from)?;
+    let mut client = row.map(Client::from).ok_or(AppError::NotFound)?;
+    client.contacts = Some(contacts_of(tx.conn(), id).await?);
     tx.commit().await?;
-    row.map(Client::from).ok_or(AppError::NotFound)
+    Ok(client)
 }
 
 pub async fn list_clients(db: &Db, tenant: TenantId, query: ListQuery) -> AppResult<ClientPage> {
@@ -65,7 +68,9 @@ pub async fn list_clients(db: &Db, tenant: TenantId, query: ListQuery) -> AppRes
     let sql = format!(
         "SELECT {CLIENT_COLUMNS} FROM clients WHERE (archived_at IS NOT NULL) = $1 \
          AND ($2::text IS NULL OR name ILIKE $2 OR email::text ILIKE $2 \
-         OR vat_number ILIKE $2 OR coc_number ILIKE $2 OR city ILIKE $2) \
+         OR vat_number ILIKE $2 OR coc_number ILIKE $2 OR city ILIKE $2 \
+         OR EXISTS (SELECT 1 FROM client_contacts c WHERE c.client_id = clients.id \
+         AND (c.name ILIKE $2 OR c.email::text ILIKE $2))) \
          AND ($3::text IS NULL OR (lower(name), id) > ($3::text, $4::uuid)) \
          ORDER BY lower(name), id LIMIT $5"
     );

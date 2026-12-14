@@ -66,7 +66,7 @@ async fn run<C: Command>(
     path = CLIENTS_PATH,
     tag = "clients",
     params(
-        ("q" = Option<String>, Query, description = "Case-insensitive search in name, email, VAT number, KvK number and city"),
+        ("q" = Option<String>, Query, description = "Case-insensitive search in name, email, VAT number, KvK number, city and the names and emails of contacts"),
         ("archived" = Option<bool>, Query, description = "List archived instead of active clients"),
         ("limit" = Option<i64>, Query, description = "Page size, clamped to 1..=100, default 50"),
         ("cursor" = Option<String>, Query, description = "The next_cursor of the previous page"),

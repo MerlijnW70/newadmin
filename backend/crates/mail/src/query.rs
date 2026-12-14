@@ -1,7 +1,8 @@
+use clients::{Purpose, recipients};
 use db::{Db, DbError};
 use documents::{Document, DocumentKind, load_document};
 use einvoice::parties::buyer_endpoint;
-use invoicing::snapshot::{load_client, parties_for};
+use invoicing::snapshot::parties_for;
 use kernel::format::inconsistent;
 use kernel::{AppError, AppResult, TenantId};
 use serde::{Deserialize, Serialize};
@@ -162,10 +163,17 @@ pub async fn list_mail(db: &Db, tenant: TenantId, document_id: Uuid) -> AppResul
     Ok(rows)
 }
 
+pub fn purpose(kind: DocumentKind) -> Purpose {
+    match kind {
+        DocumentKind::Quote => Purpose::Quote,
+        DocumentKind::Invoice | DocumentKind::CreditNote => Purpose::Invoice,
+    }
+}
+
 pub async fn draft_for(conn: &mut PgConnection, document: &Document) -> AppResult<MailDraft> {
     sendable(document)?;
     let (seller, buyer) = parties_for(&mut *conn, document).await?;
-    let client = load_client(conn, document.client_id).await?;
+    let to = recipients(conn, document.client_id, purpose(document.kind)).await?;
     let fill = Fill {
         kind: document.kind,
         number: document
@@ -180,7 +188,7 @@ pub async fn draft_for(conn: &mut PgConnection, document: &Document) -> AppResul
     };
     let text = draft(&fill, document.locale)?;
     Ok(MailDraft {
-        to: client.email.into_iter().collect(),
+        to,
         subject: text.subject,
         body: text.body,
         attach_pdf: true,
@@ -194,4 +202,16 @@ pub async fn mail_draft(db: &Db, tenant: TenantId, document_id: Uuid) -> AppResu
     let found = draft_for(tx.conn(), &document).await?;
     tx.commit().await?;
     Ok(found)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn quotes_use_quote_recipients_and_the_rest_invoice_recipients() {
+        assert_eq!(purpose(DocumentKind::Quote), Purpose::Quote);
+        assert_eq!(purpose(DocumentKind::Invoice), Purpose::Invoice);
+        assert_eq!(purpose(DocumentKind::CreditNote), Purpose::Invoice);
+    }
 }

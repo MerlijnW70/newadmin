@@ -22,12 +22,12 @@ pub const MAX_NOTES_CHARS: usize = 2000;
 pub const DEFAULT_PAYMENT_TERM_DAYS: i32 = 30;
 pub const MAX_PAYMENT_TERM_DAYS: i32 = 365;
 
-type Spec = (&'static str, Code, &'static str);
+pub(crate) type Spec = (&'static str, Code, &'static str);
 
 const KIND: Spec = ("kind", INVALID_KIND, "Kind must be company or person");
-const NAME: Spec = ("name", INVALID_LENGTH, "Name must be 1 to 200 characters");
-const EMAIL: Spec = ("email", INVALID_EMAIL, "Email address is invalid");
-const PHONE: Spec = ("phone", INVALID_PHONE, "Phone number is invalid");
+pub(crate) const NAME: Spec = ("name", INVALID_LENGTH, "Name must be 1 to 200 characters");
+pub(crate) const EMAIL: Spec = ("email", INVALID_EMAIL, "Email address is invalid");
+pub(crate) const PHONE: Spec = ("phone", INVALID_PHONE, "Phone number is invalid");
 const VAT: Spec = ("vat_number", INVALID_VAT_NUMBER, "VAT number is invalid");
 const COC: Spec = ("coc_number", INVALID_COC_NUMBER, "KvK number is invalid");
 const STREET: Spec = ("address.street", INVALID_LENGTH, "Street is too long");
@@ -54,10 +54,10 @@ const LOCALE: Spec = (
     "Language must be nl or en",
 );
 
-struct Errors(Vec<FieldError>);
+pub(crate) struct Errors(pub(crate) Vec<FieldError>);
 
 impl Errors {
-    fn take<T: Default>(&mut self, (field, code, message): Spec, value: Option<T>) -> T {
+    pub(crate) fn take<T: Default>(&mut self, (field, code, message): Spec, value: Option<T>) -> T {
         match value {
             Some(value) => value,
             None => {
@@ -66,9 +66,17 @@ impl Errors {
             }
         }
     }
+
+    pub(crate) fn finish<T>(self, valid: T) -> AppResult<T> {
+        if self.0.is_empty() {
+            Ok(valid)
+        } else {
+            Err(AppError::Validation { fields: self.0 })
+        }
+    }
 }
 
-fn optional(
+pub(crate) fn optional(
     value: Option<&str>,
     clean: impl Fn(&str) -> String,
     check: impl Fn(String) -> Option<String>,
@@ -79,7 +87,7 @@ fn optional(
     }
 }
 
-fn trimmed(value: &str) -> String {
+pub(crate) fn trimmed(value: &str) -> String {
     value.trim().to_string()
 }
 
@@ -87,11 +95,11 @@ fn at_most(max: usize) -> impl Fn(String) -> Option<String> {
     move |value| (value.chars().count() <= max).then_some(value)
 }
 
-fn text(value: Option<&str>, max: usize) -> Option<Option<String>> {
+pub(crate) fn text(value: Option<&str>, max: usize) -> Option<Option<String>> {
     optional(value, trimmed, at_most(max))
 }
 
-fn name(value: &str) -> Option<String> {
+pub(crate) fn name(value: &str) -> Option<String> {
     let value = value.trim();
     let length = value.chars().count();
     (1..=MAX_NAME_CHARS)
@@ -163,11 +171,7 @@ pub fn validate(input: &ClientInput) -> AppResult<ValidClient> {
         notes: errors.take(NOTES, text(input.notes.as_deref(), MAX_NOTES_CHARS)),
         document_locale: errors.take(LOCALE, document_locale(input.document_locale.as_deref())),
     };
-    if errors.0.is_empty() {
-        Ok(valid)
-    } else {
-        Err(AppError::Validation { fields: errors.0 })
-    }
+    errors.finish(valid)
 }
 
 #[cfg(test)]
