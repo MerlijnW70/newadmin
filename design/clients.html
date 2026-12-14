@@ -127,8 +127,8 @@
       </header>
       <main class="w-full max-w-[120rem] mx-auto px-4 sm:px-8 xl:px-12 py-6">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
-        <!-- Klanten: één groot zoekveld, daaronder de lijst (één regel per klant). Het paneel-icoon, een klik op de regel of Enter opent
-             het snelcontrole-paneel van rechts; een klik op de naam opent de klantpagina. -->
+        <!-- Klanten: één groot zoekveld, daaronder de lijst (één regel per klant). Een klik op de klant of Enter opent de klantpagina; het paneel-icoon of Shift+Enter opent
+             het snelcontrole-paneel van rechts. -->
         <div class="flex items-center gap-3">
         <div class="relative w-full max-w-xl">
           <label for="client-search" class="sr-only">Zoek een klant</label>
@@ -481,7 +481,7 @@
         <div class="hidden md:block tabular-nums text-slate-500">${hl(c.no, tokens)}</div>
         <button type="button" data-peek-open tabindex="-1" title="Snel bekijken" aria-label="Snel bekijken: ${esc(c.name)}" class="hidden md:inline-flex self-center -my-1 -ml-2 h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3.75" y="4.5" width="16.5" height="15" rx="2" /><path stroke-linecap="round" d="M14.25 4.5v15" /></svg></button>
         <div class="min-w-0 flex items-baseline gap-x-2">
-          <a href="client-detail.html" tabindex="-1" class="min-w-0 truncate font-medium text-slate-900 hover:text-indigo-700">${hl(c.name, tokens)}</a>
+          <a href="client-detail.html?tab=gegevens" tabindex="-1" class="min-w-0 truncate font-medium text-slate-900 hover:text-indigo-700">${hl(c.name, tokens)}</a>
           ${c.kind === "person" ? '<span class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-600">Particulier</span>' : ""}
           ${c.archived ? '<span class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-500">Gearchiveerd</span>' : ""}
           ${n > 1 ? `<span class="shrink-0 text-[0.8125rem] text-slate-500">${n} vestigingen</span>` : ""}
@@ -565,7 +565,7 @@
       active = active < 0 ? (step > 0 ? 0 : results.length - 1) : Math.min(results.length - 1, Math.max(0, active + step));
       syncActive();
     }
-    const openClientPage = () => { location.href = 'client-detail.html'; };
+    const openClientPage = () => { location.href = 'client-detail.html?tab=gegevens'; };
 
     search.addEventListener("input", () => { active = -1; render(); });
     search.addEventListener("keydown", (e) => {
@@ -575,16 +575,18 @@
         e.preventDefault();
         if (!results.length) { if (search.value.trim()) openDrawer(search.value.trim()); return; }
         if (active < 0) active = 0;
-        if (e.ctrlKey || e.metaKey) openClientPage(); else openPeek(active);
+        if (e.shiftKey) openPeek(active); else openClientPage();
       } else if (e.key === "Escape" && search.value) { e.preventDefault(); search.value = ""; active = -1; render(); }
     });
-    // Klik op een regel: snelcontrole. Dubbelklik (of Ctrl/middenklik op de naam): klantpagina.
+    // Klik op een klant: klantpagina (tab Klantgegevens). Het paneel-icoon (of Shift+Enter): snel bekijken.
     list.addEventListener("click", (e) => {
       const li = e.target.closest("li[role=option]");
       if (!li) return;
-      if (e.target.closest("a")) return; // naam: naar de klantpagina
+      if (e.target.closest("a")) return;
       e.preventDefault();
-      openPeek(Number(li.dataset.index)); // paneel-icoon of de rest van de regel: snel bekijken
+      if (e.target.closest("[data-peek-open]")) openPeek(Number(li.dataset.index));
+      else if (e.ctrlKey || e.metaKey) window.open("client-detail.html?tab=gegevens", "_blank");
+      else openClientPage();
     });
     archivedToggle.addEventListener("click", () => { showArchived = !showArchived; render(); });
     archivedHint.addEventListener("click", () => { showArchived = true; render(); search.focus(); });
@@ -649,7 +651,7 @@
         </section>`;
       } else if (peekTab === "docs") {
         body = `<section>
-          <div class="flex items-baseline justify-between">${label("Laatste documenten")}<a href="client-detail.html" class="text-[0.8125rem] font-medium text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-900">Alle documenten</a></div>
+          <div class="flex items-baseline justify-between">${label("Laatste documenten")}<a href="client-detail.html?tab=documenten" class="text-[0.8125rem] font-medium text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-900">Alle documenten</a></div>
           ${c.docs.length ? `<ul class="mt-1.5 divide-y divide-slate-100">${c.docs.slice(0, 5).map(docRow).join("")}</ul>` : '<p class="mt-2.5 text-slate-500">Geen documenten</p>'}
         </section>`;
       } else if (peekTab === "branches") {
@@ -676,7 +678,7 @@
         c.overdue > 0 ? btn("reminders.html", "Herinnering", BELL) : "",
         btn("documents.html?soort=facturen#nieuwe-factuur", "Factuur", PLUS),
         btn("document.html#offerte", "Offerte", PLUS),
-        btn("client-detail.html", "Open klant"),
+        btn("client-detail.html?tab=gegevens", "Open klant"),
       ].join("");
       peekBody.scrollTop = 0;
     }
