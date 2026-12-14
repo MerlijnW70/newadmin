@@ -373,7 +373,7 @@
             data-scan-row="${idx}"
             role="button"
             tabindex="0"
-            class="group cursor-pointer hover:bg-slate-50/90 transition-colors ${isOptional ? 'bg-slate-50/40' : ''} ${isDiscount ? 'bg-rose-50/20' : ''}"
+            class="group cursor-pointer hover:bg-slate-50/90 transition-colors ${isOptional ? 'bg-slate-50/40' : ''}"
           >
             <div class="line-grid-5 items-start py-3">
               <div class="px-2.5 flex items-baseline justify-between md:justify-start gap-1.5 text-[13px] tabular-nums text-slate-700 whitespace-nowrap">
@@ -386,7 +386,7 @@
 
               <div class="px-3 min-w-0">
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="text-[13.5px] font-medium ${isOptional ? 'text-slate-600' : 'text-slate-900'} ${isDiscount ? 'text-rose-700' : ''}">
+                  <span class="text-[13.5px] font-medium ${isOptional ? 'text-slate-600' : 'text-slate-900'} ">
                     ${l.title ? escapeHtml(l.title) : '<span class="text-slate-400 italic">Omschrijving van product of dienst…</span>'}
                   </span>
                 </div>
@@ -405,7 +405,7 @@
                 ${tierSummaryHtml}
               </div>
 
-              <div class="px-2.5 flex items-baseline justify-between md:justify-end text-[13px] tabular-nums whitespace-nowrap ${isDiscount ? 'text-rose-600 font-medium' : 'text-slate-600'}">
+              <div class="px-2.5 flex items-baseline justify-between md:justify-end text-[13px] tabular-nums whitespace-nowrap ${isDiscount ? 'text-emerald-700 font-medium' : 'text-slate-600'}">
                 <span class="mobile-label hidden text-[11px] font-medium text-slate-400">Prijs</span>
                 <span>${isPackageTier ? '<span class="text-slate-300">—</span>' : escapeHtml(formatCurrency(effectivePrice, 2))}</span>
               </div>
@@ -415,7 +415,7 @@
                 <span>${escapeHtml(vat.label)}</span>
               </div>
 
-              <div class="px-2.5 flex items-baseline justify-between md:justify-end text-[13.5px] font-semibold tabular-nums whitespace-nowrap ${isDiscount ? 'text-rose-600' : isOptional ? 'text-slate-500' : 'text-slate-900'}">
+              <div class="px-2.5 flex items-baseline justify-between md:justify-end text-[13.5px] font-semibold tabular-nums whitespace-nowrap ${isDiscount ? 'text-emerald-700' : isOptional ? 'text-slate-500' : 'text-slate-900'}">
                 <span class="mobile-label hidden text-[11px] font-medium text-slate-400">Netto</span>
                 <span>${escapeHtml(formatCurrency(net, 2))}</span>
               </div>
@@ -627,7 +627,7 @@
             ` : ''}
             <button type="button" data-menu-cmd="discount" class="w-full px-3 py-1.5 text-left flex items-center justify-between text-slate-700 hover:bg-slate-50">
               <span>Kortingsregel</span>
-              ${isDiscount ? '<span class="text-rose-600 font-semibold">✓</span>' : ''}
+              ${isDiscount ? '<span class="text-emerald-600 font-semibold">✓</span>' : ''}
             </button>
 
             <div class="my-1 border-t border-slate-100"></div>
@@ -641,7 +641,7 @@
 
         return `
           <div class="relative bg-white ring-1 ring-inset ring-indigo-500/25">
-            <span class="pointer-events-none absolute left-0 top-0 bottom-0 w-[3px] ${isDiscount ? 'bg-rose-400' : 'bg-indigo-500'}"></span>
+            <span class="pointer-events-none absolute left-0 top-0 bottom-0 w-[3px] ${isDiscount ? 'bg-emerald-500' : 'bg-indigo-500'}"></span>
 
             <!-- Row 1: 5 data columns + 1 dedicated action column -->
             <div class="line-grid-5 items-center min-h-[54px]">
@@ -684,7 +684,7 @@
                   aria-label="Omschrijving"
                   value="${escapeHtml(l.title)}"
                   placeholder="Omschrijving van product of dienst…"
-                  class="field-input w-full h-[34px] -mx-1.5 px-1.5 rounded-md border ${errs.title ? 'border-rose-400 bg-rose-50/40' : 'border-transparent hover:border-slate-200/80 focus:border-indigo-500 focus:bg-white'} text-[13.5px] font-medium ${isDiscount ? 'text-rose-700' : 'text-slate-900'} placeholder:text-slate-400 transition-all"
+                  class="field-input w-full h-[34px] -mx-1.5 px-1.5 rounded-md border ${errs.title ? 'border-rose-400 bg-rose-50/40' : 'border-transparent hover:border-slate-200/80 focus:border-indigo-500 focus:bg-white'} text-[13.5px] font-medium ${'text-slate-900'} placeholder:text-slate-400 transition-all"
                 />
               </div>
 
@@ -698,14 +698,14 @@
                   >— totaal</button>
                 ` : `
                   <div class="relative flex items-center w-full">
-                    <span class="absolute left-2 text-xs ${isDiscount ? 'text-rose-400' : 'text-slate-400'} pointer-events-none">€</span>
+                    <span class="absolute left-2 text-xs ${isDiscount ? 'text-emerald-500' : 'text-slate-400'} pointer-events-none">€</span>
                     <input
                       id="input-price"
                       type="text"
                       inputmode="decimal"
                       aria-label="Prijs"
                       value="${escapeHtml(formatInputDecimal(l.unit_price, true))}"
-                      class="field-input w-full h-[34px] rounded-md border ${errs.price ? 'border-rose-400 bg-rose-50/40' : 'border-slate-200/90 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15'} pl-5 pr-2 text-[13px] text-right tabular-nums ${isDiscount ? 'text-rose-600 font-medium' : 'text-slate-900'} transition-all"
+                      class="field-input w-full h-[34px] rounded-md border ${errs.price ? 'border-rose-400 bg-rose-50/40' : 'border-slate-200/90 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15'} pl-5 pr-2 text-[13px] text-right tabular-nums ${isDiscount ? 'text-emerald-700 font-medium' : 'text-slate-900'} transition-all"
                     />
                   </div>
                 `}
@@ -724,7 +724,7 @@
 
               <div class="px-2.5 py-2 h-full flex items-center justify-end">
                 <span class="mobile-label hidden text-[11px] font-medium text-slate-400 mr-auto">Netto</span>
-                <span id="live-net" class="text-[13.5px] font-semibold tabular-nums whitespace-nowrap ${isDiscount ? 'text-rose-600' : 'text-slate-900'}">
+                <span id="live-net" class="text-[13.5px] font-semibold tabular-nums whitespace-nowrap ${isDiscount ? 'text-emerald-700' : 'text-slate-900'}">
                   ${escapeHtml(formatCurrency(net, 2))}
                 </span>
               </div>
@@ -900,7 +900,7 @@
         }
 
         return `
-          <div class="transition-opacity ${!isChecked ? 'opacity-55 bg-slate-50/50' : ''} ${isDiscount ? 'bg-rose-50/20' : ''}">
+          <div class="transition-opacity ${!isChecked ? 'opacity-55 bg-slate-50/50' : ''}">
             <div class="line-grid-5 items-start py-3.5">
               <div class="px-2.5 flex items-baseline justify-between md:justify-start gap-1.5 text-[13px] tabular-nums text-slate-700 whitespace-nowrap">
                 <span class="mobile-label hidden text-[11px] font-medium text-slate-400">Aantal</span>
@@ -922,7 +922,7 @@
                     />
                   ` : ''}
                   <div class="min-w-0 flex-1">
-                    <div class="text-[13.5px] font-medium ${isDiscount ? 'text-rose-700' : 'text-slate-900'} ${!isChecked ? 'line-through text-slate-400' : ''}">
+                    <div class="text-[13.5px] font-medium ${'text-slate-900'} ${!isChecked ? 'line-through text-slate-400' : ''}">
                       ${escapeHtml(l.title || '—')}
                     </div>
                     ${dateLabel ? `
@@ -941,7 +941,7 @@
                 </div>
               </div>
 
-              <div class="px-2.5 flex items-baseline justify-between md:justify-end text-[13px] tabular-nums whitespace-nowrap ${isDiscount ? 'text-rose-600 font-medium' : 'text-slate-600'}">
+              <div class="px-2.5 flex items-baseline justify-between md:justify-end text-[13px] tabular-nums whitespace-nowrap ${isDiscount ? 'text-emerald-700 font-medium' : 'text-slate-600'}">
                 <span class="mobile-label hidden text-[11px] font-medium text-slate-400">Prijs</span>
                 <span>${isPackageTier ? '<span class="text-slate-300">—</span>' : escapeHtml(formatCurrency(effectivePrice, 2))}</span>
               </div>
@@ -951,7 +951,7 @@
                 <span>${escapeHtml(vat.label)}</span>
               </div>
 
-              <div class="px-2.5 flex items-baseline justify-between md:justify-end text-[13.5px] font-semibold tabular-nums whitespace-nowrap ${isDiscount ? 'text-rose-600' : !isChecked ? 'text-slate-400 line-through' : 'text-slate-900'}">
+              <div class="px-2.5 flex items-baseline justify-between md:justify-end text-[13.5px] font-semibold tabular-nums whitespace-nowrap ${isDiscount ? 'text-emerald-700' : !isChecked ? 'text-slate-400 line-through' : 'text-slate-900'}">
                 <span class="mobile-label hidden text-[11px] font-medium text-slate-400">Netto</span>
                 <span>${escapeHtml(formatCurrency(net, 2))}</span>
               </div>
@@ -1004,7 +1004,7 @@
 
           <div class="space-y-2.5 text-sm">
             ${discountTotal < 0 ? `
-              <div class="flex items-center justify-between text-rose-600">
+              <div class="flex items-center justify-between text-emerald-700">
                 <span class="text-xs font-medium">Korting</span>
                 <span class="text-xs font-semibold tabular-nums">${escapeHtml(formatCurrency(discountTotal, 2))}</span>
               </div>
