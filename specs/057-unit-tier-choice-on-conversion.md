@@ -43,6 +43,18 @@ tools/rust-codes.ts
 tools/error-codes-internal.txt
 ```
 
+```lightjob-gate
+docker compose -f infra/docker-compose.yml up -d --wait
+cargo fmt --manifest-path backend/Cargo.toml --all -- --check
+cargo clippy --manifest-path backend/Cargo.toml --workspace --all-targets --locked -- -D warnings
+cargo test --manifest-path backend/Cargo.toml --workspace --locked
+pnpm install --frozen-lockfile
+pnpm -r run typecheck
+pnpm --filter @app/web run build
+pnpm -r run test
+node tools/check-file-size.mjs
+```
+
 ## Requirements
 
 R1: The command (`invoicing::ConvertQuote`).
