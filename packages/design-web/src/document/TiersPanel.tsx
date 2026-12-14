@@ -10,6 +10,7 @@ import {
   type TierMode,
   type TierText,
 } from "@app/logic";
+import { DecimalInput } from "../primitives/DecimalInput";
 import { FieldErrorText, fieldId, invalidProps } from "./DetailsPanel";
 import { CloseIcon } from "./DateStrip";
 import panels from "./Panels.module.css";
@@ -91,14 +92,12 @@ export function TiersPanel({ draft, preview, serverErrors, unitLabel, currency, 
                 onClick={() => onChange({ quantity: tier.fromQuantity })}
               />
               {packaged ? null : <span className={styles.muted}>{t(locale, "lines.tiers.from")}</span>}
-              <input
+              <DecimalInput
                 id={fieldId(from)}
                 className={`${panels.input} ${styles.number}`}
-                type="text"
-                inputMode="decimal"
                 value={tier.fromQuantity}
                 aria-label={t(locale, packaged ? "lines.tiers.package_quantity" : "lines.tiers.from_quantity")}
-                onChange={(event) => onChange({ tiers: replaced(draft.tiers, index, { fromQuantity: event.target.value }) })}
+                onChange={(text) => onChange({ tiers: replaced(draft.tiers, index, { fromQuantity: text }) })}
                 {...invalidProps(from, errors[from])}
               />
               <span className={styles.muted}>{unitLabel}</span>
@@ -106,14 +105,12 @@ export function TiersPanel({ draft, preview, serverErrors, unitLabel, currency, 
                 <span className={styles.symbol} aria-hidden="true">
                   {symbol}
                 </span>
-                <input
+                <DecimalInput
                   id={fieldId(price)}
                   className={`${panels.input} ${styles.number}`}
-                  type="text"
-                  inputMode="decimal"
                   value={tier.unitPrice}
                   aria-label={t(locale, packaged ? "lines.tiers.package_price" : "lines.tiers.unit_price")}
-                  onChange={(event) => onChange({ tiers: replaced(draft.tiers, index, { unitPrice: event.target.value }) })}
+                  onChange={(text) => onChange({ tiers: replaced(draft.tiers, index, { unitPrice: text }) })}
                   {...invalidProps(price, errors[price])}
                 />
               </span>

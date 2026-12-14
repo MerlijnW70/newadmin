@@ -5,6 +5,7 @@ import {
   centsOf,
   centsText,
   divideRounded,
+  isZeroText,
   normalizeDecimal,
   packageUnitPrice,
   parseScaled,
@@ -226,6 +227,11 @@ describe("decimal helpers", () => {
     expect(parseScaled("10.0001", 100_000n)).toBeUndefined();
     expect(parseScaled("-", 100_000n)).toBeUndefined();
     expect(parseScaled(".5", 100_000n)).toBeUndefined();
+  });
+
+  it("recognises a zero in the editor notation", () => {
+    expect(["0", "0.00", "0,00", "-0", " 0 ", " -0,000 "].map(isZeroText)).toEqual([true, true, true, true, true, true]);
+    expect(["", " ", "x", "0.0001", "-0,5", "1", "0..0", ".0"].map(isZeroText)).toEqual([false, false, false, false, false, false, false, false]);
   });
 
   it("rounds half away from zero", () => {

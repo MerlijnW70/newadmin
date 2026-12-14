@@ -10,6 +10,7 @@ import {
   type VatKey,
 } from "@app/logic";
 import { useEffect, type FocusEvent } from "react";
+import { DecimalInput } from "../primitives/DecimalInput";
 import { CloseIcon, DateStrip } from "./DateStrip";
 import { DetailsPanel, FieldErrorText, fieldId, invalidProps } from "./DetailsPanel";
 import { LineMenu, type MenuCommand, type MenuItem } from "./LineMenu";
@@ -122,14 +123,12 @@ export function LineWrite({ view, row, index, count, today, locale }: LineWriteP
               ))}
             </select>
           ) : (
-            <input
+            <DecimalInput
               id={fieldId("quantity")}
               className={`${styles.input} ${styles.number}`}
-              type="text"
-              inputMode="decimal"
               value={draft.quantity}
               aria-label={t(locale, "lines.column.quantity")}
-              onChange={(event) => view.edit({ quantity: event.target.value })}
+              onChange={(text) => view.edit({ quantity: text })}
               {...invalidProps("quantity", errors["quantity"])}
             />
           )}
@@ -178,14 +177,12 @@ export function LineWrite({ view, row, index, count, today, locale }: LineWriteP
               <span className={styles.symbol} aria-hidden="true">
                 {currencySymbol(locale, currency)}
               </span>
-              <input
+              <DecimalInput
                 id={fieldId("unit_price")}
                 className={`${styles.input} ${styles.number}`}
-                type="text"
-                inputMode="decimal"
                 value={draft.unitPrice}
                 aria-label={t(locale, "lines.column.price")}
-                onChange={(event) => view.edit({ unitPrice: event.target.value })}
+                onChange={(text) => view.edit({ unitPrice: text })}
                 {...invalidProps("unit_price", errors["unit_price"])}
               />
             </span>

@@ -4,6 +4,7 @@ export { MfaForm, type MfaFormProps } from "./auth/MfaForm";
 export { PasswordChangeForm, type PasswordChangeFormProps } from "./auth/PasswordChangeForm";
 export { RegisterForm, type RegisterFormProps } from "./auth/RegisterForm";
 export { Button, type ButtonProps } from "./primitives/Button";
+export { DecimalInput, type DecimalInputProps } from "./primitives/DecimalInput";
 export { FormError, type FormErrorProps } from "./primitives/FormError";
 export { TextField, type TextFieldProps } from "./primitives/TextField";
 export { SignedIn, type SignedInProps } from "./shell/SignedIn";

@@ -116,6 +116,10 @@ export function parseScaled(text: string, max: bigint): bigint | undefined {
   return negative ? -magnitude : magnitude;
 }
 
+export function isZeroText(text: string): boolean {
+  return parseScaled(text, MAX_PRICE) === 0n;
+}
+
 export function divideRounded(numerator: bigint, divisor: bigint): bigint {
   const magnitude = abs(numerator);
   const quotient = magnitude / divisor;

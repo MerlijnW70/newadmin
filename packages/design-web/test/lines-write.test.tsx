@@ -405,3 +405,23 @@ describe("version conflict notice", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });
+
+describe("zero price on a new line (E5)", () => {
+  it("clears the zero on focus so typing gives the price, not a number glued to the zero", async () => {
+    const user = userEvent.setup();
+    const { client, calls } = stub();
+    renderEditor(doc([]), client);
+    const price = screen.getByRole("textbox", { name: en["lines.column.price"] }) as HTMLInputElement;
+    expect(price.value).toBe("0");
+    await user.click(price);
+    expect(price.value).toBe("");
+    await user.type(price, "95");
+    expect(price.value).toBe("95");
+    expect(screen.getByRole("status", { name: en["lines.column.net"] }).textContent).toBe(euro(9_500n));
+    const quantity = screen.getByRole("textbox", { name: en["lines.column.quantity"] }) as HTMLInputElement;
+    await user.click(quantity);
+    expect(quantity.value).toBe("1");
+    expect(price.value).toBe("95");
+    expect(calls.POST).not.toHaveBeenCalled();
+  });
+});

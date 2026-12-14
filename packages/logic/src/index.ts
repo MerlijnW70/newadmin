@@ -34,6 +34,7 @@ export {
 export { resolveLocale, useLocale, type AccountLocale, type LocaleSources } from "./locale";
 export {
   centsOf,
+  isZeroText,
   normalizeDecimal,
   packageUnitPrice,
   previewLine,
