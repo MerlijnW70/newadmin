@@ -1170,14 +1170,12 @@
         if (!host) return;
         const d = client.data;
         const doc = documentLabel();
-        const place = [d.city].filter(Boolean).join('');
         const issued = state.docType === 'invoice';
         const summary = `
           <button type="button" data-client-toggle aria-expanded="${client.open}"
             class="w-full flex items-center gap-3 px-4 h-12 text-left rounded-2xl hover:bg-slate-50/80 transition-colors">
-            <span class="min-w-0 flex-1 flex items-baseline gap-2">
+            <span class="min-w-0 flex-1 flex items-baseline">
               <span class="truncate text-[13.5px] font-semibold text-slate-900">${escapeHtml(d.name)}</span>
-              ${place ? `<span class="hidden sm:inline truncate text-[12px] text-slate-400">${escapeHtml(place)}</span>` : ''}
             </span>
             ${client.saved ? '<span class="text-[11px] font-medium text-emerald-700">Opgeslagen</span>' : ''}
             <span class="flex items-baseline gap-1.5 whitespace-nowrap">
