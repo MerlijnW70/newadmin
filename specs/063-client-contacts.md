@@ -28,6 +28,7 @@ Ground rules, as before:
 - Every new user-facing code gets nl and en texts.
 
 ```lightjob-scope
+backend/Cargo.lock
 backend/migrations/**
 backend/crates/clients/**
 backend/crates/mail/**
