@@ -394,7 +394,6 @@
         const target = l || activeLine();
         const errs = {};
         if (!Number.isFinite(target.quantity) || target.quantity <= 0) errs.quantity = true;
-        if (!target.title || !target.title.trim()) errs.title = true;
         const isPackage = target.kind === 'item' && target.tier_mode === 'package' && target.tiers.length > 0;
         if (!isPackage && !Number.isFinite(target.unit_price)) errs.price = true;
         if (target.kind === 'item' && Array.isArray(target.tiers) && target.tiers.length > 0) {
@@ -753,7 +752,7 @@
                   aria-label="Omschrijving"
                   value="${escapeHtml(l.title)}"
                   placeholder="Omschrijving"
-                  class="field-input w-full h-[2.125rem] -mx-1.5 px-1.5 rounded-md border ${errs.title ? 'border-rose-400 bg-rose-50/40' : 'border-transparent hover:border-slate-200/80 focus:border-indigo-500 focus:bg-white'} text-[0.875rem] font-medium ${'text-slate-900'} placeholder:text-slate-400 transition-all"
+                  class="field-input w-full h-[2.125rem] -mx-1.5 px-1.5 rounded-md border ${l.title ? 'border-transparent hover:border-slate-200/80' : 'border-slate-200 bg-white'} focus:border-indigo-500 focus:bg-white text-[0.875rem] font-medium ${'text-slate-900'} placeholder:text-slate-400 transition-all"
                 />
               </div>
 
