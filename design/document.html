@@ -179,8 +179,8 @@
           <button type="button" id="restore" class="mt-4 inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Terugzetten</button>
         </div>
 
-        <!-- Actiebalk per status: plakt onderaan, over de volle breedte van het werkvlak.
-             Terug te draaien acties (verwijderen, archiveren, offerte accepteren/afwijzen) gaan direct en tonen een melding met "Ongedaan maken".
+        <!-- Actiebalk per status: plakt onderaan, over de volle breedte van het werkvlak. Een offerte heeft (voorlopig) geen actiebalk.
+             Terug te draaien acties (verwijderen, archiveren) gaan direct en tonen een melding met "Ongedaan maken".
              Onomkeerbare acties (uitgeven, versturen) hebben één duidelijke bevestiging met de correctieroute. -->
         <div id="actionbar" class="sticky bottom-0 z-[5] mt-6 -mb-6 -mx-4 sm:-mx-8 xl:-mx-12 border-t border-slate-200 bg-white/95 backdrop-blur px-4 sm:px-8 xl:px-12 py-3 flex flex-wrap items-center gap-2">
           <div data-show="nieuw" class="contents">
@@ -197,13 +197,6 @@
             <button type="button" class="h-9 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">UBL</button>
             <button type="button" data-archive class="h-9 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Archiveren</button>
             <a href="document-payment.html#credit" data-carry data-invoice-only class="ml-auto h-9 inline-flex items-center rounded-lg border border-rose-200 bg-white px-3 text-[0.875rem] font-medium text-rose-600 hover:bg-rose-50">Creditnota</a>
-          </div>
-          <div data-show="offerte" class="contents">
-            <button type="button" id="act-convert" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Omzetten naar factuur</button>
-            <button type="button" id="act-accept" class="h-9 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Accepteren</button>
-            <button type="button" id="act-reject" class="h-9 rounded-lg border border-rose-200 bg-white px-3 text-[0.875rem] font-medium text-rose-600 hover:bg-rose-50">Afwijzen</button>
-            <button type="button" data-archive class="h-9 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Archiveren</button>
-            <a href="document-send.html" data-carry class="ml-auto h-9 inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Versturen</a>
           </div>
         </div>
       </main>
@@ -490,9 +483,6 @@
       // Secties per status (data-show) en acties die van het document afhangen
       for (const el of document.querySelectorAll("[data-show]")) el.classList.toggle("hidden", !el.dataset.show.split(" ").includes(s));
       for (const el of document.querySelectorAll("[data-invoice-only]")) el.classList.toggle("hidden", !d || d.kind !== "invoice" || !!ov.paid);
-      show($("act-accept"), qs === "verstuurd");
-      show($("act-reject"), qs === "verstuurd");
-      show($("act-convert"), qs === "verstuurd" || qs === "geaccepteerd");
       const nextNr = NEXT_NR[quote ? "quote" : "invoice"];
       for (const el of document.querySelectorAll("[data-next-nr]")) el.textContent = nextNr;
       for (const a of document.querySelectorAll("a[data-carry]")) a.href = a.getAttribute("href").split(/[?#]/)[0] + location.search + (a.getAttribute("href").includes("#") ? "#" + a.getAttribute("href").split("#")[1] : "");
@@ -501,7 +491,7 @@
       const deleted = !!ov.deleted;
       show($("deleted"), deleted);
       regels.classList.toggle("hidden", deleted);
-      $("actionbar").classList.toggle("hidden", deleted);
+      $("actionbar").classList.toggle("hidden", deleted || s === "offerte");
       if (deleted) $("autosave").classList.add("hidden");
 
       // Vorige/volgende binnen de lijst van herkomst
@@ -579,21 +569,6 @@
       const nr = current().nr, was = !!(overrides[nr] && overrides[nr].archived);
       setOv(nr, { archived: !was });
       toast(was ? "Teruggehaald uit archief" : "Gearchiveerd", () => setOv(nr, { archived: was }));
-    });
-    function setQuote(to, text) {
-      const c = current(), was = (overrides[c.nr] && overrides[c.nr].quote) || c.doc.quote;
-      setOv(c.nr, { quote: to });
-      toast(text, () => setOv(c.nr, { quote: was }));
-    }
-    $("act-accept").addEventListener("click", () => setQuote("geaccepteerd", "Offerte geaccepteerd"));
-    $("act-reject").addEventListener("click", () => setQuote("afgewezen", "Offerte afgewezen"));
-    // Omzetten maakt een conceptfactuur (terug te draaien: het concept verdwijnt weer)
-    $("act-convert").addEventListener("click", () => {
-      const c = current(), id = "concept-20";
-      DOCS[id] = { kind: "invoice", client: c.doc.client, branch: c.doc.branch, concept: true, rel: [["Uit offerte", c.nr]] };
-      const back = location.href;
-      navigate(docUrl(id));
-      toast("Conceptfactuur gemaakt uit " + c.nr, () => { DOCS[id].gone = true; navigate(back, true); });
     });
     // Nieuw document: eerst een klant kiezen (demo: Testbedrijf Noord BV); daarna Klanten / klant / Concept
     $("act-pick").addEventListener("click", () => {
