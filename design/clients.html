@@ -534,19 +534,21 @@
     }
     // Waarom past een klant bij de zoekopdracht, als dat niet al in de regel zelf te zien is (vestiging, KvK, btw)
     function reasons(c) {
-      if (!tokens.length) return [];
+      // Alleen zoekwoorden die niet al in de regel zelf staan (nummer, naam, plaats, e-mail): zoek je op naam, dan geen extra regels eronder
+      const ts = tokens.filter((t) => ![c.no, c.name, mainCity(c), listEmail(c)].some((v) => v && has(v, t)));
+      if (!ts.length) return [];
       const out = [];
       c.branches.forEach((b, i) => {
         const fields = i === 0 ? [b.name, b.street, b.zip, b.email] : [b.name, b.street, b.zip, b.city, b.email];
         if (c.branches.length === 1 && i === 0) fields.shift(); // enige vestiging: naam is gelijk aan de plaats
-        if (tokens.some((t) => fields.some((f) => f && has(f, t)))) {
+        if (ts.some((t) => fields.some((f) => f && has(f, t)))) {
           const label = c.branches.length > 1 ? (i === 0 ? "Hoofdvestiging " : "Vestiging ") + hl(b.name, tokens) : "Adres";
           out.push([label, hl(`${b.street}, ${b.zip} ${b.city}`, tokens), b.email ? hl(b.email, tokens) : ""]);
         }
       });
-      for (const p of c.contacts) if (tokens.some((t) => has(p.name, t) || has(p.email, t))) out.push(["Contactpersoon " + hl(p.name, tokens), hl(p.email, tokens), ""]);
-      if (c.kvk && tokens.some((t) => has(c.kvk, t))) out.push(["KvK", hl(c.kvk, tokens), ""]);
-      if (c.vat && tokens.some((t) => has(c.vat, t))) out.push(["Btw", hl(c.vat, tokens), ""]);
+      for (const p of c.contacts) if (ts.some((t) => has(p.name, t) || has(p.email, t))) out.push(["Contactpersoon " + hl(p.name, tokens), hl(p.email, tokens), ""]);
+      if (c.kvk && ts.some((t) => has(c.kvk, t))) out.push(["KvK", hl(c.kvk, tokens), ""]);
+      if (c.vat && ts.some((t) => has(c.vat, t))) out.push(["Btw", hl(c.vat, tokens), ""]);
       return out;
     }
     function score(c) {
