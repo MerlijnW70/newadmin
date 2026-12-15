@@ -130,21 +130,26 @@
         <!-- Facturen en offertes: één groot zoekveld (blijft staan tijdens scrollen), daaronder één blok met de lijst.
              Bovenin het blok de soort-filter (één keuze), daaronder de sorteerbare kolomkoppen; 50 regels per pagina, sorteren en zoeken werken op de hele set
              (in de echte app op de server). Naast het zoekveld: Nieuwe offerte (opent een lege offerte) of Nieuwe factuur (#nieuwe-factuur: eerst de klant kiezen).
-             Slim zoeken herkent jaar, maand, kwartaal, "deze maand"/"vorig jaar" en bedragen (>1000, <500, 500-2000); wat herkend is staat rechts in de filterrij,
-             met × om het weg te halen. Elke regel heeft rechts ⋮ met de acties die bij soort en status passen. -->
+             Slim zoeken herkent jaar, maand, kwartaal, "deze maand"/"vorig jaar" en bedragen (>1000, <500, 500-2000); naast het zoekveld staan Periode en Bedrag:
+             die tonen wat actief is (met ×) en schrijven een keuze in dezelfde zoektaal. Nieuwe factuur/offerte staat rechts. Elke regel heeft rechts ⋮ met de acties die bij soort en status passen. -->
         <div id="search-bar" class="sticky z-[6] -mx-4 sm:-mx-8 xl:-mx-12 -mt-6 px-4 sm:px-8 xl:px-12 pt-6 pb-4 bg-[#F8FAFC] flex items-center gap-3" style="top: var(--hdr-h, 3.5rem)">
           <div class="relative w-full max-w-xl">
             <label for="doc-search" class="sr-only" data-search-label>Zoek een factuur</label>
             <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-[1.125rem] w-[1.125rem] text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
-            <input id="doc-search" type="search" autocomplete="off" spellcheck="false" aria-describedby="search-hint" placeholder="Zoek factuur…" class="w-full h-10 rounded-lg border border-slate-300 bg-white pl-10 pr-3 text-[0.9375rem] text-slate-900 shadow-sm placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
-            <!-- Slim zoeken: alleen zichtbaar bij een leeg, actief zoekveld; een voorbeeld klikken zet het in het zoekveld -->
-            <div id="search-hint" hidden class="absolute left-0 right-0 top-full z-20 mt-1 rounded-xl border border-slate-200 bg-white p-3 text-[0.8125rem] text-slate-600 shadow-lg">
-              <p class="mb-2 font-medium text-slate-700">Slim zoeken</p>
-              <div id="search-examples" class="flex flex-wrap gap-1.5"></div>
-              <p class="mt-2.5 text-slate-500">Combineer gerust, bijvoorbeeld <span class="font-medium text-slate-700">noord 2025 &gt;1000</span>.</p>
+            <input id="doc-search" type="search" autocomplete="off" spellcheck="false" placeholder="Zoek factuur…" class="w-full h-10 rounded-lg border border-slate-300 bg-white pl-10 pr-3 text-[0.9375rem] text-slate-900 shadow-sm placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+          </div>
+          <!-- Filters naast het zoekveld: Periode en Bedrag. Ze schrijven in de zoekopdracht (zelfde taal als typen), en tonen wat er actief is -->
+          <div id="filter-buttons" class="flex shrink-0 items-center gap-2">
+            <div class="relative" data-filter="period">
+              <button type="button" data-filter-btn aria-haspopup="dialog" aria-expanded="false" class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"></button>
+              <div data-filter-panel hidden role="dialog" aria-label="Periode kiezen" class="absolute left-0 top-full z-20 mt-1 w-[20rem] rounded-xl border border-slate-200 bg-white p-3 text-[0.8125rem] shadow-lg"></div>
+            </div>
+            <div class="relative" data-filter="amount">
+              <button type="button" data-filter-btn aria-haspopup="dialog" aria-expanded="false" class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"></button>
+              <div data-filter-panel hidden role="dialog" aria-label="Bedrag kiezen" class="absolute left-0 top-full z-20 mt-1 w-[17rem] rounded-xl border border-slate-200 bg-white p-3 text-[0.8125rem] shadow-lg"></div>
             </div>
           </div>
-          <a id="create-doc" href="document.html?van=offertes&amp;soort=offertes&amp;nieuw=offerte" class="shrink-0 inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span data-create-label>Nieuwe offerte</span></a>
+          <a id="create-doc" href="document.html?van=offertes&amp;soort=offertes&amp;nieuw=offerte" class="ml-auto shrink-0 inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span data-create-label>Nieuwe offerte</span></a>
         </div>
         <p id="doc-status" class="sr-only" aria-live="polite"></p>
 
@@ -152,7 +157,6 @@
           <div id="doc-head" style="top: calc(var(--hdr-h, 3.5rem) + var(--search-h, 5rem))" class="sticky z-[5] rounded-t-xl bg-white">
             <div class="flex min-h-[3.75rem] flex-wrap items-center gap-x-4 gap-y-3 border-b border-slate-200 px-5 py-2">
               <div id="doc-chips" class="flex flex-wrap items-center gap-0.5 rounded-lg bg-slate-100 p-1" role="group" aria-label="Soort"></div>
-              <div id="search-parts" class="ml-auto flex flex-wrap items-center gap-1.5" aria-label="Herkend in de zoekopdracht"></div>
             </div>
             <div id="doc-cols" role="row" class="hidden md:grid grid-cols-[minmax(8rem,0.8fr)_minmax(0,2.2fr)_minmax(7rem,0.6fr)_minmax(7rem,0.6fr)_minmax(8rem,0.7fr)_minmax(10rem,0.9fr)_2rem] gap-x-6 px-5 py-2.5 border-b border-slate-100 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400"></div>
           </div>
@@ -396,7 +400,7 @@
     document.title = S.label;
     COLS[3].label = S.due;
     const search = document.getElementById("doc-search");
-    search.placeholder = `Zoek ${S.one}…`;
+    search.placeholder = `Zoek ${S.one}: nummer, klant, 2025, q3, >1000…`;
     document.querySelector("[data-search-label]").textContent = `Zoek een ${S.one}`;
     document.getElementById("doc-list").setAttribute("aria-label", S.label);
     search.value = q;
@@ -429,14 +433,19 @@
       let rest = " " + raw.toLowerCase().replace(/([<>]=?|€)\s+/g, "$1").replace(/(\d)\s*-\s*(?=€?\d)/g, "$1-") + " ";
       const parts = [], conds = [];
       const [ty, tm] = [+TODAY.slice(0, 4), +TODAY.slice(5, 7) - 1];
+      // "maart vorig jaar": een relatief jaar wordt het jaar van een losse maand of kwartaal
+      const words0 = rest.split(/\s+/);
+      const pinsYear = words0.some((t) => t in MONTH_IX || /^(q|kw)[1-4]$/.test(t)) && !words0.some((t) => /^(19|20)\d{2}$/.test(t));
+      let pinnedYear = null, pinnedTok = null;
       for (const [phrase, unit, delta] of RELATIVE) {
         if (!rest.includes(" " + phrase + " ")) continue;
         rest = rest.replace(" " + phrase + " ", " ");
+        if (unit === "y" && pinsYear) { pinnedYear = ty + delta; pinnedTok = phrase; continue; }
         let from, to;
         if (unit === "m") { const d = new Date(Date.UTC(ty, tm + delta, 1)); [from, to] = monthRange(d.getUTCFullYear(), d.getUTCMonth()); }
         if (unit === "q") { const q0 = Math.floor(tm / 3) + delta, y = ty + Math.floor(q0 / 4), qq = ((q0 % 4) + 4) % 4; from = monthRange(y, qq * 3)[0]; to = monthRange(y, qq * 3 + 2)[1]; }
         if (unit === "y") { from = iso(ty + delta, 0, 1); to = iso(ty + delta, 11, 31); }
-        parts.push({ label: phrase[0].toUpperCase() + phrase.slice(1), title: `${fdate(from)} – ${fdate(to)}`, tokens: [phrase] });
+        parts.push({ kind: "period", label: phrase[0].toUpperCase() + phrase.slice(1), title: `${fdate(from)} – ${fdate(to)}`, tokens: [phrase] });
         conds.push((d) => d.date >= from && d.date <= to);
       }
       let year = null, month = null, quarter = null;
@@ -448,22 +457,22 @@
         else if ((m = t.match(/^(?:q|kw)([1-4])$/))) { quarter = +m[1] - 1; periodTok.push(t); }
         else if ((m = t.match(/^([<>])(=?)(.+)$/)) && amountOf(m[3]) !== null) {
           const v = amountOf(m[3]);
-          parts.push({ label: (m[1] === ">" ? "Vanaf " : "Tot ") + euro0(v), tokens: [t] });
+          parts.push({ kind: "amount", label: (m[1] === ">" ? "Vanaf " : "Tot ") + euro0(v), tokens: [t] });
           conds.push(m[1] === ">" ? (d) => Math.abs(d.amount) >= v : (d) => Math.abs(d.amount) <= v);
         }
         else if ((m = t.match(/^(€?[\d.,]+)-(€?[\d.,]+)$/)) && amountOf(m[1]) !== null && amountOf(m[2]) !== null) {
           const lo = Math.min(amountOf(m[1]), amountOf(m[2])), hi = Math.max(amountOf(m[1]), amountOf(m[2]));
-          parts.push({ label: `${euro0(lo)} – ${euro0(hi)}`, tokens: [t] });
+          parts.push({ kind: "amount", label: `${euro0(lo)} – ${euro0(hi)}`, tokens: [t] });
           conds.push((d) => Math.abs(d.amount) >= lo && Math.abs(d.amount) <= hi);
         }
         else words.push(t);
       }
       if (year !== null || month !== null || quarter !== null) {
-        const y = year ?? ty;
+        const y = year ?? pinnedYear ?? ty;
         let from = iso(y, 0, 1), to = iso(y, 11, 31), label = "Jaar " + y;
         if (month !== null) { [from, to] = monthRange(y, month); label = `${MONTH_NAME[month]} ${y}`; }
         else if (quarter !== null) { from = monthRange(y, quarter * 3)[0]; to = monthRange(y, quarter * 3 + 2)[1]; label = `Q${quarter + 1} ${y}`; }
-        parts.unshift({ label, title: `${fdate(from)} – ${fdate(to)}`, tokens: [...periodTok, ...yearTok] });
+        parts.unshift({ kind: "period", label, title: `${fdate(from)} – ${fdate(to)}`, tokens: [...periodTok, ...yearTok, ...(pinnedTok ? [pinnedTok] : [])] });
         conds.push((d) => d.date >= from && d.date <= to);
       }
       conds.push((d) => words.every((w) => hay(d).includes(w)));
@@ -472,7 +481,7 @@
     let parsed = parseQuery(q);
     const matches = (d) => !q || parsed.test(d);
     const OWN = DOCS.filter((d) => d.kind === S.kind);
-    const removeTokens = (tokens) => tokens.reduce((acc, t) => acc.replace(new RegExp("(^|\\s)" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+") + "(?=\\s|$)", "i"), " "), q).replace(/\s+/g, " ").trim();
+    const removeTokensFrom = (from, tokens) => tokens.reduce((acc, t) => acc.replace(new RegExp("(^|\\s)" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+") + "(?=\\s|$)", "i"), " "), from).replace(/\s+/g, " ").trim();
     function rowsNow() {
       const col = COLS.find((c) => c.key === sortKey);
       return OWN.filter((d) => !d.gone && (filter === "alle" || d.st === filter) && matches(d)).sort((a, b) => {
@@ -502,7 +511,7 @@
         const on = c.key === sortKey;
         return `<span role="columnheader" aria-sort="${on ? (sortDir > 0 ? "ascending" : "descending") : "none"}" class="${c.right ? "text-right" : ""}"><button type="button" data-sort="${c.key}" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700 ${on ? "text-slate-700" : ""}">${c.label}${SORT_ICON.replace('class="h-3.5 w-3.5"', `class="h-3.5 w-3.5 ${on ? "text-indigo-600" : "opacity-0 group-hover/sort:opacity-60"}"${on && sortDir < 0 ? ' style="transform: rotate(180deg)"' : ""}`)}</button></span>`;
       }).join("") + `<span aria-hidden="true"></span>`;
-      document.getElementById("search-parts").innerHTML = parsed.parts.map((pt, i) => `<span class="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-[0.75rem] font-medium text-slate-700"${pt.title ? ` title="${esc(pt.title)}"` : ""}><span class="px-2.5 py-1 tabular-nums">${esc(pt.label)}</span><button type="button" data-part="${i}" aria-label="${esc(pt.label)} weghalen uit de zoekopdracht" class="border-l border-slate-200/80 px-1.5 py-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600">×</button></span>`).join("");
+      renderFilterButtons();
       const rows = rowsNow();
       const pages = Math.max(1, Math.ceil(rows.length / PAGE));
       page = Math.min(page, pages - 1);
@@ -541,22 +550,94 @@
       page = 0; render();
       document.querySelector(`[data-sort="${col.key}"]`).focus();
     });
-    const EXAMPLES = ["2025", "maart", "q3 2025", "deze maand", "vorig jaar", ">1000", "<500", "500-2000", "te laat"];
-    document.getElementById("search-examples").innerHTML = EXAMPLES.map((x) => `<button type="button" data-example="${esc(x)}" class="inline-flex h-7 items-center rounded-md border border-slate-200 bg-white px-2 text-[0.8125rem] text-slate-700 hover:border-slate-300 hover:bg-slate-50">${esc(x)}</button>`).join("");
-    const hint = document.getElementById("search-hint");
-    const showHint = () => { hint.hidden = !(document.activeElement === search && !search.value.trim()); };
-    function setQuery(v) { q = v; search.value = v; parsed = parseQuery(q); page = 0; render(); showHint(); }
-    search.addEventListener("input", () => { q = search.value.trim(); parsed = parseQuery(q); page = 0; render(); showHint(); });
-    search.addEventListener("focus", showHint);
-    search.addEventListener("blur", () => { hint.hidden = true; });
-    search.addEventListener("keydown", (e) => { if (e.key === "Escape" && !hint.hidden) { hint.hidden = true; e.stopPropagation(); } });
-    hint.addEventListener("mousedown", (e) => e.preventDefault());
-    hint.addEventListener("click", (e) => { const b = e.target.closest("[data-example]"); if (b) setQuery((q + " " + b.dataset.example).trim()); });
-    document.getElementById("search-parts").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-part]"); if (!b) return;
-      setQuery(removeTokens(parsed.parts[+b.dataset.part].tokens));
-      search.focus();
+    function setQuery(v) { q = v.replace(/\s+/g, " ").trim(); search.value = q; parsed = parseQuery(q); page = 0; render(); }
+    search.addEventListener("input", () => { q = search.value.trim(); parsed = parseQuery(q); page = 0; render(); });
+
+    // ---- Filters Periode en Bedrag: een keuze vervangt de vorige van dezelfde soort in de zoekopdracht ----
+    const YEARS = [...new Set(OWN.map((d) => +d.date.slice(0, 4)))].sort((a, b) => b - a);
+    const QUICK = [["deze maand", "Deze maand"], ["vorige maand", "Vorige maand"], ["dit kwartaal", "Dit kwartaal"], ["vorig kwartaal", "Vorig kwartaal"], ["dit jaar", "Dit jaar"], ["vorig jaar", "Vorig jaar"]];
+    const AMOUNT_PRESETS = [["<500", "Tot € 500"], ["500-2000", "€ 500 – € 2.000"], [">2000", "Vanaf € 2.000"], [">10000", "Vanaf € 10.000"]];
+    const partOf = (kind) => parsed.parts.find((p) => p.kind === kind);
+    const withoutKind = (kind) => parsed.parts.filter((p) => p.kind === kind).reduce((acc, p) => removeTokensFrom(acc, p.tokens), q);
+    function setFilter(kind, token) { setQuery(withoutKind(kind) + (token ? " " + token : "")); }
+    const CARET = `<svg class="h-4 w-4 text-slate-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.2 7.7a.75.75 0 0 1 1.06.04L10 11.7l3.74-3.96a.75.75 0 1 1 1.1 1.02l-4.3 4.55a.75.75 0 0 1-1.1 0L5.16 8.76a.75.75 0 0 1 .04-1.06Z" clip-rule="evenodd"/></svg>`;
+    function renderFilterButtons() {
+      for (const [kind, name] of [["period", "Periode"], ["amount", "Bedrag"]]) {
+        const wrap = document.querySelector(`[data-filter="${kind}"]`), btn = wrap.querySelector("[data-filter-btn]"), pt = partOf(kind);
+        btn.innerHTML = pt
+          ? `<span class="text-slate-500">${name}:</span> <span class="tabular-nums text-slate-900">${esc(pt.label)}</span><span data-filter-clear role="button" tabindex="0" aria-label="${name} wissen" class="-mr-1 ml-0.5 inline-flex h-6 w-6 items-center justify-center rounded text-slate-400 hover:bg-rose-50 hover:text-rose-600">×</span>`
+          : `${name}${CARET}`;
+        btn.classList.toggle("border-slate-300", !!pt);
+        btn.title = pt && pt.title ? pt.title : "";
+        if (!wrap.querySelector("[data-filter-panel]").hidden) renderPanel(kind);
+      }
+    }
+    const OPT = "inline-flex h-8 items-center justify-center rounded-md px-2 text-[0.8125rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30";
+    const optCls = (on) => `${OPT} ${on ? "bg-slate-900 font-medium text-white" : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"}`;
+    const heading = (t) => `<p class="mb-1.5 mt-3 first:mt-0 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">${t}</p>`;
+    function renderPanel(kind) {
+      const panel = document.querySelector(`[data-filter="${kind}"] [data-filter-panel]`), pt = partOf(kind);
+      const on = (token) => !!pt && (parseQuery(token).parts[0] || {}).label === pt.label;
+      if (kind === "period") {
+        const y = (pt && (pt.label.match(/(19|20)\d{2}$/) || [])[0]) || TODAY.slice(0, 4);
+        panel.innerHTML = heading("Snel")
+          + `<div class="grid grid-cols-2 gap-1.5">${QUICK.map(([t, l]) => `<button type="button" data-set="${t}" class="${optCls(on(t))}">${l}</button>`).join("")}</div>`
+          + heading("Jaar")
+          + `<div class="flex flex-wrap gap-1.5">${YEARS.map((yy) => `<button type="button" data-set="${yy}" class="${optCls(on(String(yy)))}">${yy}</button>`).join("")}</div>`
+          + heading(`Kwartaal of maand in ${y}`)
+          + `<div class="grid grid-cols-4 gap-1.5">${[1, 2, 3, 4].map((n) => `<button type="button" data-set="q${n} ${y}" class="${optCls(on(`q${n} ${y}`))}">Q${n}</button>`).join("")}</div>`
+          + `<div class="mt-1.5 grid grid-cols-6 gap-1.5">${MONTHS.map((m) => `<button type="button" data-set="${m} ${y}" class="${optCls(on(`${m} ${y}`))}">${m}</button>`).join("")}</div>`
+          + (pt ? `<div class="mt-3 border-t border-slate-100 pt-2.5 text-right"><button type="button" data-set="" class="text-[0.8125rem] font-medium text-slate-500 hover:text-slate-900">Periode wissen</button></div>` : "");
+      } else {
+        const t = pt ? pt.tokens[0] : "", m = t.match(/^([<>])=?(.+)$/), r = t.match(/^(.+)-(.+)$/);
+        const lo = m ? (m[1] === ">" ? amountOf(m[2]) : "") : r ? amountOf(r[1]) : "", hi = m ? (m[1] === "<" ? amountOf(m[2]) : "") : r ? amountOf(r[2]) : "";
+        const field = (id, label, v) => `<label class="block min-w-0 flex-1"><span class="mb-1 block text-slate-500">${label}</span><span class="relative block"><span class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400">€</span><input id="${id}" inputmode="decimal" autocomplete="off" value="${v ?? ""}" class="h-9 w-full rounded-md border border-slate-200 pl-6 pr-2 text-[0.875rem] tabular-nums focus:border-indigo-500 focus:outline-none" /></span></label>`;
+        panel.innerHTML = heading("Snel")
+          + `<div class="grid grid-cols-2 gap-1.5">${AMOUNT_PRESETS.map(([tk, l]) => `<button type="button" data-set="${tk}" class="${optCls(on(tk))}">${l}</button>`).join("")}</div>`
+          + heading("Eigen bedrag")
+          + `<form data-amount-form class="flex items-end gap-2">${field("amount-min", "Vanaf", lo)}${field("amount-max", "Tot", hi)}<button class="h-9 shrink-0 rounded-md border border-slate-200 bg-white px-3 font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50">Toon</button></form>`
+          + (pt ? `<div class="mt-3 border-t border-slate-100 pt-2.5 text-right"><button type="button" data-set="" class="text-[0.8125rem] font-medium text-slate-500 hover:text-slate-900">Bedrag wissen</button></div>` : "");
+      }
+    }
+    let openKind = null;
+    function closePanel(refocus) {
+      if (!openKind) return;
+      const wrap = document.querySelector(`[data-filter="${openKind}"]`);
+      wrap.querySelector("[data-filter-panel]").hidden = true;
+      wrap.querySelector("[data-filter-btn]").setAttribute("aria-expanded", "false");
+      if (refocus) wrap.querySelector("[data-filter-btn]").focus();
+      openKind = null;
+    }
+    function openPanel(kind) {
+      closePanel(false);
+      const wrap = document.querySelector(`[data-filter="${kind}"]`), panel = wrap.querySelector("[data-filter-panel]");
+      renderPanel(kind);
+      panel.hidden = false;
+      wrap.querySelector("[data-filter-btn]").setAttribute("aria-expanded", "true");
+      openKind = kind;
+      (panel.querySelector(".bg-slate-900") || panel.querySelector("button, input")).focus();
+    }
+    const filterBar = document.getElementById("filter-buttons");
+    filterBar.addEventListener("click", (e) => {
+      const wrap = e.target.closest("[data-filter]"); if (!wrap) return;
+      const kind = wrap.dataset.filter;
+      if (e.target.closest("[data-filter-clear]")) { closePanel(false); setFilter(kind, ""); wrap.querySelector("[data-filter-btn]").focus(); return; }
+      if (e.target.closest("[data-filter-btn]")) { if (openKind === kind) closePanel(true); else openPanel(kind); return; }
+      const opt = e.target.closest("[data-set]");
+      if (opt) { setFilter(kind, opt.dataset.set); closePanel(true); }
     });
+    filterBar.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const lo = amountOf(document.getElementById("amount-min").value || ""), hi = amountOf(document.getElementById("amount-max").value || "");
+      setFilter("amount", lo !== null && hi !== null ? `${lo}-${hi}` : lo !== null ? ">" + lo : hi !== null ? "<" + hi : "");
+      closePanel(true);
+    });
+    filterBar.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && openKind) { e.preventDefault(); e.stopPropagation(); closePanel(true); }
+      if ((e.key === "Enter" || e.key === " ") && e.target.closest("[data-filter-clear]")) { e.preventDefault(); e.target.closest("[data-filter-clear]").click(); }
+    });
+    document.addEventListener("mousedown", (e) => { if (openKind && !e.target.closest(`[data-filter="${openKind}"]`)) closePanel(false); });
+    renderFilterButtons();
 
     // ---- Acties per document (⋮): wat kan, hangt af van soort en status; terug te draaien acties krijgen Ongedaan maken ----
     let shown = [];
