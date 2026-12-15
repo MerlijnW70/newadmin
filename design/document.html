@@ -426,10 +426,10 @@
       chat: { label: "Chat", page: "ai-chat.html" },
       voorstellen: { label: "Voorstellen", page: "ai-proposals.html" },
     };
-    const LIST_KEYS = ["soort", "filter", "sort"];
+    const LIST_KEYS = ["soort", "filter", "sort", "q", "pagina"];
     const CLIENT_KEYS = ["filter", "sort", "q", "periode", "pagina"];
     const SOORT_LABEL = { facturen: "Facturen", offertes: "Offertes", alle: "Alle documenten", creditnotas: "Creditnota's" };
-    const FILTER_LABEL = { "te-laat": "Te laat", openstaand: "Openstaand", concept: "Concept", verstuurd: "Verstuurd", betaald: "Betaald", geaccepteerd: "Geaccepteerd", afgewezen: "Afgewezen", "nog-niet-vervallen": "Nog niet vervallen", klaar: "Klaar om te versturen", overgeslagen: "Overgeslagen", geannuleerd: "Geannuleerd" };
+    const FILTER_LABEL = { "te-laat": "Te laat", openstaand: "Openstaand", concept: "Concept", verstuurd: "Verstuurd", betaald: "Betaald", geaccepteerd: "Geaccepteerd", afgewezen: "Afgewezen", verlopen: "Verlopen", creditnota: "Creditnota's", "nog-niet-vervallen": "Nog niet vervallen", klaar: "Klaar om te versturen", overgeslagen: "Overgeslagen", geannuleerd: "Geannuleerd" };
     // Lijsten per herkomst: een venster op de echte lijst (total = lengte van de hele lijst, items = de eerste rijen)
     function listFor(van, p, nr) {
       const f = p.get("filter") || "";
@@ -517,7 +517,7 @@
       const nieuw = !DEMO[hash] && ["factuur", "offerte"].includes(p.get("nieuw")) ? p.get("nieuw") : null;
       let nr = DEMO[hash] || p.get("nr") || DEMO.uitgegeven;
       // Oudere documenten uit de klanthistorie (client-detail.html) bestaan niet in deze voorbeeldset: toon ze als betaald document van die klant
-      if (!DOCS[nr] && /^(OF|F)-20\d{2}-\d{4}$/.test(nr)) DOCS[nr] = { kind: nr.startsWith("OF-") ? "quote" : "invoice", client: "noord", status: nr.startsWith("OF-") ? ["slate", "Geaccepteerd"] : ["emerald", "Betaald"] };
+      if (!DOCS[nr] && /^(OF|F|CN)-20\d{2}-\d{4}$/.test(nr)) DOCS[nr] = { kind: nr.startsWith("OF-") ? "quote" : nr.startsWith("CN-") ? "credit" : "invoice", client: "noord", status: nr.startsWith("OF-") ? ["slate", "Geaccepteerd"] : nr.startsWith("CN-") ? ["slate", "Creditnota · verrekend"] : ["emerald", "Betaald"] };
       if (!DOCS[nr] || DOCS[nr].gone) nr = DEMO.uitgegeven;
       const van = ORIGINS[p.get("van")] ? p.get("van") : null;
       return { p, van, nieuw, nr: nieuw ? null : nr, doc: nieuw ? null : DOCS[nr] };

@@ -127,60 +127,34 @@
       </header>
       <main class="w-full max-w-[120rem] mx-auto px-4 sm:px-8 xl:px-12 py-6">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
-        <div class="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <p class="min-w-0 text-[0.875rem] font-medium text-slate-500 tabular-nums">2026</p>
-          <div class="flex flex-wrap items-center gap-2">
-            <a href="document.html?van=offertes&amp;soort=offertes&amp;nieuw=offerte" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Offerte</a>
-            <button type="button" data-open-modal class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Factuur</button>
+        <!-- Facturen en offertes: één groot zoekveld (blijft staan tijdens scrollen), daaronder één blok met de lijst.
+             Bovenin het blok de soort-filter (één keuze), daaronder de sorteerbare kolomkoppen; 50 regels per pagina, sorteren en zoeken werken op de hele set
+             (in de echte app op de server). Nieuwe documenten maak je vanuit een klant of via de assistent; #nieuwe-factuur opent nog de klantkeuze. -->
+        <div id="search-bar" class="sticky z-[6] -mx-4 sm:-mx-8 xl:-mx-12 -mt-6 px-4 sm:px-8 xl:px-12 pt-6 pb-4 bg-[#F8FAFC] flex items-center gap-3" style="top: var(--hdr-h, 3.5rem)">
+          <div class="relative w-full max-w-xl">
+            <label for="doc-search" class="sr-only" data-search-label>Zoek een factuur</label>
+            <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-[1.125rem] w-[1.125rem] text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
+            <input id="doc-search" type="search" autocomplete="off" spellcheck="false" placeholder="Zoek factuur…" class="w-full h-10 rounded-lg border border-slate-300 bg-white pl-10 pr-3 text-[0.9375rem] text-slate-900 shadow-sm placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
           </div>
         </div>
+        <p id="doc-status" class="sr-only" aria-live="polite"></p>
 
-        <div class="flex gap-1 border-b border-slate-200 overflow-x-auto overflow-y-hidden" role="tablist" aria-label="Documentsoort">
-          <button type="button" role="tab" data-type-tab="alle" class="type-tab px-3 py-2.5 text-[0.875rem] font-medium border-b-2 -mb-px whitespace-nowrap">Alle</button>
-          <button type="button" role="tab" data-type-tab="offerte" class="type-tab px-3 py-2.5 text-[0.875rem] font-medium border-b-2 -mb-px whitespace-nowrap">Offertes</button>
-          <button type="button" role="tab" data-type-tab="factuur" class="type-tab px-3 py-2.5 text-[0.875rem] font-medium border-b-2 -mb-px whitespace-nowrap">Facturen</button>
-          <button type="button" role="tab" data-type-tab="creditnota" class="type-tab px-3 py-2.5 text-[0.875rem] font-medium border-b-2 -mb-px whitespace-nowrap">Creditnota's</button>
-        </div>
-
-        <div class="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div class="flex flex-wrap gap-1.5" role="group" aria-label="Filter op status">
-          <button type="button" data-chip="concept" aria-pressed="false" class="chip rounded-full border px-2.5 py-1 text-[0.8125rem] font-medium">Concept</button>
-          <button type="button" data-chip="verstuurd" aria-pressed="false" class="chip rounded-full border px-2.5 py-1 text-[0.8125rem] font-medium">Verstuurd</button>
-          <button type="button" data-chip="geaccepteerd" aria-pressed="false" class="chip rounded-full border px-2.5 py-1 text-[0.8125rem] font-medium">Geaccepteerd</button>
-          <button type="button" data-chip="afgewezen" aria-pressed="false" class="chip rounded-full border px-2.5 py-1 text-[0.8125rem] font-medium">Afgewezen</button>
-          <button type="button" data-chip="openstaand" aria-pressed="false" class="chip rounded-full border px-2.5 py-1 text-[0.8125rem] font-medium">Openstaand</button>
-          <button type="button" data-chip="te-laat" aria-pressed="false" class="chip rounded-full border px-2.5 py-1 text-[0.8125rem] font-medium">Te laat</button>
-          <button type="button" data-chip="betaald" aria-pressed="false" class="chip rounded-full border px-2.5 py-1 text-[0.8125rem] font-medium">Betaald</button>
-        </div>
-          <div class="flex items-center gap-2">
-            <label for="sort" class="text-[0.8125rem] text-slate-500">Sorteren</label>
-            <select id="sort" class="h-9 rounded-lg border border-slate-200 bg-white px-2 text-[0.8125rem] text-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15">
-              <option value="datum-desc">Nieuwste eerst</option>
-              <option value="datum-asc">Oudste eerst</option>
-              <option value="bedrag-desc">Bedrag hoog–laag</option>
-              <option value="bedrag-asc">Bedrag laag–hoog</option>
-            </select>
+        <div class="rounded-xl border border-slate-200 bg-white">
+          <div id="doc-head" style="top: calc(var(--hdr-h, 3.5rem) + var(--search-h, 5rem))" class="sticky z-[5] rounded-t-xl bg-white">
+            <div class="flex min-h-[3.75rem] flex-wrap items-center gap-x-4 gap-y-3 border-b border-slate-200 px-5 py-2">
+              <div id="doc-chips" class="flex flex-wrap items-center gap-0.5 rounded-lg bg-slate-100 p-1" role="group" aria-label="Soort"></div>
+            </div>
+            <div id="doc-cols" role="row" class="hidden md:grid grid-cols-[minmax(8rem,0.8fr)_minmax(0,2.2fr)_minmax(7rem,0.6fr)_minmax(7rem,0.6fr)_minmax(8rem,0.7fr)_minmax(10rem,0.9fr)] gap-x-6 px-5 py-2.5 border-b border-slate-100 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400"></div>
           </div>
-        </div>
-
-        <div class="mt-4 rounded-xl border border-slate-200 bg-white overflow-x-auto">
-          <table class="w-full min-w-[45rem] text-[0.875rem]">
-            <thead class="bg-slate-50/80 text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400 text-left">
-              <tr><th scope="col" class="px-4 py-2.5">Nummer</th><th scope="col" class="px-3 py-2.5">Klant</th><th scope="col" class="px-3 py-2.5">Datum</th><th scope="col" class="px-3 py-2.5">Vervaldatum</th><th scope="col" class="px-3 py-2.5 text-right">Bedrag</th><th scope="col" class="px-4 py-2.5">Status</th></tr>
-            </thead>
-            <tbody id="doc-rows" class="divide-y divide-slate-100">
-              <tr data-type="factuur" data-status="concept" data-date="2026-12-14" data-amount="3267" data-row-link class="hover:bg-slate-50"><td class="px-4 py-3"><a href="document.html?van=facturen&amp;soort=facturen&amp;nr=concept-17" class="font-medium text-slate-500 italic hover:text-indigo-700">Concept</a></td><td class="px-3 py-3">Studio Oost Ontwerp</td><td class="px-3 py-3 tabular-nums text-slate-600">14 dec 2026</td><td class="px-3 py-3 tabular-nums text-slate-400">—</td><td class="px-3 py-3 text-right tabular-nums font-semibold">€ 3.267,00</td><td class="px-4 py-3"><span class="rounded-full bg-slate-100 text-slate-600 px-2 py-0.5 text-[0.75rem] font-medium">Concept</span></td></tr>
-              <tr data-type="factuur" data-status="verstuurd openstaand" data-date="2026-12-12" data-amount="4840" data-row-link class="hover:bg-slate-50"><td class="px-4 py-3"><a href="document.html?van=facturen&amp;soort=facturen&amp;nr=F-2026-0013" class="font-medium hover:text-indigo-700">F-2026-0013</a></td><td class="px-3 py-3">Voorbeeld Drukwerk BV</td><td class="px-3 py-3 tabular-nums text-slate-600">12 dec 2026</td><td class="px-3 py-3 tabular-nums text-slate-600">11 jan 2027</td><td class="px-3 py-3 text-right tabular-nums font-semibold">€ 4.840,00</td><td class="px-4 py-3"><span class="rounded-full bg-amber-50 text-amber-700 px-2 py-0.5 text-[0.75rem] font-medium">Openstaand</span> <span class="ml-1 text-[0.75rem] text-rose-600">bezorging mislukt</span></td></tr>
-              <tr data-type="factuur" data-status="te-laat openstaand" data-date="2026-11-02" data-amount="1815" data-row-link class="hover:bg-slate-50"><td class="px-4 py-3"><a href="document.html?van=facturen&amp;soort=facturen&amp;nr=F-2026-0012" class="font-medium hover:text-indigo-700">F-2026-0012</a></td><td class="px-3 py-3">Testbedrijf Noord BV</td><td class="px-3 py-3 tabular-nums text-slate-600">2 nov 2026</td><td class="px-3 py-3 tabular-nums text-rose-600 font-medium">2 dec 2026</td><td class="px-3 py-3 text-right tabular-nums font-semibold">€ 1.815,00</td><td class="px-4 py-3"><span class="rounded-full bg-rose-50 text-rose-700 px-2 py-0.5 text-[0.75rem] font-medium">Te laat · 12 d</span></td></tr>
-              <tr data-type="factuur" data-status="te-laat openstaand" data-date="2026-09-27" data-amount="2178" data-row-link class="hover:bg-slate-50"><td class="px-4 py-3"><a href="document.html?van=facturen&amp;soort=facturen&amp;nr=F-2026-0007" class="font-medium hover:text-indigo-700">F-2026-0007</a></td><td class="px-3 py-3">Bakkerij Zuid VOF</td><td class="px-3 py-3 tabular-nums text-slate-600">27 sep 2026</td><td class="px-3 py-3 tabular-nums text-rose-600 font-medium">10 nov 2026</td><td class="px-3 py-3 text-right tabular-nums font-semibold">€ 2.178,00</td><td class="px-4 py-3"><span class="rounded-full bg-rose-50 text-rose-700 px-2 py-0.5 text-[0.75rem] font-medium">Te laat · 34 d</span></td></tr>
-              <tr data-type="factuur" data-status="betaald" data-date="2026-09-14" data-amount="9680" data-row-link class="hover:bg-slate-50"><td class="px-4 py-3"><a href="document.html?van=facturen&amp;soort=facturen&amp;nr=F-2026-0008" class="font-medium hover:text-indigo-700">F-2026-0008</a></td><td class="px-3 py-3">Testbedrijf Noord BV</td><td class="px-3 py-3 tabular-nums text-slate-600">14 sep 2026</td><td class="px-3 py-3 tabular-nums text-slate-600">14 okt 2026</td><td class="px-3 py-3 text-right tabular-nums font-semibold">€ 9.680,00</td><td class="px-4 py-3"><span class="rounded-full bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[0.75rem] font-medium">Betaald</span></td></tr>
-              <tr data-type="offerte" data-status="verstuurd" data-date="2026-12-09" data-amount="2146.7" data-row-link class="hover:bg-slate-50"><td class="px-4 py-3"><a href="document.html?van=offertes&amp;soort=offertes&amp;nr=OF-2026-0005" class="font-medium hover:text-indigo-700">OF-2026-0005</a></td><td class="px-3 py-3">Proefstichting West</td><td class="px-3 py-3 tabular-nums text-slate-600">9 dec 2026</td><td class="px-3 py-3 tabular-nums text-slate-600">8 jan 2027</td><td class="px-3 py-3 text-right tabular-nums font-semibold">€ 2.146,70</td><td class="px-4 py-3"><span class="rounded-full bg-indigo-50 text-indigo-700 px-2 py-0.5 text-[0.75rem] font-medium">Verstuurd</span></td></tr>
-              <tr data-type="offerte" data-status="afgewezen" data-date="2026-11-02" data-amount="726" data-row-link class="hover:bg-slate-50"><td class="px-4 py-3"><a href="document.html?van=offertes&amp;soort=offertes&amp;nr=OF-2026-0004" class="font-medium hover:text-indigo-700">OF-2026-0004</a></td><td class="px-3 py-3">Jan Jansen</td><td class="px-3 py-3 tabular-nums text-slate-600">2 nov 2026</td><td class="px-3 py-3 tabular-nums text-slate-600">2 dec 2026</td><td class="px-3 py-3 text-right tabular-nums font-semibold">€ 726,00</td><td class="px-4 py-3"><span class="rounded-full bg-rose-50 text-rose-700 px-2 py-0.5 text-[0.75rem] font-medium">Afgewezen</span></td></tr>
-              <tr data-type="offerte" data-status="geaccepteerd" data-date="2026-10-20" data-amount="1815" data-row-link class="hover:bg-slate-50"><td class="px-4 py-3"><a href="document.html?van=offertes&amp;soort=offertes&amp;nr=OF-2026-0003" class="font-medium hover:text-indigo-700">OF-2026-0003</a></td><td class="px-3 py-3">Testbedrijf Noord BV</td><td class="px-3 py-3 tabular-nums text-slate-600">20 okt 2026</td><td class="px-3 py-3 tabular-nums text-slate-600">19 nov 2026</td><td class="px-3 py-3 text-right tabular-nums font-semibold">€ 1.815,00</td><td class="px-4 py-3"><span class="rounded-full bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[0.75rem] font-medium">Geaccepteerd</span></td></tr>
-              <tr data-type="creditnota" data-status="verstuurd" data-date="2026-10-05" data-amount="-121" data-row-link class="hover:bg-slate-50"><td class="px-4 py-3"><a href="document.html?van=facturen&amp;soort=facturen&amp;nr=CN-2026-0001" class="font-medium hover:text-indigo-700">CN-2026-0001</a></td><td class="px-3 py-3">Sanne de Vries</td><td class="px-3 py-3 tabular-nums text-slate-600">5 okt 2026</td><td class="px-3 py-3 tabular-nums text-slate-400">—</td><td class="px-3 py-3 text-right tabular-nums font-semibold text-rose-600">−€ 121,00</td><td class="px-4 py-3"><span class="rounded-full bg-indigo-50 text-indigo-700 px-2 py-0.5 text-[0.75rem] font-medium">Verstuurd</span></td></tr>
-            </tbody>
-          </table>
-          <p id="empty" class="hidden px-4 py-8 text-center text-[0.875rem] text-slate-500">Geen documenten</p>
+          <ul id="doc-list" aria-label="Facturen" class="divide-y divide-slate-100 text-[0.875rem]"></ul>
+          <p id="empty" hidden class="px-5 py-12 text-center text-[0.9375rem] text-slate-600"></p>
+          <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-slate-100 px-5 py-3 text-[0.8125rem]">
+            <nav id="pager" aria-label="Pagina's" class="flex items-center gap-2 text-slate-500">
+              <button type="button" data-page-step="-1" aria-label="Vorige pagina" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-white"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg></button>
+              <span id="pager-text" class="min-w-[9rem] text-center tabular-nums"></span>
+              <button type="button" data-page-step="1" aria-label="Volgende pagina" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-white"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg></button>
+            </nav>
+          </div>
         </div>
       </main>
     </div>
@@ -286,69 +260,219 @@
     }
   </script>
   <script>
-    // De lijststand staat in het adres: ?soort=facturen|offertes|alle|creditnotas&filter=te-laat[,…]&sort=datum-desc|datum-asc|bedrag-desc|bedrag-asc.
-    // Zo keert "Terug naar Facturen · Te laat" op een document (en de browser-terugknop) terug naar precies deze stand. Creditnota's vallen onder Facturen.
-    const SOORT = { facturen: "factuur", offertes: "offerte", alle: "alle", creditnotas: "creditnota" };
-    const urlParams = new URLSearchParams(location.search);
-    let type = SOORT[urlParams.get("soort")] || "factuur";
-    const chips = new Set((urlParams.get("filter") || "").split(",").filter((c) => document.querySelector('.chip[data-chip="' + c + '"]')));
-    const sortSel = document.getElementById("sort");
-    if ([...sortSel.options].some((o) => o.value === urlParams.get("sort"))) sortSel.value = urlParams.get("sort");
-    function setSection(t) {
-      if (t === "alle") return;
-      const quotes = t === "offerte";
-      document.body.dataset.nav = quotes ? "quotes" : "invoices";
-      document.getElementById("page-h1").textContent = quotes ? "Offertes" : "Facturen";
-      document.title = quotes ? "Offertes" : "Facturen";
-      markNav();
+    // De lijststand staat in het adres: ?soort=facturen|offertes&filter=…&sort=kolom-asc|kolom-desc&q=…&pagina=…
+    // Zo keert de terugknop op een document terug naar precies deze stand. Creditnota's vallen onder Facturen (filter=creditnota).
+    const TODAY = "2026-12-14";
+    const dnum = (s) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 864e5;
+    const addDays = (s, n) => new Date((dnum(s) + n) * 864e5).toISOString().slice(0, 10);
+    const MONTHS = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+    const fdate = (s) => s ? `${+s.slice(8, 10)} ${MONTHS[+s.slice(5, 7) - 1]} ${s.slice(0, 4)}` : "";
+    const eur = (n) => (n < 0 ? "−" : "") + "€ " + Math.abs(n).toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+    // Voorbeeldset: de vaste documenten die ook op document.html bestaan, aangevuld met een gegenereerde historie (vaste seed, dus elke keer gelijk)
+    const FIXED = [
+      { kind: "factuur", no: "", key: "concept-17", client: "Studio Oost Ontwerp", date: "2026-12-14", amount: 3267, st: "concept" },
+      { kind: "factuur", no: "", key: "concept-18", client: "Testbedrijf Noord BV", date: "2026-12-11", amount: 1210, st: "concept" },
+      { kind: "factuur", no: "", key: "concept-19", client: "Voorbeeld Drukwerk BV", date: "2026-12-08", amount: 847, st: "concept" },
+      { kind: "factuur", no: "F-2026-0021", client: "Stichting Voorbeeldhuisvesting en Maatschappelijke Dienstverlening Regio Noord-Oost Nederland", date: "2026-11-28", due: "2026-12-12", amount: 6050, st: "te-laat" },
+      { kind: "factuur", no: "F-2026-0020", client: "Haven Logistiek BV", date: "2026-11-26", due: "2026-12-26", amount: 1936, st: "openstaand" },
+      { kind: "factuur", no: "F-2026-0019", client: "Noor Smit", date: "2026-11-24", due: "2026-12-24", amount: 544.5, st: "openstaand" },
+      { kind: "factuur", no: "F-2026-0018", client: "Molen Techniek BV", date: "2026-11-21", due: "2026-12-21", amount: 3388, st: "openstaand" },
+      { kind: "factuur", no: "F-2026-0017", client: "Atelier Zonnebloem", date: "2026-11-19", due: "2027-01-03", amount: 2420, st: "openstaand" },
+      { kind: "factuur", no: "F-2026-0016", client: "Voorbeeld Drukwerk BV", date: "2026-11-15", due: "2026-12-20", amount: 1573, st: "openstaand" },
+      { kind: "factuur", no: "F-2026-0015", client: "Testbedrijf Noord BV", date: "2026-11-11", due: "2026-12-11", amount: 1815, st: "te-laat" },
+      { kind: "factuur", no: "F-2026-0014", client: "Studio Kade 12", date: "2026-11-05", due: "2026-12-05", amount: 968, st: "te-laat" },
+      { kind: "factuur", no: "F-2026-0013", client: "Voorbeeld Drukwerk BV", date: "2026-11-05", due: "2027-01-04", amount: 4840, st: "openstaand", note: "bezorging mislukt" },
+      { kind: "factuur", no: "F-2026-0012", client: "Testbedrijf Noord BV", date: "2026-11-02", due: "2026-12-02", amount: 1815, st: "te-laat" },
+      { kind: "factuur", no: "F-2026-0011", client: "Testbedrijf Noord BV", date: "2026-10-30", due: "2026-11-29", amount: 2662, st: "te-laat" },
+      { kind: "factuur", no: "F-2026-0010", client: "Sanne de Vries", date: "2026-10-25", due: "2026-12-09", amount: 363, st: "te-laat" },
+      { kind: "factuur", no: "F-2026-0009", client: "Atelier Zonnebloem", date: "2026-10-24", due: "2026-11-23", amount: 3630, st: "te-laat" },
+      { kind: "factuur", no: "F-2026-0008", client: "Testbedrijf Noord BV", date: "2026-09-14", due: "2026-10-14", amount: 9680, st: "betaald" },
+      { kind: "factuur", no: "F-2026-0007", client: "Bakkerij Zuid VOF", date: "2026-09-11", due: "2026-11-10", amount: 2178, st: "te-laat" },
+      { kind: "factuur", no: "F-2026-0005", client: "Sanne de Vries", date: "2026-07-14", due: "2026-08-13", amount: 121, st: "gecrediteerd" },
+      { kind: "factuur", no: "F-2026-0002", client: "Kapsalon Vroeger", date: "2026-02-03", due: "2026-03-05", amount: 459.8, st: "betaald" },
+      { kind: "factuur", no: "CN-2026-0001", client: "Sanne de Vries", date: "2026-10-05", amount: -121, st: "creditnota" },
+      { kind: "factuur", no: "CN-2026-0002", client: "Testbedrijf Noord BV", date: "2026-12-10", amount: -302.5, st: "creditnota" },
+      { kind: "offerte", no: "OF-2026-0005", client: "Proefstichting West", date: "2026-12-09", due: "2027-01-08", amount: 2146.7, st: "verstuurd" },
+      { kind: "offerte", no: "OF-2026-0004", client: "Jan Jansen", date: "2026-11-02", due: "2026-12-02", amount: 726, st: "afgewezen" },
+      { kind: "offerte", no: "OF-2026-0003", client: "Testbedrijf Noord BV", date: "2026-10-20", due: "2026-11-19", amount: 1815, st: "geaccepteerd" },
+      { kind: "offerte", no: "OF-2026-0002", client: "Stichting Voorbeeldhuisvesting en Maatschappelijke Dienstverlening Regio Noord-Oost Nederland", date: "2026-11-30", due: "2026-12-30", amount: 3025, st: "verstuurd" },
+      { kind: "offerte", no: "OF-2026-0001", client: "Atelier Zonnebloem", date: "2026-06-03", due: "2026-07-03", amount: 12100, st: "geaccepteerd" },
+    ];
+    function generated() {
+      let seed = 20261215;
+      const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+      const pick = (a) => a[Math.floor(rnd() * a.length)];
+      const A = ["Noord", "Zuid", "Oost", "West", "Delta", "Polder", "Kust", "Heide", "Linde", "Berken", "Duin", "Haven", "Molen", "Veld", "Brug", "Toren"];
+      const B = ["Installatie", "Bouw", "Advies", "Drukwerk", "Techniek", "Ontwerp", "Zorg", "Logistiek", "Media", "Groen", "Metaal", "Hout", "Schilders", "Catering"];
+      const C = ["BV", "VOF", "BV", "Groep", "& Zn", "BV"];
+      const P = ["Femke Bakker", "Ruud Hoekstra", "Lotte Visser", "Johan de Boer", "Sanne de Vries", "Jan Jansen", "Noor Smit", "Daan Mulder", "Eva Bos", "Sem Peters"];
+      const clients = [...Array(260)].map(() => rnd() < 0.18 ? pick(P) : `${pick(A)} ${pick(B)} ${pick(C)}`);
+      const out = [];
+      const per = { 2022: 380, 2023: 420, 2024: 460, 2025: 480, 2026: 21 };
+      for (const [y, n] of Object.entries(per)) {
+        let cn = y === "2026" ? 2 : 0;
+        for (let i = 1; i <= n; i++) {
+          const no = `F-${y}-${String(i).padStart(4, "0")}`;
+          if (y === "2026" && !/^F-2026-000[1346]$/.test(no)) continue;
+          const date = y === "2026" ? addDays("2026-01-05", Math.floor(i * 16 + rnd() * 10)) : addDays(`${y}-01-02`, Math.floor((i / n) * 358));
+          if (date >= TODAY) continue;
+          const due = addDays(date, pick([14, 30, 30, 30, 60]));
+          const amount = Math.round((150 + rnd() * rnd() * 14000) * 100) / 100;
+          const late = due < TODAY && (y === "2026" ? rnd() < 0.3 : y === "2025" ? rnd() < 0.03 : false);
+          out.push({ kind: "factuur", no, client: pick(clients), date, due, amount, st: late ? "te-laat" : due >= TODAY ? "openstaand" : "betaald" });
+          if (rnd() < 0.025) out.push({ kind: "factuur", no: `CN-${y}-${String(++cn).padStart(4, "0")}`, client: out[out.length - 1].client, date: addDays(date, 9), amount: -Math.round(amount * 0.2 * 100) / 100, st: "creditnota" });
+        }
+        if (y === "2026") continue;
+        for (let i = 1; i <= Math.round(n * 0.35); i++) {
+          const date = addDays(`${y}-01-03`, Math.floor((i / (n * 0.35)) * 355));
+          const r = rnd();
+          out.push({ kind: "offerte", no: `OF-${y}-${String(i).padStart(4, "0")}`, client: pick(clients), date, due: addDays(date, 30), amount: Math.round((300 + rnd() * rnd() * 20000) * 100) / 100, st: r < 0.62 ? "geaccepteerd" : r < 0.82 ? "afgewezen" : "verlopen" });
+        }
+      }
+      return out;
     }
-    setSection(type);
-    function apply() {
-      let shown = 0;
-      for (const r of document.querySelectorAll("#doc-rows tr")) {
-        const st = r.dataset.status.split(" ");
-        const ok = (type === "alle" || r.dataset.type === type) && (!chips.size || st.some((s) => chips.has(s)));
-        r.classList.toggle("hidden", !ok); if (ok) shown++;
-      }
-      document.getElementById("empty").classList.toggle("hidden", shown > 0);
-      // Sorteren: rijen herschikken op datum of bedrag
-      const [key, dir] = sortSel.value.split("-");
-      const body = document.getElementById("doc-rows");
-      const rows = [...body.rows].sort((a, b) => (key === "bedrag" ? a.dataset.amount - b.dataset.amount : a.dataset.date.localeCompare(b.dataset.date)) * (dir === "desc" ? -1 : 1));
-      body.append(...rows);
-      // Stand in het adres (vervangt, zodat terug niet elke klik afloopt) en in elke documentlink (?van=…)
-      const soortKey = Object.keys(SOORT).find((k) => SOORT[k] === type);
-      const state = new URLSearchParams({ soort: soortKey });
-      if (chips.size) state.set("filter", [...chips].join(","));
-      if (sortSel.value !== "datum-desc") state.set("sort", sortSel.value);
-      history.replaceState(null, "", "documents.html?" + state + location.hash);
-      for (const a of body.querySelectorAll('a[href^="document.html?"]')) {
-        const u = new URLSearchParams(a.getAttribute("href").split("?")[1]);
-        const q = new URLSearchParams({ van: type === "offerte" ? "offertes" : "facturen" });
-        for (const [k, v] of state) q.set(k, v);
-        q.set("nr", u.get("nr"));
-        a.setAttribute("href", "document.html?" + q);
-      }
-      for (const t of document.querySelectorAll(".type-tab")) {
-        const on = t.dataset.typeTab === type; t.setAttribute("aria-selected", on);
-        t.classList.toggle("border-indigo-600", on); t.classList.toggle("text-indigo-700", on);
-        t.classList.toggle("border-transparent", !on); t.classList.toggle("text-slate-500", !on);
-      }
-      for (const c of document.querySelectorAll(".chip")) {
-        const on = chips.has(c.dataset.chip); c.setAttribute("aria-pressed", on);
-        c.classList.toggle("bg-indigo-50", on); c.classList.toggle("border-indigo-200", on); c.classList.toggle("text-indigo-700", on);
-        c.classList.toggle("bg-white", !on); c.classList.toggle("border-slate-200", !on); c.classList.toggle("text-slate-600", !on);
-      }
+    const DOCS = [...FIXED, ...generated()];
+
+    const SOORT = {
+      facturen: { kind: "factuur", label: "Facturen", one: "factuur", nav: "invoices", due: "Vervaldatum", filters: [["alle", "Alle"], ["concept", "Concepten"], ["openstaand", "Open"], ["te-laat", "Te laat"], ["betaald", "Betaald"], ["creditnota", "Creditnota's"]] },
+      offertes: { kind: "offerte", label: "Offertes", one: "offerte", nav: "quotes", due: "Geldig tot", filters: [["alle", "Alle"], ["concept", "Concepten"], ["verstuurd", "Verstuurd"], ["geaccepteerd", "Geaccepteerd"], ["afgewezen", "Afgewezen"], ["verlopen", "Verlopen"]] },
+    };
+    const STATUS = {
+      concept: ["bg-slate-100 text-slate-600", () => "Concept"],
+      openstaand: ["bg-amber-50 text-amber-700", () => "Open"],
+      "te-laat": ["bg-rose-50 text-rose-700", (d) => `Te laat · ${dnum(TODAY) - dnum(d.due)} dagen`],
+      betaald: ["bg-emerald-50 text-emerald-700", () => "Betaald"],
+      creditnota: ["bg-slate-100 text-slate-600", () => "Creditnota"],
+      gecrediteerd: ["bg-slate-100 text-slate-600", () => "Gecrediteerd"],
+      verstuurd: ["bg-indigo-50 text-indigo-700", () => "Verstuurd"],
+      geaccepteerd: ["bg-emerald-50 text-emerald-700", () => "Geaccepteerd"],
+      afgewezen: ["bg-rose-50 text-rose-700", () => "Afgewezen"],
+      verlopen: ["bg-slate-100 text-slate-600", () => "Verlopen"],
+    };
+    const COLS = [
+      { key: "nummer", label: "Nummer", get: (d) => d.no || "\uffff" },
+      { key: "klant", label: "Klant", get: (d) => d.client },
+      { key: "datum", label: "Datum", get: (d) => d.date, desc: true },
+      { key: "verval", label: "", get: (d) => d.due || "", desc: true },
+      { key: "bedrag", label: "Bedrag", get: (d) => d.amount, right: true, desc: true },
+      { key: "status", label: "Status", get: (d) => STATUS[d.st][1](d) },
+    ];
+    const PAGE = 50;
+
+    const p = new URLSearchParams(location.search);
+    const soortKey = p.get("soort") === "offertes" ? "offertes" : "facturen";
+    const S = SOORT[soortKey];
+    const firstFilter = (p.get("soort") === "creditnotas" ? "creditnota" : (p.get("filter") || "").split(",")[0]);
+    let filter = S.filters.some(([k]) => k === firstFilter) ? firstFilter : "alle";
+    const [sk, sd] = (p.get("sort") || "").split("-");
+    let sortKey = COLS.some((c) => c.key === sk) ? sk : "datum", sortDir = sd === "asc" ? 1 : -1;
+    let q = p.get("q") || "";
+    let page = Math.max(0, (+p.get("pagina") || 1) - 1);
+
+    document.body.dataset.nav = S.nav; markNav();
+    document.getElementById("page-h1").textContent = S.label;
+    document.title = S.label;
+    COLS[3].label = S.due;
+    const search = document.getElementById("doc-search");
+    search.placeholder = `Zoek ${S.one}…`;
+    document.querySelector("[data-search-label]").textContent = `Zoek een ${S.one}`;
+    document.getElementById("doc-list").setAttribute("aria-label", S.label);
+    search.value = q;
+
+    {
+      const hdr = document.querySelector("[data-frame] header"), bar = document.getElementById("search-bar");
+      const fit = () => { document.documentElement.style.setProperty("--hdr-h", hdr.offsetHeight + "px"); document.documentElement.style.setProperty("--search-h", bar.offsetHeight + "px"); };
+      new ResizeObserver(fit).observe(hdr); new ResizeObserver(fit).observe(bar); fit();
     }
-    for (const t of document.querySelectorAll(".type-tab")) t.addEventListener("click", () => { type = t.dataset.typeTab; setSection(type); apply(); });
-    for (const c of document.querySelectorAll(".chip")) c.addEventListener("click", () => { chips.has(c.dataset.chip) ? chips.delete(c.dataset.chip) : chips.add(c.dataset.chip); apply(); });
-    sortSel.addEventListener("change", apply);
-    apply();
+
+    const hayCache = new Map();
+    const hay = (d) => {
+      if (!hayCache.has(d)) hayCache.set(d, [d.no || "concept", d.client, fdate(d.date), fdate(d.due), eur(d.amount), String(Math.abs(d.amount)), STATUS[d.st][1](d)].join(" ").toLowerCase());
+      return hayCache.get(d);
+    };
+    const matches = (d) => !q || q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay(d).includes(w));
+    const OWN = DOCS.filter((d) => d.kind === S.kind);
+    function rowsNow() {
+      const col = COLS.find((c) => c.key === sortKey);
+      return OWN.filter((d) => (filter === "alle" || d.st === filter) && matches(d)).sort((a, b) => {
+        const va = col.get(a), vb = col.get(b);
+        const diff = typeof va === "number" ? va - vb : String(va).localeCompare(String(vb), "nl", { numeric: true });
+        return diff * sortDir || b.date.localeCompare(a.date) || String(b.no).localeCompare(String(a.no), "nl", { numeric: true });
+      });
+    }
+    function state() {
+      const s = new URLSearchParams({ soort: soortKey });
+      if (filter !== "alle") s.set("filter", filter);
+      if (!(sortKey === "datum" && sortDir < 0)) s.set("sort", `${sortKey}-${sortDir > 0 ? "asc" : "desc"}`);
+      if (q) s.set("q", q);
+      if (page) s.set("pagina", page + 1);
+      return s;
+    }
+    const docHref = (d) => { const s = state(); s.set("van", soortKey); s.set("nr", d.no || d.key); return "document.html?" + s; };
+    const SORT_ICON = `<svg data-sort-icon class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg>`;
+    const GRID = "grid grid-cols-2 gap-x-6 gap-y-1 md:grid-cols-[minmax(8rem,0.8fr)_minmax(0,2.2fr)_minmax(7rem,0.6fr)_minmax(7rem,0.6fr)_minmax(8rem,0.7fr)_minmax(10rem,0.9fr)]";
+
+    function render() {
+      document.getElementById("doc-chips").innerHTML = S.filters.map(([k, t]) => {
+        const on = k === filter;
+        return `<button type="button" data-chip="${k}" aria-pressed="${on}" class="inline-flex h-8 items-center rounded-md px-3 text-[0.8125rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${on ? "bg-white font-medium text-slate-900 shadow-sm ring-1 ring-slate-200" : "text-slate-600 hover:text-slate-900"}">${t}</button>`;
+      }).join("");
+      document.getElementById("doc-cols").innerHTML = COLS.map((c) => {
+        const on = c.key === sortKey;
+        return `<span role="columnheader" aria-sort="${on ? (sortDir > 0 ? "ascending" : "descending") : "none"}" class="${c.right ? "text-right" : ""}"><button type="button" data-sort="${c.key}" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700 ${on ? "text-slate-700" : ""}">${c.label}${SORT_ICON.replace('class="h-3.5 w-3.5"', `class="h-3.5 w-3.5 ${on ? "text-indigo-600" : "opacity-0 group-hover/sort:opacity-60"}"${on && sortDir < 0 ? ' style="transform: rotate(180deg)"' : ""}`)}</button></span>`;
+      }).join("");
+      const rows = rowsNow();
+      const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+      page = Math.min(page, pages - 1);
+      const slice = rows.slice(page * PAGE, page * PAGE + PAGE);
+      document.getElementById("doc-list").innerHTML = slice.map((d) => {
+        const [pill, text] = STATUS[d.st];
+        const lateDue = d.st === "te-laat";
+        const dueCls = lateDue ? "text-rose-600 font-medium" : d.due && (d.st === "openstaand" || d.st === "verstuurd") ? "text-slate-600" : "text-slate-400";
+        return `<li><a href="${esc(docHref(d))}" class="${GRID} px-5 py-3 hover:bg-slate-50 focus:outline-none focus-visible:bg-slate-50">
+          <span class="truncate tabular-nums ${d.no ? "font-medium text-slate-900" : "italic text-slate-500"}">${d.no || "Concept"}</span>
+          <span class="truncate text-slate-700">${esc(d.client)}</span>
+          <span class="hidden md:block tabular-nums text-slate-600">${fdate(d.date)}</span>
+          <span class="hidden md:block tabular-nums ${dueCls}">${d.due ? fdate(d.due) : "—"}</span>
+          <span class="text-right tabular-nums font-semibold ${d.amount < 0 ? "text-rose-600" : "text-slate-900"}">${eur(d.amount)}</span>
+          <span class="truncate"><span class="rounded-full px-2 py-0.5 text-[0.75rem] font-medium ${pill}">${text(d)}</span>${d.note ? ` <span class="ml-1 text-[0.75rem] text-rose-600">${esc(d.note)}</span>` : ""}</span>
+        </a></li>`;
+      }).join("");
+      const empty = document.getElementById("empty");
+      empty.hidden = rows.length > 0;
+      empty.innerHTML = q ? `Niets gevonden voor <span class="font-medium text-slate-900">“${esc(q)}”</span>.` : `Geen ${S.label.toLowerCase()} in deze selectie.`;
+      const nl = (n) => n.toLocaleString("nl-NL");
+      document.getElementById("pager-text").textContent = rows.length ? `${nl(page * PAGE + 1)}–${nl(page * PAGE + slice.length)} van ${nl(rows.length)}` : "0 van 0";
+      document.querySelector('[data-page-step="-1"]').disabled = page === 0;
+      document.querySelector('[data-page-step="1"]').disabled = page >= pages - 1;
+      document.getElementById("doc-status").textContent = `${nl(rows.length)} ${rows.length === 1 ? S.one : S.label.toLowerCase()}`;
+      history.replaceState(null, "", "documents.html?" + state() + location.hash);
+    }
+    function goPage(n) { page = n; render(); window.scrollTo({ top: 0 }); }
+    document.getElementById("doc-chips").addEventListener("click", (e) => { const b = e.target.closest("[data-chip]"); if (b) { filter = b.dataset.chip; page = 0; render(); } });
+    document.getElementById("doc-cols").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-sort]"); if (!b) return;
+      const col = COLS.find((c) => c.key === b.dataset.sort);
+      if (sortKey === col.key) sortDir = -sortDir; else { sortKey = col.key; sortDir = col.desc ? -1 : 1; }
+      page = 0; render();
+      document.querySelector(`[data-sort="${col.key}"]`).focus();
+    });
+    search.addEventListener("input", () => { q = search.value.trim(); page = 0; render(); });
+    document.getElementById("pager").addEventListener("click", (e) => { const b = e.target.closest("[data-page-step]"); if (b && !b.disabled) goPage(page + +b.dataset.pageStep); });
+    document.addEventListener("keydown", (e) => {
+      if (e.target.closest && e.target.closest("textarea, select, [contenteditable]")) return;
+      const pages = Math.ceil(rowsNow().length / PAGE);
+      if (e.key === "PageDown" && page < pages - 1) { e.preventDefault(); goPage(page + 1); }
+      if (e.key === "PageUp" && page > 0) { e.preventDefault(); goPage(page - 1); }
+    });
+    render();
+
     const modal = document.getElementById("modal");
     function closeModal() { modal.classList.add("hidden"); if (location.hash === "#nieuwe-factuur") history.replaceState(null, "", location.pathname + location.search); }
     function modalFromHash() { if (location.hash === "#nieuwe-factuur") modal.classList.remove("hidden"); }
     for (const b of document.querySelectorAll("[data-close-modal]")) b.addEventListener("click", closeModal);
-    for (const b of document.querySelectorAll("[data-open-modal]")) b.addEventListener("click", () => modal.classList.remove("hidden"));
     addEventListener("hashchange", modalFromHash);
     modalFromHash();
   </script>
