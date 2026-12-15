@@ -243,7 +243,7 @@
         }),
         demoLine({
           quantity: 1, unit: 'stuk', title: 'Spoedlevering binnen 48 uur',
-          unit_price: 75, optional: true, clientChecked: false
+          unit_price: 75, optional: true
         }),
         demoLine({
           kind: 'discount', quantity: 1, unit: 'stuk', title: 'Vaste-klantkorting',
@@ -1041,7 +1041,7 @@
         state.lines.forEach((l) => {
           const { net } = computeLine(l);
           const isOptional = l.optional && state.docType === 'quote';
-          const isExcluded = isOptional && (state.mode !== 'client' || l.clientChecked === false);
+          const isExcluded = isOptional && l.clientChecked === false;
 
           if (isExcluded) {
             optionalExcludedCount += 1;
@@ -1700,7 +1700,7 @@
               renderAll();
             } else if (cmd === 'optional') {
               l.optional = !l.optional;
-              l.clientChecked = !l.optional;
+              l.clientChecked = true;
               renderAll();
             } else if (cmd === 'discount') {
               if (l.kind === 'discount') {
