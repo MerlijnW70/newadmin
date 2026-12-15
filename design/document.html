@@ -181,7 +181,7 @@
         <!-- Actiebalk per status: plakt onderaan, over de volle breedte van het werkvlak. Een offerte heeft (voorlopig) geen actiebalk.
              Terug te draaien acties (verwijderen, archiveren) gaan direct en tonen een melding met "Ongedaan maken".
              Onomkeerbare acties (uitgeven, versturen) hebben één duidelijke bevestiging met de correctieroute. -->
-        <div id="actionbar" class="sticky bottom-0 z-[5] mt-6 -mb-6 -mx-4 sm:-mx-8 xl:-mx-12 border-t border-slate-200 bg-white/95 backdrop-blur px-4 sm:px-8 xl:px-12 py-3 flex flex-wrap items-center gap-2">
+        <div id="actionbar" class="data-[client-view]:hidden sticky bottom-0 z-[5] mt-6 -mb-6 -mx-4 sm:-mx-8 xl:-mx-12 border-t border-slate-200 bg-white/95 backdrop-blur px-4 sm:px-8 xl:px-12 py-3 flex flex-wrap items-center gap-2">
           <div data-show="nieuw" class="contents">
             <button type="button" id="act-pick" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Klant kiezen</button>
           </div>
@@ -381,6 +381,8 @@
         b.className = "mode-btn px-2.5 py-1 rounded-md font-medium " + (on ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800");
         b.setAttribute("aria-pressed", on);
       }
+      // Klantweergave laat zien wat de klant ziet: geen actiebalk eronder
+      document.getElementById("actionbar").toggleAttribute("data-client-view", viewMode === "client");
     }
     for (const b of document.querySelectorAll(".mode-btn")) b.addEventListener("click", () => {
       viewMode = b.dataset.mode;
