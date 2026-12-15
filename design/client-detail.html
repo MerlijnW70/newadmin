@@ -175,12 +175,14 @@
           </div>
 
           <div id="panel-basis" data-panel="basis" role="tabpanel" aria-labelledby="tab-basis" tabindex="0" class="focus:outline-none">
-            <!-- Drie groepen (Facturatie, Contact, Bedrijf): naast elkaar vanaf xl, daaronder gestapeld. Elke regel: label links, waarde rechts.
+            <!-- Drie groepen (Adres en contact, Facturatie, Bedrijfsgegevens): naast elkaar vanaf 2xl, daaronder gestapeld. Elke regel: label links, waarde rechts.
+                 Particulier: alleen adres, telefoon, hoofdcontact, facturatie zonder btw/Peppol/inkoopnummer, klantnummer.
                  Wijzigbare waarden: hele waardecel is klikbaar (lichte achtergrond en potlood bij hover/focus); alleen-lezen regels reageren niet. -->
             <div id="fields" class="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-x-10 2xl:gap-x-16 gap-y-6 px-5 pt-5 pb-4"></div>
             <dl id="note-field" class="border-t border-slate-100 px-5 py-2"></dl>
             <!-- Zeldzame acties: rustig onderaan, als tekst -->
             <div class="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 px-5 py-3 text-[0.8125rem]">
+              <button type="button" id="kind-btn" class="text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-900"></button>
               <button type="button" id="archive-btn" title="Verdwijnt uit de klantenlijst; documenten blijven bewaard" class="text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-900"><span data-archive-label>Archiveren</span></button>
               <span title="Kan niet: deze klant heeft documenten. Archiveer de klant in plaats daarvan."><button type="button" disabled aria-describedby="delete-reason" class="text-slate-400 cursor-not-allowed">Klant verwijderen</button><span id="delete-reason" class="sr-only">Kan niet: deze klant heeft documenten. Archiveer de klant in plaats daarvan.</span></span>
             </div>
@@ -664,24 +666,33 @@
     }
 
     // ---------- Basis: drie groepen, direct bewerken, één veld tegelijk ----------
-    const GROUPS = [["facturatie", "Facturatie"], ["contact", "Contact"], ["bedrijf", "Bedrijf"]];
+    const GROUPS = [["contact", "Adres en contact"], ["facturatie", "Facturatie"], ["bedrijf", "Bedrijfsgegevens"]];
+    let isPerson = params.get("particulier") === "1";
     // "Facturen naar": de contactpersonen met de rol Facturen; zonder zo iemand het e-mailadres van de klant zelf (dit veld)
+    // company: alleen bij een bedrijf (bij een particulier verborgen in plaats van leeg)
     const FIELDS = [
+      { key: "addr", group: "contact", label: "Adres", special: true }, // alleen bij precies één vestiging
+      { key: "branches", group: "contact", label: "Vestigingen", special: true }, // alleen bij meer dan één vestiging
+      { key: "postal", group: "contact", label: "Postadres", type: "text", value: "Postbus 1234, 9700 AA Groningen", emptyText: "Zelfde als adres", placeholder: "Postbus 1234, 9700 AA Groningen", company: true },
+      { key: "phone", group: "contact", label: "Telefoon", type: "tel", value: "050 000 1234", call: true },
+      { key: "primary", group: "contact", label: "Hoofdcontact", special: true },
       { key: "email", group: "facturatie", label: "Facturen naar", type: "email", value: "facturen@example.com" },
       { key: "term", group: "facturatie", label: "Betaaltermijn", type: "number", value: "30", suffix: "dagen" },
       { key: "lang", group: "facturatie", label: "Documenttaal", type: "select", options: ["Nederlands", "Engels", "Duits", "Frans"], value: "Nederlands" },
-      { key: "peppol", group: "facturatie", label: "Peppol", special: true },
-      { key: "primary", group: "contact", label: "Hoofdcontact", special: true },
-      { key: "phone", group: "contact", label: "Telefoon algemeen", type: "tel", value: "050 000 1234" },
-      { key: "addr", group: "contact", label: "Adres", special: true }, // alleen bij precies één vestiging
-      { key: "branches", group: "contact", label: "Vestigingen", special: true }, // alleen bij meer dan één vestiging
-      { key: "name", group: "bedrijf", label: "Naam", type: "text", value: "Testbedrijf Noord BV" },
-      { key: "kind", group: "bedrijf", label: "Soort", readonly: true, value: "Bedrijf" },
-      { key: "kvk", group: "bedrijf", label: "KvK-nummer", type: "text", value: "12345678" },
-      { key: "vat", group: "bedrijf", label: "Btw-nummer", type: "text", value: "", placeholder: "NL000000000B00" },
+      { key: "vatmode", group: "facturatie", label: "Btw", type: "select", options: ["Nederlandse btw", "Verlegd (bedrijf in de EU)", "Buiten de EU, geen btw"], value: "Nederlandse btw", company: true },
+      { key: "po", group: "facturatie", label: "Inkoopnummer", type: "select", options: ["Niet nodig", "Verplicht op elke factuur"], value: "Verplicht op elke factuur", company: true },
+      { key: "peppol", group: "facturatie", label: "Peppol", special: true, company: true },
+      { key: "name", label: "Naam", type: "text", value: "Testbedrijf Noord BV" }, // staat in de kop van de pagina
+      { key: "legal", group: "bedrijf", label: "Officiële naam", type: "text", value: "", emptyText: "Gelijk aan naam", company: true },
+      { key: "kvk", group: "bedrijf", label: "KvK-nummer", type: "text", value: "12345678", company: true },
+      { key: "vat", group: "bedrijf", label: "Btw-nummer", type: "text", value: "NL000012345B01", placeholder: "NL000000000B00", company: true },
       { key: "number", group: "bedrijf", label: "Klantnummer", readonly: true, quiet: true, value: "K-1001", title: "Vast nummer, toegekend bij aanmaken" },
-      { key: "note", label: "Notitie", type: "text", value: "Factuur altijd met inkoopnummer (PO) van de klant; bij vragen Femke bellen." },
+      { key: "note", label: "Notitie", type: "text", value: "Werkplaats Assen apart factureren; bij vragen eerst Femke bellen." },
     ];
+    const vatValid = (v) => /^NL\d{9}B\d{2}$/.test(v.replace(/[\s.]/g, "").toUpperCase());
+    const ICON_LINK = "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30";
+    const PHONE_SVG = '<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z" /></svg>';
+    const telHref = (v) => "tel:" + v.replace(/[^\d+]/g, "");
     const PEPPOL = { id: "0106:12345678", format: "UBL", checked: "12 dec 2026, 07:55", justChecked: false };
     const BRANCHES = [
       { name: "Kantoor Groningen", street: "Voorbeeldstraat 12", zip: "9711 AA", city: "Groningen", country: "Nederland", email: "" },
@@ -738,7 +749,7 @@
             <div class="mt-2 flex flex-wrap items-center gap-2">${saveBtn}${cancelBtn}<p data-error class="hidden text-[0.8125rem] text-rose-700"></p></div>
           </form>`);
       return row(f.label, `${valueBtn("addr", f.label, `<span class="min-w-0 break-words">${esc(b.street)}<br />${esc(b.zip)} ${esc(b.city)}${b.country && b.country !== "Nederland" ? "<br />" + esc(b.country) : ""}</span>`)}
-          <div class="px-2 pb-1"><button type="button" data-add-branch class="${QUIET_ACTION}">Vestiging toevoegen</button></div>`);
+          <div class="flex gap-x-4 px-2 pb-1"><button type="button" data-copy-addr class="${QUIET_ACTION}">${copied ? "Gekopieerd" : "Kopiëren"}</button><button type="button" data-add-branch class="${QUIET_ACTION}">Vestiging toevoegen</button></div>`);
     }
     function renderPeppol(f) {
       return row(f.label, `<div class="${CELL} flex-wrap gap-x-3 gap-y-1">
@@ -750,7 +761,12 @@
     const LINK = "text-left text-slate-900 underline decoration-slate-300 underline-offset-2 hover:decoration-slate-600";
     function renderPrimary(f) {
       const p = liveContacts().find((c) => c.primary);
-      return row(f.label, `<div class="${CELL}">${p ? `<button type="button" data-goto-contact="${p.id}" class="${LINK}">${esc(p.name)}</button>` : `<button type="button" data-add-contact class="${QUIET_ACTION}">Contactpersoon toevoegen</button>`}</div>`);
+      if (!p) return row(f.label, `<div class="${CELL}"><button type="button" data-add-contact class="${QUIET_ACTION}">Contactpersoon toevoegen</button></div>`);
+      return row(f.label, `<div class="px-2 py-1.5 text-[0.9375rem]">
+          <button type="button" data-goto-contact="${p.id}" class="${LINK}">${esc(p.name)}</button>${p.title ? `<span class="ml-2 text-slate-500">${esc(p.title)}</span>` : ""}
+          ${p.email ? `<a href="mailto:${esc(p.email)}" class="block w-fit break-all text-slate-600 hover:text-indigo-700">${esc(p.email)}</a>` : ""}
+          ${p.phone ? `<a href="${telHref(p.phone)}" class="block w-fit tabular-nums text-slate-600 hover:text-indigo-700">${esc(p.phone)}</a>` : ""}
+        </div>`);
     }
     // Facturen naar met factuurcontacten: naam en e-mail per regel; klikken opent Contactpersonen op de eerste
     function renderInvoiceTo(f, list) {
@@ -772,11 +788,14 @@
         return row(`<label for="edit-input">${f.label}</label>`, `<form data-edit-form="${f.key}" novalidate class="flex items-center gap-1">${ctl}${f.suffix ? `<span class="ml-1 mr-auto text-[0.9375rem] text-slate-500">${f.suffix}</span>` : ""}${saveIcon}${cancelIcon}</form>
             <p id="edit-error" data-error class="hidden px-2 pt-1 text-[0.8125rem] text-rose-700"></p>`);
       }
-      return row(f.label, valueBtn(f.key, f.label, f.value ? `<span class="min-w-0 break-words ${numeric(f) ? "tabular-nums" : ""}">${esc(display(f))}</span>` : '<span class="text-slate-400">Toevoegen</span>'));
+      const badge = f.key === "vat" && f.value ? (vatValid(f.value) ? '<span class="shrink-0 text-[0.8125rem] font-medium text-emerald-700" title="Gecontroleerd bij de EU (VIES), 12 dec 2026">Geldig</span>' : '<span class="shrink-0 text-[0.8125rem] font-medium text-amber-700" title="Niet gevonden bij de EU (VIES)">Niet gevonden</span>') : "";
+      const shown = f.value ? `<span class="min-w-0 break-words ${numeric(f) ? "tabular-nums" : ""}">${esc(display(f))}</span>${badge}` : `<span class="text-slate-400">${f.emptyText || "Toevoegen"}</span>`;
+      if (f.call && f.value) return row(f.label, `<div class="flex items-center gap-1"><div class="min-w-0 flex-1">${valueBtn(f.key, f.label, shown)}</div><a href="${telHref(f.value)}" aria-label="Bellen: ${esc(f.value)}" title="Bellen" class="${ICON_LINK}">${PHONE_SVG}</a></div>`);
+      return row(f.label, valueBtn(f.key, f.label, shown));
     }
     function renderFields() {
-      const visible = (f) => (f.key !== "addr" || BRANCHES.length === 1) && (f.key !== "branches" || BRANCHES.length > 1);
-      document.getElementById("fields").innerHTML = GROUPS.map(([g, title]) => `<section aria-labelledby="group-${g}" class="min-w-0">
+      const visible = (f) => (f.key !== "addr" || BRANCHES.length === 1) && (f.key !== "branches" || BRANCHES.length > 1) && !(isPerson && f.company);
+      document.getElementById("fields").innerHTML = GROUPS.map(([g, title]) => [g, g === "bedrijf" && isPerson ? "Klantgegevens" : title]).map(([g, title]) => `<section aria-labelledby="group-${g}" class="min-w-0">
           <h3 id="group-${g}" class="pb-1 text-[0.9375rem] font-semibold text-slate-900">${title}</h3>
           <dl class="divide-y divide-slate-100">${FIELDS.filter((f) => f.group === g && visible(f)).map(renderField).join("")}</dl>
         </section>`).join("");
@@ -947,9 +966,13 @@
       setTimeout(() => tr.classList.remove("bg-amber-50"), 2500);
     }
     function renderHead() {
-      const val = (k) => FIELDS.find((f) => f.key === k).value;
-      document.getElementById("client-name").textContent = val("name");
+      const f = FIELDS.find((x) => x.key === "name");
+      const h = document.getElementById("client-name");
+      h.innerHTML = editing === "name"
+        ? `<form data-edit-form="name" novalidate class="flex items-center gap-1"><label for="edit-input" class="sr-only">Naam</label><input id="edit-input" type="text" value="${esc(f.value)}" aria-describedby="edit-error" class="${inputCls} h-10 w-[32rem] max-w-full text-[1.25rem] font-semibold" />${saveIcon}${cancelIcon}</form><p id="edit-error" data-error class="hidden pt-1 text-[0.8125rem] font-normal text-rose-700"></p>`
+        : `<button type="button" data-edit="name" aria-label="Naam wijzigen" class="group/val -ml-2 inline-flex max-w-full items-center gap-2 rounded-md px-2 py-0.5 text-left hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><span class="min-w-0 break-words">${esc(f.value)}</span>${justSaved === "name" ? SAVED_INLINE : ""}${PENCIL}</button>`;
       document.getElementById("client-archived").hidden = !archived;
+      document.getElementById("kind-btn").textContent = isPerson ? "Omzetten naar bedrijf" : "Omzetten naar particulier";
     }
     function renderData() {
       renderHead(); renderFields(); renderBranches(); renderContacts();
@@ -1027,7 +1050,27 @@
       stopEdit(key);
     }
     const tabsSection = document.getElementById("client-tabs");
+    let copied = false, copyTimer = null;
+    function copyAddr() {
+      const b = BRANCHES[0];
+      const text = [FIELDS.find((f) => f.key === "name").value, b.street, `${b.zip} ${b.city}`, b.country && b.country !== "Nederland" ? b.country : ""].filter(Boolean).join("\n");
+      try { navigator.clipboard.writeText(text); } catch (_) {}
+      copied = true; renderFields();
+      document.getElementById("saved-status").textContent = "Adres gekopieerd";
+      clearTimeout(copyTimer); copyTimer = setTimeout(() => { copied = false; if (!editing) renderFields(); }, 2000);
+    }
+    document.getElementById("kind-btn").addEventListener("click", () => {
+      isPerson = !isPerson;
+      addEvent(isPerson ? "Omgezet naar particulier" : "Omgezet naar bedrijf");
+      renderData();
+    });
+    for (const el of [document.getElementById("client-head")]) {
+      el.addEventListener("click", (e) => { if (e.target.closest("[data-cancel]")) return stopEdit(); const ed = e.target.closest("[data-edit]"); if (ed) startEdit(ed.dataset.edit); });
+      el.addEventListener("submit", (e) => { e.preventDefault(); saveField(e.target); });
+      el.addEventListener("keydown", (e) => { if (e.key === "Escape" && editing) { e.preventDefault(); stopEdit(); } });
+    }
     tabsSection.addEventListener("click", (e) => {
+      if (e.target.closest("[data-copy-addr]")) return copyAddr();
       if (e.target.closest("[data-add-branch]")) return addBranch();
       if (e.target.closest("[data-add-contact]")) return addContact();
       const gc = e.target.closest("[data-goto-contact]");
