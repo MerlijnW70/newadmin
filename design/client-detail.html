@@ -145,7 +145,7 @@
              Escape of Annuleren annuleert. Er staat steeds maar één veld open. -->
         <!-- Klantkop: alleen de naam (plus een klein "Gearchiveerd" als dat zo is). Volgt de gegevens via renderHead(). -->
         <div id="client-head" class="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h2 id="client-name" class="min-w-0 text-[1.5rem] font-semibold tracking-tight text-slate-900">Testbedrijf Noord BV</h2>
+          <h2 id="client-name" class="-ml-2 min-w-0 text-[1.5rem] font-semibold tracking-tight text-slate-900">Testbedrijf Noord BV</h2>
           <span id="client-archived" hidden class="rounded-full bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-600">Gearchiveerd</span>
         </div>
         <section id="client-tabs" aria-label="Klant" class="rounded-xl border border-slate-200 bg-white">
@@ -993,7 +993,7 @@
       const h = document.getElementById("client-name");
       h.innerHTML = editing === "name"
         ? `<form data-edit-form="name" novalidate class="flex items-center gap-1"><label for="edit-input" class="sr-only">Naam</label><input id="edit-input" type="text" value="${esc(f.value)}" aria-describedby="edit-error" class="${inputCls} h-10 w-[32rem] max-w-full text-[1.25rem] font-semibold" />${saveIcon}${cancelIcon}</form><p id="edit-error" data-error class="hidden pt-1 text-[0.8125rem] font-normal text-rose-700"></p>`
-        : `<button type="button" data-edit="name" aria-label="Naam wijzigen" class="group/val -ml-2 inline-flex max-w-full items-center gap-2 rounded-md px-2 py-0.5 text-left hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><span class="min-w-0 truncate" title="${esc(f.value)}">${esc(f.value)}</span>${justSaved === "name" ? SAVED_INLINE : ""}${PENCIL}</button>`;
+        : `<button type="button" data-edit="name" aria-label="Naam wijzigen" class="group/val inline-flex max-w-full items-center gap-2 rounded-md px-2 py-0.5 text-left hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><span class="min-w-0 truncate" title="${esc(f.value)}">${esc(f.value)}</span>${justSaved === "name" ? SAVED_INLINE : ""}${PENCIL}</button>`;
       document.getElementById("client-archived").hidden = !archived;
       document.getElementById("kind-btn").textContent = isPerson ? "Omzetten naar bedrijf" : "Omzetten naar particulier";
     }
