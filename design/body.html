@@ -420,7 +420,6 @@
         const unitLbl = getUnitLabel(l.unit);
         const detailLines = (l.details || '').split('\n').filter((x) => x.trim().length > 0);
         const firstDetail = detailLines[0] || '';
-        const extraDetailCount = Math.max(0, detailLines.length - 1);
 
         const isOptional = l.optional && state.docType === 'quote';
         const isDiscount = l.kind === 'discount';
@@ -470,7 +469,6 @@
                 ${firstDetail ? `
                   <div class="mt-0.5 flex items-center gap-1.5 text-[0.8125rem] text-slate-500 min-w-0">
                     <span class="truncate">${escapeHtml(firstDetail)}</span>
-                    ${extraDetailCount > 0 ? `<span class="shrink-0 text-[0.75rem] font-medium text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">+${extraDetailCount} ${extraDetailCount === 1 ? 'regel' : 'regels'}</span>` : ''}
                   </div>
                 ` : ''}
                 ${tierSummaryHtml}
