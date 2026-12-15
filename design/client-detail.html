@@ -162,13 +162,25 @@
               <li class="px-5 py-3">
                 <a href="document.html?van=klant&amp;nr=F-2026-0012&amp;filter=open&amp;sort=datum-desc" class="inline-flex items-center gap-3 text-slate-900 hover:text-indigo-700">
                   <span class="h-2 w-2 shrink-0 rounded-full bg-rose-500" aria-hidden="true"></span>
-                  <span><span class="font-medium tabular-nums">F-2026-0012</span> is 12 dagen te laat <span class="tabular-nums text-slate-500">(€ 1.331,00)</span></span>
+                  <span><span class="font-medium tabular-nums">F-2026-0012</span> is 12 dagen te laat <span class="tabular-nums text-slate-500">(€ 1.331,00 open, nog geen herinnering verstuurd)</span></span>
                 </a>
               </li>
               <li class="px-5 py-3">
                 <a href="ai-proposals.html" class="inline-flex items-center gap-3 text-slate-900 hover:text-indigo-700">
                   <span class="shrink-0 rounded-md bg-indigo-50 px-1.5 py-0.5 text-[0.75rem] font-semibold text-indigo-700">AI</span>
                   <span>Herinnering voor <span class="tabular-nums">F-2026-0012</span> wacht op goedkeuring</span>
+                </a>
+              </li>
+              <li class="px-5 py-3">
+                <a href="client-detail.html?tab=documenten&amp;filter=concepten" class="inline-flex items-center gap-3 text-slate-900 hover:text-indigo-700">
+                  <span class="h-2 w-2 shrink-0 rounded-full bg-amber-500" aria-hidden="true"></span>
+                  <span>2 conceptfacturen nog niet verstuurd <span class="tabular-nums text-slate-500">(€ 2.057,00)</span></span>
+                </a>
+              </li>
+              <li class="px-5 py-3">
+                <a href="document.html?van=klant&amp;nr=OF-2026-0007&amp;filter=alle&amp;sort=datum-desc#offerte" class="inline-flex items-center gap-3 text-slate-900 hover:text-indigo-700">
+                  <span class="h-2 w-2 shrink-0 rounded-full bg-slate-400" aria-hidden="true"></span>
+                  <span><span class="font-medium tabular-nums">OF-2026-0007</span> wacht op antwoord, verloopt over 17 dagen <span class="tabular-nums text-slate-500">(€ 3.267,00)</span></span>
                 </a>
               </li>
             </ul>
@@ -192,7 +204,8 @@
           <!-- Contactpersonen: klik op een regel om die ter plekke te wijzigen (rollen via vinkjes). Precies één hoofdcontact.
                Verwijderen kan zonder bevestiging: de regel blijft even staan met "Ongedaan maken". -->
           <div id="panel-contactpersonen" data-panel="contactpersonen" role="tabpanel" aria-labelledby="tab-contactpersonen" tabindex="0" hidden class="focus:outline-none">
-            <div class="flex flex-wrap items-center justify-end gap-4 px-5 pt-4">
+            <div class="flex flex-wrap items-start gap-4 px-5 pt-4">
+              <div id="ct-summary" class="mr-auto grid grid-cols-1 sm:grid-cols-3 gap-x-10 gap-y-3"></div>
               <button type="button" data-add-contact class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Contactpersoon</button>
             </div>
             <div class="mt-3 overflow-x-auto xl:overflow-visible">
@@ -245,7 +258,7 @@
             </div>
             <div class="mt-3 overflow-x-auto xl:overflow-visible">
               <table class="w-full min-w-[40rem] table-fixed text-[0.875rem]">
-                <colgroup><col class="w-[10rem]" /><col /><col class="w-[14rem]" /><col class="w-[11rem]" /></colgroup>
+                <colgroup><col class="w-[10rem]" /><col /><col class="w-[14rem]" /><col class="w-[12rem]" /><col class="w-[11rem]" /></colgroup>
                 <thead id="pay-head" class="text-[0.75rem] font-medium uppercase tracking-wide text-slate-400 text-left"></thead>
                 <tbody id="pay-body" class="divide-y divide-slate-100"></tbody>
               </table>
@@ -362,7 +375,7 @@
         const term = date < TERM_CHANGE ? 14 : 30;
         const assen = date >= ASSEN_ADDED && R() < 0.35;
         const doc = { no: `F-${y}-${pad(seq, 4)}`, kind: "Factuur", date, due: iso(dnum(date) + term), amount, open: 0, status: "Betaald",
-          desc: pick(DESCS) + (assen ? " · Werkplaats Assen" : ""), ref: R() < 0.6 ? `PO-${4000 + Math.floor(R() * 5000)}` : "" };
+          desc: pick(DESCS), branch: assen ? "Werkplaats Assen" : "", ref: R() < 0.6 ? `PO-${4000 + Math.floor(R() * 5000)}` : "" };
         const days = term - 9 + Math.floor(R() * 17);
         doc.paid = iso(dnum(date) + days);
         DOCS.push(doc);
@@ -385,7 +398,7 @@
     DOCS.push(
       { no: "F-2026-0003", kind: "Factuur", date: "2026-03-03", due: "2026-04-02", amount: 6925, open: 0, status: "Betaald", desc: "Servicecontract kwartaal", ref: "PO-8120", paid: "2026-03-28" },
       { no: "OF-2026-0002", kind: "Offerte", date: "2026-08-28", due: "2026-09-27", amount: 9680, open: 0, status: "Geaccepteerd", desc: "Vervanging installatie Werkplaats Assen", ref: "" },
-      { no: "F-2026-0008", kind: "Factuur", date: "2026-09-14", due: "2026-10-14", amount: 9680, open: 0, status: "Betaald", desc: "Vervanging installatie · Werkplaats Assen", ref: "PO-8344", paid: "2026-10-10" },
+      { no: "F-2026-0008", kind: "Factuur", date: "2026-09-14", due: "2026-10-14", amount: 9680, open: 0, status: "Betaald", desc: "Vervanging installatie", branch: "Werkplaats Assen", ref: "PO-8344", paid: "2026-10-10" },
       { no: "OF-2026-0003", kind: "Offerte", date: "2026-10-20", due: "2026-11-19", amount: 1815, open: 0, status: "Geaccepteerd", desc: "Keuring en certificering", ref: "" },
       { no: "F-2026-0012", kind: "Factuur", date: "2026-11-02", due: "2026-12-02", amount: 1815, open: 1331, status: "Te laat", desc: "Keuring en certificering", ref: "PO-8410" },
       { no: "OF-2026-0007", kind: "Offerte", date: "2026-12-01", due: "2026-12-31", amount: 3267, open: 0, status: "Verstuurd", desc: "Uitbreiding kantoor Groningen", ref: "" },
@@ -532,11 +545,20 @@
     const normQ = (s) => s.toLowerCase().replace(/[€\s]/g, "");
     function docMatchesQuery(d, q) {
       if (!q) return true;
-      const hay = [d.no, d.desc, d.ref, d.status === "Concept" ? "concept" : ""].join(" ").toLowerCase();
+      const hay = [d.no, d.desc, d.ref, d.branch || "", d.status === "Concept" ? "concept" : ""].join(" ").toLowerCase();
       if (hay.includes(q.toLowerCase().trim())) return true;
       const nq = normQ(q);
       const amounts = [eur(d.amount), d.amount.toFixed(2), d.amount.toFixed(2).replace(".", ","), String(Math.round(d.amount))].map(normQ);
       return amounts.some((a) => a.startsWith(nq));
+    }
+    // Vervaldatum telt alleen zolang er iets van de klant verwacht wordt (open factuur, verstuurde offerte)
+    const dueCounts = (d) => d.open > 0 || d.status === "Open" || d.status === "Te laat" || d.status === "Verstuurd";
+    const shortDate = (iso) => fmtDate(iso).replace(" " + THIS_YEAR, "");
+    function statusNote(d) {
+      if (d.status === "Betaald" && d.paid) return "op " + shortDate(d.paid);
+      if (d.status === "Te laat") { const n = dnum(TODAY) - dnum(d.due); return n === 1 ? "1 dag" : n + " dagen"; }
+      if (d.status === "Verstuurd" && d.due) return "verloopt " + shortDate(d.due);
+      return "";
     }
     const docDefault = (a, b) => b.date.localeCompare(a.date) || b.no.localeCompare(a.no, "nl", { numeric: true });
     const docSearch = document.getElementById("doc-search"), docPeriod = document.getElementById("doc-period");
@@ -568,12 +590,12 @@
         if (byDate && y !== lastYear) { html += yearRow(5, 1, y, `${perYear[y].n} ${perYear[y].n === 1 ? "document" : "documenten"}`, eur(perYear[y].s)); lastYear = y; }
         html += `<tr data-href="${esc(docHref(d))}" class="cursor-pointer hover:bg-slate-50">
           <td class="pl-5 pr-3 py-2.5"><a href="${esc(docHref(d))}" class="font-medium text-slate-900 hover:text-indigo-700 tabular-nums">${d.no ? esc(d.no) : '<span class="text-slate-500">Concept</span>'}</a></td>
-          <td class="px-3 py-2.5 truncate text-slate-700" title="${esc(d.desc + (d.ref ? " · " + d.ref : ""))}">${esc(d.desc)}${d.ref ? ` <span class="text-slate-400 tabular-nums">· ${esc(d.ref)}</span>` : ""}</td>
+          <td class="px-3 py-2.5 min-w-0"><div class="truncate text-slate-700">${esc(d.desc)}</div>${d.branch || d.ref ? `<div class="flex gap-x-4 truncate text-[0.8125rem] text-slate-500">${d.branch ? `<span>${esc(d.branch)}</span>` : ""}${d.ref ? `<span class="tabular-nums">${esc(d.ref)}</span>` : ""}</div>` : ""}</td>
           <td class="px-3 py-2.5 text-slate-600">${d.kind}</td>
           <td class="px-3 py-2.5 text-slate-600 tabular-nums whitespace-nowrap">${fmtDate(d.date)}</td>
-          <td class="px-3 py-2.5 text-slate-600 tabular-nums whitespace-nowrap">${d.due ? fmtDate(d.due) : '<span class="text-slate-300">—</span>'}</td>
+          <td class="px-3 py-2.5 text-slate-600 tabular-nums whitespace-nowrap">${d.due && dueCounts(d) ? fmtDate(d.due) : '<span class="text-slate-300">—</span>'}</td>
           <td class="px-3 py-2.5 text-right tabular-nums whitespace-nowrap"><span class="font-semibold">${eur(d.amount)}</span>${d.open ? `<span class="block text-[0.75rem] text-rose-700">${eur(d.open)} open</span>` : ""}</td>
-          <td class="pl-3 pr-5 py-2.5"><span class="whitespace-nowrap rounded-full px-2 py-0.5 text-[0.75rem] font-medium ${STATUS_STYLE[d.status]}">${d.status}</span></td>
+          <td class="pl-3 pr-5 py-2.5"><span class="whitespace-nowrap rounded-full px-2 py-0.5 text-[0.75rem] font-medium ${STATUS_STYLE[d.status]}">${d.status}</span>${statusNote(d) ? `<div class="mt-0.5 whitespace-nowrap text-[0.75rem] text-slate-500 tabular-nums">${statusNote(d)}</div>` : ""}</td>
         </tr>`;
       }
       if (!set.length) html = `<tr><td colspan="7" class="px-5 py-10 text-center text-slate-500">Geen documenten</td></tr>`;
@@ -592,8 +614,12 @@
       { key: "datum", label: "Datum", type: "date", get: (p) => p.date },
       { key: "factuur", label: "Factuur", type: "text", get: (p) => p.inv },
       { key: "methode", label: "Methode", type: "text", get: (p) => p.method },
+      { key: "termijn", label: "Betaald na", type: "num", get: (p) => paidAfter(p) ?? "" },
       { key: "bedrag", label: "Bedrag", type: "num", right: true, get: (p) => p.amount },
     ];
+    const DOC_BY_NO = Object.fromEntries(DOCS.filter((d) => d.no).map((d) => [d.no, d]));
+    const paidAfter = (p) => DOC_BY_NO[p.inv] ? dnum(p.date) - dnum(DOC_BY_NO[p.inv].date) : null;
+    const lateBy = (p) => DOC_BY_NO[p.inv] && DOC_BY_NO[p.inv].due ? dnum(p.date) - dnum(DOC_BY_NO[p.inv].due) : 0;
     const paySt = { period: "alle", sortKey: null, sortDir: -1, pages: 1 };
     const payPeriod = document.getElementById("pay-period");
     fillPeriods(payPeriod);
@@ -602,7 +628,12 @@
     function renderPays() {
       const set = PAYS.filter((p) => inPeriod(p.date, paySt.period)).sort((a, b) => compare(PAY_COLS, paySt, a, b, payDefault));
       const sum = set.reduce((s, p) => s + p.amount, 0);
-      document.getElementById("pay-summary").innerHTML = figure("Ontvangen", eur(sum), "text-emerald-700");
+      const full = set.filter((p) => !p.partial && paidAfter(p) !== null);
+      const avg = full.length ? Math.round(full.reduce((s, p) => s + paidAfter(p), 0) / full.length) : null;
+      const onTime = full.length ? Math.round(100 * full.filter((p) => lateBy(p) <= 0).length / full.length) : null;
+      const openNow = DOCS.reduce((s, d) => s + (d.open || 0), 0);
+      document.getElementById("pay-summary").innerHTML = [figure("Ontvangen", eur(sum), "text-emerald-700"), avg !== null ? figure("Gemiddeld betaald na", avg + " dagen") : "",
+        onTime !== null ? figure("Op tijd betaald", onTime + "%") : "", figure("Nu openstaand", openNow ? eur(openNow) : "Niets", openNow ? "text-rose-700" : "text-slate-500")].join("");
       document.getElementById("pay-head").innerHTML = headRow(PAY_COLS, paySt);
       const shown = Math.min(set.length, paySt.pages * PAGE);
       const byDate = !paySt.sortKey || paySt.sortKey === "datum";
@@ -611,15 +642,16 @@
       let html = "", lastYear = null;
       for (const p of set.slice(0, shown)) {
         const y = p.date.slice(0, 4);
-        if (byDate && y !== lastYear) { html += yearRow(3, 0, y, `${perYear[y].n} ${perYear[y].n === 1 ? "betaling" : "betalingen"}`, eur(perYear[y].s)); lastYear = y; }
+        if (byDate && y !== lastYear) { html += yearRow(4, 0, y, `${perYear[y].n} ${perYear[y].n === 1 ? "betaling" : "betalingen"}`, eur(perYear[y].s)); lastYear = y; }
         html += `<tr data-href="${esc(payHref(p))}" class="cursor-pointer hover:bg-slate-50">
           <td class="pl-5 pr-3 py-2.5 tabular-nums text-slate-600 whitespace-nowrap">${fmtDate(p.date)}</td>
           <td class="px-3 py-2.5"><a href="${esc(payHref(p))}" class="font-medium text-slate-900 hover:text-indigo-700 tabular-nums">${esc(p.inv)}</a>${p.partial ? ' <span class="text-[0.75rem] text-slate-500">deelbetaling</span>' : ""}</td>
           <td class="px-3 py-2.5 text-slate-600">${p.method}</td>
+          <td class="px-3 py-2.5 tabular-nums whitespace-nowrap">${paidAfter(p) === null ? '<span class="text-slate-300">—</span>' : `<span class="text-slate-600">${paidAfter(p)} dagen</span>${lateBy(p) > 0 ? `<span class="ml-2 text-[0.8125rem] text-rose-700">${lateBy(p)} te laat</span>` : ""}`}</td>
           <td class="pl-3 pr-5 py-2.5 text-right tabular-nums font-semibold text-emerald-700 whitespace-nowrap">${eur(p.amount)}</td>
         </tr>`;
       }
-      if (!set.length) html = `<tr><td colspan="4" class="px-5 py-10 text-center text-slate-500">Geen betalingen</td></tr>`;
+      if (!set.length) html = `<tr><td colspan="5" class="px-5 py-10 text-center text-slate-500">Geen betalingen</td></tr>`;
       document.getElementById("pay-body").innerHTML = html;
       footer(document.getElementById("pay-foot"), shown, set.length, ["betaling", "betalingen"]);
     }
@@ -636,6 +668,7 @@
     // ---------- Tijdlijn ----------
     const LOG_TYPES = [["alles", "Alles"], ["doc", "Documenten"], ["pay", "Betalingen"], ["change", "Wijzigingen"], ["ai", "Assistent"]];
     const logSt = { type: "alles", pages: 1 };
+    const linkDocs = (html) => html.replace(/\b((?:OF|F)-20\d{2}-\d{4})\b/g, (no) => `<a href="document.html?${new URLSearchParams({ van: "klant", nr: no, filter: "alle", sort: "datum-desc" })}${no.startsWith("OF") ? "#offerte" : ""}" class="tabular-nums underline decoration-slate-300 underline-offset-2 hover:text-indigo-700 hover:decoration-indigo-400">${no}</a>`);
     function renderLog() {
       document.getElementById("log-chips").innerHTML = LOG_TYPES.map(([k, t]) => {
         const n = k === "alles" ? EVENTS.length : EVENTS.filter((e) => e.type === k).length, on = k === logSt.type;
@@ -650,7 +683,7 @@
         const ai = e.type === "ai";
         html += `<li class="relative border-l border-slate-200 ml-1.5 pl-5 pb-4">
           <span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full ${ai ? "bg-indigo-500" : e.type === "change" ? "bg-slate-500" : "bg-slate-300"} ring-4 ring-white"></span>
-          <div class="flex flex-wrap items-center gap-1.5 text-[0.875rem]">${ai ? '<span class="rounded-md bg-indigo-50 text-indigo-700 text-[0.75rem] font-semibold px-1.5 py-0.5">AI</span>' : ""}<span class="font-medium">${esc(e.text)}</span>${e.link ? ` <a href="${e.link}" class="text-[0.8125rem] text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-900">Bekijken</a>` : ""}</div>
+          <div class="flex flex-wrap items-center gap-1.5 text-[0.875rem]">${ai ? '<span class="rounded-md bg-indigo-50 text-indigo-700 text-[0.75rem] font-semibold px-1.5 py-0.5">AI</span>' : ""}<span class="font-medium">${linkDocs(esc(e.text))}</span>${e.link ? ` <a href="${e.link}" class="text-[0.8125rem] text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-900">Bekijken</a>` : ""}</div>
           <div class="mt-0.5 flex flex-wrap gap-x-4 text-[0.8125rem] text-slate-500"><span class="tabular-nums">${e.now ? "zojuist" : fmtDate(e.date) + ", " + e.time}</span><span>${esc(e.by)}</span></div>
         </li>`;
       }
@@ -818,7 +851,8 @@
           <span class="min-w-0 font-medium">${esc(b.name)}${i === 0 ? ' <span class="ml-1 text-[0.75rem] font-normal text-slate-500">Hoofdvestiging</span>' : ""}${justSaved === key ? " " + SAVED.replace("font-normal", "text-[0.75rem] font-normal") : ""}</span>
           <span class="min-w-0 text-slate-600">${esc(addrLine(b))}</span>
           <span class="min-w-0 truncate text-[0.875rem] ${b.email ? "text-slate-600" : "text-slate-400"}">Facturen naar ${esc(b.email || to.text)}</span>
-          ${PENCIL}</button></li>`;
+          ${PENCIL}
+          ${(() => { const cs = liveContacts().filter((c) => c.branch === b.name).sort(byName); return cs.length ? `<span class="md:col-start-2 md:col-span-2 min-w-0 truncate text-[0.875rem] text-slate-500">Contact: ${esc(andList(cs.map((c) => c.name + (c.phone ? " (" + c.phone + ")" : ""))))}</span>` : ""; })()}</button></li>`;
       }).join("");
       // De tab Vestigingen bestaat alleen bij meer dan één vestiging
       document.getElementById("tab-vestigingen").hidden = BRANCHES.length < 2;
@@ -869,13 +903,22 @@
           .concat(ROLES.filter(([k]) => c.roles[k]).map(([, t]) => `<span class="${PILL} bg-slate-100 text-slate-600">${t}</span>`));
         return `<tr data-contact-row="${c.id}" class="group/val cursor-pointer transition-colors hover:bg-slate-50">
           <td class="pl-5 pr-3 py-2.5"><div class="truncate font-medium text-slate-900">${esc(c.name)}${justSaved === key ? " " + SAVED.replace("font-normal", "text-[0.75rem] font-normal") : ""}</div><div class="truncate text-[0.8125rem] text-slate-500">${c.title ? esc(c.title) : "&nbsp;"}</div></td>
-          <td class="px-3 py-2.5 truncate ${c.email ? "text-slate-700" : "text-slate-300"}" title="${esc(c.email)}">${c.email ? esc(c.email) : "—"}</td>
-          <td class="px-3 py-2.5 truncate tabular-nums ${c.phone ? "text-slate-600" : "text-slate-300"}">${c.phone ? esc(c.phone) : "—"}</td>
+          <td class="px-3 py-2.5 truncate ${c.email ? "text-slate-700" : "text-slate-300"}" title="${esc(c.email)}">${c.email ? `<a href="mailto:${esc(c.email)}" class="hover:text-indigo-700 hover:underline">${esc(c.email)}</a>` : "—"}</td>
+          <td class="px-3 py-2.5 truncate tabular-nums ${c.phone ? "text-slate-600" : "text-slate-300"}">${c.phone ? `<a href="${telHref(c.phone)}" class="hover:text-indigo-700 hover:underline">${esc(c.phone)}</a>` : "—"}</td>
           ${multi ? `<td class="px-3 py-2.5 truncate ${contactBranch(c) ? "text-slate-600" : "text-slate-400"}">${esc(contactBranch(c) || "Alle")}</td>` : ""}
           <td class="px-3 py-2"><div class="flex flex-wrap gap-1.5">${pills.join("")}</div></td>
           <td class="pl-3 pr-5 py-2 text-right"><button type="button" data-edit="${key}" aria-label="Contactpersoon ${esc(c.name)} wijzigen" class="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 opacity-0 group-hover/val:opacity-100 focus:opacity-100 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">${ROW_PENCIL}</button></td>
         </tr>`;
       }).join("") || `<tr><td colspan="${n}" class="px-5 py-10 text-center text-slate-500">Geen contactpersonen</td></tr>`;
+      const who = (k) => liveContacts().filter((c) => c.roles[k] && c.email).sort(byName).map((c) => c.name);
+      const primary = liveContacts().find((c) => c.primary);
+      const recv = {
+        facturen: who("facturen").length ? who("facturen") : [FIELDS.find((f) => f.key === "email").value],
+        offertes: who("offertes").length ? who("offertes") : primary ? [primary.name] : [],
+      };
+      recv.herinneringen = who("herinneringen").length ? who("herinneringen") : recv.facturen;
+      document.getElementById("ct-summary").innerHTML = [["facturen", "Facturen gaan naar"], ["offertes", "Offertes gaan naar"], ["herinneringen", "Herinneringen gaan naar"]]
+        .map(([k, t]) => `<div class="min-w-0"><div class="text-[0.75rem] text-slate-500">${t}</div><div class="text-[0.9375rem] font-medium text-slate-900">${recv[k].length ? esc(andList(recv[k])) : '<span class="font-normal text-slate-400">Niemand</span>'}</div></div>`).join("");
     }
     document.getElementById("ct-head").addEventListener("click", (e) => { const b = e.target.closest("[data-sort]"); if (b) { cycleSort(ctSt, b.dataset.sort, CONTACT_COLS); renderContacts(); } });
     function contactError(form, k, msg) {
