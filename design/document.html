@@ -150,7 +150,7 @@
             </div>
           </div>
         </div>
-        <iframe id="regels" src="body.html?embed=1&amp;kind=invoice&amp;number=F-2026-0012" title="Regels" scrolling="no" class="block w-[calc(100%+0.5rem)] -mx-1 border-0"></iframe>
+        <iframe id="regels" src="body.html?embed=1&amp;kind=invoice&amp;number=F-2026-0012&amp;klant=Testbedrijf%20Noord%20BV" title="Regels" scrolling="no" class="block w-[calc(100%+0.5rem)] -mx-1 border-0"></iframe>
         <!-- Na "Verwijderen" van een concept: het document blijft terug te zetten (ook na de melding) -->
         <div id="deleted" class="!hidden rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
           <p class="text-[0.9375rem] font-medium text-slate-900">Concept verwijderd</p>
@@ -300,7 +300,7 @@
     // ---- Regelblok (body.html) in een iframe: soort en nummer komen van dit scherm, de weergave wordt hier gekozen ----
     const regels = document.getElementById("regels");
     let viewMode = "write";
-    let shownSrcKey = "invoice|F-2026-0012"; // past bij de src in de HTML
+    let shownSrcKey = "invoice|F-2026-0012|false"; // past bij de src in de HTML
 
     function renderModeBtns() {
       for (const b of document.querySelectorAll(".mode-btn")) {
@@ -320,10 +320,17 @@
       if (e.data.mode !== viewMode) { viewMode = e.data.mode; renderModeBtns(); }
     });
     // Een nieuw document (nog geen klant, of net aangemaakt) begint met één lege regel; een bestaand document toont zijn regels
+    let shownClient = "Testbedrijf Noord BV";
     function showBody(kind, number, clientName, empty) {
-      const key = kind + "|" + number + "|" + (clientName || "") + "|" + empty;
-      if (key === shownSrcKey) return;
+      // Alleen een andere klant: het regelblok niet herladen (regels blijven staan), de klant gaat er als bericht heen
+      const key = kind + "|" + number + "|" + empty;
+      if (key === shownSrcKey) {
+        if ((clientName || "") !== shownClient && regels.contentWindow) regels.contentWindow.postMessage({ type: "regelblok:set-client", name: clientName || "" }, "/");
+        shownClient = clientName || "";
+        return;
+      }
       shownSrcKey = key;
+      shownClient = clientName || "";
       regels.src = "body.html?embed=1&kind=" + kind + "&number=" + encodeURIComponent(number) + "&mode=" + viewMode + (clientName ? "&klant=" + encodeURIComponent(clientName) : "") + (empty ? "&leeg=1" : "");
     }
 
@@ -427,8 +434,9 @@
     // De acties gaan naar het regelblok (ook opnieuw zodra het geladen is); een klik daar komt hier terug als regelblok:action
     let docActions = [];
     function sendActions() {
-      // Zonder klant (nieuw document) krijgt het regelblok de klanten om uit te kiezen (gearchiveerde niet)
-      const clients = current().nieuw ? Object.entries(CLIENTS).filter(([, v]) => !v.archived).map(([id, v]) => ({ id, name: v.name })) : [];
+      // Zonder klant of bij een concept krijgt het regelblok de klanten om uit te kiezen (gearchiveerde niet); uitgegeven ligt de klant vast
+      const cur = current();
+      const clients = cur.nieuw || (cur.doc && cur.doc.concept && !(overrides[cur.nr] || {}).deleted) ? Object.entries(CLIENTS).filter(([, v]) => !v.archived).map(([id, v]) => ({ id, name: v.name })) : [];
       if (regels.contentWindow) regels.contentWindow.postMessage({ type: "regelblok:actions", items: docActions, clients }, "/");
     }
 
@@ -473,7 +481,17 @@
     function pickClient(msg) {
       const key = msg && CLIENTS[msg.client] ? msg.client : null;
       if (!key) return;
-      const c = current(), id = c.nieuw === "offerte" ? "concept-21" : "concept-20";
+      // Concept: klant wisselen (bijv. per ongeluk de verkeerde gekozen), terug te draaien
+      const cc = current();
+      if (!cc.nieuw && cc.doc && cc.doc.concept) {
+        const doc = cc.doc, prev = doc.client;
+        if (prev === key) return;
+        doc.client = key;
+        render();
+        toast("Klant gewijzigd: " + CLIENTS[key].name, () => { doc.client = prev; render(); });
+        return;
+      }
+      const c = cc, id = c.nieuw === "offerte" ? "concept-21" : "concept-20";
       DOCS[id] = { kind: c.nieuw === "offerte" ? "quote" : "invoice", client: key, concept: true, fresh: true };
       const back = location.href;
       navigate(docUrl(id), true);

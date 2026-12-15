@@ -1222,7 +1222,9 @@
         draft: null
       };
       // Ingesloten zonder klant (nieuw document): nog geen klant, de balk toont "Kies klant"
-      if (embed.on) client.data = embed.client ? { ...client.data, name: embed.client } : null;
+      const clientDefaults = { ...client.data };
+      const setClientName = (name) => { client.data = name ? { ...clientDefaults, name } : null; client.open = false; client.draft = null; client.saved = false; };
+      if (embed.on) setClientName(embed.client);
       const picker = { open: false, query: '', choices: [] }; // keuzes komen van het hostscherm
 
       function documentLabelDefault() {
@@ -1271,9 +1273,20 @@
               <span class="text-[0.75rem] font-medium text-slate-400">${doc.kind}</span>
               <span class="text-[0.875rem] font-semibold tabular-nums text-slate-900">${doc.number}</span>
             </span>`;
+        const pq = picker.query.trim().toLowerCase();
+        const pickList = picker.choices.filter((c) => (!pq || c.name.toLowerCase().includes(pq)) && (!d || c.name !== d.name));
+        const pickerHtml = !picker.open ? '' : `
+                <div role="dialog" aria-label="${d ? 'Andere klant kiezen' : 'Klant kiezen'}" class="absolute left-3 top-12 z-40 w-[min(24rem,calc(100%-1.5rem))] rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
+                  <input id="client-pick-search" type="search" autocomplete="off" value="${escapeHtml(picker.query)}" placeholder="Zoek klant…" aria-label="Zoek klant" class="w-full h-9 rounded-md border border-slate-200 px-3 text-[0.875rem] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+                  <ul class="mt-1.5 max-h-64 overflow-y-auto" role="listbox" aria-label="Klanten">
+                    ${pickList.length ? pickList.map((c) => `<li><button type="button" role="option" data-client-choice="${escapeHtml(c.id)}" class="w-full truncate rounded-md px-2.5 py-2 text-left text-[0.875rem] text-slate-800 hover:bg-slate-50 focus:bg-slate-50 focus:outline-none" title="${escapeHtml(c.name)}">${escapeHtml(c.name)}</button></li>`).join('')
+                      : '<li class="px-2.5 py-2 text-[0.875rem] text-slate-500">Geen klant gevonden.</li>'}
+                  </ul>
+                  <div class="mt-1 border-t border-slate-100 pt-1.5">
+                    <a href="clients.html#nieuwe-klant" target="_top" class="inline-flex px-2.5 py-1.5 text-[0.8125rem] font-medium text-slate-600 hover:text-slate-900">+ Nieuwe klant</a>
+                  </div>
+                </div>`;
         if (!d) {
-          const q = picker.query.trim().toLowerCase();
-          const list = picker.choices.filter((c) => !q || c.name.toLowerCase().includes(q));
           host.innerHTML = `
             <div class="relative bg-white rounded-2xl border border-slate-200/90 shadow-sm">
               <div class="flex items-center gap-3 px-4 h-12">
@@ -1285,23 +1298,16 @@
                 </span>
                 ${docLabel}
               </div>
-              ${picker.open ? `
-                <div role="dialog" aria-label="Klant kiezen" class="absolute left-3 top-12 z-40 w-[min(24rem,calc(100%-1.5rem))] rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
-                  <input id="client-pick-search" type="search" autocomplete="off" value="${escapeHtml(picker.query)}" placeholder="Zoek klant…" aria-label="Zoek klant" class="w-full h-9 rounded-md border border-slate-200 px-3 text-[0.875rem] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
-                  <ul class="mt-1.5 max-h-64 overflow-y-auto" role="listbox" aria-label="Klanten">
-                    ${list.length ? list.map((c) => `<li><button type="button" role="option" data-client-choice="${escapeHtml(c.id)}" class="w-full truncate rounded-md px-2.5 py-2 text-left text-[0.875rem] text-slate-800 hover:bg-slate-50 focus:bg-slate-50 focus:outline-none" title="${escapeHtml(c.name)}">${escapeHtml(c.name)}</button></li>`).join('')
-                      : '<li class="px-2.5 py-2 text-[0.875rem] text-slate-500">Geen klant gevonden.</li>'}
-                  </ul>
-                  <div class="mt-1 border-t border-slate-100 pt-1.5">
-                    <a href="clients.html#nieuwe-klant" target="_top" class="inline-flex px-2.5 py-1.5 text-[0.8125rem] font-medium text-slate-600 hover:text-slate-900">+ Nieuwe klant</a>
-                  </div>
-                </div>` : ''}
+              ${pickerHtml}
             </div>`;
           return;
         }
+        // Zolang het document een concept is (het hostscherm stuurt dan klanten mee) kan de klant nog worden gewisseld
+        const changeBtn = picker.choices.length ? `<button type="button" data-client-pick aria-haspopup="dialog" aria-expanded="${picker.open}" class="shrink-0 inline-flex h-8 items-center rounded-lg px-2.5 text-[0.8125rem] font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Andere klant</button>` : '';
         const summary = `
+          <div class="flex items-center gap-1 pr-2">
           <button type="button" data-client-toggle aria-expanded="${client.open}"
-            class="w-full flex items-center gap-3 px-4 h-12 text-left rounded-2xl hover:bg-slate-50/80 transition-colors">
+            class="min-w-0 flex-1 flex items-center gap-3 px-4 h-12 text-left rounded-2xl hover:bg-slate-50/80 transition-colors">
             <span class="min-w-0 flex-1 flex items-baseline">
               <span class="truncate text-[0.875rem] font-semibold text-slate-900">${escapeHtml(d.name)}</span>
             </span>
@@ -1310,14 +1316,17 @@
             <svg class="h-4 w-4 text-slate-400 transition-transform ${client.open ? 'rotate-180' : ''}" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
               <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
             </svg>
-          </button>`;
+          </button>
+          ${changeBtn}
+          </div>`;
         if (!client.open) {
-          host.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm">${summary}</div>`;
+          host.innerHTML = `<div class="relative bg-white rounded-2xl border border-slate-200/90 shadow-sm">${summary}${pickerHtml}</div>`;
           return;
         }
         host.innerHTML = `
-          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm">
+          <div class="relative bg-white rounded-2xl border border-slate-200/90 shadow-sm">
             ${summary}
+            ${pickerHtml}
             <div class="border-t border-slate-100 px-4 pt-4 pb-4">
               <div class="grid grid-cols-1 sm:grid-cols-4 gap-x-4 gap-y-3">
                 ${clientField('name', client.draft.kind === 'company' ? 'Bedrijfsnaam' : 'Naam', { wide: true })}
@@ -1353,6 +1362,7 @@
           if (e.target.closest('[data-client-pick]')) {
             if (picker.open) { closePicker(true); return; }
             picker.open = true;
+            client.open = false; client.draft = null;
             renderClientCard();
             host.querySelector('#client-pick-search')?.focus();
             return;
@@ -1882,12 +1892,20 @@
           if (e.source !== window.parent || !e.data || e.data.type !== 'regelblok:actions') return;
           state.docActions = Array.isArray(e.data.items) ? e.data.items : [];
           picker.choices = Array.isArray(e.data.clients) ? e.data.clients : [];
+          if (!picker.choices.length) picker.open = false;
           renderDocActions();
-          if (!client.data) renderClientCard();
+          renderClientCard();
         });
         document.getElementById('doc-actions').addEventListener('click', (e) => {
           const b = e.target.closest('[data-doc-action]');
           if (b) window.parent.postMessage({ type: 'regelblok:action', id: b.dataset.docAction }, '/');
+        });
+
+        // Klant gekozen of gewisseld op het hostscherm: alleen de klantbalk verandert, de regels blijven staan
+        window.addEventListener('message', (e) => {
+          if (e.source !== window.parent || !e.data || e.data.type !== 'regelblok:set-client') return;
+          setClientName(e.data.name || null);
+          renderClientCard();
         });
 
         // Embedded: the host screen's view switch sets the mode
