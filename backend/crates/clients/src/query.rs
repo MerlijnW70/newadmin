@@ -52,7 +52,8 @@ pub async fn get_client(db: &Db, tenant: TenantId, id: Uuid) -> AppResult<Client
         .await
         .map_err(DbError::from)?;
     let mut client = row.map(Client::from).ok_or(AppError::NotFound)?;
-    client.contacts = Some(contacts_of(tx.conn(), id).await?);
+    let contacts = contacts_of(tx.conn(), id).await?;
+    client.contacts = Some(contacts).filter(|found| !found.is_empty());
     tx.commit().await?;
     Ok(client)
 }

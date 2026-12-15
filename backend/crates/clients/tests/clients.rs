@@ -319,17 +319,18 @@ async fn e6_keyset_pages_cover_every_client_once_in_name_order() {
 async fn e7_tenants_never_see_or_change_each_others_clients() {
     let w = World::new().await;
     let mine = w.create("Mine").await;
-    let create = CreateClient {
-        input: input("Theirs"),
-    };
-    let theirs = w.run_in(w.other, R::Owner, create).await.unwrap();
+    let theirs = w.run_in(
+        w.other,
+        R::Owner,
+        CreateClient {
+            input: input("Theirs"),
+        },
+    );
+    let theirs = theirs.await.unwrap();
     assert_eq!(w.names("", false).await, ["Mine"]);
     let page = list_clients(w.db(), w.other, ListQuery::default()).await;
-    let listed = Client {
-        contacts: None,
-        ..theirs.clone()
-    };
-    assert_eq!(page.unwrap().clients, [listed]);
+    let page = page.unwrap();
+    assert_eq!(page.clients, std::slice::from_ref(&theirs));
     assert_eq!(
         get_client(w.db(), w.org, theirs.id).await,
         Err(AppError::NotFound)

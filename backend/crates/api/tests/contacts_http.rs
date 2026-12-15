@@ -104,6 +104,10 @@ async fn r4_contacts_are_managed_under_their_client() {
     let last = format!("{}?version=3", contact_uri(&client, &bob));
     owner.ok("DELETE", &last, NO, 200).await;
     assert_eq!(owner.ok("GET", &contacts, NO, 200).await, json!([]));
+    assert_eq!(
+        owner.ok("GET", &client, NO, 200).await.get("contacts"),
+        None
+    );
     test_db.drop_db().await.unwrap();
 }
 

@@ -192,7 +192,7 @@ async fn r3_the_primary_contact_goes_last_and_moves_on_request() {
     assert_eq!(w.run(remove(&promoted)).await, Err(AppError::NotFound));
     assert_eq!(w.run(promote(&promoted)).await, Err(AppError::NotFound));
     let detail = get_client(w.db(), w.org, client.id).await.unwrap();
-    assert_eq!(detail.contacts, Some(Vec::new()));
+    assert_eq!(detail.contacts, None);
     let rows = audit(&w).await;
     let found: Vec<_> = rows
         .iter()
@@ -268,7 +268,7 @@ async fn e2_contacts_of_another_tenant_are_invisible() {
     let own = get_client(w.db(), w.other, theirs.id).await.unwrap();
     assert_eq!(own.contacts, Some(vec![hidden.clone()]));
     let empty = get_client(w.db(), w.org, mine.id).await.unwrap();
-    assert_eq!(empty.contacts, Some(Vec::new()));
+    assert_eq!(empty.contacts, None);
     let sql = "SELECT count(*) FROM client_contacts WHERE organization_id = $1";
     let query = sqlx::query_scalar(sql).bind(w.other.as_uuid());
     let stored: i64 = query.fetch_one(w.db().pool()).await.unwrap();
