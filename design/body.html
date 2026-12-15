@@ -102,7 +102,6 @@
     <!-- Minimal view & document type switcher (to preview all supported states) -->
     <div data-preview-switchers class="mb-4 flex flex-wrap items-center justify-between gap-2">
       <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-xs" role="tablist" aria-label="Weergave">
-        <button type="button" data-mode="scan" class="mode-btn px-2.5 py-1 rounded-md font-medium transition-all">Scan-stand</button>
         <button type="button" data-mode="write" class="mode-btn px-2.5 py-1 rounded-md font-medium transition-all">Schrijf-stand</button>
         <button type="button" data-mode="client" class="mode-btn px-2.5 py-1 rounded-md font-medium transition-all">Klantweergave</button>
       </div>
@@ -257,13 +256,13 @@
         on: document.documentElement.classList.contains('is-embedded'),
         kind: ['quote', 'invoice'].includes(params.get('kind')) ? params.get('kind') : null,
         number: params.get('number'),
-        mode: ['scan', 'write', 'client'].includes(params.get('mode')) ? params.get('mode') : null,
+        mode: ['write', 'client'].includes(params.get('mode')) ? params.get('mode') : null,
         client: params.get('klant')
       };
 
       const state = {
         docType: (embed.on && embed.kind) || 'quote',  // 'quote' | 'invoice'
-        mode: (embed.on && embed.mode) || 'write',     // 'scan' | 'write' | 'client'
+        mode: (embed.on && embed.mode) || 'write',     // 'write' | 'client'
         lines: initialLines,
         activeIdx: 0,
         panel: null,             // null | 'details' | 'tiers' | 'date'; staffels openen alleen via de knop Staffels
@@ -412,9 +411,9 @@
       }
 
       /* =====================================================================
-         4. RENDERERS: SCAN, WRITE, CLIENT, SUBPANELS & SUMMARY CARD
+         4. RENDERERS: IDLE ROW, WRITE, CLIENT, SUBPANELS & SUMMARY CARD
       ===================================================================== */
-      function renderMainLineScan(l, idx) {
+      function renderMainLineIdle(l, idx) {
         const { effectivePrice, appliedTier, net, isPackageTier, sortedTiers } = computeLine(l);
         const vat = getVatOption(l.vatKey);
         const unitLbl = getUnitLabel(l.unit);
@@ -440,7 +439,7 @@
 
         return `
           <div
-            data-scan-row="${idx}"
+            data-line-row="${idx}"
             role="button"
             tabindex="0"
             class="group cursor-pointer hover:bg-slate-50/90 transition-colors ${isOptional ? 'bg-slate-50/40' : ''}"
@@ -1350,11 +1349,9 @@
 
           if (state.mode === 'client') {
             container.innerHTML = state.lines.map((l, i) => renderMainLineClient(l, i)).join('');
-          } else if (state.mode === 'scan') {
-            container.innerHTML = state.lines.map((l, i) => renderMainLineScan(l, i)).join('');
           } else {
             container.innerHTML = state.lines.map((l, i) =>
-              i === state.activeIdx ? renderMainLineWrite(l, i) : renderMainLineScan(l, i)
+              i === state.activeIdx ? renderMainLineWrite(l, i) : renderMainLineIdle(l, i)
             ).join('');
           }
 
@@ -1376,10 +1373,10 @@
       function bindDynamicEvents() {
         const l = activeLine();
 
-        // Click any scan row to open it in write mode
-        document.querySelectorAll('[data-scan-row]').forEach((row) => {
+        // Klik op een andere regel: die wordt de actieve regel
+        document.querySelectorAll('[data-line-row]').forEach((row) => {
           const openRow = () => {
-            const idx = Number(row.getAttribute('data-scan-row'));
+            const idx = Number(row.getAttribute('data-line-row'));
             state.activeIdx = idx;
             state.mode = 'write';
             state.menuOpen = false;
@@ -1775,7 +1772,7 @@
         // Embedded: the host screen's view switch sets the mode
         window.addEventListener('message', (e) => {
           if (e.source !== window.parent || !e.data || e.data.type !== 'regelblok:set-mode') return;
-          if (!['scan', 'write', 'client'].includes(e.data.mode) || e.data.mode === state.mode) return;
+          if (!['write', 'client'].includes(e.data.mode) || e.data.mode === state.mode) return;
           state.mode = e.data.mode;
           state.menuOpen = false;
           renderAll();
