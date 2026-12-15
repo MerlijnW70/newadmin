@@ -231,7 +231,7 @@
         mode: (embed.on && embed.mode) || 'write',     // 'scan' | 'write' | 'client'
         lines: initialLines,
         activeIdx: 0,
-        panel: 'tiers',          // null | 'details' | 'tiers' | 'date'
+        panel: null,             // null | 'details' | 'tiers' | 'date'; staffels openen alleen via de knop Staffels
         menuOpen: false,
         baseQuantities: { 0: initialLines[0].quantity },
         errors: {}
@@ -1350,8 +1350,7 @@
             state.activeIdx = idx;
             state.mode = 'write';
             state.menuOpen = false;
-            const target = state.lines[idx];
-            state.panel = target && target.tiers && target.tiers.length > 0 ? 'tiers' : null;
+            state.panel = null;
             renderAll('input-title');
           };
           row.addEventListener('click', openRow);
