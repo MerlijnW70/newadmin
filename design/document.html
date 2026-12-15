@@ -392,11 +392,12 @@
       if (e.source !== regels.contentWindow || !e.data || e.data.type !== "regelblok:mode") return;
       if (e.data.mode !== viewMode) { viewMode = e.data.mode; renderModeBtns(); }
     });
-    function showBody(kind, number, clientName) {
-      const key = kind + "|" + number + "|" + (clientName || "");
+    // Een nieuw document (nog geen klant, of net aangemaakt) begint met één lege regel; een bestaand document toont zijn regels
+    function showBody(kind, number, clientName, empty) {
+      const key = kind + "|" + number + "|" + (clientName || "") + "|" + empty;
       if (key === shownSrcKey) return;
       shownSrcKey = key;
-      regels.src = "body.html?embed=1&kind=" + kind + "&number=" + encodeURIComponent(number) + "&mode=" + viewMode + (clientName ? "&klant=" + encodeURIComponent(clientName) : "");
+      regels.src = "body.html?embed=1&kind=" + kind + "&number=" + encodeURIComponent(number) + "&mode=" + viewMode + (clientName ? "&klant=" + encodeURIComponent(clientName) : "") + (empty ? "&leeg=1" : "");
     }
 
     // ---- Adres van dit scherm: ?van=…&soort/filter/sort=…&nr=… of ?nieuw=factuur|offerte; #concept/#uitgegeven/#offerte (demo) ----
@@ -417,6 +418,12 @@
       if (!DOCS[nr] && /^(OF|F|CN)-20\d{2}-\d{4}$/.test(nr)) DOCS[nr] = { kind: nr.startsWith("OF-") ? "quote" : nr.startsWith("CN-") ? "credit" : "invoice", client: "noord", status: nr.startsWith("OF-") ? ["slate", "Geaccepteerd"] : nr.startsWith("CN-") ? ["slate", "Creditnota · verrekend"] : ["emerald", "Betaald"] };
       if (!DOCS[nr] || DOCS[nr].gone) nr = DEMO.uitgegeven;
       const van = ORIGINS.has(p.get("van")) ? p.get("van") : null;
+      // Nieuw document voor een al gekozen klant (?nieuw=…&klant=…, bijv. uit "Nieuwe factuur" op Facturen): meteen een leeg concept van die klant
+      if (nieuw && CLIENTS[p.get("klant")]) {
+        const id = nieuw === "offerte" ? "concept-21" : "concept-20";
+        if (!DOCS[id] || DOCS[id].gone || DOCS[id].client !== p.get("klant")) DOCS[id] = { kind: nieuw === "offerte" ? "quote" : "invoice", client: p.get("klant"), concept: true, fresh: true };
+        return { p, van, nieuw: null, nr: id, doc: DOCS[id] };
+      }
       return { p, van, nieuw, nr: nieuw ? null : nr, doc: nieuw ? null : DOCS[nr] };
     }
     function navigate(url, replace) {
@@ -506,7 +513,7 @@
       // Actief menu-item: volgt de soort (offerte onder Offertes, factuur/creditnota onder Facturen); het kruimelpad toont de eigenaar
       document.body.dataset.nav = quote ? "quotes" : "invoices";
       markNav();
-      showBody(quote ? "quote" : "invoice", c.nieuw || d.concept ? "Concept" : c.nr, c.nieuw ? "" : (CLIENTS[d.client] || {}).name);
+      showBody(quote ? "quote" : "invoice", c.nieuw || d.concept ? "Concept" : c.nr, c.nieuw ? "" : (CLIENTS[d.client] || {}).name, !!(c.nieuw || d.fresh));
       setSaved("Opgeslagen");
     }
     function setPagerLink(a, nr) {
@@ -572,7 +579,7 @@
     // Nieuw document: eerst een klant kiezen (demo: Testbedrijf Noord BV); daarna Klanten / klant / Concept
     $("act-pick").addEventListener("click", () => {
       const c = current(), id = c.nieuw === "offerte" ? "concept-21" : "concept-20";
-      DOCS[id] = { kind: c.nieuw === "offerte" ? "quote" : "invoice", client: "noord", concept: true };
+      DOCS[id] = { kind: c.nieuw === "offerte" ? "quote" : "invoice", client: "noord", concept: true, fresh: true };
       const back = location.href;
       navigate(docUrl(id), true);
       toast("Klant gekozen: Testbedrijf Noord BV", () => { DOCS[id].gone = true; navigate(back, true); });

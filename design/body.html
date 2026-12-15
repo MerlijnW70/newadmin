@@ -193,7 +193,8 @@
       /* Demoregels: samen laten ze elke regelsoort zien (pakketstaffel, stukstaffel, uren met meerregelige details en periode,
          losse datum, m², set, 9% en 0% btw, optionele regel (alleen offerte) en een korting) */
       const demoLine = (o) => Object.assign(createEmptyLine(), o);
-      const initialLines = [
+      // ?leeg=1: een nieuw document begint met één lege regel
+      const initialLines = new URLSearchParams(location.search).get('leeg') === '1' ? [createEmptyLine()] : [
         demoLine({
           quantity: 1000, unit: 'vel', title: 'Briefpapier A4, 90gr',
           details: '90 grams lasergeschikt offset, enkelzijdig full colour (4/0), inclusief digitale proefdruk.',
