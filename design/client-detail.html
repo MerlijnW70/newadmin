@@ -157,7 +157,9 @@
           </div>
 
           <!-- Aandacht: eerste tab, alleen als er iets te doen is (dan ook de standaardtab); elke regel is één link naar waar het speelt -->
+          <!-- Elke tab dezelfde opbouw: titel, balk (filters, zoeken, periode), één regel uitleg met hoogstens twee knoppen, scheidingslijn, lijst -->
           <div id="panel-aandacht" data-panel="aandacht" role="tabpanel" aria-labelledby="tab-aandacht" tabindex="0" hidden class="focus:outline-none">
+            <h3 class="px-5 pt-5 pb-5 border-b border-slate-200 text-[1.0625rem] font-semibold text-slate-900 whitespace-nowrap">Aandacht</h3>
             <ul id="attention-list" class="py-1 divide-y divide-slate-100 text-[0.9375rem]">
               <li class="px-5 py-3">
                 <a href="document.html?van=klant&amp;nr=F-2026-0012&amp;filter=open&amp;sort=datum-desc" class="inline-flex items-center gap-3 text-slate-900 hover:text-indigo-700">
@@ -190,7 +192,8 @@
             <!-- Drie groepen (Adres en contact, Facturatie, Bedrijfsgegevens): naast elkaar vanaf 2xl, daaronder gestapeld. Elke regel: label links, waarde rechts.
                  Particulier: alleen adres, telefoon, hoofdcontact, facturatie zonder btw/Peppol/inkoopnummer, klantnummer.
                  Wijzigbare waarden: hele waardecel is klikbaar (lichte achtergrond en potlood bij hover/focus); alleen-lezen regels reageren niet. -->
-            <div id="fields" class="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-x-10 2xl:gap-x-16 gap-y-6 px-5 pt-5 pb-4"></div>
+            <h3 class="px-5 pt-5 pb-5 border-b border-slate-200 text-[1.0625rem] font-semibold text-slate-900 whitespace-nowrap">Basis</h3>
+            <div id="fields" class="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-x-10 2xl:gap-x-16 gap-y-8 px-5 pt-6 pb-4"></div>
             <dl id="note-field" class="border-t border-slate-100 px-5 py-2"></dl>
             <!-- Zeldzame acties: rustig onderaan, als tekst -->
             <div class="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 px-5 py-3 text-[0.8125rem]">
@@ -204,11 +207,12 @@
           <!-- Contactpersonen: klik op een regel om die ter plekke te wijzigen (rollen via vinkjes). Precies één hoofdcontact.
                Verwijderen kan zonder bevestiging: de regel blijft even staan met "Ongedaan maken". -->
           <div id="panel-contactpersonen" data-panel="contactpersonen" role="tabpanel" aria-labelledby="tab-contactpersonen" tabindex="0" hidden class="focus:outline-none">
-            <div class="flex flex-wrap items-start gap-4 px-5 pt-4">
-              <div id="ct-summary" class="mr-auto grid grid-cols-1 sm:grid-cols-3 gap-x-10 gap-y-3"></div>
-              <button type="button" data-add-contact class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Contactpersoon</button>
+            <h3 class="px-5 pt-5 text-[1.0625rem] font-semibold text-slate-900 whitespace-nowrap">Contactpersonen</h3>
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-slate-200 px-5 pt-6 pb-5">
+              <p id="ct-summary" class="min-w-0 text-[0.9375rem] text-slate-600 empty:hidden" aria-live="polite"></p>
+              <div class="flex flex-wrap items-center gap-2"><button type="button" data-add-contact class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Contactpersoon</button></div>
             </div>
-            <div class="mt-3 overflow-x-auto xl:overflow-visible">
+            <div class="overflow-x-auto xl:overflow-visible">
               <table class="w-full min-w-[56rem] table-fixed text-[0.875rem]">
                 <colgroup id="ct-cols"></colgroup>
                 <thead id="ct-head" class="text-[0.75rem] font-medium uppercase tracking-wide text-slate-400 text-left"></thead>
@@ -218,13 +222,16 @@
           </div>
 
           <div id="panel-vestigingen" data-panel="vestigingen" role="tabpanel" aria-labelledby="tab-vestigingen" tabindex="0" hidden class="focus:outline-none">
-            <div class="flex flex-wrap items-center justify-end gap-4 px-5 pt-4">
-              <button type="button" id="add-branch" data-add-branch class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Vestiging</button>
+            <h3 class="px-5 pt-5 text-[1.0625rem] font-semibold text-slate-900 whitespace-nowrap">Vestigingen</h3>
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-slate-200 px-5 pt-6 pb-5">
+              <p class="min-w-0 text-[0.9375rem] text-slate-600 empty:hidden" aria-live="polite">Facturen van een vestiging gaan naar het eigen e-mailadres van die vestiging, anders naar de factuurcontacten.</p>
+              <div class="flex flex-wrap items-center gap-2"><button type="button" id="add-branch" data-add-branch class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Vestiging</button></div>
             </div>
             <ul id="branches" class="divide-y divide-slate-100 px-5 py-2 text-[0.9375rem]"></ul>
           </div>
 
           <div id="panel-documenten" data-panel="documenten" role="tabpanel" aria-labelledby="tab-documenten" tabindex="0" hidden class="focus:outline-none">
+            <h3 class="px-5 pt-5 text-[1.0625rem] font-semibold text-slate-900 whitespace-nowrap">Documenten</h3>
             <div class="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 pt-4">
               <div id="doc-chips" class="flex flex-wrap items-center gap-2" role="group" aria-label="Snelfilter"></div>
               <div class="ml-auto flex flex-wrap items-center gap-2">
@@ -235,11 +242,13 @@
                 </div>
                 <label for="doc-period" class="sr-only">Periode</label>
                 <select id="doc-period" data-period class="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-[0.875rem] text-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15"></select>
-                <a href="document.html?van=klant#concept" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Factuur</a>
-                <a href="document.html?van=klant#offerte" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Offerte</a>
               </div>
             </div>
-            <div id="doc-summary" class="flex flex-wrap gap-x-8 gap-y-3 px-5 pt-4 pb-2 empty:hidden" aria-live="polite"></div>
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-slate-200 px-5 pt-6 pb-5">
+              <p class="min-w-0 text-[0.9375rem] text-slate-600 empty:hidden" aria-live="polite"></p>
+              <div class="flex flex-wrap items-center gap-2"><a href="document.html?van=klant#concept" class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Factuur</a>
+                <a href="document.html?van=klant#offerte" class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Offerte</a></div>
+            </div>
             <div class="overflow-x-auto xl:overflow-visible">
               <table class="w-full min-w-[56rem] table-fixed text-[0.875rem]">
                 <colgroup><col class="w-[10rem]" /><col /><col class="w-[7rem]" /><col class="w-[9rem]" /><col class="w-[9rem]" /><col class="w-[11rem]" /><col class="w-[9rem]" /></colgroup>
@@ -251,12 +260,16 @@
           </div>
 
           <div id="panel-betalingen" data-panel="betalingen" role="tabpanel" aria-labelledby="tab-betalingen" tabindex="0" hidden class="focus:outline-none">
+            <h3 class="px-5 pt-5 text-[1.0625rem] font-semibold text-slate-900 whitespace-nowrap">Betalingen</h3>
             <div class="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 pt-4">
-              <div id="pay-summary" class="flex flex-wrap gap-x-8 gap-y-3" aria-live="polite"></div>
               <label for="pay-period" class="sr-only">Periode</label>
               <select id="pay-period" data-period class="ml-auto h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-[0.875rem] text-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15"></select>
             </div>
-            <div class="mt-3 overflow-x-auto xl:overflow-visible">
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-slate-200 px-5 pt-6 pb-5">
+              <p id="pay-summary" class="min-w-0 text-[0.9375rem] text-slate-600 empty:hidden" aria-live="polite"></p>
+              <div class="flex flex-wrap items-center gap-2"></div>
+            </div>
+            <div class="overflow-x-auto xl:overflow-visible">
               <table class="w-full min-w-[40rem] table-fixed text-[0.875rem]">
                 <colgroup><col class="w-[10rem]" /><col /><col class="w-[14rem]" /><col class="w-[12rem]" /><col class="w-[11rem]" /></colgroup>
                 <thead id="pay-head" class="text-[0.75rem] font-medium uppercase tracking-wide text-slate-400 text-left"></thead>
@@ -267,7 +280,8 @@
           </div>
 
           <div id="panel-tijdlijn" data-panel="tijdlijn" role="tabpanel" aria-labelledby="tab-tijdlijn" tabindex="0" hidden class="focus:outline-none">
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 pt-4">
+            <h3 class="px-5 pt-5 text-[1.0625rem] font-semibold text-slate-900 whitespace-nowrap">Tijdlijn</h3>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-slate-200 px-5 pt-4 pb-5">
               <div id="log-chips" class="flex flex-wrap items-center gap-2" role="group" aria-label="Soort gebeurtenis"></div>
             </div>
             <ol id="timeline" class="px-5 py-4"></ol>
@@ -573,12 +587,6 @@
         return `<button type="button" data-chip="${k}" aria-pressed="${on}" class="inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[0.8125rem] ${on ? "border-slate-300 bg-slate-100 font-medium text-slate-900" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900"}">${t}<span class="tabular-nums ${k === "te-laat" && n ? "text-rose-600" : "text-slate-400"}">${n}</span></button>`;
       }).join("");
       const set = base.filter(CHIPS.find(([k]) => k === docSt.filter)[2]).sort((a, b) => compare(DOC_COLS, docSt, a, b, docDefault));
-      // Samenvatting: facturen, offertes en concepten apart opgeteld (een offerte is geen omzet)
-      const total = (f) => set.filter(f).reduce((s, d) => s + d.amount, 0);
-      // Aantallen staan al in de filterknoppen; hier alleen de bedragen die bij dit filter iets zeggen
-      const invSum = total(isInvoice), quoteSum = total((d) => d.kind === "Offerte"), conceptSum = total((d) => d.status === "Concept"), openSum = set.reduce((s, d) => s + (d.open || 0), 0);
-      document.getElementById("doc-summary").innerHTML = [invSum ? figure("Gefactureerd", eur(invSum)) : "", openSum ? figure("Openstaand", eur(openSum), "text-rose-700") : "",
-        quoteSum ? figure("Offertes", eur(quoteSum)) : "", conceptSum ? figure("Concepten", eur(conceptSum)) : ""].join("");
       document.getElementById("doc-head").innerHTML = headRow(DOC_COLS, docSt);
       const shown = Math.min(set.length, docSt.pages * PAGE);
       const byDate = !docSt.sortKey || docSt.sortKey === "datum";
@@ -632,8 +640,7 @@
       const avg = full.length ? Math.round(full.reduce((s, p) => s + paidAfter(p), 0) / full.length) : null;
       const onTime = full.length ? Math.round(100 * full.filter((p) => lateBy(p) <= 0).length / full.length) : null;
       const openNow = DOCS.reduce((s, d) => s + (d.open || 0), 0);
-      document.getElementById("pay-summary").innerHTML = [figure("Ontvangen", eur(sum), "text-emerald-700"), avg !== null ? figure("Gemiddeld betaald na", avg + " dagen") : "",
-        onTime !== null ? figure("Op tijd betaald", onTime + "%") : "", figure("Nu openstaand", openNow ? eur(openNow) : "Niets", openNow ? "text-rose-700" : "text-slate-500")].join("");
+      document.getElementById("pay-summary").textContent = [avg !== null ? `Betaalt gemiddeld na ${avg} dagen, ${onTime}% op tijd.` : "", openNow ? `Nu staat ${eur(openNow)} open.` : "Er staat niets open."].filter(Boolean).join(" ");
       document.getElementById("pay-head").innerHTML = headRow(PAY_COLS, paySt);
       const shown = Math.min(set.length, paySt.pages * PAGE);
       const byDate = !paySt.sortKey || paySt.sortKey === "datum";
@@ -917,8 +924,8 @@
         offertes: who("offertes").length ? who("offertes") : primary ? [primary.name] : [],
       };
       recv.herinneringen = who("herinneringen").length ? who("herinneringen") : recv.facturen;
-      document.getElementById("ct-summary").innerHTML = [["facturen", "Facturen gaan naar"], ["offertes", "Offertes gaan naar"], ["herinneringen", "Herinneringen gaan naar"]]
-        .map(([k, t]) => `<div class="min-w-0"><div class="text-[0.75rem] text-slate-500">${t}</div><div class="text-[0.9375rem] font-medium text-slate-900">${recv[k].length ? esc(andList(recv[k])) : '<span class="font-normal text-slate-400">Niemand</span>'}</div></div>`).join("");
+      const part = (k) => recv[k].length ? andList(recv[k]) : "niemand";
+      document.getElementById("ct-summary").textContent = `Facturen gaan naar ${part("facturen")}, offertes naar ${part("offertes")}, herinneringen naar ${part("herinneringen")}.`;
     }
     document.getElementById("ct-head").addEventListener("click", (e) => { const b = e.target.closest("[data-sort]"); if (b) { cycleSort(ctSt, b.dataset.sort, CONTACT_COLS); renderContacts(); } });
     function contactError(form, k, msg) {
