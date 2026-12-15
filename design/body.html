@@ -191,29 +191,64 @@
         };
       }
 
+      /* Demoregels: samen laten ze elke regelsoort zien (pakketstaffel, stukstaffel, uren met meerregelige details en periode,
+         losse datum, m², set, 9% en 0% btw, optionele regel (alleen offerte) en een korting) */
+      const demoLine = (o) => Object.assign(createEmptyLine(), o);
       const initialLines = [
-        {
-          id: uid(),
-          kind: 'item',
-          quantity: 1000,
-          unit: 'vel',
-          title: 'Briefpapier A4, 90gr',
+        demoLine({
+          quantity: 1000, unit: 'vel', title: 'Briefpapier A4, 90gr',
           details: '90 grams lasergeschikt offset, enkelzijdig full colour (4/0), inclusief digitale proefdruk.',
-          unit_price: 95,
-          vatKey: '21',
-          optional: false,
-          clientChecked: true,
-          date: '',
-          date_end: '',
-          date_label: '',
-          tier_mode: 'package',
+          unit_price: 95, tier_mode: 'package',
           tiers: [
             { from_quantity: 500, unit_price: 95 },
             { from_quantity: 1000, unit_price: 135 },
             { from_quantity: 2500, unit_price: 195 },
             { from_quantity: 5000, unit_price: 290 }
           ]
-        }
+        }),
+        demoLine({
+          quantity: 500, unit: 'stuk', title: 'Visitekaartjes 85 × 55 mm',
+          details: '350 grams mat gesatineerd, dubbelzijdig full colour.',
+          unit_price: 0.24, tier_mode: 'unit',
+          tiers: [
+            { from_quantity: 250, unit_price: 0.24 },
+            { from_quantity: 500, unit_price: 0.19 },
+            { from_quantity: 1000, unit_price: 0.15 }
+          ]
+        }),
+        demoLine({
+          quantity: 12, unit: 'uur', title: 'Ontwerp huisstijl',
+          details: 'Logo in drie varianten\nKleurenpalet en typografie\nTwee correctierondes',
+          unit_price: 85, date: '2026-11-02', date_end: '2026-11-13', date_label: 'Uitgevoerd'
+        }),
+        demoLine({
+          quantity: 1, unit: 'dag', title: 'Montage gevelreclame op locatie',
+          unit_price: 640, date: '2026-11-20'
+        }),
+        demoLine({
+          quantity: 3, unit: 'm2', title: 'Spandoek PVC, met zomen en ogen',
+          unit_price: 32.5
+        }),
+        demoLine({
+          quantity: 2, unit: 'set', title: 'Roll-up banner 85 × 200 cm, inclusief tas',
+          unit_price: 79
+        }),
+        demoLine({
+          quantity: 50, unit: 'stuk', title: 'Jubileumboek, 64 pagina’s gebonden',
+          unit_price: 18.5, vatKey: '9'
+        }),
+        demoLine({
+          quantity: 1, unit: 'stuk', title: 'Portokosten pakketverzending',
+          unit_price: 12.95, vatKey: '0'
+        }),
+        demoLine({
+          quantity: 1, unit: 'stuk', title: 'Spoedlevering binnen 48 uur',
+          unit_price: 75, optional: true, clientChecked: false
+        }),
+        demoLine({
+          kind: 'discount', quantity: 1, unit: 'stuk', title: 'Vaste-klantkorting',
+          unit_price: -50
+        })
       ];
 
       /* Embedded mode: the host screen passes ?embed=1&kind=quote|invoice[&number=…][&mode=…] */
