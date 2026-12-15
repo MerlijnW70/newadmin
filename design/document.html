@@ -141,22 +141,12 @@
              Volgorde in het regelblok: klantkaart, documentgegevens (één regel, opent naar de velden), regels.
              De rand van 0,25rem in het regelblok valt weg tegen de negatieve marge. -->
         <!-- Documentrij boven de klantkaart.
-             Alleen rechts: weergave van de regels en vorige/volgende binnen de lijst van herkomst (K/J); geen status of meldingen. -->
+             Alleen rechts: weergave van de regels; geen status, meldingen of bladeren. -->
         <div class="mb-3 flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
           <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
             <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-[0.75rem]" role="group" aria-label="Weergave van de regels">
               <button type="button" data-mode="write" class="mode-btn px-2.5 py-1 rounded-md font-medium">Schrijf</button>
               <button type="button" data-mode="client" class="mode-btn px-2.5 py-1 rounded-md font-medium">Klantweergave</button>
-            </div>
-            <!-- Vorige/volgende binnen de lijst van herkomst; verborgen als er geen lijst is (bijv. vanuit de chat of zonder ?van) -->
-            <div id="pager" class="flex items-center gap-1.5 pl-4 border-l border-slate-200">
-              <span id="pager-pos" class="whitespace-nowrap text-[0.8125rem] text-slate-500 tabular-nums">3 van 37</span>
-              <a id="pager-prev" role="button" title="Vorige (K)" aria-label="Vorige (K)" aria-keyshortcuts="K" class="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 aria-disabled:pointer-events-none aria-disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">
-                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg>
-              </a>
-              <a id="pager-next" role="button" title="Volgende (J)" aria-label="Volgende (J)" aria-keyshortcuts="J" class="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 aria-disabled:pointer-events-none aria-disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">
-                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
-              </a>
             </div>
           </div>
         </div>
@@ -324,37 +314,6 @@
     // Voorbeeldstatus (#concept, #uitgegeven, #offerte) wijst naar een vast document
     const DEMO = { concept: "concept-18", uitgegeven: "F-2026-0012", offerte: "OF-2026-0003" };
 
-    // Herkomst (?van=…): bepaalt binnen welke lijst vorige/volgende (K/J) bladert
-    const ORIGINS = new Set(["facturen", "offertes", "klant", "openstaand", "herinneringen", "overzicht", "inbox", "chat", "voorstellen"]);
-    const SOORT_LABEL = { facturen: "Facturen", offertes: "Offertes" };
-    // Lijsten per herkomst: een venster op de echte lijst (total = lengte van de hele lijst, items = de eerste rijen)
-    function listFor(van, p, nr) {
-      const f = p.get("filter") || "";
-      if (van === "facturen") {
-        if (p.get("soort") === "creditnotas") return { total: 1, items: ["CN-2026-0001"] };
-        if (f === "te-laat") return { total: 37, items: ["F-2026-0009", "F-2026-0007", "F-2026-0012", "F-2026-0011", "F-2026-0014", "F-2026-0021"] };
-        return { total: 5, items: ["concept-17", "F-2026-0013", "F-2026-0012", "F-2026-0007", "F-2026-0008"] };
-      }
-      if (van === "offertes") return { total: 5, items: ["OF-2026-0005", "OF-2026-0004", "OF-2026-0003", "OF-2026-0002", "OF-2026-0001"] };
-      if (van === "klant") {
-        const d = DOCS[nr];
-        const items = d ? Object.keys(DOCS).filter((n) => DOCS[n].client === d.client && !DOCS[n].gone) : [];
-        return { total: items.length, items };
-      }
-      if (van === "openstaand") {
-        if (f === "te-laat") return { total: 6, items: ["F-2026-0007", "F-2026-0009", "F-2026-0011", "F-2026-0012", "F-2026-0014", "F-2026-0015"] };
-        if (f === "nog-niet-vervallen") return { total: 8, items: ["F-2026-0016", "F-2026-0017"] };
-        return { total: 14, items: ["F-2026-0007", "F-2026-0009", "F-2026-0011", "F-2026-0012", "F-2026-0014", "F-2026-0015", "F-2026-0016", "F-2026-0017"] };
-      }
-      if (van === "herinneringen") {
-        if (f === "verstuurd") return { total: 12, items: ["F-2026-0012", "F-2026-0007"] };
-        if (f === "overgeslagen") return { total: 2, items: ["F-2026-0013"] };
-        if (f === "geannuleerd") return { total: 1, items: ["F-2026-0010"] };
-        return { total: 4, items: ["F-2026-0009", "F-2026-0011", "F-2026-0014", "F-2026-0015"] };
-      }
-      if (van === "overzicht") return { total: 3, items: ["F-2026-0007", "F-2026-0012", "F-2026-0010"] };
-      return null; // inbox, chat, voorstellen: één document, geen lijst
-    }
 
     // ---- Regelblok (body.html) in een iframe: soort en nummer komen van dit scherm, de weergave wordt hier gekozen ----
     const regels = document.getElementById("regels");
@@ -388,7 +347,7 @@
       regels.src = "body.html?embed=1&kind=" + kind + "&number=" + encodeURIComponent(number) + "&mode=" + viewMode + (clientName ? "&klant=" + encodeURIComponent(clientName) : "") + (empty ? "&leeg=1" : "");
     }
 
-    // ---- Adres van dit scherm: ?van=…&soort/filter/sort=…&nr=… of ?nieuw=factuur|offerte; #concept/#uitgegeven/#offerte (demo) ----
+    // ---- Adres van dit scherm: ?nr=… of ?nieuw=factuur|offerte[&klant=…]; #concept/#uitgegeven/#offerte (demo) ----
     const params = () => new URLSearchParams(location.search);
     // Een documentadres dat de herkomst en lijststand behoudt
     function docUrl(nr) {
@@ -405,14 +364,13 @@
       // Oudere documenten uit de klanthistorie (client-detail.html) bestaan niet in deze voorbeeldset: toon ze als betaald document van die klant
       if (!DOCS[nr] && /^(OF|F|CN)-20\d{2}-\d{4}$/.test(nr)) DOCS[nr] = { kind: nr.startsWith("OF-") ? "quote" : nr.startsWith("CN-") ? "credit" : "invoice", client: "noord", status: nr.startsWith("OF-") ? ["slate", "Geaccepteerd"] : nr.startsWith("CN-") ? ["slate", "Creditnota · verrekend"] : ["emerald", "Betaald"] };
       if (!DOCS[nr] || DOCS[nr].gone) nr = DEMO.uitgegeven;
-      const van = ORIGINS.has(p.get("van")) ? p.get("van") : null;
       // Nieuw document voor een al gekozen klant (?nieuw=…&klant=…, bijv. uit "Nieuwe factuur" op Facturen): meteen een leeg concept van die klant
       if (nieuw && CLIENTS[p.get("klant")]) {
         const id = nieuw === "offerte" ? "concept-21" : "concept-20";
         if (!DOCS[id] || DOCS[id].gone || DOCS[id].client !== p.get("klant")) DOCS[id] = { kind: nieuw === "offerte" ? "quote" : "invoice", client: p.get("klant"), concept: true, fresh: true };
-        return { p, van, nieuw: null, nr: id, doc: DOCS[id] };
+        return { nieuw: null, nr: id, doc: DOCS[id] };
       }
-      return { p, van, nieuw, nr: nieuw ? null : nr, doc: nieuw ? null : DOCS[nr] };
+      return { nieuw, nr: nieuw ? null : nr, doc: nieuw ? null : DOCS[nr] };
     }
     function navigate(url, replace) {
       history[replace ? "replaceState" : "pushState"](null, "", url);
@@ -470,43 +428,11 @@
       regels.classList.toggle("hidden", deleted);
       $("actionbar").classList.toggle("hidden", deleted || s === "offerte");
 
-      // Vorige/volgende binnen de lijst van herkomst
-      const list = c.van && !c.nieuw ? listFor(c.van, c.p, c.nr) : null;
-      const i = list ? list.items.indexOf(c.nr) : -1;
-      show($("pager"), i >= 0);
-      if (i >= 0) {
-        $("pager-pos").textContent = (i + 1) + " van " + list.total;
-        setPagerLink($("pager-prev"), list.items[i - 1]);
-        setPagerLink($("pager-next"), list.items[i + 1]);
-      }
-
       // Actief menu-item: volgt de soort (offerte onder Offertes, factuur/creditnota onder Facturen); het kruimelpad toont de eigenaar
       document.body.dataset.nav = quote ? "quotes" : "invoices";
       markNav();
       showBody(quote ? "quote" : "invoice", c.nieuw || d.concept ? "Concept" : c.nr, c.nieuw ? "" : (CLIENTS[d.client] || {}).name, !!(c.nieuw || d.fresh));
     }
-    function setPagerLink(a, nr) {
-      if (nr) { a.href = docUrl(nr); a.removeAttribute("aria-disabled"); a.dataset.nr = nr; }
-      else { a.removeAttribute("href"); a.setAttribute("aria-disabled", "true"); delete a.dataset.nr; }
-    }
-    for (const a of [$("pager-prev"), $("pager-next")]) a.addEventListener("click", (e) => {
-      if (!a.dataset.nr || e.metaKey || e.ctrlKey || e.shiftKey) return;
-      e.preventDefault();
-      navigate(docUrl(a.dataset.nr));
-    });
-    // Sneltoetsen J (volgende) en K (vorige), niet als de focus in een veld staat of er een venster open is
-    function pagerKeys(e) {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const k = e.key.toLowerCase();
-      if (k !== "j" && k !== "k") return;
-      if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
-      if (document.querySelector("dialog[open]")) return;
-      const a = $(k === "j" ? "pager-next" : "pager-prev");
-      if ($("pager").classList.contains("!hidden") || !a.dataset.nr) return;
-      e.preventDefault();
-      navigate(docUrl(a.dataset.nr));
-    }
-    document.addEventListener("keydown", pagerKeys);
 
     // ---- Melding met "Ongedaan maken" (herbruikbaar): toast(tekst, ongedaan) ----
     const toastEl = $("toast");
@@ -597,8 +523,6 @@
       fitRegels();
       const win = regels.contentWindow;
       if (win.ResizeObserver) new win.ResizeObserver(fitRegels).observe(regels.contentDocument.body);
-      // J/K werken ook als de focus in het regelblok staat (niet in een veld)
-      regels.contentDocument.addEventListener("keydown", pagerKeys);
     });
     addEventListener("resize", fitRegels);
     setInterval(fitRegels, 500);
