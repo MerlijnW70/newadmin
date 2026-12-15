@@ -129,13 +129,14 @@
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
         <!-- Facturen en offertes: één groot zoekveld (blijft staan tijdens scrollen), daaronder één blok met de lijst.
              Bovenin het blok de soort-filter (één keuze), daaronder de sorteerbare kolomkoppen; 50 regels per pagina, sorteren en zoeken werken op de hele set
-             (in de echte app op de server). Nieuwe documenten maak je vanuit een klant of via de assistent; #nieuwe-factuur opent nog de klantkeuze. -->
+             (in de echte app op de server). Naast het zoekveld: Nieuwe offerte (opent een lege offerte) of Nieuwe factuur (#nieuwe-factuur: eerst de klant kiezen). -->
         <div id="search-bar" class="sticky z-[6] -mx-4 sm:-mx-8 xl:-mx-12 -mt-6 px-4 sm:px-8 xl:px-12 pt-6 pb-4 bg-[#F8FAFC] flex items-center gap-3" style="top: var(--hdr-h, 3.5rem)">
           <div class="relative w-full max-w-xl">
             <label for="doc-search" class="sr-only" data-search-label>Zoek een factuur</label>
             <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-[1.125rem] w-[1.125rem] text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
             <input id="doc-search" type="search" autocomplete="off" spellcheck="false" placeholder="Zoek factuur…" class="w-full h-10 rounded-lg border border-slate-300 bg-white pl-10 pr-3 text-[0.9375rem] text-slate-900 shadow-sm placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
           </div>
+          <a id="create-doc" href="document.html?van=offertes&amp;soort=offertes&amp;nieuw=offerte" class="shrink-0 inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span data-create-label>Nieuwe offerte</span></a>
         </div>
         <p id="doc-status" class="sr-only" aria-live="polite"></p>
 
@@ -380,6 +381,9 @@
     document.querySelector("[data-search-label]").textContent = `Zoek een ${S.one}`;
     document.getElementById("doc-list").setAttribute("aria-label", S.label);
     search.value = q;
+    const create = document.getElementById("create-doc");
+    create.querySelector("[data-create-label]").textContent = `Nieuwe ${S.one}`;
+    if (S.kind === "factuur") create.setAttribute("href", "#nieuwe-factuur");
 
     {
       const hdr = document.querySelector("[data-frame] header"), bar = document.getElementById("search-bar");
