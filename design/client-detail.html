@@ -569,9 +569,9 @@
     docSearch.value = docSt.q;
     function renderDocs() {
       const base = DOCS.filter((d) => inPeriod(d.date, docSt.period) && docMatchesQuery(d, docSt.q));
-      document.getElementById("doc-chips").innerHTML = CHIPS.map(([k, t, f]) => {
-        const n = base.filter(f).length, on = k === docSt.filter;
-        return `<button type="button" data-chip="${k}" aria-pressed="${on}" class="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[0.8125rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${on ? "bg-white font-medium text-slate-900 shadow-sm ring-1 ring-slate-200" : "text-slate-600 hover:text-slate-900"}">${t}<span class="tabular-nums ${k === "te-laat" && n ? "text-rose-600" : "text-slate-400"}">${n}</span></button>`;
+      document.getElementById("doc-chips").innerHTML = CHIPS.map(([k, t]) => {
+        const on = k === docSt.filter;
+        return `<button type="button" data-chip="${k}" aria-pressed="${on}" class="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[0.8125rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${on ? "bg-white font-medium text-slate-900 shadow-sm ring-1 ring-slate-200" : "text-slate-600 hover:text-slate-900"}">${t}</button>`;
       }).join("");
       const set = base.filter(CHIPS.find(([k]) => k === docSt.filter)[2]).sort((a, b) => compare(DOC_COLS, docSt, a, b, docDefault));
       document.getElementById("doc-head").innerHTML = headRow(DOC_COLS, docSt);
@@ -660,8 +660,8 @@
     const linkDocs = (html) => html.replace(/\b((?:OF|F)-20\d{2}-\d{4})\b/g, (no) => `<a href="document.html?${new URLSearchParams({ van: "klant", nr: no, filter: "alle", sort: "datum-desc" })}${no.startsWith("OF") ? "#offerte" : ""}" class="tabular-nums underline decoration-slate-300 underline-offset-2 hover:text-indigo-700 hover:decoration-indigo-400">${no}</a>`);
     function renderLog() {
       document.getElementById("log-chips").innerHTML = LOG_TYPES.map(([k, t]) => {
-        const n = k === "alles" ? EVENTS.length : EVENTS.filter((e) => e.type === k).length, on = k === logSt.type;
-        return `<button type="button" data-log-type="${k}" aria-pressed="${on}" class="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[0.8125rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${on ? "bg-white font-medium text-slate-900 shadow-sm ring-1 ring-slate-200" : "text-slate-600 hover:text-slate-900"}">${t}<span class="tabular-nums text-slate-400">${n}</span></button>`;
+        const on = k === logSt.type;
+        return `<button type="button" data-log-type="${k}" aria-pressed="${on}" class="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[0.8125rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${on ? "bg-white font-medium text-slate-900 shadow-sm ring-1 ring-slate-200" : "text-slate-600 hover:text-slate-900"}">${t}</button>`;
       }).join("");
       const set = EVENTS.filter((e) => logSt.type === "alles" || e.type === logSt.type);
       const shown = Math.min(set.length, logSt.pages * PAGE);
