@@ -134,7 +134,7 @@
       </header>
       <main class="w-full max-w-[120rem] mx-auto px-4 sm:px-8 xl:px-12 py-6">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
-        <!-- Klantpagina: één blok met tabs (aandacht als er iets te doen is, basis, contactpersonen, vestigingen, documenten,
+        <!-- Klantpagina: één blok met tabs (basis, aandacht als er iets te doen is, contactpersonen, vestigingen, documenten,
              betalingen, tijdlijn). De gekozen tab staat in de URL (?tab=…; het oude tab=gegevens opent Basis), net als filter, sortering, zoekterm, periode en pagina
              van de documentenlijst; terugkomen van een document opent dus weer de lijst zoals je hem achterliet.
              Een klant kan honderden documenten hebben: lijsten tonen 25 regels per keer; sorteren, filteren en zoeken werken op de hele set
@@ -150,8 +150,8 @@
         </div>
         <section id="client-tabs" aria-label="Klant" class="rounded-xl border border-slate-200 bg-white">
           <div role="tablist" aria-label="Klant" class="flex flex-wrap gap-x-6 border-b border-slate-200 px-5 text-[0.9375rem]">
-            <button type="button" role="tab" id="tab-aandacht" aria-controls="panel-aandacht" data-tab="aandacht" class="tab-btn -mb-px inline-flex items-center gap-1.5 border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Aandacht" class="tab-label">Aandacht</span> <span data-attention-count class="inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-rose-500 px-1 text-[0.75rem] font-medium leading-none text-white tabular-nums"></span></button>
             <button type="button" role="tab" id="tab-basis" aria-controls="panel-basis" data-tab="basis" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Basis" class="tab-label">Basis</span></button>
+            <button type="button" role="tab" id="tab-aandacht" aria-controls="panel-aandacht" data-tab="aandacht" class="tab-btn -mb-px inline-flex items-center gap-1.5 border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Aandacht" class="tab-label">Aandacht</span> <span data-attention-count class="inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-rose-500 px-1 text-[0.75rem] font-medium leading-none text-white tabular-nums"></span></button>
             <button type="button" role="tab" id="tab-contactpersonen" aria-controls="panel-contactpersonen" data-tab="contactpersonen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Contactpersonen" class="tab-label">Contactpersonen</span></button>
             <button type="button" role="tab" id="tab-vestigingen" aria-controls="panel-vestigingen" data-tab="vestigingen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Vestigingen" class="tab-label">Vestigingen</span></button>
             <button type="button" role="tab" id="tab-documenten" aria-controls="panel-documenten" data-tab="documenten" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Documenten" class="tab-label">Documenten</span></button>
@@ -515,7 +515,7 @@
     const attentionCount = document.querySelectorAll("#attention-list > li").length;
     document.querySelector("[data-attention-count]").textContent = attentionCount;
     if (!attentionCount) { document.getElementById("tab-aandacht").remove(); document.getElementById("panel-aandacht").remove(); }
-    const TABS = [...(attentionCount ? ["aandacht"] : []), "basis", "contactpersonen", "vestigingen", "documenten", "betalingen", "tijdlijn"];
+    const TABS = ["basis", ...(attentionCount ? ["aandacht"] : []), "contactpersonen", "vestigingen", "documenten", "betalingen", "tijdlijn"];
     const DOC_PARAMS = ["filter", "sort", "q", "periode", "pagina"];
     const tabParam = params.get("tab") === "gegevens" ? "basis" : params.get("tab"); // oude naam blijft werken
     let tab = TABS.includes(tabParam) ? tabParam : DOC_PARAMS.some((k) => params.has(k)) ? "documenten" : "basis";
