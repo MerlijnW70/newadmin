@@ -409,21 +409,7 @@
       show($("deleted"), deleted);
       regels.classList.toggle("hidden", deleted);
 
-      // Acties per status (een offerte heeft voorlopig geen acties); links nemen de herkomst mee
-      const carry = (page, hash) => page + location.search + (hash ? "#" + hash : "");
-      const payable = !!d && d.kind === "invoice" && !ov.paid;
-      docActions = deleted ? []
-        : s === "nieuw" ? []
-        : s === "concept" ? [{ id: "issue", label: "Uitgeven" }, { id: "delete", label: "Verwijderen", danger: true }]
-        : s === "uitgegeven" ? [
-          { id: "send", label: "Versturen", href: carry("document-send.html") },
-          ...(payable ? [{ id: "pay", label: "Betaling registreren", href: carry("document-payment.html") }] : []),
-          { id: "pdf", label: "PDF" },
-          { id: "ubl", label: "UBL" },
-          { id: "archive", label: ov.archived ? "Terug uit archief" : "Archiveren" },
-          ...(payable ? [{ id: "credit", label: "Creditnota", href: carry("document-payment.html", "credit"), danger: true }] : []),
-        ]
-        : [];
+      docPanel = deleted ? null : buildPanel(c, s, d, ov);
 
       // Actief menu-item: volgt de soort (offerte onder Offertes, factuur/creditnota onder Facturen); het kruimelpad toont de eigenaar
       document.body.dataset.nav = quote ? "quotes" : "invoices";
@@ -432,12 +418,77 @@
       sendActions();
     }
     // De acties gaan naar het regelblok (ook opnieuw zodra het geladen is); een klik daar komt hier terug als regelblok:action
-    let docActions = [];
+    // ---- Actieblok (rechts, onder het overzicht): één hoofdactie = de logische volgende stap, snelle acties, en "Meer acties" in groepen ----
+    // Elke actie: { id, label, href?, key?, danger? }. Links nemen de herkomst mee; een sneltoets werkt overal op de pagina (niet tijdens typen).
+    let docPanel = null;
+    const carry = (page, hash) => page + location.search + (hash ? "#" + hash : "");
+    const QUICK = () => [
+      { id: "pdf", label: "PDF downloaden", icon: "pdf", key: "P" },
+      { id: "copylink", label: "Link kopiëren", icon: "link" },
+      { id: "duplicate", label: "Dupliceren", icon: "copy" },
+    ];
+    function buildPanel(c, s, d, ov) {
+      if (s === "nieuw") return { note: "Kies eerst een klant", tone: "slate", primary: null, quick: [], groups: [] };
+      const quote = d.kind === "quote", credit = d.kind === "credit";
+      const archive = { id: "archive", label: ov.archived ? "Terug uit archief" : "Archiveren" };
+      const beheer = { title: "Beheer", items: [archive] };
+      if (s === "concept") return {
+        note: "Concept · nog geen nummer", tone: "slate",
+        primary: { id: "issue", label: "Uitgeven", key: "U", hint: "Krijgt nummer " + NEXT_NR[quote ? "quote" : "invoice"], needsLines: true },
+        quick: [{ id: "duplicate", label: "Dupliceren", icon: "copy" }],
+        groups: [{ title: "", items: [{ id: "delete", label: "Concept verwijderen", danger: true }] }],
+      };
+      const send = (label) => ({ id: "send", label, href: carry("document-send.html"), key: "V" });
+      const ubl = { id: "ubl", label: "UBL downloaden" };
+      const packing = { id: "packing", label: "Pakbon downloaden" };
+      if (quote) {
+        const st = ov.quote || d.quote;
+        const rel = (d.rel || []).find(([k]) => k === "Omgezet naar");
+        const common = [{ title: "Delen", items: [send("Opnieuw versturen")] }, beheer];
+        if (st === "verstuurd") return { note: "Verstuurd · wacht op reactie", tone: "indigo",
+          primary: { id: "accept", label: "Accepteren", key: "A", hint: "Daarna omzetten naar een factuur" },
+          quick: QUICK(), groups: [{ title: "Reactie", items: [{ id: "reject", label: "Afwijzen" }] }, ...common] };
+        if (st === "geaccepteerd") return { note: "Geaccepteerd", tone: "emerald",
+          primary: { id: "convert", label: "Omzetten naar factuur", key: "O", hint: "Maakt een conceptfactuur met deze regels" },
+          quick: QUICK(), groups: common };
+        if (st === "omgezet") return { note: "Omgezet naar " + (rel && !rel[1].startsWith("concept") ? rel[1] : "factuur"), tone: "slate",
+          primary: rel && DOCS[rel[1]] && !DOCS[rel[1]].gone ? { id: "open-invoice", label: rel[1].startsWith("concept") ? "Conceptfactuur openen" : "Factuur " + rel[1] + " openen", target: rel[1] } : null,
+          quick: QUICK(), groups: [beheer] };
+        if (st === "afgewezen") return { note: "Afgewezen", tone: "rose", primary: null, quick: QUICK(), groups: [beheer] };
+        return { note: "Uitgegeven · nog niet verstuurd", tone: "slate", primary: { ...send("Versturen"), hint: "Naar " + CLIENTS[d.client].name }, quick: QUICK(), groups: [beheer] };
+      }
+      const status = ov.paid ? "Betaald" : (d.status || [])[1] || "";
+      const pay = { id: "pay", label: "Betaling registreren", href: carry("document-payment.html"), key: "B" };
+      const creditNote = { id: "credit", label: "Creditnota maken", href: carry("document-payment.html", "credit") };
+      const delen = (sendLabel) => ({ title: "Delen", items: [send(sendLabel), ubl, packing] });
+      if (credit) return { note: status || "Creditnota", tone: "slate", primary: null, quick: QUICK(), groups: [delen("Versturen"), beheer] };
+      const late = status.match(/^Te laat · (\d+) dagen/);
+      if (late) return { note: `${late[1]} dagen te laat`, tone: "rose",
+        primary: { id: "remind", label: "Herinnering sturen", href: carry("document-send.html"), key: "H", hint: "Of registreer de betaling als die al binnen is" },
+        quick: QUICK(), groups: [{ title: "Betaling", items: [pay] }, delen("Opnieuw versturen"), { title: "Maken van deze factuur", items: [creditNote] }, beheer] };
+      if (/bezorging mislukt/.test(status)) return { note: "Bezorging mislukt", tone: "rose",
+        primary: { ...send("Opnieuw versturen"), hint: "Controleer het adres van " + CLIENTS[d.client].name },
+        quick: QUICK(), groups: [{ title: "Betaling", items: [pay] }, { title: "Delen", items: [ubl, packing] }, { title: "Maken van deze factuur", items: [creditNote] }, beheer] };
+      const due = status.match(/^Verstuurd · vervalt (.+)$/);
+      if (due) return { note: "Verstuurd · vervalt " + due[1], tone: "indigo",
+        primary: { ...pay, hint: "Nog niet betaald" },
+        quick: QUICK(), groups: [delen("Opnieuw versturen"), { title: "Maken van deze factuur", items: [creditNote] }, beheer] };
+      if (/^Betaald/.test(status)) return { note: "Betaald", tone: "emerald", primary: null,
+        quick: QUICK(), groups: [delen("Opnieuw versturen"), { title: "Maken van deze factuur", items: [creditNote] }, beheer] };
+      if (/^Gecrediteerd/.test(status)) {
+        const r = (d.rel || []).find(([k]) => k === "Gecrediteerd met");
+        return { note: "Gecrediteerd" + (r ? " met " + r[1] : ""), tone: "slate", primary: null, quick: QUICK(), groups: [delen("Opnieuw versturen"), beheer] };
+      }
+      return { note: "Uitgegeven · nog niet verstuurd", tone: "slate",
+        primary: { ...send("Versturen"), hint: "Naar " + CLIENTS[d.client].name },
+        quick: QUICK(), groups: [{ title: "Betaling", items: [pay] }, { title: "Delen", items: [ubl, packing] }, { title: "Maken van deze factuur", items: [creditNote] }, beheer] };
+    }
+    const panelItems = () => docPanel ? [docPanel.primary, ...docPanel.quick, ...docPanel.groups.flatMap((g) => g.items)].filter(Boolean) : [];
     function sendActions() {
       // Zonder klant of bij een concept krijgt het regelblok de klanten om uit te kiezen (gearchiveerde niet); uitgegeven ligt de klant vast
       const cur = current();
       const clients = cur.nieuw || (cur.doc && cur.doc.concept && !(overrides[cur.nr] || {}).deleted) ? Object.entries(CLIENTS).filter(([, v]) => !v.archived).map(([id, v]) => ({ id, name: v.name })) : [];
-      if (regels.contentWindow) regels.contentWindow.postMessage({ type: "regelblok:actions", items: docActions, clients }, "/");
+      if (regels.contentWindow) regels.contentWindow.postMessage({ type: "regelblok:actions", panel: docPanel, clients }, "/");
     }
 
     // ---- Melding met "Ongedaan maken" (herbruikbaar): toast(tekst, ongedaan) ----
@@ -463,7 +514,7 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !toastEl.classList.contains("!hidden") && !document.querySelector("dialog[open]")) hideToast(); });
 
     // ---- Acties ----
-    const overrides = {}; // per nummer: { deleted, archived, quote, paid }
+    const overrides = {}; // per nummer: { deleted, archived, quote, paid }; quote = geaccepteerd | afgewezen | omgezet
     function setOv(nr, patch) { overrides[nr] = Object.assign({}, overrides[nr], patch); render(); }
     // Terug te draaien: direct uitvoeren, melding met Ongedaan maken
     function deleteConcept() {
@@ -511,10 +562,58 @@
 
 
     // Klik op een actie in het regelblok (links openen daar zelf, in dit venster)
-    const DOC_ACTIONS = { pick: pickClient, issue: confirmIssue, delete: deleteConcept, archive: toggleArchive };
+    function setQuoteState(to, text) {
+      const nr = current().nr, was = (overrides[nr] || {}).quote;
+      setOv(nr, { quote: to });
+      toast(text, () => setOv(nr, { quote: was }));
+    }
+    function convertQuote() {
+      const c = current(), nr = c.nr, back = location.href, prevRel = c.doc.rel, prevQuote = (overrides[nr] || {}).quote;
+      DOCS["concept-22"] = { kind: "invoice", client: c.doc.client, concept: true };
+      c.doc.rel = [["Omgezet naar", "concept-22"]];
+      overrides[nr] = Object.assign({}, overrides[nr], { quote: "omgezet" });
+      navigate(docUrl("concept-22"), true);
+      toast("Conceptfactuur gemaakt van " + nr, () => { DOCS["concept-22"].gone = true; c.doc.rel = prevRel; overrides[nr].quote = prevQuote; navigate(back, true); });
+    }
+    function duplicateDoc() {
+      const c = current(), id = "concept-23", back = location.href;
+      DOCS[id] = { kind: c.doc.kind === "credit" ? "invoice" : c.doc.kind, client: c.doc.client, concept: true };
+      navigate(docUrl(id), true);
+      toast("Kopie gemaakt als concept", () => { DOCS[id].gone = true; navigate(back, true); });
+    }
+    function copyLink() {
+      const done = () => toast("Link gekopieerd");
+      if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(done, done); else done();
+    }
+    const DOC_ACTIONS = {
+      pick: pickClient, issue: confirmIssue, delete: deleteConcept, archive: toggleArchive,
+      accept: () => setQuoteState("geaccepteerd", current().nr + " geaccepteerd"),
+      reject: () => setQuoteState("afgewezen", current().nr + " afgewezen"),
+      convert: convertQuote, duplicate: duplicateDoc, copylink: copyLink,
+      "open-invoice": () => navigate(docUrl(docPanel.primary.target), true),
+      pdf: () => toast("PDF van " + current().nr + " gedownload"),
+      ubl: () => toast("UBL van " + current().nr + " gedownload"),
+      packing: () => toast("Pakbon van " + current().nr + " gedownload"),
+    };
+    function runAction(id, msg) {
+      const item = panelItems().find((a) => a.id === id);
+      if (id !== "pick" && !item) return;
+      if (item && item.href) { location.href = item.href; return; }
+      if (DOC_ACTIONS[id]) DOC_ACTIONS[id](msg);
+    }
     addEventListener("message", (e) => {
-      if (e.source !== regels.contentWindow || !e.data || e.data.type !== "regelblok:action") return;
-      if (DOC_ACTIONS[e.data.id]) DOC_ACTIONS[e.data.id](e.data);
+      if (e.source !== regels.contentWindow || !e.data) return;
+      if (e.data.type === "regelblok:blocked" && docPanel) docPanel.blocked = !!e.data.blocked;
+      if (e.data.type === "regelblok:action") runAction(e.data.id, e.data);
+    });
+    // Sneltoetsen op dit scherm (in het regelblok vangt het regelblok ze zelf en stuurt ze door)
+    document.addEventListener("keydown", (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || viewMode === "client" || document.querySelector("dialog[open]")) return;
+      if (e.target.closest("input, textarea, select, [contenteditable]")) return;
+      const item = panelItems().find((a) => a.key && a.key.toLowerCase() === e.key.toLowerCase());
+      if (!item || (item.needsLines && docPanel.blocked)) return;
+      e.preventDefault();
+      runAction(item.id);
     });
 
     // Browser-terug/vooruit werkt: de stand staat in het adres

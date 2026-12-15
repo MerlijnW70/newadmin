@@ -137,7 +137,7 @@
       <aside class="totals-sticky min-w-0">
         <div id="totals-card" class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5"></div>
         <!-- Acties van het document (alleen ingesloten): het hostscherm geeft ze door en voert ze uit; niet in de klantweergave -->
-        <div id="doc-actions" hidden class="mt-4 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-3"></div>
+        <div id="doc-actions" hidden class="mt-4 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4"></div>
       </aside>
     </div>
   </main>
@@ -272,7 +272,8 @@
         menuOpen: false,
         baseQuantities: { 0: initialLines[0].quantity },
         errors: {},
-        docActions: []           // acties van het hostscherm (ingesloten)
+        docPanel: null,          // actieblok van het hostscherm (ingesloten)
+        moreOpen: false          // "Meer acties" uitgeklapt
       };
 
       function activeLine() {
@@ -1040,21 +1041,46 @@
         `;
       }
 
+      // Regels die nog niet af zijn (geen omschrijving): Uitgeven wacht daarop
+      const openLines = () => state.lines.map((l, i) => [l, i]).filter(([l]) => l.kind !== 'discount' && !(l.title || '').trim()).map(([, i]) => i);
+      const ICONS = {
+        pdf: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/>',
+        link: '<path stroke-linecap="round" stroke-linejoin="round" d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/>',
+        copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+      };
+      const TONE = { rose: 'bg-rose-500', amber: 'bg-amber-500', emerald: 'bg-emerald-500', indigo: 'bg-indigo-500', slate: 'bg-slate-400' };
+      const kbd = (k) => k ? `<kbd class="ml-auto rounded border border-current/20 px-1.5 text-[0.6875rem] font-medium opacity-60">${escapeHtml(k)}</kbd>` : '';
       function renderDocActions() {
         const box = document.getElementById('doc-actions');
-        const items = state.docActions;
-        box.hidden = !embed.on || state.mode === 'client' || items.length === 0;
+        const p = state.docPanel;
+        box.hidden = !embed.on || state.mode === 'client' || !p;
         if (box.hidden) return;
-        const base = 'w-full h-9 inline-flex items-center justify-center rounded-lg border bg-white px-3 text-[0.875rem] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30';
-        const one = (a) => {
-          const tone = a.danger ? 'border-rose-200 text-rose-600 hover:bg-rose-50' : 'border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900';
-          return a.href
-            ? `<a href="${escapeHtml(a.href)}" target="_top" class="${base} ${tone}">${escapeHtml(a.label)}</a>`
-            : `<button type="button" data-doc-action="${escapeHtml(a.id)}" class="${base} ${tone}">${escapeHtml(a.label)}</button>`;
-        };
-        const main = items.filter((a) => !a.danger), danger = items.filter((a) => a.danger);
-        box.innerHTML = `<div class="flex flex-col gap-2">${main.map(one).join('')}</div>`
-          + (danger.length ? `<div class="mt-3 border-t border-slate-100 pt-3 flex flex-col gap-2">${danger.map(one).join('')}</div>` : '');
+        const open = p.primary && p.primary.needsLines ? openLines() : [];
+        const blocked = open.length > 0;
+        window.parent.postMessage({ type: 'regelblok:blocked', blocked }, '/');
+        const act = (a, cls, inner, attrs = '') => a.href
+          ? `<a href="${escapeHtml(a.href)}" target="_top" class="${cls}"${attrs}>${inner}</a>`
+          : `<button type="button" data-doc-action="${escapeHtml(a.id)}" class="${cls}"${attrs}>${inner}</button>`;
+        const primary = !p.primary ? '' : blocked
+          ? `<button type="button" disabled class="mt-3 w-full h-10 inline-flex items-center rounded-lg bg-slate-100 px-3.5 text-[0.875rem] font-medium text-slate-400 cursor-not-allowed">${escapeHtml(p.primary.label)}${kbd(p.primary.key)}</button>
+             <button type="button" data-goto-line="${open[0]}" class="mt-1.5 text-left text-[0.8125rem] text-slate-600 hover:text-slate-900">Nog ${open.length === 1 ? '1 regel' : open.length + ' regels'} zonder omschrijving · <span class="font-medium underline underline-offset-2">toon</span></button>`
+          : act(p.primary, 'mt-3 w-full h-10 inline-flex items-center rounded-lg bg-slate-900 px-3.5 text-[0.875rem] font-medium text-white hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/30 focus-visible:ring-offset-2', escapeHtml(p.primary.label) + kbd(p.primary.key))
+            + (p.primary.hint ? `<p class="mt-1.5 text-[0.8125rem] text-slate-500">${escapeHtml(p.primary.hint)}</p>` : '');
+        const quick = p.quick.length ? `<div class="mt-3 flex gap-1.5">${p.quick.map((a) => act(a, 'h-9 w-9 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30', `<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">${ICONS[a.icon] || ''}</svg>`, ` title="${escapeHtml(a.label)}${a.key ? ' (' + a.key + ')' : ''}" aria-label="${escapeHtml(a.label)}"`)).join('')}</div>` : '';
+        const groups = p.groups.filter((g) => g.items.length);
+        const more = !groups.length ? '' : `
+          <div class="mt-3 border-t border-slate-100 pt-2">
+            <button type="button" data-more-toggle aria-expanded="${state.moreOpen}" class="flex w-full items-center justify-between rounded-md px-1 py-1.5 text-[0.8125rem] font-medium text-slate-600 hover:text-slate-900">
+              Meer acties
+              <svg class="h-4 w-4 text-slate-400 transition-transform ${state.moreOpen ? 'rotate-180' : ''}" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+            </button>
+            ${state.moreOpen ? groups.map((g) => `
+              ${g.title ? `<p class="mt-2 px-1 text-[0.6875rem] font-medium uppercase tracking-wide text-slate-400">${escapeHtml(g.title)}</p>` : '<div class="mt-2"></div>'}
+              ${g.items.map((a) => act(a, `flex w-full items-center rounded-md px-1 py-1.5 text-left text-[0.875rem] ${a.danger ? 'text-rose-600 hover:bg-rose-50' : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'} focus:outline-none focus-visible:bg-slate-50`, escapeHtml(a.label) + kbd(a.key))).join('')}`).join('') : ''}
+          </div>`;
+        box.innerHTML = `
+          <p class="flex items-center gap-2 text-[0.875rem] font-medium text-slate-800"><span class="h-2 w-2 shrink-0 rounded-full ${TONE[p.tone] || TONE.slate}" aria-hidden="true"></span>${escapeHtml(p.note)}</p>
+          ${primary}${quick}${more}`;
       }
 
       function renderTotalsCard() {
@@ -1565,7 +1591,9 @@
 
         if (titleInput) {
           titleInput.addEventListener('input', () => {
+            const was = !(l.title || '').trim();
             l.title = titleInput.value;
+            if (was !== !l.title.trim()) renderDocActions();
           });
         }
 
@@ -1890,15 +1918,29 @@
         // Acties van het hostscherm: tonen onder het overzicht; een klik gaat terug naar het hostscherm
         window.addEventListener('message', (e) => {
           if (e.source !== window.parent || !e.data || e.data.type !== 'regelblok:actions') return;
-          state.docActions = Array.isArray(e.data.items) ? e.data.items : [];
+          state.docPanel = e.data.panel || null;
           picker.choices = Array.isArray(e.data.clients) ? e.data.clients : [];
           if (!picker.choices.length) picker.open = false;
           renderDocActions();
           renderClientCard();
         });
         document.getElementById('doc-actions').addEventListener('click', (e) => {
+          if (e.target.closest('[data-more-toggle]')) { state.moreOpen = !state.moreOpen; renderDocActions(); document.querySelector('[data-more-toggle]')?.focus(); return; }
+          const g = e.target.closest('[data-goto-line]');
+          if (g) { state.activeIdx = +g.dataset.gotoLine; state.menuOpen = false; renderAll('input-title'); return; }
           const b = e.target.closest('[data-doc-action]');
           if (b) window.parent.postMessage({ type: 'regelblok:action', id: b.dataset.docAction }, '/');
+        });
+        // Sneltoetsen van het actieblok ook als de focus in het regelblok staat (niet tijdens typen)
+        document.addEventListener('keydown', (e) => {
+          const p = state.docPanel;
+          if (!embed.on || !p || state.mode === 'client' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+          if (e.target.closest('input, textarea, select, [contenteditable]')) return;
+          const all = [p.primary, ...p.quick, ...p.groups.flatMap((x) => x.items)].filter(Boolean);
+          const a = all.find((x) => x.key && x.key.toLowerCase() === e.key.toLowerCase());
+          if (!a || (a.needsLines && openLines().length)) return;
+          e.preventDefault();
+          window.parent.postMessage({ type: 'regelblok:action', id: a.id }, '/');
         });
 
         // Klant gekozen of gewisseld op het hostscherm: alleen de klantbalk verandert, de regels blijven staan
