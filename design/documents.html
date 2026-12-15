@@ -129,12 +129,20 @@
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
         <!-- Facturen en offertes: één groot zoekveld (blijft staan tijdens scrollen), daaronder één blok met de lijst.
              Bovenin het blok de soort-filter (één keuze), daaronder de sorteerbare kolomkoppen; 50 regels per pagina, sorteren en zoeken werken op de hele set
-             (in de echte app op de server). Naast het zoekveld: Nieuwe offerte (opent een lege offerte) of Nieuwe factuur (#nieuwe-factuur: eerst de klant kiezen). -->
+             (in de echte app op de server). Naast het zoekveld: Nieuwe offerte (opent een lege offerte) of Nieuwe factuur (#nieuwe-factuur: eerst de klant kiezen).
+             Slim zoeken herkent jaar, maand, kwartaal, "deze maand"/"vorig jaar" en bedragen (>1000, <500, 500-2000); wat herkend is staat rechts in de filterrij,
+             met × om het weg te halen. Elke regel heeft rechts ⋮ met de acties die bij soort en status passen. -->
         <div id="search-bar" class="sticky z-[6] -mx-4 sm:-mx-8 xl:-mx-12 -mt-6 px-4 sm:px-8 xl:px-12 pt-6 pb-4 bg-[#F8FAFC] flex items-center gap-3" style="top: var(--hdr-h, 3.5rem)">
           <div class="relative w-full max-w-xl">
             <label for="doc-search" class="sr-only" data-search-label>Zoek een factuur</label>
             <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-[1.125rem] w-[1.125rem] text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
-            <input id="doc-search" type="search" autocomplete="off" spellcheck="false" placeholder="Zoek factuur…" class="w-full h-10 rounded-lg border border-slate-300 bg-white pl-10 pr-3 text-[0.9375rem] text-slate-900 shadow-sm placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+            <input id="doc-search" type="search" autocomplete="off" spellcheck="false" aria-describedby="search-hint" placeholder="Zoek factuur…" class="w-full h-10 rounded-lg border border-slate-300 bg-white pl-10 pr-3 text-[0.9375rem] text-slate-900 shadow-sm placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+            <!-- Slim zoeken: alleen zichtbaar bij een leeg, actief zoekveld; een voorbeeld klikken zet het in het zoekveld -->
+            <div id="search-hint" hidden class="absolute left-0 right-0 top-full z-20 mt-1 rounded-xl border border-slate-200 bg-white p-3 text-[0.8125rem] text-slate-600 shadow-lg">
+              <p class="mb-2 font-medium text-slate-700">Slim zoeken</p>
+              <div id="search-examples" class="flex flex-wrap gap-1.5"></div>
+              <p class="mt-2.5 text-slate-500">Combineer gerust, bijvoorbeeld <span class="font-medium text-slate-700">noord 2025 &gt;1000</span>.</p>
+            </div>
           </div>
           <a id="create-doc" href="document.html?van=offertes&amp;soort=offertes&amp;nieuw=offerte" class="shrink-0 inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span data-create-label>Nieuwe offerte</span></a>
         </div>
@@ -144,8 +152,9 @@
           <div id="doc-head" style="top: calc(var(--hdr-h, 3.5rem) + var(--search-h, 5rem))" class="sticky z-[5] rounded-t-xl bg-white">
             <div class="flex min-h-[3.75rem] flex-wrap items-center gap-x-4 gap-y-3 border-b border-slate-200 px-5 py-2">
               <div id="doc-chips" class="flex flex-wrap items-center gap-0.5 rounded-lg bg-slate-100 p-1" role="group" aria-label="Soort"></div>
+              <div id="search-parts" class="ml-auto flex flex-wrap items-center gap-1.5" aria-label="Herkend in de zoekopdracht"></div>
             </div>
-            <div id="doc-cols" role="row" class="hidden md:grid grid-cols-[minmax(8rem,0.8fr)_minmax(0,2.2fr)_minmax(7rem,0.6fr)_minmax(7rem,0.6fr)_minmax(8rem,0.7fr)_minmax(10rem,0.9fr)] gap-x-6 px-5 py-2.5 border-b border-slate-100 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400"></div>
+            <div id="doc-cols" role="row" class="hidden md:grid grid-cols-[minmax(8rem,0.8fr)_minmax(0,2.2fr)_minmax(7rem,0.6fr)_minmax(7rem,0.6fr)_minmax(8rem,0.7fr)_minmax(10rem,0.9fr)_2rem] gap-x-6 px-5 py-2.5 border-b border-slate-100 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400"></div>
           </div>
           <ul id="doc-list" aria-label="Facturen" class="divide-y divide-slate-100 text-[0.875rem]"></ul>
           <p id="empty" hidden class="px-5 py-12 text-center text-[0.9375rem] text-slate-600"></p>
@@ -195,6 +204,16 @@
       </div>
     </div>
   </div>
+  <!-- Acties per document (⋮ op een regel): één menu, geplaatst bij de knop; Escape of ernaast klikken sluit -->
+  <div id="row-menu" role="menu" hidden class="fixed z-30 w-56 rounded-xl border border-slate-200 bg-white py-1.5 text-[0.875rem] shadow-lg"></div>
+
+  <!-- Melding met "Ongedaan maken": linksonder naast de zijbalk, verdwijnt na 6 seconden; Escape sluit -->
+  <div id="toast" role="status" aria-live="polite" class="!hidden fixed bottom-6 left-4 lg:left-[16rem] z-40 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-lg border border-slate-200 bg-white py-2 pl-4 pr-2 text-[0.875rem] text-slate-700 shadow-lg">
+    <span id="toast-text" class="min-w-0"></span>
+    <button type="button" id="toast-undo" class="inline-flex h-9 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Ongedaan maken</button>
+    <button type="button" id="toast-close" class="h-9 w-9 shrink-0 rounded-lg text-[1.125rem] leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Melding sluiten (Escape)" title="Sluiten (Escape)">×</button>
+  </div>
+
   <script>
     // Actief menu-item volgt document.body.dataset.nav; een scherm dat dit later wijzigt (parameter of #) roept markNav() opnieuw aan
     function markNav() {
@@ -396,11 +415,67 @@
       if (!hayCache.has(d)) hayCache.set(d, [d.no || "concept", d.client, fdate(d.date), fdate(d.due), eur(d.amount), String(Math.abs(d.amount)), STATUS[d.st][1](d)].join(" ").toLowerCase());
       return hayCache.get(d);
     };
-    const matches = (d) => !q || q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay(d).includes(w));
+
+    // ---- Slim zoeken: jaar, maand, kwartaal, relatieve periode en bedrag worden herkend; de rest zoekt in de tekst ----
+    // Periodes gelden voor de documentdatum; een maand of kwartaal zonder jaar is van dit jaar. Bedragen zonder teken (credit telt als bedrag).
+    const MONTH_IX = { jan: 0, januari: 0, feb: 1, februari: 1, mrt: 2, maart: 2, apr: 3, april: 3, mei: 4, jun: 5, juni: 5, jul: 6, juli: 6, aug: 7, augustus: 7, sep: 8, sept: 8, september: 8, okt: 9, oktober: 9, nov: 10, november: 10, dec: 11, december: 11 };
+    const MONTH_NAME = ["Januari", "Februari", "Maart", "April", "Mei", "Juni", "Juli", "Augustus", "September", "Oktober", "November", "December"];
+    const RELATIVE = [["deze maand", "m", 0], ["vorige maand", "m", -1], ["dit kwartaal", "q", 0], ["vorig kwartaal", "q", -1], ["dit jaar", "y", 0], ["vorig jaar", "y", -1]];
+    const iso = (y, m, d) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const monthRange = (y, m) => [iso(y, m, 1), iso(y, m, new Date(Date.UTC(y, m + 1, 0)).getUTCDate())];
+    const amountOf = (t) => { const v = t.replace(/[€\s]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."); return /^\d+(\.\d+)?$/.test(v) ? +v : null; };
+    const euro0 = (n) => "€ " + n.toLocaleString("nl-NL", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+    function parseQuery(raw) {
+      let rest = " " + raw.toLowerCase().replace(/([<>]=?|€)\s+/g, "$1").replace(/(\d)\s*-\s*(?=€?\d)/g, "$1-") + " ";
+      const parts = [], conds = [];
+      const [ty, tm] = [+TODAY.slice(0, 4), +TODAY.slice(5, 7) - 1];
+      for (const [phrase, unit, delta] of RELATIVE) {
+        if (!rest.includes(" " + phrase + " ")) continue;
+        rest = rest.replace(" " + phrase + " ", " ");
+        let from, to;
+        if (unit === "m") { const d = new Date(Date.UTC(ty, tm + delta, 1)); [from, to] = monthRange(d.getUTCFullYear(), d.getUTCMonth()); }
+        if (unit === "q") { const q0 = Math.floor(tm / 3) + delta, y = ty + Math.floor(q0 / 4), qq = ((q0 % 4) + 4) % 4; from = monthRange(y, qq * 3)[0]; to = monthRange(y, qq * 3 + 2)[1]; }
+        if (unit === "y") { from = iso(ty + delta, 0, 1); to = iso(ty + delta, 11, 31); }
+        parts.push({ label: phrase[0].toUpperCase() + phrase.slice(1), title: `${fdate(from)} – ${fdate(to)}`, tokens: [phrase] });
+        conds.push((d) => d.date >= from && d.date <= to);
+      }
+      let year = null, month = null, quarter = null;
+      const yearTok = [], periodTok = [], words = [];
+      for (const t of rest.split(/\s+/).filter(Boolean)) {
+        let m;
+        if (/^(19|20)\d{2}$/.test(t)) { year = +t; yearTok.push(t); }
+        else if (t in MONTH_IX) { month = MONTH_IX[t]; periodTok.push(t); }
+        else if ((m = t.match(/^(?:q|kw)([1-4])$/))) { quarter = +m[1] - 1; periodTok.push(t); }
+        else if ((m = t.match(/^([<>])(=?)(.+)$/)) && amountOf(m[3]) !== null) {
+          const v = amountOf(m[3]);
+          parts.push({ label: (m[1] === ">" ? "Vanaf " : "Tot ") + euro0(v), tokens: [t] });
+          conds.push(m[1] === ">" ? (d) => Math.abs(d.amount) >= v : (d) => Math.abs(d.amount) <= v);
+        }
+        else if ((m = t.match(/^(€?[\d.,]+)-(€?[\d.,]+)$/)) && amountOf(m[1]) !== null && amountOf(m[2]) !== null) {
+          const lo = Math.min(amountOf(m[1]), amountOf(m[2])), hi = Math.max(amountOf(m[1]), amountOf(m[2]));
+          parts.push({ label: `${euro0(lo)} – ${euro0(hi)}`, tokens: [t] });
+          conds.push((d) => Math.abs(d.amount) >= lo && Math.abs(d.amount) <= hi);
+        }
+        else words.push(t);
+      }
+      if (year !== null || month !== null || quarter !== null) {
+        const y = year ?? ty;
+        let from = iso(y, 0, 1), to = iso(y, 11, 31), label = "Jaar " + y;
+        if (month !== null) { [from, to] = monthRange(y, month); label = `${MONTH_NAME[month]} ${y}`; }
+        else if (quarter !== null) { from = monthRange(y, quarter * 3)[0]; to = monthRange(y, quarter * 3 + 2)[1]; label = `Q${quarter + 1} ${y}`; }
+        parts.unshift({ label, title: `${fdate(from)} – ${fdate(to)}`, tokens: [...periodTok, ...yearTok] });
+        conds.push((d) => d.date >= from && d.date <= to);
+      }
+      conds.push((d) => words.every((w) => hay(d).includes(w)));
+      return { parts, test: (d) => conds.every((c) => c(d)) };
+    }
+    let parsed = parseQuery(q);
+    const matches = (d) => !q || parsed.test(d);
     const OWN = DOCS.filter((d) => d.kind === S.kind);
+    const removeTokens = (tokens) => tokens.reduce((acc, t) => acc.replace(new RegExp("(^|\\s)" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+") + "(?=\\s|$)", "i"), " "), q).replace(/\s+/g, " ").trim();
     function rowsNow() {
       const col = COLS.find((c) => c.key === sortKey);
-      return OWN.filter((d) => (filter === "alle" || d.st === filter) && matches(d)).sort((a, b) => {
+      return OWN.filter((d) => !d.gone && (filter === "alle" || d.st === filter) && matches(d)).sort((a, b) => {
         const va = col.get(a), vb = col.get(b);
         const diff = typeof va === "number" ? va - vb : String(va).localeCompare(String(vb), "nl", { numeric: true });
         return diff * sortDir || b.date.localeCompare(a.date) || String(b.no).localeCompare(String(a.no), "nl", { numeric: true });
@@ -416,7 +491,7 @@
     }
     const docHref = (d) => { const s = state(); s.set("van", soortKey); s.set("nr", d.no || d.key); return "document.html?" + s; };
     const SORT_ICON = `<svg data-sort-icon class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg>`;
-    const GRID = "grid grid-cols-2 gap-x-6 gap-y-1 md:grid-cols-[minmax(8rem,0.8fr)_minmax(0,2.2fr)_minmax(7rem,0.6fr)_minmax(7rem,0.6fr)_minmax(8rem,0.7fr)_minmax(10rem,0.9fr)]";
+    const GRID = "grid grid-cols-2 gap-x-6 gap-y-1 md:grid-cols-[minmax(8rem,0.8fr)_minmax(0,2.2fr)_minmax(7rem,0.6fr)_minmax(7rem,0.6fr)_minmax(8rem,0.7fr)_minmax(10rem,0.9fr)_2rem]";
 
     function render() {
       document.getElementById("doc-chips").innerHTML = S.filters.map(([k, t]) => {
@@ -426,23 +501,26 @@
       document.getElementById("doc-cols").innerHTML = COLS.map((c) => {
         const on = c.key === sortKey;
         return `<span role="columnheader" aria-sort="${on ? (sortDir > 0 ? "ascending" : "descending") : "none"}" class="${c.right ? "text-right" : ""}"><button type="button" data-sort="${c.key}" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700 ${on ? "text-slate-700" : ""}">${c.label}${SORT_ICON.replace('class="h-3.5 w-3.5"', `class="h-3.5 w-3.5 ${on ? "text-indigo-600" : "opacity-0 group-hover/sort:opacity-60"}"${on && sortDir < 0 ? ' style="transform: rotate(180deg)"' : ""}`)}</button></span>`;
-      }).join("");
+      }).join("") + `<span aria-hidden="true"></span>`;
+      document.getElementById("search-parts").innerHTML = parsed.parts.map((pt, i) => `<span class="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-[0.75rem] font-medium text-slate-700"${pt.title ? ` title="${esc(pt.title)}"` : ""}><span class="px-2.5 py-1 tabular-nums">${esc(pt.label)}</span><button type="button" data-part="${i}" aria-label="${esc(pt.label)} weghalen uit de zoekopdracht" class="border-l border-slate-200/80 px-1.5 py-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600">×</button></span>`).join("");
       const rows = rowsNow();
       const pages = Math.max(1, Math.ceil(rows.length / PAGE));
       page = Math.min(page, pages - 1);
       const slice = rows.slice(page * PAGE, page * PAGE + PAGE);
-      document.getElementById("doc-list").innerHTML = slice.map((d) => {
+      shown = slice;
+      document.getElementById("doc-list").innerHTML = slice.map((d, i) => {
         const [pill, text] = STATUS[d.st];
         const lateDue = d.st === "te-laat";
         const dueCls = lateDue ? "text-rose-600 font-medium" : d.due && (d.st === "openstaand" || d.st === "verstuurd") ? "text-slate-600" : "text-slate-400";
-        return `<li><a href="${esc(docHref(d))}" class="${GRID} px-5 py-3 hover:bg-slate-50 focus:outline-none focus-visible:bg-slate-50">
+        return `<li class="relative"><a href="${esc(docHref(d))}" class="${GRID} py-3 pl-5 pr-14 md:pr-5 hover:bg-slate-50 focus:outline-none focus-visible:bg-slate-50">
           <span class="truncate tabular-nums ${d.no ? "font-medium text-slate-900" : "italic text-slate-500"}">${d.no || "Concept"}</span>
           <span class="truncate text-slate-700">${esc(d.client)}</span>
           <span class="hidden md:block tabular-nums text-slate-600">${fdate(d.date)}</span>
           <span class="hidden md:block tabular-nums ${dueCls}">${d.due ? fdate(d.due) : "—"}</span>
           <span class="text-right tabular-nums font-semibold ${d.amount < 0 ? "text-rose-600" : "text-slate-900"}">${eur(d.amount)}</span>
           <span class="truncate"><span class="rounded-full px-2 py-0.5 text-[0.75rem] font-medium ${pill}">${text(d)}</span>${d.note ? ` <span class="ml-1 text-[0.75rem] text-rose-600">${esc(d.note)}</span>` : ""}</span>
-        </a></li>`;
+          <span class="hidden md:block" aria-hidden="true"></span>
+        </a><button type="button" data-row-menu="${i}" aria-haspopup="menu" aria-expanded="false" aria-label="Acties voor ${esc(d.no || "concept")} · ${esc(d.client)}" class="absolute right-4 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 aria-expanded:bg-slate-100 aria-expanded:text-slate-700"><svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="10" cy="4" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="10" cy="16" r="1.6"/></svg></button></li>`;
       }).join("");
       const empty = document.getElementById("empty");
       empty.hidden = rows.length > 0;
@@ -463,7 +541,123 @@
       page = 0; render();
       document.querySelector(`[data-sort="${col.key}"]`).focus();
     });
-    search.addEventListener("input", () => { q = search.value.trim(); page = 0; render(); });
+    const EXAMPLES = ["2025", "maart", "q3 2025", "deze maand", "vorig jaar", ">1000", "<500", "500-2000", "te laat"];
+    document.getElementById("search-examples").innerHTML = EXAMPLES.map((x) => `<button type="button" data-example="${esc(x)}" class="inline-flex h-7 items-center rounded-md border border-slate-200 bg-white px-2 text-[0.8125rem] text-slate-700 hover:border-slate-300 hover:bg-slate-50">${esc(x)}</button>`).join("");
+    const hint = document.getElementById("search-hint");
+    const showHint = () => { hint.hidden = !(document.activeElement === search && !search.value.trim()); };
+    function setQuery(v) { q = v; search.value = v; parsed = parseQuery(q); page = 0; render(); showHint(); }
+    search.addEventListener("input", () => { q = search.value.trim(); parsed = parseQuery(q); page = 0; render(); showHint(); });
+    search.addEventListener("focus", showHint);
+    search.addEventListener("blur", () => { hint.hidden = true; });
+    search.addEventListener("keydown", (e) => { if (e.key === "Escape" && !hint.hidden) { hint.hidden = true; e.stopPropagation(); } });
+    hint.addEventListener("mousedown", (e) => e.preventDefault());
+    hint.addEventListener("click", (e) => { const b = e.target.closest("[data-example]"); if (b) setQuery((q + " " + b.dataset.example).trim()); });
+    document.getElementById("search-parts").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-part]"); if (!b) return;
+      setQuery(removeTokens(parsed.parts[+b.dataset.part].tokens));
+      search.focus();
+    });
+
+    // ---- Acties per document (⋮): wat kan, hangt af van soort en status; terug te draaien acties krijgen Ongedaan maken ----
+    let shown = [];
+    function menuItems(d) {
+      const qs = new URLSearchParams({ van: soortKey, nr: d.no || d.key }).toString();
+      const open = { label: "Openen", href: docHref(d) };
+      const pdf = { label: "PDF downloaden", act: "pdf" }, dup = { label: "Dupliceren", act: "dup" }, arch = { label: "Archiveren", act: "archive" };
+      if (d.st === "concept") return [open, dup, null, { label: "Verwijderen", act: "delete", danger: true }];
+      if (S.kind === "factuur") {
+        if (d.st === "openstaand" || d.st === "te-laat") return [open, { label: d.st === "te-laat" ? "Herinnering sturen" : "Versturen", href: "document-send.html?" + qs }, { label: "Betaling registreren", href: "document-payment.html?" + qs }, pdf, dup, null, { label: "Creditnota", href: "document-payment.html?" + qs + "#credit", danger: true }];
+        if (d.st === "betaald") return [open, pdf, dup, arch];
+        return [open, pdf, arch];
+      }
+      if (d.st === "verstuurd") return [open, { label: "Opnieuw versturen", href: "document-send.html?" + qs }, { label: "Accepteren", act: "accept" }, { label: "Afwijzen", act: "reject" }, pdf, dup];
+      if (d.st === "geaccepteerd") return [open, ...(d.converted ? [] : [{ label: "Omzetten naar factuur", act: "convert" }]), pdf, dup, arch];
+      return [open, pdf, dup, arch];
+    }
+    const rowMenu = document.getElementById("row-menu");
+    let rowMenuFor = null, rowMenuBtn = null;
+    function closeMenu(refocus) {
+      if (rowMenu.hidden) return;
+      rowMenu.hidden = true;
+      if (rowMenuBtn) { rowMenuBtn.setAttribute("aria-expanded", "false"); if (refocus) rowMenuBtn.focus(); }
+      rowMenuFor = rowMenuBtn = null;
+    }
+    function openMenu(btn, d) {
+      closeMenu(false);
+      rowMenuFor = d; rowMenuBtn = btn;
+      const ITEM = "flex w-full items-center px-3 py-1.5 text-left focus:outline-none";
+      rowMenu.innerHTML = menuItems(d).map((it, i) => !it ? `<div role="separator" class="my-1 border-t border-slate-100"></div>`
+        : it.href ? `<a role="menuitem" tabindex="-1" href="${esc(it.href)}" class="${ITEM} ${it.danger ? "text-rose-600 hover:bg-rose-50 focus:bg-rose-50" : "text-slate-700 hover:bg-slate-50 focus:bg-slate-50"}">${esc(it.label)}</a>`
+        : `<button type="button" role="menuitem" tabindex="-1" data-act="${it.act}" class="${ITEM} ${it.danger ? "text-rose-600 hover:bg-rose-50 focus:bg-rose-50" : "text-slate-700 hover:bg-slate-50 focus:bg-slate-50"}">${esc(it.label)}</button>`).join("");
+      rowMenu.setAttribute("aria-label", "Acties voor " + (d.no || "concept"));
+      rowMenu.hidden = false;
+      const r = btn.getBoundingClientRect(), h = rowMenu.offsetHeight, w = rowMenu.offsetWidth;
+      rowMenu.style.left = Math.max(8, r.right - w) + "px";
+      rowMenu.style.top = (r.bottom + 4 + h > innerHeight - 8 ? Math.max(8, r.top - 4 - h) : r.bottom + 4) + "px";
+      btn.setAttribute("aria-expanded", "true");
+      rowMenu.querySelector('[role="menuitem"]').focus();
+    }
+    document.getElementById("doc-list").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-row-menu]"); if (!b) return;
+      const d = shown[+b.dataset.rowMenu];
+      if (rowMenuFor === d) closeMenu(true); else openMenu(b, d);
+    });
+    rowMenu.addEventListener("keydown", (e) => {
+      const items = [...rowMenu.querySelectorAll('[role="menuitem"]')], i = items.indexOf(document.activeElement);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus(); }
+      else if (e.key === "Home" || e.key === "End") { e.preventDefault(); items[e.key === "Home" ? 0 : items.length - 1].focus(); }
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeMenu(true); }
+      else if (e.key === "Tab") closeMenu(false);
+    });
+    document.addEventListener("mousedown", (e) => { if (!rowMenu.hidden && !rowMenu.contains(e.target) && !e.target.closest("[data-row-menu]")) closeMenu(false); });
+    addEventListener("scroll", () => closeMenu(false), { passive: true });
+    addEventListener("resize", () => closeMenu(false));
+    function changed(d) { hayCache.delete(d); render(); }
+    let copyNr = 30;
+    const ACTIONS = {
+      pdf: (d) => toast(`PDF van ${d.no} gedownload`),
+      dup: (d) => {
+        const copy = { kind: d.kind, no: "", key: "concept-" + ++copyNr, client: d.client, date: TODAY, amount: Math.abs(d.amount), st: "concept" };
+        OWN.unshift(copy); changed(copy);
+        toast("Kopie gemaakt als concept", () => { copy.gone = true; changed(copy); });
+      },
+      delete: (d) => { d.gone = true; changed(d); toast("Concept verwijderd", () => { d.gone = false; changed(d); }); },
+      archive: (d) => { d.gone = true; changed(d); toast(`${d.no} gearchiveerd`, () => { d.gone = false; changed(d); }); },
+      accept: (d) => { d.st = "geaccepteerd"; changed(d); toast(`${d.no} geaccepteerd`, () => { d.st = "verstuurd"; changed(d); }); },
+      reject: (d) => { d.st = "afgewezen"; changed(d); toast(`${d.no} afgewezen`, () => { d.st = "verstuurd"; changed(d); }); },
+      convert: (d) => {
+        const inv = { kind: "factuur", no: "", key: "concept-" + ++copyNr, client: d.client, date: TODAY, amount: Math.abs(d.amount), st: "concept" };
+        DOCS.unshift(inv); d.converted = true; changed(d);
+        toast(`Concept-factuur gemaakt van ${d.no}`, () => { inv.gone = true; d.converted = false; changed(d); });
+      },
+    };
+    rowMenu.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-act]"); if (!b) return;
+      const d = rowMenuFor; closeMenu(false);
+      ACTIONS[b.dataset.act](d);
+    });
+
+    // ---- Melding met "Ongedaan maken" ----
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null, toastUndo = null;
+    const showEl = (el, on) => el.classList.toggle("!hidden", !on);
+    function toast(text, undo) {
+      document.getElementById("toast-text").textContent = text;
+      toastUndo = undo || null;
+      showEl(document.getElementById("toast-undo"), !!undo);
+      const collapsed = document.querySelector("[data-frame]").hasAttribute("data-collapsed");
+      toastEl.classList.toggle("lg:left-[16rem]", !collapsed);
+      toastEl.classList.toggle("lg:left-[5rem]", collapsed);
+      showEl(toastEl, true);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(hideToast, 6000);
+    }
+    function hideToast() { clearTimeout(toastTimer); showEl(toastEl, false); toastUndo = null; }
+    toastEl.addEventListener("mouseenter", () => clearTimeout(toastTimer));
+    toastEl.addEventListener("mouseleave", () => { if (!toastEl.classList.contains("!hidden")) toastTimer = setTimeout(hideToast, 6000); });
+    document.getElementById("toast-undo").addEventListener("click", () => { const u = toastUndo; hideToast(); if (u) u(); });
+    document.getElementById("toast-close").addEventListener("click", hideToast);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && rowMenu.hidden && !toastEl.classList.contains("!hidden")) hideToast(); });
     document.getElementById("pager").addEventListener("click", (e) => { const b = e.target.closest("[data-page-step]"); if (b && !b.disabled) goPage(page + +b.dataset.pageStep); });
     document.addEventListener("keydown", (e) => {
       if (e.target.closest && e.target.closest("textarea, select, [contenteditable]")) return;
