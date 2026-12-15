@@ -406,7 +406,7 @@
       const carry = (page, hash) => page + location.search + (hash ? "#" + hash : "");
       const payable = !!d && d.kind === "invoice" && !ov.paid;
       docActions = deleted ? []
-        : s === "nieuw" ? [{ id: "pick", label: "Klant kiezen" }]
+        : s === "nieuw" ? []
         : s === "concept" ? [{ id: "issue", label: "Uitgeven" }, { id: "delete", label: "Verwijderen", danger: true }]
         : s === "uitgegeven" ? [
           { id: "send", label: "Versturen", href: carry("document-send.html") },
@@ -427,7 +427,9 @@
     // De acties gaan naar het regelblok (ook opnieuw zodra het geladen is); een klik daar komt hier terug als regelblok:action
     let docActions = [];
     function sendActions() {
-      if (regels.contentWindow) regels.contentWindow.postMessage({ type: "regelblok:actions", items: docActions }, "/");
+      // Zonder klant (nieuw document) krijgt het regelblok de klanten om uit te kiezen (gearchiveerde niet)
+      const clients = current().nieuw ? Object.entries(CLIENTS).filter(([, v]) => !v.archived).map(([id, v]) => ({ id, name: v.name })) : [];
+      if (regels.contentWindow) regels.contentWindow.postMessage({ type: "regelblok:actions", items: docActions, clients }, "/");
     }
 
     // ---- Melding met "Ongedaan maken" (herbruikbaar): toast(tekst, ongedaan) ----
@@ -467,13 +469,15 @@
       setOv(nr, { archived: !was });
       toast(was ? "Teruggehaald uit archief" : "Gearchiveerd", () => setOv(nr, { archived: was }));
     }
-    // Nieuw document: eerst een klant kiezen (demo: Testbedrijf Noord BV); daarna Klanten / klant / Concept
-    function pickClient() {
+    // Nieuw document: eerst een klant kiezen (bovenin het regelblok); daarna Klanten / klant / Concept
+    function pickClient(msg) {
+      const key = msg && CLIENTS[msg.client] ? msg.client : null;
+      if (!key) return;
       const c = current(), id = c.nieuw === "offerte" ? "concept-21" : "concept-20";
-      DOCS[id] = { kind: c.nieuw === "offerte" ? "quote" : "invoice", client: "noord", concept: true, fresh: true };
+      DOCS[id] = { kind: c.nieuw === "offerte" ? "quote" : "invoice", client: key, concept: true, fresh: true };
       const back = location.href;
       navigate(docUrl(id), true);
-      toast("Klant gekozen: Testbedrijf Noord BV", () => { DOCS[id].gone = true; navigate(back, true); });
+      toast("Klant gekozen: " + CLIENTS[key].name, () => { DOCS[id].gone = true; navigate(back, true); });
     }
     // Onomkeerbaar: uitgeven (nummer wordt toegekend) na één bevestiging
     const issueDialog = $("issue-dialog");
@@ -492,7 +496,7 @@
     const DOC_ACTIONS = { pick: pickClient, issue: confirmIssue, delete: deleteConcept, archive: toggleArchive };
     addEventListener("message", (e) => {
       if (e.source !== regels.contentWindow || !e.data || e.data.type !== "regelblok:action") return;
-      if (DOC_ACTIONS[e.data.id]) DOC_ACTIONS[e.data.id]();
+      if (DOC_ACTIONS[e.data.id]) DOC_ACTIONS[e.data.id](e.data);
     });
 
     // Browser-terug/vooruit werkt: de stand staat in het adres

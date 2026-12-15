@@ -1221,7 +1221,9 @@
         },
         draft: null
       };
-      if (embed.on && embed.client) client.data.name = embed.client;
+      // Ingesloten zonder klant (nieuw document): nog geen klant, de balk toont "Kies klant"
+      if (embed.on) client.data = embed.client ? { ...client.data, name: embed.client } : null;
+      const picker = { open: false, query: '', choices: [] }; // keuzes komen van het hostscherm
 
       function documentLabelDefault() {
         return state.docType === 'quote'
@@ -1264,6 +1266,39 @@
         if (!host) return;
         const d = client.data;
         const doc = documentLabel();
+        const docLabel = `
+            <span class="flex items-baseline gap-1.5 whitespace-nowrap">
+              <span class="text-[0.75rem] font-medium text-slate-400">${doc.kind}</span>
+              <span class="text-[0.875rem] font-semibold tabular-nums text-slate-900">${doc.number}</span>
+            </span>`;
+        if (!d) {
+          const q = picker.query.trim().toLowerCase();
+          const list = picker.choices.filter((c) => !q || c.name.toLowerCase().includes(q));
+          host.innerHTML = `
+            <div class="relative bg-white rounded-2xl border border-slate-200/90 shadow-sm">
+              <div class="flex items-center gap-3 px-4 h-12">
+                <span class="min-w-0 flex-1">
+                  <button type="button" data-client-pick aria-haspopup="dialog" aria-expanded="${picker.open}" class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">
+                    Kies klant
+                    <svg class="h-4 w-4 text-slate-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd" /></svg>
+                  </button>
+                </span>
+                ${docLabel}
+              </div>
+              ${picker.open ? `
+                <div role="dialog" aria-label="Klant kiezen" class="absolute left-3 top-12 z-40 w-[min(24rem,calc(100%-1.5rem))] rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
+                  <input id="client-pick-search" type="search" autocomplete="off" value="${escapeHtml(picker.query)}" placeholder="Zoek klant…" aria-label="Zoek klant" class="w-full h-9 rounded-md border border-slate-200 px-3 text-[0.875rem] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+                  <ul class="mt-1.5 max-h-64 overflow-y-auto" role="listbox" aria-label="Klanten">
+                    ${list.length ? list.map((c) => `<li><button type="button" role="option" data-client-choice="${escapeHtml(c.id)}" class="w-full truncate rounded-md px-2.5 py-2 text-left text-[0.875rem] text-slate-800 hover:bg-slate-50 focus:bg-slate-50 focus:outline-none" title="${escapeHtml(c.name)}">${escapeHtml(c.name)}</button></li>`).join('')
+                      : '<li class="px-2.5 py-2 text-[0.875rem] text-slate-500">Geen klant gevonden.</li>'}
+                  </ul>
+                  <div class="mt-1 border-t border-slate-100 pt-1.5">
+                    <a href="clients.html#nieuwe-klant" target="_top" class="inline-flex px-2.5 py-1.5 text-[0.8125rem] font-medium text-slate-600 hover:text-slate-900">+ Nieuwe klant</a>
+                  </div>
+                </div>` : ''}
+            </div>`;
+          return;
+        }
         const summary = `
           <button type="button" data-client-toggle aria-expanded="${client.open}"
             class="w-full flex items-center gap-3 px-4 h-12 text-left rounded-2xl hover:bg-slate-50/80 transition-colors">
@@ -1271,10 +1306,7 @@
               <span class="truncate text-[0.875rem] font-semibold text-slate-900">${escapeHtml(d.name)}</span>
             </span>
             ${client.saved ? '<span class="text-[0.75rem] font-medium text-emerald-700">Opgeslagen</span>' : ''}
-            <span class="flex items-baseline gap-1.5 whitespace-nowrap">
-              <span class="text-[0.75rem] font-medium text-slate-400">${doc.kind}</span>
-              <span class="text-[0.875rem] font-semibold tabular-nums text-slate-900">${doc.number}</span>
-            </span>
+            ${docLabel}
             <svg class="h-4 w-4 text-slate-400 transition-transform ${client.open ? 'rotate-180' : ''}" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
               <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
             </svg>
@@ -1312,7 +1344,25 @@
       function bindClientCard() {
         const host = document.getElementById('client-card');
         if (!host) return;
+        const closePicker = (refocus) => {
+          picker.open = false; picker.query = '';
+          renderClientCard();
+          if (refocus) host.querySelector('[data-client-pick]')?.focus();
+        };
         host.addEventListener('click', (e) => {
+          if (e.target.closest('[data-client-pick]')) {
+            if (picker.open) { closePicker(true); return; }
+            picker.open = true;
+            renderClientCard();
+            host.querySelector('#client-pick-search')?.focus();
+            return;
+          }
+          const choice = e.target.closest('[data-client-choice]');
+          if (choice) {
+            window.parent.postMessage({ type: 'regelblok:action', id: 'pick', client: choice.dataset.clientChoice }, '/');
+            closePicker(false);
+            return;
+          }
           if (e.target.closest('[data-client-toggle]')) {
             client.open = !client.open;
             client.saved = false;
@@ -1332,13 +1382,34 @@
           }
         });
         host.addEventListener('input', (e) => {
+          if (e.target.id === 'client-pick-search') {
+            picker.query = e.target.value;
+            const pos = e.target.selectionStart;
+            renderClientCard();
+            const inp = host.querySelector('#client-pick-search');
+            inp.focus(); inp.setSelectionRange(pos, pos);
+            return;
+          }
           const key = e.target.getAttribute('data-client-field');
           if (key && client.draft) client.draft[key] = e.target.value;
         });
         host.addEventListener('change', (e) => {
           if (e.target.getAttribute('data-client-field') === 'kind') renderClientCard();
         });
+        document.addEventListener('mousedown', (e) => { if (picker.open && !host.contains(e.target)) closePicker(false); });
         host.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && picker.open) { e.preventDefault(); closePicker(true); return; }
+          if (e.key === 'Enter' && e.target.id === 'client-pick-search') { e.preventDefault(); host.querySelector('[data-client-choice]')?.click(); return; }
+          if (e.key === 'ArrowDown' && picker.open) {
+            const opts = [...host.querySelectorAll('[data-client-choice]')], i = opts.indexOf(document.activeElement);
+            if (opts.length) { e.preventDefault(); opts[Math.min(i + 1, opts.length - 1)].focus(); }
+            return;
+          }
+          if (e.key === 'ArrowUp' && picker.open) {
+            const opts = [...host.querySelectorAll('[data-client-choice]')], i = opts.indexOf(document.activeElement);
+            if (i >= 0) { e.preventDefault(); (i === 0 ? host.querySelector('#client-pick-search') : opts[i - 1]).focus(); }
+            return;
+          }
           if (e.key === 'Escape' && client.open) {
             client.open = false;
             client.draft = null;
@@ -1810,7 +1881,9 @@
         window.addEventListener('message', (e) => {
           if (e.source !== window.parent || !e.data || e.data.type !== 'regelblok:actions') return;
           state.docActions = Array.isArray(e.data.items) ? e.data.items : [];
+          picker.choices = Array.isArray(e.data.clients) ? e.data.clients : [];
           renderDocActions();
+          if (!client.data) renderClientCard();
         });
         document.getElementById('doc-actions').addEventListener('click', (e) => {
           const b = e.target.closest('[data-doc-action]');

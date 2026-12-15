@@ -129,7 +129,7 @@
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
         <!-- Facturen en offertes: één groot zoekveld (blijft staan tijdens scrollen), daaronder één blok met de lijst.
              Bovenin het blok de soort-filter (één keuze), daaronder de sorteerbare kolomkoppen; 50 regels per pagina, sorteren en zoeken werken op de hele set
-             (in de echte app op de server). Naast het zoekveld: Nieuwe offerte (opent een lege offerte) of Nieuwe factuur (#nieuwe-factuur: eerst de klant kiezen).
+             (in de echte app op de server). Rechts: Nieuwe offerte/factuur opent een leeg document; de klant kies je daar bovenin ("Kies klant").
              Slim zoeken herkent jaar, maand, kwartaal, "deze maand"/"vorig jaar" en bedragen (>1000, <500, 500-2000); naast het zoekveld staan Periode en Bedrag:
              die tonen wat actief is (met ×) en schrijven een keuze in dezelfde zoektaal. Nieuwe factuur/offerte staat rechts. Elke regel heeft rechts ⋮ met de acties die bij soort en status passen. -->
         <div id="search-bar" class="sticky z-[6] -mx-4 sm:-mx-8 xl:-mx-12 -mt-6 px-4 sm:px-8 xl:px-12 pt-6 pb-4 bg-[#F8FAFC] flex items-center gap-3" style="top: var(--hdr-h, 3.5rem)">
@@ -174,40 +174,6 @@
     </div>
   </div>
 
-  <!-- Modal: Nieuwe factuur -->
-  <div id="modal" class="hidden fixed inset-0 z-30 flex items-start sm:items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div class="absolute inset-0 bg-slate-900/30" data-close-modal></div>
-    <div class="relative w-full max-w-md rounded-xl border border-slate-200 bg-white shadow-xl">
-      <div class="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
-        <h2 id="modal-title" class="text-[1rem] font-semibold">Nieuwe factuur</h2>
-        <button type="button" data-close-modal class="h-8 w-8 rounded-md text-slate-500 hover:bg-slate-100" aria-label="Sluiten">×</button>
-      </div>
-      <div class="px-5 py-4">
-        <label for="pick-search" class="block text-[0.8125rem] font-medium text-slate-700">Klant</label>
-        <input id="pick-search" type="search" value="noord" placeholder="Zoek klant…" class="mt-1 w-full h-9 rounded-md border border-slate-200 px-3 text-[0.875rem] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
-        <fieldset class="mt-2 max-h-56 overflow-y-auto rounded-lg border border-slate-200 divide-y divide-slate-100">
-          <legend class="sr-only">Kies een klant</legend>
-          <label class="flex items-center gap-3 px-3 py-2.5 cursor-pointer bg-indigo-50">
-            <input type="radio" name="client" checked class="h-4 w-4 text-indigo-600 focus:ring-indigo-500" />
-            <span class="min-w-0 flex-1"><span class="block text-[0.875rem] font-medium text-indigo-700">Testbedrijf Noord BV</span><span class="block text-[0.8125rem] text-slate-500">Groningen</span></span>
-            <span class="w-[4rem] text-[0.8125rem] text-slate-500">Peppol</span>
-            <span class="w-[4.5rem] text-right text-[0.8125rem] text-slate-500 tabular-nums">30 dagen</span>
-          </label>
-          <label class="flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-slate-50">
-            <input type="radio" name="client" class="h-4 w-4 text-indigo-600 focus:ring-indigo-500" />
-            <span class="min-w-0 flex-1"><span class="block text-[0.875rem] font-medium">Noordelijk Proefatelier</span><span class="block text-[0.8125rem] text-slate-500">Leeuwarden</span></span>
-            <span class="w-[4rem] text-[0.8125rem] text-slate-500">E-mail</span>
-            <span class="w-[4.5rem] text-right text-[0.8125rem] text-slate-500 tabular-nums">14 dagen</span>
-          </label>
-        </fieldset>
-        <a href="clients.html#nieuwe-klant" class="mt-2 inline-flex items-center text-[0.8125rem] font-medium text-indigo-600 hover:text-indigo-800">+ nieuwe klant</a>
-      </div>
-      <div class="flex justify-end gap-2 border-t border-slate-200 px-5 py-3">
-        <button type="button" data-close-modal class="h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Annuleren</button>
-        <a href="document.html?van=facturen&amp;soort=facturen&amp;nieuw=factuur&amp;klant=noord" class="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Factuur aanmaken</a>
-      </div>
-    </div>
-  </div>
   <!-- Acties per document (⋮ op een regel): één menu, geplaatst bij de knop; Escape of ernaast klikken sluit -->
   <div id="row-menu" role="menu" hidden class="fixed z-30 w-56 rounded-xl border border-slate-200 bg-white py-1.5 text-[0.875rem] shadow-lg"></div>
 
@@ -406,7 +372,7 @@
     search.value = q;
     const create = document.getElementById("create-doc");
     create.querySelector("[data-create-label]").textContent = `Nieuwe ${S.one}`;
-    if (S.kind === "factuur") create.setAttribute("href", "#nieuwe-factuur");
+    create.setAttribute("href", `document.html?van=${soortKey}&soort=${soortKey}&nieuw=${S.one}`);
 
     {
       const hdr = document.querySelector("[data-frame] header"), bar = document.getElementById("search-bar");
@@ -748,12 +714,6 @@
     });
     render();
 
-    const modal = document.getElementById("modal");
-    function closeModal() { modal.classList.add("hidden"); if (location.hash === "#nieuwe-factuur") history.replaceState(null, "", location.pathname + location.search); }
-    function modalFromHash() { if (location.hash === "#nieuwe-factuur") modal.classList.remove("hidden"); }
-    for (const b of document.querySelectorAll("[data-close-modal]")) b.addEventListener("click", closeModal);
-    addEventListener("hashchange", modalFromHash);
-    modalFromHash();
   </script>
 </body>
 </html>

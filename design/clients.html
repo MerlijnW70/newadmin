@@ -797,8 +797,8 @@
       // Wat een gebruiker na het controleren meestal wil: iets nieuws maken, of bij achterstand een herinnering sturen
       document.getElementById("peek-actions").innerHTML = [
         c.overdue > 0 ? btn("reminders.html", "Herinnering", BELL) : "",
-        btn("documents.html?soort=facturen#nieuwe-factuur", "Factuur", PLUS),
-        btn("document.html#offerte", "Offerte", PLUS),
+        btn("document.html?nieuw=factuur&klant=noord", "Factuur", PLUS),
+        btn("document.html?nieuw=offerte&klant=noord", "Offerte", PLUS),
         btn("client-detail.html?tab=basis", "Open klant"),
       ].join("");
       peekBody.scrollTop = 0;
