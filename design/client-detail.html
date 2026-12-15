@@ -103,7 +103,7 @@
         <!-- PAGE-HEADER START (per scherm) -->
         <div id="page-title" class="min-w-0 flex-1 flex items-center gap-x-3 gap-y-1">
           <nav aria-label="Kruimelpad" class="flex min-w-0 items-center gap-2 text-[0.875rem]">
-            <a href="clients.html" class="shrink-0 text-slate-500 hover:text-indigo-700">Klanten</a>
+            <a href="clients.html" data-list-back class="shrink-0 text-slate-500 hover:text-indigo-700">Klanten</a>
             <span class="text-slate-300" aria-hidden="true">/</span>
             <h1 class="min-w-0 truncate font-semibold text-slate-900">Testbedrijf Noord BV</h1>
           </nav>
@@ -1108,6 +1108,10 @@
 
     if (tab === "vestigingen" && BRANCHES.length < 2) tab = "basis";
     renderDocs(); renderPays(); renderLog(); showTab(tab); renderData();
+  </script>
+  <script>
+    // Terug naar de klantenlijst zoals je hem verliet (zoekopdracht, sortering, pagina)
+    try { const qs = sessionStorage.getItem("klanten-lijst"); if (qs) for (const a of document.querySelectorAll("[data-list-back]")) a.href = "clients.html?" + qs; } catch (_) {}
   </script>
 </body>
 </html>

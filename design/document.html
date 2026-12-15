@@ -546,7 +546,9 @@
       // Kruimelpad: eigendom (Klanten / klant / nummer); zonder klant: Facturen|Offertes / Nieuwe …
       const listSoort = quote ? "offertes" : "facturen";
       $("bc-root").textContent = client ? "Klanten" : SOORT_LABEL[listSoort];
-      $("bc-root").href = client ? "clients.html" : "documents.html?soort=" + listSoort;
+      let listQs = "";
+      try { listQs = sessionStorage.getItem("klanten-lijst") || ""; } catch (_) {}
+      $("bc-root").href = client ? "clients.html" + (listQs ? "?" + listQs : "") : "documents.html?soort=" + listSoort;
       for (const el of [$("bc-client"), $("bc-client-sep")]) show(el, !!client);
       if (client) {
         $("bc-client").textContent = client.name;

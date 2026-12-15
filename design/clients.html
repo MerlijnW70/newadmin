@@ -150,7 +150,11 @@
             <button type="button" id="archived-hint" hidden class="mx-auto mt-4 [&:not([hidden])]:table text-[0.8125rem] text-slate-500 underline underline-offset-2 hover:text-slate-800"></button>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-slate-100 px-5 py-3 text-[0.8125rem]">
-            <span></span>
+            <nav id="pager" aria-label="Pagina's" class="flex items-center gap-2 text-slate-500">
+              <button type="button" data-page-step="-1" aria-label="Vorige pagina" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-white"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg></button>
+              <span id="pager-text" class="min-w-[9rem] text-center tabular-nums"></span>
+              <button type="button" data-page-step="1" aria-label="Volgende pagina" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-white"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg></button>
+            </nav>
             <button type="button" id="archived-toggle" aria-pressed="false" class="text-slate-400 hover:text-slate-700"></button>
           </div>
         </div>
@@ -419,7 +423,46 @@
         branches: [{ name: "Groningen", street: "Poelestraat 1", zip: "9711 PK", city: "Groningen", country: "Nederland" }],
         docs: [] },
     ];
-    const CLIENTS = CLIENTS_RAW.map((c, i) => ({ contacts: [], ...c, no: c.no || "K-" + String(1001 + i) }));
+    function generated(count) {
+      let s = 20261215;
+      const rnd = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+      const pick = (a) => a[Math.floor(rnd() * a.length)];
+      const A = ["Atelier", "Bouwbedrijf", "Garage", "Bureau", "Kapsalon", "Hoveniers", "Schildersbedrijf", "Drukkerij", "Fietsenmaker", "Adviesgroep", "Transport", "Kinderopvang", "Fysiotherapie", "Architecten", "Loodgieter", "Restaurant", "Bakkerij", "Dierenkliniek", "Webbureau", "Makelaardij"];
+      const B = ["De Linde", "Het Baken", "Noorderlicht", "De Vaart", "Zonnehoek", "De Eik", "Het Veer", "Molenwerf", "De Brug", "Waterkant", "Duinzicht", "De Horst", "Kampen", "Esdoorn", "Het Gilde", "De Akker", "Heuvelrug", "Polderzicht", "De Smidse", "Torenstad"];
+      const SUF = ["BV", "VOF", "", "BV", "& Zn", "BV", ""];
+      const FIRST = ["Anne", "Bram", "Daan", "Eva", "Fleur", "Gijs", "Hanna", "Jesse", "Lisa", "Milan", "Nina", "Ruben", "Sanne", "Thijs", "Vera", "Wouter"];
+      const LAST = ["de Vries", "Smit", "Meijer", "de Wit", "Bos", "Vos", "Peters", "Hendriks", "van Leeuwen", "Dekker", "Brouwer", "de Groot", "Kok", "Jacobs", "Vermeulen", "Willems"];
+      const CITY = [["Groningen", "9711"], ["Zwolle", "8011"], ["Utrecht", "3511"], ["Amersfoort", "3811"], ["Haarlem", "2011"], ["Leiden", "2311"], ["Delft", "2611"], ["Arnhem", "6811"], ["Nijmegen", "6511"], ["Eindhoven", "5611"], ["Tilburg", "5038"], ["Breda", "4811"], ["Assen", "9401"], ["Leeuwarden", "8911"], ["Deventer", "7411"], ["Enschede", "7511"], ["Den Haag", "2511"], ["Rotterdam", "3011"], ["Amsterdam", "1012"], ["Maastricht", "6211"]];
+      const STREET = ["Kerkstraat", "Dorpsstraat", "Stationsweg", "Molenweg", "Industrieweg", "Marktplein", "Havenkade", "Schoolstraat", "Beukenlaan", "Nieuwstraat"];
+      const slug = (t) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, ".").replace(/^\.|\.$/g, "");
+      const amount = (lo, hi) => Math.round((lo + rnd() * (hi - lo)) * 4) / 4;
+      const letter = () => String.fromCharCode(65 + Math.floor(rnd() * 26));
+      const out = [];
+      for (let i = 0; i < count; i++) {
+        const person = rnd() < 0.12;
+        const first = pick(FIRST), last = pick(LAST);
+        const name = person ? `${first} ${last}` : [pick(A), pick(B), pick(SUF)].filter(Boolean).join(" ");
+        const [city, zip] = pick(CITY);
+        const dom = slug(person ? last : name.replace(/ (BV|VOF|& Zn)$/, "")).replace(/\./g, "") + (i % 97);
+        const nBranches = !person && rnd() < 0.08 ? 2 + Math.floor(rnd() * 3) : 1;
+        const branches = Array.from({ length: nBranches }, (_, k) => {
+          const [bc, bz] = k === 0 ? [city, zip] : pick(CITY);
+          return { name: nBranches > 1 ? (k === 0 ? "Hoofdkantoor " : "Vestiging ") + bc : bc, street: `${pick(STREET)} ${1 + Math.floor(rnd() * 180)}`, zip: `${bz} ${letter()}${letter()}`, city: bc, country: "Nederland" };
+        });
+        const late = rnd() < 0.09, openDoc = late || rnd() < 0.22;
+        const overdue = late ? amount(150, 9000) : 0;
+        const open = overdue + (openDoc && rnd() < 0.6 ? amount(200, 12000) : 0);
+        const docs = [];
+        if (late) docs.push({ no: `F-2026-${String(100 + i).padStart(4, "0")}`, date: `${1 + Math.floor(rnd() * 28)} okt 2026`, amount: overdue, status: "Te laat" });
+        if (open > overdue) docs.push({ no: `F-2026-${String(2600 + i).padStart(4, "0")}`, date: `${1 + Math.floor(rnd() * 12)} dec 2026`, amount: open - overdue, status: "Open" });
+        if (rnd() < 0.7) docs.push({ no: `F-2025-${String(1000 + i).padStart(4, "0")}`, date: `${1 + Math.floor(rnd() * 28)} jun 2025`, amount: amount(150, 8000), status: "Betaald" });
+        const contacts = person || rnd() < 0.45 ? [] : [{ name: `${first} ${last}`, title: pick(["Eigenaar", "Directeur", "Officemanager", "Administratie"]), email: `${slug(first + " " + last)}@${dom}.example.com`, primary: true, roles: rnd() < 0.5 ? ["facturen", "offertes"] : ["offertes"] }];
+        out.push({ id: "gen-" + i, archived: rnd() < 0.04, name, kind: person ? "person" : "company", kvk: person ? "" : String(10000000 + Math.floor(rnd() * 89999999)), vat: person || rnd() < 0.3 ? "" : `NL000${String(Math.floor(rnd() * 999999)).padStart(6, "0")}B${String(1 + Math.floor(rnd() * 98)).padStart(2, "0")}`,
+          email: person ? `${slug(first + " " + last)}@example.com` : `facturen@${dom}.example.com`, phone: `0${20 + Math.floor(rnd() * 70)} 000 ${String(Math.floor(rnd() * 9999)).padStart(4, "0")}`, term: pick([14, 30, 30, 30, 60]), lang: rnd() < 0.1 ? "Engels" : "Nederlands", open, overdue, branches, docs, contacts });
+      }
+      return out;
+    }
+    const CLIENTS = [...CLIENTS_RAW, ...generated(2400)].map((c, i) => ({ contacts: [], ...c, no: c.no || "K-" + String(1001 + i) }));
     // Factuurcontacten (rol Facturen); de lijst toont het eerste adres, of dat van de klant als er geen factuurcontact is
     const invoiceContacts = (c) => c.contacts.filter((p) => p.roles.includes("facturen") && p.email).sort((a, b) => a.name.localeCompare(b.name, "nl"));
     const listEmail = (c) => (invoiceContacts(c)[0] || c).email;
@@ -460,13 +503,28 @@
     const archivedToggle = document.getElementById("archived-toggle");
     const archivedHint = document.getElementById("archived-hint");
     const createQuiet = document.getElementById("create-quiet");
-    let showArchived = false, results = [], tokens = [], active = -1;
+    let showArchived = false, results = [], tokens = [], active = -1, page = 0;
+    const PAGE = 50;
+    const pager = document.getElementById("pager");
+    const pagerText = document.getElementById("pager-text");
+    const nl = new Intl.NumberFormat("nl-NL");
 
     const mainCity = (c) => c.branches[0].city;
     const branchText = (b) => [b.name, b.street, b.zip, b.city, b.email].join(" ");
+    const hayCache = new Map();
+    function hay(c) {
+      let h = hayCache.get(c);
+      if (!h) {
+        const fields = [c.no, c.name, c.email, c.kvk, c.vat, ...c.branches.map(branchText), ...c.contacts.flatMap((p) => [p.name, p.email])];
+        h = { plain: fields.map(norm).join("\n"), tight: fields.map(compact).join("\n") };
+        hayCache.set(c, h);
+      }
+      return h;
+    }
     function matches(c, ts) {
-      const hay = [c.no, c.name, c.email, c.kvk, c.vat, ...c.branches.map(branchText), ...c.contacts.flatMap((p) => [p.name, p.email])];
-      return ts.every((t) => hay.some((h) => has(h, t)));
+      if (!ts.length) return true;
+      const h = hay(c);
+      return ts.every((t) => h.plain.includes(t) || (/\d/.test(t) && h.tight.includes(t)));
     }
     // Waarom past een klant bij de zoekopdracht, als dat niet al in de regel zelf te zien is (vestiging, KvK, btw)
     function reasons(c) {
@@ -539,6 +597,8 @@
       if (sortKey !== key) { sortKey = key; sortDir = numeric ? -1 : 1; }
       else if (sortDir === (numeric ? -1 : 1)) sortDir = -sortDir;
       else sortKey = null;
+      page = 0;
+      active = -1;
       render();
     });
 
@@ -555,8 +615,10 @@
       else results.sort((a, b) => a.name.localeCompare(b.name, "nl"));
       paintSort();
       if (active >= results.length) active = results.length - 1;
-      if (tokens.length && active < 0 && results.length) active = 0;
-      list.innerHTML = results.map(rowHtml).join("");
+      page = Math.max(0, Math.min(page, Math.ceil(results.length / PAGE) - 1));
+      if (tokens.length && active < 0 && results.length) active = page * PAGE;
+      drawRows();
+      writeUrl();
       const empty = results.length === 0;
       noMatch.hidden = !empty;
       head.classList.toggle("md:grid", !empty);
@@ -568,13 +630,41 @@
       const archivedHits = showArchived ? 0 : CLIENTS.filter((c) => c.archived && matches(c, tokens)).length;
       archivedHint.hidden = !(empty && archivedHits);
       archivedHint.textContent = archivedHits === 1 ? "1 gearchiveerd · tonen" : `${archivedHits} gearchiveerd · tonen`;
-      status.textContent = empty ? `Geen klant gevonden voor ${q}` : `${results.length} ${results.length === 1 ? "klant" : "klanten"}`;
+      status.textContent = empty ? `Geen klant gevonden voor ${q}` : `${nl.format(results.length)} ${results.length === 1 ? "klant" : "klanten"}`;
       syncActive(false);
     }
 
+    function drawRows() {
+      const from = page * PAGE;
+      list.innerHTML = results.slice(from, from + PAGE).map((c, k) => rowHtml(c, from + k)).join("");
+      const many = results.length > PAGE;
+      pager.classList.toggle("invisible", !many);
+      pagerText.textContent = many ? `${nl.format(from + 1)}–${nl.format(Math.min(from + PAGE, results.length))} van ${nl.format(results.length)}` : "";
+      for (const b of pager.querySelectorAll("[data-page-step]")) b.disabled = Number(b.dataset.pageStep) < 0 ? page === 0 : from + PAGE >= results.length;
+    }
+    function goPage(p) {
+      page = Math.max(0, Math.min(p, Math.ceil(results.length / PAGE) - 1));
+      if (active >= 0) active = page * PAGE;
+      drawRows();
+      writeUrl();
+      syncActive(false);
+      list.parentElement.scrollIntoView({ block: "nearest" });
+    }
+    pager.addEventListener("click", (e) => { const b = e.target.closest("[data-page-step]"); if (b && !b.disabled) goPage(page + Number(b.dataset.pageStep)); });
+    function writeUrl() {
+      const u = new URLSearchParams();
+      if (search.value.trim()) u.set("q", search.value.trim());
+      if (sortKey) u.set("sort", sortKey + (sortDir < 0 ? "-af" : ""));
+      if (page) u.set("pagina", String(page + 1));
+      if (showArchived) u.set("archief", "1");
+      const qs = u.toString();
+      history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+      try { sessionStorage.setItem("klanten-lijst", qs); } catch (_) {}
+    }
     function syncActive(scroll = true) {
+      if (active >= 0 && Math.floor(active / PAGE) !== page) { page = Math.floor(active / PAGE); drawRows(); writeUrl(); }
       for (const li of list.children) li.setAttribute("aria-selected", Number(li.dataset.index) === active);
-      const li = list.children[active];
+      const li = list.querySelector(`[data-index="${active}"]`);
       if (li) { search.setAttribute("aria-activedescendant", li.id); if (scroll) li.scrollIntoView({ block: "nearest" }); }
       else search.removeAttribute("aria-activedescendant");
     }
@@ -585,16 +675,17 @@
     }
     const openClientPage = () => { location.href = 'client-detail.html?tab=basis'; };
 
-    search.addEventListener("input", () => { active = -1; render(); });
+    search.addEventListener("input", () => { active = -1; page = 0; render(); });
     search.addEventListener("keydown", (e) => {
       if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
+      else if (e.key === "PageDown" || e.key === "PageUp") { e.preventDefault(); goPage(page + (e.key === "PageDown" ? 1 : -1)); }
       else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
       else if (e.key === "Enter") {
         e.preventDefault();
         if (!results.length) { if (search.value.trim()) openDrawer(search.value.trim()); return; }
         if (active < 0) active = 0;
         if (e.shiftKey) openPeek(active); else openClientPage();
-      } else if (e.key === "Escape" && search.value) { e.preventDefault(); search.value = ""; active = -1; render(); }
+      } else if (e.key === "Escape" && search.value) { e.preventDefault(); search.value = ""; active = -1; page = 0; render(); }
     });
     // Klik op een klant: klantpagina (tab Basis). Het paneel-icoon (of Shift+Enter): snel bekijken.
     list.addEventListener("click", (e) => {
@@ -606,7 +697,7 @@
       else if (e.ctrlKey || e.metaKey) window.open("client-detail.html?tab=basis", "_blank");
       else openClientPage();
     });
-    archivedToggle.addEventListener("click", () => { showArchived = !showArchived; render(); });
+    archivedToggle.addEventListener("click", () => { showArchived = !showArchived; page = 0; active = -1; render(); });
     archivedHint.addEventListener("click", () => { showArchived = true; render(); search.focus(); });
 
     // Snelcontrole-paneel
@@ -784,6 +875,14 @@
       search.select();
     }, true);
 
+    {
+      const u = new URLSearchParams(location.search);
+      if (u.get("q")) search.value = u.get("q");
+      const sv = (u.get("sort") || "").replace(/-af$/, "");
+      if (sortValue[sv]) { sortKey = sv; sortDir = /-af$/.test(u.get("sort")) ? -1 : 1; }
+      showArchived = u.get("archief") === "1";
+      page = Math.max(0, (parseInt(u.get("pagina"), 10) || 1) - 1);
+    }
     render();
     if (location.hash === "#nieuwe-klant") drawerFromHash();
     else search.focus();
