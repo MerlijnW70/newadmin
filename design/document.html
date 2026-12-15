@@ -137,22 +137,14 @@
       </header>
       <main class="w-full max-w-[120rem] mx-auto px-4 sm:px-8 xl:px-12 py-6">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
-        <!-- Conflictmelding -->
-        <div class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-[0.875rem] text-amber-800" role="status">
-          <span class="flex-1 min-w-0">Gewijzigd door Jan Jansen · 2 min geleden</span>
-          <button type="button" class="font-medium text-amber-900 underline underline-offset-2 hover:no-underline">Opnieuw laden</button>
-        </div>
-
         <!-- Regelblok: ontwerp eigenaar (body.html), ingesloten; vult de breedte, hoogte volgt de inhoud.
              Volgorde in het regelblok: klantkaart, documentgegevens (één regel, opent naar de velden), regels.
              De rand van 0,25rem in het regelblok valt weg tegen de negatieve marge. -->
         <!-- Documentrij boven de klantkaart.
-             Links: terug naar waar je vandaan kwam (?van=…, met de filter en sortering van die lijst), status, relaties en "Opgeslagen".
-             Rechts: weergave van de regels, geschiedenis, (alleen in dit ontwerp) de voorbeeldstatus, en vorige/volgende binnen de lijst van herkomst (K/J). -->
+             Links: status, relaties en "Opgeslagen". Terug gaat via het kruimelpad in de kopbalk.
+             Rechts: weergave van de regels en vorige/volgende binnen de lijst van herkomst (K/J). -->
         <div class="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-            <a id="back-link" href="client-detail.html" class="inline-flex min-w-0 max-w-full items-center gap-1.5 text-[0.875rem] text-slate-500 hover:text-slate-900"><span aria-hidden="true">←</span><span id="back-text" class="truncate">Terug naar Testbedrijf Noord BV</span></a>
-            <span class="h-4 border-l border-slate-200" aria-hidden="true"></span>
             <span id="status-pill" class="whitespace-nowrap rounded-full bg-rose-50 text-rose-700 px-2 py-0.5 text-[0.75rem] font-medium tabular-nums">Te laat · 12 dagen</span>
             <span id="archived-pill" class="!hidden whitespace-nowrap rounded-full bg-slate-100 text-slate-500 px-2 py-0.5 text-[0.75rem] font-medium">Gearchiveerd</span>
             <span id="branch" class="!hidden whitespace-nowrap text-[0.8125rem] text-slate-500"></span>
@@ -167,17 +159,6 @@
               <button type="button" data-mode="scan" class="mode-btn px-2.5 py-1 rounded-md font-medium">Scan</button>
               <button type="button" data-mode="write" class="mode-btn px-2.5 py-1 rounded-md font-medium">Schrijf</button>
               <button type="button" data-mode="client" class="mode-btn px-2.5 py-1 rounded-md font-medium">Klantweergave</button>
-            </div>
-            <button type="button" id="history-open" aria-haspopup="dialog" aria-controls="history" aria-expanded="false" class="text-[0.875rem] font-medium text-slate-600 hover:text-slate-900">Geschiedenis</button>
-            <!-- Demo: wissel tussen documentstatussen (alleen in dit ontwerp) -->
-            <div class="flex items-center gap-1.5 pl-4 border-l border-slate-200">
-              <span class="text-[0.75rem] text-slate-400" aria-hidden="true">Voorbeeld</span>
-              <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-[0.75rem]" role="group" aria-label="Voorbeeldstatus">
-                <button type="button" data-state="nieuw" class="state-btn px-2.5 py-1 rounded-md font-medium">Nieuw</button>
-                <button type="button" data-state="concept" class="state-btn px-2.5 py-1 rounded-md font-medium">Concept</button>
-                <button type="button" data-state="uitgegeven" class="state-btn px-2.5 py-1 rounded-md font-medium">Uitgegeven</button>
-                <button type="button" data-state="offerte" class="state-btn px-2.5 py-1 rounded-md font-medium">Offerte</button>
-              </div>
             </div>
             <!-- Vorige/volgende binnen de lijst van herkomst; verborgen als er geen lijst is (bijv. vanuit de chat of zonder ?van) -->
             <div id="pager" class="flex items-center gap-1.5 pl-4 border-l border-slate-200">
@@ -250,55 +231,6 @@
     <button type="button" id="toast-close" class="h-9 w-9 shrink-0 rounded-lg text-[1.125rem] leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Melding sluiten (Escape)" title="Sluiten (Escape)">×</button>
   </div>
 
-  <!-- Geschiedenis: paneel van rechts over de pagina; status, betalingen en herinneringen -->
-  <div id="history" class="fixed inset-0 z-30 hidden">
-    <div data-history-close class="absolute inset-0 bg-slate-900/20"></div>
-    <aside role="dialog" aria-modal="true" aria-labelledby="history-title" class="absolute inset-y-0 right-0 w-full max-w-[26rem] flex flex-col bg-white border-l border-slate-200 shadow-xl">
-      <div class="h-14 shrink-0 flex items-center justify-between px-5 border-b border-slate-100">
-        <h2 id="history-title" class="text-[0.9375rem] font-semibold">Geschiedenis</h2>
-        <button type="button" data-history-close class="h-8 w-8 rounded-md text-[1.25rem] leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800" aria-label="Geschiedenis sluiten">×</button>
-      </div>
-      <div class="flex-1 overflow-y-auto px-5 py-5 space-y-7">
-        <section aria-labelledby="tl-title">
-          <h3 id="tl-title" class="text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Status</h3>
-          <ol class="mt-3 relative border-l border-slate-200 ml-1.5 space-y-3.5 text-[0.875rem]">
-            <li class="pl-4 relative"><span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-slate-300 ring-4 ring-white"></span><div class="font-medium">Concept aangemaakt</div><div class="text-[0.8125rem] text-slate-500">Sanne de Vries · 2 nov, 13:58</div></li>
-            <li class="pl-4 relative" data-show="uitgegeven"><span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-slate-300 ring-4 ring-white"></span><div class="font-medium">Uitgegeven als F-2026-0012</div><div class="text-[0.8125rem] text-slate-500">Sanne de Vries · 2 nov, 14:19</div></li>
-            <li class="pl-4 relative" data-show="uitgegeven offerte"><span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-slate-300 ring-4 ring-white"></span><div class="font-medium">Verstuurd per e-mail</div><div class="text-[0.8125rem] text-slate-500">facturen@example.com · 2 nov, 14:20</div></li>
-            <li class="pl-4 relative" data-show="uitgegeven"><span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-4 ring-white"></span><div class="font-medium">Deelbetaling ontvangen</div><div class="text-[0.8125rem] text-slate-500">25 nov</div></li>
-            <li class="pl-4 relative" data-show="uitgegeven"><span class="absolute -left-[0.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-rose-500 ring-4 ring-white"></span><div class="font-medium text-rose-700">Vervallen</div><div class="text-[0.8125rem] text-slate-500">2 dec</div></li>
-          </ol>
-        </section>
-
-        <section aria-labelledby="pay-title" data-show="uitgegeven">
-          <div class="flex items-center justify-between">
-            <h3 id="pay-title" class="text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Betalingen</h3>
-            <a href="document-payment.html" data-carry class="text-[0.8125rem] font-medium text-indigo-600 hover:text-indigo-800">+ Registreren</a>
-          </div>
-          <ul class="mt-3 space-y-2 text-[0.875rem]">
-            <li class="flex justify-between gap-3"><span class="text-slate-600">25 nov · overschrijving</span><span class="tabular-nums font-medium text-emerald-700">€ 484,00</span></li>
-          </ul>
-          <dl class="mt-3 pt-3 border-t border-slate-200 space-y-1.5 text-[0.875rem]">
-            <div class="flex justify-between"><dt class="text-slate-500">Totaal factuur</dt><dd class="tabular-nums">€ 1.815,00</dd></div>
-            <div class="flex justify-between"><dt class="text-slate-500">Betaald</dt><dd class="tabular-nums">€ 484,00</dd></div>
-            <div class="flex justify-between font-semibold"><dt>Resterend</dt><dd class="tabular-nums text-rose-600">€ 1.331,00</dd></div>
-          </dl>
-        </section>
-
-        <section aria-labelledby="rem-title" data-show="uitgegeven">
-          <h3 id="rem-title" class="text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Herinneringen</h3>
-          <ul class="mt-3 space-y-2.5 text-[0.875rem]">
-            <li class="flex items-start justify-between gap-3">
-              <span><span class="block font-medium">1e herinnering</span><span class="block text-[0.8125rem] text-slate-500">Gepland · 16 dec 2026</span></span>
-              <span class="rounded-full bg-amber-50 text-amber-700 px-2 py-0.5 text-[0.75rem] font-medium">Klaar</span>
-            </li>
-            <li class="flex items-center justify-between gap-3 rounded-md bg-indigo-50/70 px-2.5 py-2 text-[0.8125rem] text-indigo-800"><span><span class="font-semibold">AI-voorstel:</span> nu sturen</span><a href="ai-proposals.html" class="font-medium underline underline-offset-2">Bekijken</a></li>
-          </ul>
-          <a href="reminders.html" class="mt-3 inline-flex text-[0.8125rem] font-medium text-indigo-600 hover:text-indigo-800">Herinnering handmatig sturen</a>
-        </section>
-      </div>
-    </aside>
-  </div>
   <script>
     // Actief menu-item volgt document.body.dataset.nav; een scherm dat dit later wijzigt (parameter of #) roept markNav() opnieuw aan
     function markNav() {
@@ -414,22 +346,9 @@
     // Voorbeeldstatus (#concept, #uitgegeven, #offerte) wijst naar een vast document
     const DEMO = { concept: "concept-18", uitgegeven: "F-2026-0012", offerte: "OF-2026-0003" };
 
-    // Herkomst (?van=…): label, lijstscherm en vaste parameters; de lijststand (soort, filter, sort) gaat mee terug
-    const ORIGINS = {
-      facturen: { label: "Facturen", page: "documents.html", base: { soort: "facturen" } },
-      offertes: { label: "Offertes", page: "documents.html", base: { soort: "offertes" } },
-      klant: { page: "client-detail.html" },
-      openstaand: { label: "Openstaand", page: "receivables.html" },
-      herinneringen: { label: "Herinneringen", page: "reminders.html" },
-      overzicht: { label: "Overzicht", page: "home.html" },
-      inbox: { label: "Inbox", page: "inbox.html" },
-      chat: { label: "Chat", page: "ai-chat.html" },
-      voorstellen: { label: "Voorstellen", page: "ai-proposals.html" },
-    };
-    const LIST_KEYS = ["soort", "filter", "sort", "q", "pagina"];
-    const CLIENT_KEYS = ["filter", "sort", "q", "periode", "pagina"];
-    const SOORT_LABEL = { facturen: "Facturen", offertes: "Offertes", alle: "Alle documenten", creditnotas: "Creditnota's" };
-    const FILTER_LABEL = { "te-laat": "Te laat", openstaand: "Openstaand", concept: "Concept", verstuurd: "Verstuurd", betaald: "Betaald", geaccepteerd: "Geaccepteerd", afgewezen: "Afgewezen", verlopen: "Verlopen", creditnota: "Creditnota's", "nog-niet-vervallen": "Nog niet vervallen", klaar: "Klaar om te versturen", overgeslagen: "Overgeslagen", geannuleerd: "Geannuleerd" };
+    // Herkomst (?van=…): bepaalt binnen welke lijst vorige/volgende (K/J) bladert
+    const ORIGINS = new Set(["facturen", "offertes", "klant", "openstaand", "herinneringen", "overzicht", "inbox", "chat", "voorstellen"]);
+    const SOORT_LABEL = { facturen: "Facturen", offertes: "Offertes" };
     // Lijsten per herkomst: een venster op de echte lijst (total = lengte van de hele lijst, items = de eerste rijen)
     function listFor(van, p, nr) {
       const f = p.get("filter") || "";
@@ -497,20 +416,6 @@
       p.set("nr", nr);
       return "document.html?" + p.toString();
     }
-    function originUrl(van, p, client) {
-      const o = ORIGINS[van];
-      const q = new URLSearchParams(o.base || {});
-      for (const k of van === "klant" ? CLIENT_KEYS : LIST_KEYS) if (p.get(k)) q.set(k, p.get(k));
-      const s = q.toString();
-      return o.page + (s ? "?" + s : "");
-    }
-    function originLabel(van, p, clientName) {
-      if (van === "klant") return clientName;
-      let label = ORIGINS[van].label;
-      if (van === "facturen" || van === "offertes") label = SOORT_LABEL[p.get("soort")] || label;
-      const f = (p.get("filter") || "").split(",").filter(Boolean).map((x) => FILTER_LABEL[x] || x);
-      return f.length ? label + " · " + f.join(", ") : label;
-    }
     function current() {
       const p = params();
       const hash = location.hash.slice(1);
@@ -519,7 +424,7 @@
       // Oudere documenten uit de klanthistorie (client-detail.html) bestaan niet in deze voorbeeldset: toon ze als betaald document van die klant
       if (!DOCS[nr] && /^(OF|F|CN)-20\d{2}-\d{4}$/.test(nr)) DOCS[nr] = { kind: nr.startsWith("OF-") ? "quote" : nr.startsWith("CN-") ? "credit" : "invoice", client: "noord", status: nr.startsWith("OF-") ? ["slate", "Geaccepteerd"] : nr.startsWith("CN-") ? ["slate", "Creditnota · verrekend"] : ["emerald", "Betaald"] };
       if (!DOCS[nr] || DOCS[nr].gone) nr = DEMO.uitgegeven;
-      const van = ORIGINS[p.get("van")] ? p.get("van") : null;
+      const van = ORIGINS.has(p.get("van")) ? p.get("van") : null;
       return { p, van, nieuw, nr: nieuw ? null : nr, doc: nieuw ? null : DOCS[nr] };
     }
     function navigate(url, replace) {
@@ -561,11 +466,6 @@
       $("bc-back-text").textContent = client ? client.name : SOORT_LABEL[listSoort];
       document.title = (quote ? "Offerte · " : "Document · ") + title + (client ? " · " + client.name : "");
 
-      // Terug: naar de herkomst met dezelfde lijststand; zonder ?van naar de klant (of de lijst als er nog geen klant is)
-      const backTo = c.van ? originLabel(c.van, c.p, client ? client.name : SOORT_LABEL[listSoort]) : client ? client.name : SOORT_LABEL[listSoort];
-      $("back-link").href = c.van && !(c.van === "klant" && !client) ? originUrl(c.van, c.p) : client ? "client-detail.html" : "documents.html?soort=" + listSoort;
-      $("back-text").textContent = "Terug naar " + backTo;
-      $("back-link").title = "Terug naar " + backTo;
 
       // Status, archief, vestiging, relaties
       const ov = (d && overrides[c.nr]) || {};
@@ -589,7 +489,6 @@
 
       // Secties per status (data-show) en acties die van het document afhangen
       for (const el of document.querySelectorAll("[data-show]")) el.classList.toggle("hidden", !el.dataset.show.split(" ").includes(s));
-      for (const b of document.querySelectorAll(".state-btn")) b.className = "state-btn px-2.5 py-1 rounded-md font-medium " + (b.dataset.state === s ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800");
       for (const el of document.querySelectorAll("[data-invoice-only]")) el.classList.toggle("hidden", !d || d.kind !== "invoice" || !!ov.paid);
       show($("act-accept"), qs === "verstuurd");
       show($("act-reject"), qs === "verstuurd");
@@ -636,7 +535,7 @@
       const k = e.key.toLowerCase();
       if (k !== "j" && k !== "k") return;
       if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
-      if (document.querySelector("dialog[open]") || !historyPanel.classList.contains("hidden")) return;
+      if (document.querySelector("dialog[open]")) return;
       const a = $(k === "j" ? "pager-next" : "pager-prev");
       if ($("pager").classList.contains("!hidden") || !a.dataset.nr) return;
       e.preventDefault();
@@ -726,27 +625,6 @@
       clearTimeout(saveTimer);
       saveTimer = setTimeout(() => setSaved("Opgeslagen · zojuist"), 700);
     }
-
-    // ---- Geschiedenis: paneel van rechts; sluit met de knop, een klik ernaast of Escape ----
-    const historyPanel = $("history");
-    const historyOpen = $("history-open");
-    function setHistoryOpen(open) {
-      historyPanel.classList.toggle("hidden", !open);
-      historyOpen.setAttribute("aria-expanded", open);
-      if (open) historyPanel.querySelector("button[data-history-close]").focus();
-      else historyOpen.focus();
-    }
-    historyOpen.addEventListener("click", () => setHistoryOpen(true));
-    for (const el of historyPanel.querySelectorAll("[data-history-close]")) el.addEventListener("click", () => setHistoryOpen(false));
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !historyPanel.classList.contains("hidden")) setHistoryOpen(false); });
-
-    // Voorbeeldstatus (demo): Nieuw / Concept / Uitgegeven / Offerte; de herkomst (?van=…) blijft staan
-    for (const b of document.querySelectorAll(".state-btn")) b.addEventListener("click", () => {
-      const p = params();
-      p.delete("nr"); p.delete("nieuw");
-      if (b.dataset.state === "nieuw") p.set("nieuw", "factuur"); else p.set("nr", DEMO[b.dataset.state]);
-      navigate("document.html?" + p.toString());
-    });
 
     // Browser-terug/vooruit werkt: de stand staat in het adres
     addEventListener("popstate", render);

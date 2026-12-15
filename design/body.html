@@ -84,13 +84,6 @@
     html.is-embedded [data-preview-switchers] {
       display: none;
     }
-    /* Document details: only in the host screen (embedded), directly below the client card */
-    #doc-meta {
-      display: none;
-    }
-    html.is-embedded #doc-meta {
-      display: block;
-    }
     html.is-embedded main.workspace-host {
       max-width: none;
       margin: 0;
@@ -121,48 +114,6 @@
 
     <!-- Client card: one line, opens to the full client -->
     <div id="client-card" class="mb-4"></div>
-
-    <!-- Document details (embedded only): one line, opens to the fields; same pattern as the client card -->
-    <section id="doc-meta" class="mb-4 bg-white rounded-2xl border border-slate-200/90 shadow-sm" aria-label="Documentgegevens">
-      <button type="button" id="meta-toggle" aria-expanded="false" aria-controls="meta-fields" class="w-full flex items-center gap-3 px-4 min-h-12 py-2 text-left rounded-2xl hover:bg-slate-50/80 transition-colors">
-        <span id="meta-summary" class="min-w-0 flex-1 flex flex-wrap items-center gap-x-8 gap-y-1 text-[0.875rem] tabular-nums"></span>
-        <svg id="meta-chevron" class="h-4 w-4 shrink-0 text-slate-400 transition-transform" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-          <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
-        </svg>
-      </button>
-      <div id="meta-fields" hidden class="border-t border-slate-100 p-4">
-        <div class="grid gap-x-4 gap-y-3 text-[0.875rem] [grid-template-columns:repeat(auto-fill,minmax(12rem,1fr))]">
-          <div>
-            <label for="d-date" class="block text-[0.75rem] font-medium text-slate-500 mb-1">Datum</label>
-            <input id="d-date" type="date" value="2026-11-02" class="w-full h-9 rounded-md border border-slate-200 px-3 tabular-nums focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
-          </div>
-          <div>
-            <label for="d-due" class="block text-[0.75rem] font-medium text-slate-500 mb-1"><span id="d-due-label">Vervaldatum</span></label>
-            <input id="d-due" type="date" value="2026-12-02" class="w-full h-9 rounded-md border border-slate-200 px-3 tabular-nums focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
-          </div>
-          <div>
-            <label for="d-ref" class="block text-[0.75rem] font-medium text-slate-500 mb-1">Referentie</label>
-            <input id="d-ref" type="text" value="Inkooporder 2026-118" class="w-full h-9 rounded-md border border-slate-200 px-3 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
-          </div>
-          <div>
-            <label for="d-disc" class="block text-[0.75rem] font-medium text-slate-500 mb-1">Documentkorting</label>
-            <div class="flex">
-              <input id="d-disc" type="text" inputmode="decimal" value="5" class="w-full min-w-0 h-9 rounded-l-md border border-slate-200 px-3 text-right tabular-nums text-emerald-700 font-medium focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
-              <label for="d-disc-kind" class="sr-only">Soort korting</label>
-              <select id="d-disc-kind" class="h-9 rounded-r-md border border-l-0 border-slate-200 bg-slate-50 px-2 text-[0.8125rem] text-slate-600"><option>%</option><option>€</option></select>
-            </div>
-          </div>
-          <div>
-            <label for="d-lang" class="block text-[0.75rem] font-medium text-slate-500 mb-1">Taal</label>
-            <select id="d-lang" class="w-full h-9 rounded-md border border-slate-200 bg-white px-2 focus:outline-none focus:border-indigo-500"><option>Nederlands</option><option>Engels</option></select>
-          </div>
-          <div class="col-span-full">
-            <label for="d-notes" class="block text-[0.75rem] font-medium text-slate-500 mb-1">Notities</label>
-            <textarea id="d-notes" rows="2" class="w-full max-w-[64rem] block rounded-md border border-slate-200 px-3 py-2 text-[0.875rem] leading-relaxed focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15">Graag bij betaling het factuurnummer vermelden. Bedankt voor de prettige samenwerking.</textarea>
-          </div>
-        </div>
-      </div>
-    </section>
 
     <!-- Workspace: Line Items (left) + Summary Card (right) -->
     <div class="workspace-grid">
@@ -1808,49 +1759,6 @@
         init();
       }
     })();
-  </script>
-  <script>
-    // Document details (embedded only): summary on one line, a click opens the fields; Escape closes
-    if (document.documentElement.classList.contains("is-embedded")) {
-      const isQuote = new URLSearchParams(location.search).get("kind") === "quote";
-      document.getElementById("d-due-label").textContent = isQuote ? "Geldig tot" : "Vervaldatum";
-      // Documentgegevens: samenvatting op één regel, klik opent de velden
-      const metaToggle = document.getElementById("meta-toggle");
-      const metaFields = document.getElementById("meta-fields");
-      const fmtDate = (iso) => {
-        const [y, m, d] = iso.split("-").map(Number);
-        return y ? new Date(y, m - 1, d).toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric" }) : "";
-      };
-      const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-      function renderMeta() {
-        const val = (id) => document.getElementById(id).value.trim();
-        // Elk gegeven als los blok: klein label boven de waarde
-        const parts = [];
-        const add = (label, value) => parts.push('<span class="flex min-w-0 flex-col"><span class="text-[0.75rem] text-slate-500">' + esc(label) + '</span><span class="truncate font-medium text-slate-900">' + esc(value) + "</span></span>");
-        const date = fmtDate(val("d-date"));
-        if (date) add("Datum", date);
-        const due = fmtDate(val("d-due"));
-        if (due) add(isQuote ? "Geldig tot" : "Vervaldatum", due);
-        if (val("d-ref")) add("Referentie", val("d-ref"));
-        const disc = val("d-disc");
-        if (disc && parseFloat(disc.replace(",", ".")) > 0) add("Korting", val("d-disc-kind") === "%" ? disc + "%" : "€ " + disc);
-        if (val("d-lang") !== "Nederlands") add("Taal", val("d-lang"));
-        if (val("d-notes")) add("Notitie", "Ja");
-        document.getElementById("meta-summary").innerHTML = parts.join("");
-      }
-      function setMetaOpen(open) {
-        metaFields.hidden = !open;
-        metaToggle.setAttribute("aria-expanded", open);
-        document.getElementById("meta-chevron").classList.toggle("rotate-180", open);
-        if (open) document.getElementById("d-date").focus();
-      }
-      metaToggle.addEventListener("click", () => setMetaOpen(metaFields.hidden));
-      metaFields.addEventListener("input", renderMeta);
-      metaFields.addEventListener("change", renderMeta);
-      metaFields.addEventListener("keydown", (e) => { if (e.key === "Escape") { setMetaOpen(false); metaToggle.focus(); } });
-
-      renderMeta();
-    }
   </script>
 </body>
 </html>
