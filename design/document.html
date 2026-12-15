@@ -157,26 +157,7 @@
           <button type="button" id="restore" class="mt-4 inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Terugzetten</button>
         </div>
 
-        <!-- Actiebalk per status: plakt onderaan, over de volle breedte van het werkvlak. Een offerte heeft (voorlopig) geen actiebalk.
-             Terug te draaien acties (verwijderen, archiveren) gaan direct en tonen een melding met "Ongedaan maken".
-             Onomkeerbare acties (uitgeven, versturen) hebben één duidelijke bevestiging met de correctieroute. -->
-        <div id="actionbar" class="data-[client-view]:hidden sticky bottom-0 z-[5] mt-6 -mb-6 -mx-4 sm:-mx-8 xl:-mx-12 border-t border-slate-200 bg-white/95 backdrop-blur px-4 sm:px-8 xl:px-12 py-3 flex flex-wrap items-center gap-2">
-          <div data-show="nieuw" class="contents">
-            <button type="button" id="act-pick" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Klant kiezen</button>
-          </div>
-          <div data-show="concept" class="contents">
-            <button type="button" id="act-issue" aria-haspopup="dialog" aria-controls="issue-dialog" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Uitgeven</button>
-            <button type="button" id="act-delete" class="ml-auto h-9 rounded-lg border border-rose-200 bg-white px-3 text-[0.875rem] font-medium text-rose-600 hover:bg-rose-50">Verwijderen</button>
-          </div>
-          <div data-show="uitgegeven" class="contents">
-            <a href="document-send.html" data-carry class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Versturen</a>
-            <a href="document-payment.html" data-carry data-invoice-only class="h-9 inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Betaling registreren</a>
-            <button type="button" class="h-9 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">PDF</button>
-            <button type="button" class="h-9 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">UBL</button>
-            <button type="button" data-archive class="h-9 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Archiveren</button>
-            <a href="document-payment.html#credit" data-carry data-invoice-only class="ml-auto h-9 inline-flex items-center rounded-lg border border-rose-200 bg-white px-3 text-[0.875rem] font-medium text-rose-600 hover:bg-rose-50">Creditnota</a>
-          </div>
-        </div>
+        <!-- Acties per status staan in het regelblok, als eigen blok onder het overzicht (rechts); dit scherm bepaalt welke en voert ze uit. -->
       </main>
     </div>
   </div>
@@ -311,6 +292,7 @@
       "OF-2026-0005": { kind: "quote", client: "west", quote: "verstuurd" },
     };
     const NEXT_NR = { invoice: "F-2026-0022", quote: "OF-2026-0006" };
+    const SOORT_LABEL = { facturen: "Facturen", offertes: "Offertes" };
     // Voorbeeldstatus (#concept, #uitgegeven, #offerte) wijst naar een vast document
     const DEMO = { concept: "concept-18", uitgegeven: "F-2026-0012", offerte: "OF-2026-0003" };
 
@@ -326,8 +308,6 @@
         b.className = "mode-btn px-2.5 py-1 rounded-md font-medium " + (on ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800");
         b.setAttribute("aria-pressed", on);
       }
-      // Klantweergave laat zien wat de klant ziet: geen actiebalk eronder
-      document.getElementById("actionbar").toggleAttribute("data-client-view", viewMode === "client");
     }
     for (const b of document.querySelectorAll(".mode-btn")) b.addEventListener("click", () => {
       viewMode = b.dataset.mode;
@@ -413,25 +393,41 @@
 
 
 
-      // Secties per status (data-show) en acties die van het document afhangen
-      for (const el of document.querySelectorAll("[data-show]")) el.classList.toggle("hidden", !el.dataset.show.split(" ").includes(s));
       const ov = (d && overrides[c.nr]) || {};
-      for (const b of document.querySelectorAll("[data-archive]")) b.textContent = ov.archived ? "Terug uit archief" : "Archiveren";
-      for (const el of document.querySelectorAll("[data-invoice-only]")) el.classList.toggle("hidden", !d || d.kind !== "invoice" || !!ov.paid);
       const nextNr = NEXT_NR[quote ? "quote" : "invoice"];
       for (const el of document.querySelectorAll("[data-next-nr]")) el.textContent = nextNr;
-      for (const a of document.querySelectorAll("a[data-carry]")) a.href = a.getAttribute("href").split(/[?#]/)[0] + location.search + (a.getAttribute("href").includes("#") ? "#" + a.getAttribute("href").split("#")[1] : "");
 
-      // Verwijderd concept: regelblok en actiebalk wijken voor de terugzet-melding
+      // Verwijderd concept: het regelblok wijkt voor de terugzet-melding
       const deleted = !!ov.deleted;
       show($("deleted"), deleted);
       regels.classList.toggle("hidden", deleted);
-      $("actionbar").classList.toggle("hidden", deleted || s === "offerte");
+
+      // Acties per status (een offerte heeft voorlopig geen acties); links nemen de herkomst mee
+      const carry = (page, hash) => page + location.search + (hash ? "#" + hash : "");
+      const payable = !!d && d.kind === "invoice" && !ov.paid;
+      docActions = deleted ? []
+        : s === "nieuw" ? [{ id: "pick", label: "Klant kiezen" }]
+        : s === "concept" ? [{ id: "issue", label: "Uitgeven" }, { id: "delete", label: "Verwijderen", danger: true }]
+        : s === "uitgegeven" ? [
+          { id: "send", label: "Versturen", href: carry("document-send.html") },
+          ...(payable ? [{ id: "pay", label: "Betaling registreren", href: carry("document-payment.html") }] : []),
+          { id: "pdf", label: "PDF" },
+          { id: "ubl", label: "UBL" },
+          { id: "archive", label: ov.archived ? "Terug uit archief" : "Archiveren" },
+          ...(payable ? [{ id: "credit", label: "Creditnota", href: carry("document-payment.html", "credit"), danger: true }] : []),
+        ]
+        : [];
 
       // Actief menu-item: volgt de soort (offerte onder Offertes, factuur/creditnota onder Facturen); het kruimelpad toont de eigenaar
       document.body.dataset.nav = quote ? "quotes" : "invoices";
       markNav();
       showBody(quote ? "quote" : "invoice", c.nieuw || d.concept ? "Concept" : c.nr, c.nieuw ? "" : (CLIENTS[d.client] || {}).name, !!(c.nieuw || d.fresh));
+      sendActions();
+    }
+    // De acties gaan naar het regelblok (ook opnieuw zodra het geladen is); een klik daar komt hier terug als regelblok:action
+    let docActions = [];
+    function sendActions() {
+      if (regels.contentWindow) regels.contentWindow.postMessage({ type: "regelblok:actions", items: docActions }, "/");
     }
 
     // ---- Melding met "Ongedaan maken" (herbruikbaar): toast(tekst, ongedaan) ----
@@ -460,28 +456,28 @@
     const overrides = {}; // per nummer: { deleted, archived, quote, paid }
     function setOv(nr, patch) { overrides[nr] = Object.assign({}, overrides[nr], patch); render(); }
     // Terug te draaien: direct uitvoeren, melding met Ongedaan maken
-    $("act-delete").addEventListener("click", () => {
+    function deleteConcept() {
       const nr = current().nr;
       setOv(nr, { deleted: true });
       toast("Concept verwijderd", () => setOv(nr, { deleted: false }));
-    });
+    }
     $("restore").addEventListener("click", () => { setOv(current().nr, { deleted: false }); toast("Concept teruggezet"); });
-    for (const b of document.querySelectorAll("[data-archive]")) b.addEventListener("click", () => {
+    function toggleArchive() {
       const nr = current().nr, was = !!(overrides[nr] && overrides[nr].archived);
       setOv(nr, { archived: !was });
       toast(was ? "Teruggehaald uit archief" : "Gearchiveerd", () => setOv(nr, { archived: was }));
-    });
+    }
     // Nieuw document: eerst een klant kiezen (demo: Testbedrijf Noord BV); daarna Klanten / klant / Concept
-    $("act-pick").addEventListener("click", () => {
+    function pickClient() {
       const c = current(), id = c.nieuw === "offerte" ? "concept-21" : "concept-20";
       DOCS[id] = { kind: c.nieuw === "offerte" ? "quote" : "invoice", client: "noord", concept: true, fresh: true };
       const back = location.href;
       navigate(docUrl(id), true);
       toast("Klant gekozen: Testbedrijf Noord BV", () => { DOCS[id].gone = true; navigate(back, true); });
-    });
+    }
     // Onomkeerbaar: uitgeven (nummer wordt toegekend) na één bevestiging
     const issueDialog = $("issue-dialog");
-    $("act-issue").addEventListener("click", () => { issueDialog.returnValue = ""; issueDialog.showModal(); });
+    function confirmIssue() { issueDialog.returnValue = ""; issueDialog.showModal(); }
     issueDialog.addEventListener("close", () => {
       if (issueDialog.returnValue !== "ok") return;
       const c = current(), nr = NEXT_NR[c.doc.kind === "quote" ? "quote" : "invoice"];
@@ -491,6 +487,13 @@
       toast("Uitgegeven als " + nr);
     });
 
+
+    // Klik op een actie in het regelblok (links openen daar zelf, in dit venster)
+    const DOC_ACTIONS = { pick: pickClient, issue: confirmIssue, delete: deleteConcept, archive: toggleArchive };
+    addEventListener("message", (e) => {
+      if (e.source !== regels.contentWindow || !e.data || e.data.type !== "regelblok:action") return;
+      if (DOC_ACTIONS[e.data.id]) DOC_ACTIONS[e.data.id]();
+    });
 
     // Browser-terug/vooruit werkt: de stand staat in het adres
     addEventListener("popstate", render);
@@ -521,6 +524,7 @@
     }
     regels.addEventListener("load", () => {
       fitRegels();
+      sendActions();
       const win = regels.contentWindow;
       if (win.ResizeObserver) new win.ResizeObserver(fitRegels).observe(regels.contentDocument.body);
     });

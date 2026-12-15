@@ -136,6 +136,8 @@
       <!-- Summary Card -->
       <aside class="totals-sticky min-w-0">
         <div id="totals-card" class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5"></div>
+        <!-- Acties van het document (alleen ingesloten): het hostscherm geeft ze door en voert ze uit; niet in de klantweergave -->
+        <div id="doc-actions" hidden class="mt-4 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-3"></div>
       </aside>
     </div>
   </main>
@@ -269,7 +271,8 @@
         panel: null,             // null | 'details' | 'tiers' | 'date'; staffels openen alleen via de knop Staffels
         menuOpen: false,
         baseQuantities: { 0: initialLines[0].quantity },
-        errors: {}
+        errors: {},
+        docActions: []           // acties van het hostscherm (ingesloten)
       };
 
       function activeLine() {
@@ -1037,6 +1040,23 @@
         `;
       }
 
+      function renderDocActions() {
+        const box = document.getElementById('doc-actions');
+        const items = state.docActions;
+        box.hidden = !embed.on || state.mode === 'client' || items.length === 0;
+        if (box.hidden) return;
+        const base = 'w-full h-9 inline-flex items-center justify-center rounded-lg border bg-white px-3 text-[0.875rem] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30';
+        const one = (a) => {
+          const tone = a.danger ? 'border-rose-200 text-rose-600 hover:bg-rose-50' : 'border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900';
+          return a.href
+            ? `<a href="${escapeHtml(a.href)}" target="_top" class="${base} ${tone}">${escapeHtml(a.label)}</a>`
+            : `<button type="button" data-doc-action="${escapeHtml(a.id)}" class="${base} ${tone}">${escapeHtml(a.label)}</button>`;
+        };
+        const main = items.filter((a) => !a.danger), danger = items.filter((a) => a.danger);
+        box.innerHTML = `<div class="flex flex-col gap-2">${main.map(one).join('')}</div>`
+          + (danger.length ? `<div class="mt-3 border-t border-slate-100 pt-3 flex flex-col gap-2">${danger.map(one).join('')}</div>` : '');
+      }
+
       function renderTotalsCard() {
         const card = document.getElementById('totals-card');
         if (!card) return;
@@ -1365,6 +1385,7 @@
           }
 
           renderTotalsCard();
+          renderDocActions();
           bindDynamicEvents();
 
           if (focusTarget) {
@@ -1783,6 +1804,17 @@
             state.menuOpen = false;
             renderAll();
           }
+        });
+
+        // Acties van het hostscherm: tonen onder het overzicht; een klik gaat terug naar het hostscherm
+        window.addEventListener('message', (e) => {
+          if (e.source !== window.parent || !e.data || e.data.type !== 'regelblok:actions') return;
+          state.docActions = Array.isArray(e.data.items) ? e.data.items : [];
+          renderDocActions();
+        });
+        document.getElementById('doc-actions').addEventListener('click', (e) => {
+          const b = e.target.closest('[data-doc-action]');
+          if (b) window.parent.postMessage({ type: 'regelblok:action', id: b.dataset.docAction }, '/');
         });
 
         // Embedded: the host screen's view switch sets the mode
