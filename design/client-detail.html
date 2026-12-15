@@ -12,6 +12,9 @@
     :root { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
     body { background-color: #F8FAFC; color: #0F172A; -webkit-font-smoothing: antialiased; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
+    html { scrollbar-gutter: stable; }
+    .tab-label { display: inline-grid; }
+    .tab-label::after { content: attr(data-t) / ""; font-weight: 600; height: 0; overflow: hidden; visibility: hidden; }
   </style>
   <style>html{font-size:clamp(16px,calc(16px + (100vw - 1440px) * 0.003571),20px)}</style>
 </head>
@@ -147,13 +150,13 @@
         </div>
         <section id="client-tabs" aria-label="Klant" class="rounded-xl border border-slate-200 bg-white">
           <div role="tablist" aria-label="Klant" class="flex flex-wrap gap-x-6 border-b border-slate-200 px-5 text-[0.9375rem]">
-            <button type="button" role="tab" id="tab-aandacht" aria-controls="panel-aandacht" data-tab="aandacht" class="tab-btn -mb-px inline-flex items-center gap-1.5 border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700">Aandacht <span data-attention-count class="inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-rose-500 px-1 text-[0.75rem] font-medium leading-none text-white tabular-nums"></span></button>
-            <button type="button" role="tab" id="tab-basis" aria-controls="panel-basis" data-tab="basis" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700">Basis</button>
-            <button type="button" role="tab" id="tab-contactpersonen" aria-controls="panel-contactpersonen" data-tab="contactpersonen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700">Contactpersonen</button>
-            <button type="button" role="tab" id="tab-vestigingen" aria-controls="panel-vestigingen" data-tab="vestigingen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700">Vestigingen</button>
-            <button type="button" role="tab" id="tab-documenten" aria-controls="panel-documenten" data-tab="documenten" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700">Documenten</button>
-            <button type="button" role="tab" id="tab-betalingen" aria-controls="panel-betalingen" data-tab="betalingen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700">Betalingen</button>
-            <button type="button" role="tab" id="tab-tijdlijn" aria-controls="panel-tijdlijn" data-tab="tijdlijn" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700">Tijdlijn</button>
+            <button type="button" role="tab" id="tab-aandacht" aria-controls="panel-aandacht" data-tab="aandacht" class="tab-btn -mb-px inline-flex items-center gap-1.5 border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Aandacht" class="tab-label">Aandacht</span> <span data-attention-count class="inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-rose-500 px-1 text-[0.75rem] font-medium leading-none text-white tabular-nums"></span></button>
+            <button type="button" role="tab" id="tab-basis" aria-controls="panel-basis" data-tab="basis" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Basis" class="tab-label">Basis</span></button>
+            <button type="button" role="tab" id="tab-contactpersonen" aria-controls="panel-contactpersonen" data-tab="contactpersonen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Contactpersonen" class="tab-label">Contactpersonen</span></button>
+            <button type="button" role="tab" id="tab-vestigingen" aria-controls="panel-vestigingen" data-tab="vestigingen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Vestigingen" class="tab-label">Vestigingen</span></button>
+            <button type="button" role="tab" id="tab-documenten" aria-controls="panel-documenten" data-tab="documenten" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Documenten" class="tab-label">Documenten</span></button>
+            <button type="button" role="tab" id="tab-betalingen" aria-controls="panel-betalingen" data-tab="betalingen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Betalingen" class="tab-label">Betalingen</span></button>
+            <button type="button" role="tab" id="tab-tijdlijn" aria-controls="panel-tijdlijn" data-tab="tijdlijn" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Tijdlijn" class="tab-label">Tijdlijn</span></button>
           </div>
 
           <!-- Aandacht: eerste tab, alleen als er iets te doen is (dan ook de standaardtab); elke regel is één link naar waar het speelt -->
@@ -228,7 +231,7 @@
 
           <div id="panel-documenten" data-panel="documenten" role="tabpanel" aria-labelledby="tab-documenten" tabindex="0" hidden class="focus:outline-none">
             <div data-slot class="flex min-h-[3.75rem] flex-wrap items-center gap-x-4 gap-y-3 border-b border-slate-200 px-5 py-2">
-              <div id="doc-chips" class="flex flex-wrap items-center gap-2" role="group" aria-label="Snelfilter"></div>
+              <div id="doc-chips" class="flex flex-wrap items-center gap-0.5 rounded-lg bg-slate-100 p-1" role="group" aria-label="Snelfilter"></div>
               <div class="ml-auto flex flex-wrap items-center gap-2">
                 <div class="relative">
                   <label for="doc-search" class="sr-only">Zoek in documenten</label>
@@ -266,7 +269,7 @@
 
           <div id="panel-tijdlijn" data-panel="tijdlijn" role="tabpanel" aria-labelledby="tab-tijdlijn" tabindex="0" hidden class="focus:outline-none">
             <div data-slot class="flex min-h-[3.75rem] flex-wrap items-center gap-x-4 gap-y-3 border-b border-slate-200 px-5 py-2">
-              <div id="log-chips" class="flex flex-wrap items-center gap-2" role="group" aria-label="Soort gebeurtenis"></div>
+              <div id="log-chips" class="flex flex-wrap items-center gap-0.5 rounded-lg bg-slate-100 p-1" role="group" aria-label="Soort gebeurtenis"></div>
             </div>
             <ol id="timeline" class="px-5 py-4"></ol>
             <div id="log-foot" class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-[0.8125rem] text-slate-500"></div>
@@ -568,7 +571,7 @@
       const base = DOCS.filter((d) => inPeriod(d.date, docSt.period) && docMatchesQuery(d, docSt.q));
       document.getElementById("doc-chips").innerHTML = CHIPS.map(([k, t, f]) => {
         const n = base.filter(f).length, on = k === docSt.filter;
-        return `<button type="button" data-chip="${k}" aria-pressed="${on}" class="inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[0.8125rem] ${on ? "border-slate-300 bg-slate-100 font-medium text-slate-900" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900"}">${t}<span class="tabular-nums ${k === "te-laat" && n ? "text-rose-600" : "text-slate-400"}">${n}</span></button>`;
+        return `<button type="button" data-chip="${k}" aria-pressed="${on}" class="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[0.8125rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${on ? "bg-white font-medium text-slate-900 shadow-sm ring-1 ring-slate-200" : "text-slate-600 hover:text-slate-900"}">${t}<span class="tabular-nums ${k === "te-laat" && n ? "text-rose-600" : "text-slate-400"}">${n}</span></button>`;
       }).join("");
       const set = base.filter(CHIPS.find(([k]) => k === docSt.filter)[2]).sort((a, b) => compare(DOC_COLS, docSt, a, b, docDefault));
       document.getElementById("doc-head").innerHTML = headRow(DOC_COLS, docSt);
@@ -658,7 +661,7 @@
     function renderLog() {
       document.getElementById("log-chips").innerHTML = LOG_TYPES.map(([k, t]) => {
         const n = k === "alles" ? EVENTS.length : EVENTS.filter((e) => e.type === k).length, on = k === logSt.type;
-        return `<button type="button" data-log-type="${k}" aria-pressed="${on}" class="inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[0.8125rem] ${on ? "border-slate-300 bg-slate-100 font-medium text-slate-900" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900"}">${t}<span class="tabular-nums text-slate-400">${n}</span></button>`;
+        return `<button type="button" data-log-type="${k}" aria-pressed="${on}" class="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[0.8125rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${on ? "bg-white font-medium text-slate-900 shadow-sm ring-1 ring-slate-200" : "text-slate-600 hover:text-slate-900"}">${t}<span class="tabular-nums text-slate-400">${n}</span></button>`;
       }).join("");
       const set = EVENTS.filter((e) => logSt.type === "alles" || e.type === logSt.type);
       const shown = Math.min(set.length, logSt.pages * PAGE);
@@ -1150,7 +1153,7 @@
         const on = b.dataset.tab === key;
         b.setAttribute("aria-selected", on);
         b.tabIndex = on ? 0 : -1;
-        b.classList.toggle("border-slate-900", on); b.classList.toggle("font-medium", on); b.classList.toggle("text-slate-900", on);
+        b.classList.toggle("border-slate-900", on); b.classList.toggle("font-semibold", on); b.classList.toggle("text-slate-900", on);
         b.classList.toggle("border-transparent", !on); b.classList.toggle("text-slate-500", !on);
       }
       for (const p of document.querySelectorAll("[data-panel]")) p.hidden = p.dataset.panel !== key;
