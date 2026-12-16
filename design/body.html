@@ -1339,7 +1339,7 @@
          CLIENT CARD: one line above the body, opens to the full client
       ===================================================================== */
       const client = {
-        open: false,
+        open: true,              // standaard uitgeklapt op de tab van dit document
         tab: 'doc',              // uitgeklapt: 'doc' (dit document) of 'client' (klantgegevens)
         saved: false,
         data: {
@@ -1360,7 +1360,7 @@
       };
       // Ingesloten zonder klant (nieuw document): nog geen klant, de balk toont "Kies klant"
       const clientDefaults = { ...client.data };
-      const setClientName = (name, city) => { client.data = name ? { ...clientDefaults, name, city: city || '' } : null; client.open = false; client.draft = null; client.saved = false; };
+      const setClientName = (name, city) => { client.data = name ? { ...clientDefaults, name, city: city || '' } : null; client.open = true; client.tab = 'doc'; client.draft = null; client.saved = false; };
       if (embed.on) setClientName(embed.client, embed.city);
       const picker = { open: false, query: '', choices: [] }; // keuzes komen van het hostscherm
 
@@ -1512,7 +1512,9 @@
           ${changeBtn}
           ${modeSwitch}
           </div>`;
-        if (!client.open) {
+        if (client.open && !client.draft) client.draft = { ...client.data };
+        // Open op de documenttab maar de documentgegevens zijn er nog niet (hostscherm stuurt ze zo): alleen de balk
+        if (!client.open || (client.tab === 'doc' && !docFields())) {
           host.innerHTML = `<div class="relative bg-white rounded-md border border-slate-200/90 shadow-sm">${summary}${pickerHtml}</div>`;
           return;
         }
