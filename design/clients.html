@@ -128,13 +128,16 @@
           <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-[1.125rem] w-[1.125rem] text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
           <input id="client-search" type="search" role="combobox" aria-expanded="true" aria-controls="client-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Zoek klant…" class="w-full h-10 rounded-lg border border-slate-300 bg-white pl-10 pr-3 text-[0.9375rem] text-slate-900 shadow-sm placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
         </div>
-          <button type="button" id="create-quiet" data-create class="shrink-0 inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Nieuwe klant</button>
+          <button type="button" id="create-quiet" data-create class="ml-auto shrink-0 inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Nieuwe klant</button>
         </div>
         <p id="client-status" class="sr-only" aria-live="polite"></p>
 
         <div class="rounded-xl border border-slate-200 bg-white">
-          <div id="client-head" role="row" style="top: calc(var(--hdr-h, 3.5rem) + var(--search-h, 5rem))" class="sticky z-[5] rounded-t-xl bg-white hidden md:grid grid-cols-[4rem_1.5rem_minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.6fr)_minmax(8rem,0.6fr)_minmax(8rem,0.6fr)] gap-x-6 px-5 py-2.5 border-b border-slate-100 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">
-            <span role="columnheader" data-sort-col="no" aria-sort="none" class=""><button type="button" data-sort="no" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Nr.<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span aria-hidden="true"></span><span role="columnheader" data-sort-col="name" aria-sort="none" class=""><button type="button" data-sort="name" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Klant<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span role="columnheader" data-sort-col="city" aria-sort="none" class=""><button type="button" data-sort="city" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Plaats<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span role="columnheader" data-sort-col="email" aria-sort="none" class=""><button type="button" data-sort="email" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">E-mail voor facturen<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span role="columnheader" data-sort-col="overdue" aria-sort="none" class="text-right"><button type="button" data-sort="overdue" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Te laat<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span role="columnheader" data-sort-col="open" aria-sort="none" class="text-right"><button type="button" data-sort="open" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Openstaand<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span>
+          <div class="px-5 py-3 border-b border-slate-100">
+            <div id="client-chips" class="inline-flex flex-wrap items-center gap-0.5 rounded-lg bg-slate-100 p-1" role="group" aria-label="Toon"></div>
+          </div>
+          <div id="client-head" role="row" style="top: calc(var(--hdr-h, 3.5rem) + var(--search-h, 5rem))" class="sticky z-[5] rounded-t-xl bg-white hidden md:grid grid-cols-[4rem_1.5rem_minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.6fr)_minmax(8rem,0.6fr)_minmax(8rem,0.6fr)_2rem] gap-x-6 px-5 py-2.5 border-b border-slate-100 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">
+            <span role="columnheader" data-sort-col="no" aria-sort="none" class=""><button type="button" data-sort="no" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Nr.<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span aria-hidden="true"></span><span role="columnheader" data-sort-col="name" aria-sort="none" class=""><button type="button" data-sort="name" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Klant<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span role="columnheader" data-sort-col="city" aria-sort="none" class=""><button type="button" data-sort="city" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Plaats<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span role="columnheader" data-sort-col="email" aria-sort="none" class=""><button type="button" data-sort="email" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">E-mail voor facturen<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span role="columnheader" data-sort-col="overdue" aria-sort="none" class="text-right"><button type="button" data-sort="overdue" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Te laat<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span role="columnheader" data-sort-col="open" aria-sort="none" class="text-right"><button type="button" data-sort="open" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Openstaand<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span aria-hidden="true"></span>
           </div>
           <ul id="client-list" role="listbox" aria-label="Klanten" class="divide-y divide-slate-100 text-[0.875rem]"></ul>
           <div id="no-match" hidden class="px-5 py-12 text-center">
@@ -155,6 +158,12 @@
     </div>
   </div>
 
+  <div id="client-menu" role="menu" hidden class="fixed z-30 w-56 rounded-xl border border-slate-200 bg-white py-1.5 text-[0.875rem] shadow-lg"></div>
+  <div id="toast" role="status" aria-live="polite" class="!hidden fixed bottom-6 left-4 lg:left-[16rem] z-40 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-lg border border-slate-200 bg-white py-2 pl-4 pr-2 text-[0.875rem] text-slate-700 shadow-lg">
+    <span id="toast-text" class="min-w-0"></span>
+    <button type="button" id="toast-undo" class="inline-flex h-9 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Ongedaan maken</button>
+    <button type="button" id="toast-close" class="h-9 w-9 shrink-0 rounded-lg text-[1.125rem] leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Melding sluiten (Escape)" title="Sluiten (Escape)">×</button>
+  </div>
   <!-- Drawer: Nieuwe klant -->
   <div id="drawer" class="hidden fixed inset-0 z-30" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
     <div class="absolute inset-0 bg-slate-900/30" data-close-drawer></div>
@@ -502,6 +511,17 @@
     const archivedHint = document.getElementById("archived-hint");
     const createQuiet = document.getElementById("create-quiet");
     let showArchived = false, results = [], tokens = [], active = -1, page = 0;
+    // Tabs boven de lijst: alle klanten, of alleen met iets openstaand / te laat (stand in het adres: ?toon=open|te-laat)
+    const CLIENT_FILTERS = [["alle", "Alle", () => true], ["open", "Met openstaand", (c) => c.open > 0], ["te-laat", "Te laat", (c) => c.overdue > 0]];
+    let clientFilter = "alle";
+    const clientChips = document.getElementById("client-chips");
+    function paintChips() {
+      clientChips.innerHTML = CLIENT_FILTERS.map(([k, t]) => {
+        const on = k === clientFilter;
+        return `<button type="button" data-chip="${k}" aria-pressed="${on}" class="inline-flex h-8 items-center rounded-md px-3 text-[0.8125rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${on ? "bg-white font-medium text-slate-900 shadow-sm ring-1 ring-slate-200" : "text-slate-600 hover:text-slate-900"}">${t}</button>`;
+      }).join("");
+    }
+    clientChips.addEventListener("click", (e) => { const b = e.target.closest("[data-chip]"); if (b) { clientFilter = b.dataset.chip; page = 0; active = -1; render(); } });
     const PAGE = 50;
     const pager = document.getElementById("pager");
     const pagerText = document.getElementById("pager-text");
@@ -553,7 +573,7 @@
     function rowHtml(c, i) {
       const why = reasons(c);
       const n = c.branches.length;
-      return `<li role="option" id="client-${c.id}" data-index="${i}" aria-selected="${i === active}" class="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[4rem_1.5rem_minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.6fr)_minmax(8rem,0.6fr)_minmax(8rem,0.6fr)] items-baseline gap-x-6 px-5 py-3 cursor-pointer hover:bg-slate-50 aria-selected:bg-indigo-50/70 aria-selected:shadow-[inset_0.1875rem_0_0_#4f46e5]">
+      return `<li role="option" id="client-${c.id}" data-index="${i}" aria-selected="${i === active}" class="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[4rem_1.5rem_minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.6fr)_minmax(8rem,0.6fr)_minmax(8rem,0.6fr)_2rem] items-baseline gap-x-6 px-5 py-3 cursor-pointer hover:bg-slate-50 aria-selected:bg-indigo-50/70 aria-selected:shadow-[inset_0.1875rem_0_0_#4f46e5]">
         <div class="hidden md:block tabular-nums text-slate-500">${hl(c.no, tokens)}</div>
         <button type="button" data-peek-open tabindex="-1" title="Snel bekijken" aria-label="Snel bekijken: ${esc(c.name)}" class="hidden md:inline-flex self-center -my-1 -ml-2 h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3.75" y="4.5" width="16.5" height="15" rx="2" /><path stroke-linecap="round" d="M14.25 4.5v15" /></svg></button>
         <div class="min-w-0 flex items-baseline gap-x-2">
@@ -564,8 +584,9 @@
         </div>
         <div class="hidden md:block min-w-0 truncate text-slate-600">${hl(mainCity(c), tokens)}</div>
         <div class="hidden md:block min-w-0 truncate text-slate-600">${hl(listEmail(c), tokens)}</div>
-        <div class="hidden md:block text-right tabular-nums font-medium text-rose-600">${c.overdue > 0 ? money.format(c.overdue) : ""}</div>
-        <div class="text-right tabular-nums ${c.open > 0 ? "font-semibold text-slate-900" : "text-slate-300"}">${c.open > 0 ? money.format(c.open) : "—"}${c.overdue > 0 ? `<div class="md:hidden text-[0.75rem] font-medium text-rose-600">${money.format(c.overdue)} te laat</div>` : ""}</div>
+        <div class="hidden md:block text-right tabular-nums text-slate-700">${c.overdue > 0 ? money.format(c.overdue) : ""}</div>
+        <div class="text-right tabular-nums ${c.open > 0 ? "font-semibold text-slate-900" : "text-slate-300"}">${c.open > 0 ? money.format(c.open) : "—"}${c.overdue > 0 ? `<div class="md:hidden text-[0.75rem] text-slate-500">${money.format(c.overdue)} te laat</div>` : ""}</div>
+        <button type="button" data-row-menu="${i}" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-label="Acties voor ${esc(c.name)}" class="hidden md:inline-flex self-center -my-1 h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 aria-expanded:bg-slate-100 aria-expanded:text-slate-700"><svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="10" cy="4" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="10" cy="16" r="1.6"/></svg></button>
         ${why.length ? `<div class="col-span-full mt-1 space-y-0.5 text-[0.8125rem] text-slate-500">${why.map(([k, v, x]) => `<div class="grid grid-cols-[1rem_minmax(0,14rem)_minmax(0,1fr)_minmax(0,1fr)] gap-x-4"><span class="text-slate-300" aria-hidden="true">↳</span><span class="truncate">${k}</span><span class="truncate text-slate-600">${v}</span><span class="truncate">${x}</span></div>`).join("")}</div>` : ""}
       </li>`;
     }
@@ -608,7 +629,9 @@
       // KvK- of btw-nummer met spaties of punten ("4567 8123", "NL0000.99998.B57") is één zoekterm
       const nr = norm(q).replace(/[\s.]/g, "");
       if (/^([a-z]{2})?\d[\db]{5,}$/.test(nr)) tokens = [nr];
-      const pool = CLIENTS.filter((c) => showArchived || !c.archived);
+      const inFilter = CLIENT_FILTERS.find(([k]) => k === clientFilter)[2];
+      const pool = CLIENTS.filter((c) => (showArchived || !c.archived) && inFilter(c));
+      paintChips();
       results = pool.filter((c) => matches(c, tokens));
       if (sortKey) results.sort(bySort);
       else if (tokens.length) results.sort((a, b) => score(a) - score(b) || a.name.localeCompare(b.name, "nl"));
@@ -656,6 +679,7 @@
       if (search.value.trim()) u.set("q", search.value.trim());
       if (sortKey) u.set("sort", sortKey + (sortDir < 0 ? "-af" : ""));
       if (page) u.set("pagina", String(page + 1));
+      if (clientFilter !== "alle") u.set("toon", clientFilter);
       if (showArchived) u.set("archief", "1");
       const qs = u.toString();
       history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
@@ -691,13 +715,97 @@
     list.addEventListener("click", (e) => {
       const li = e.target.closest("li[role=option]");
       if (!li) return;
-      if (e.target.closest("a")) return;
+      if (e.target.closest("a, [data-row-menu]")) return;
       e.preventDefault();
       if (e.target.closest("[data-peek-open]")) openPeek(Number(li.dataset.index));
       else if (e.ctrlKey || e.metaKey) window.open("client-detail.html?tab=basis", "_blank");
       else openClientPage();
     });
     archivedToggle.addEventListener("click", () => { showArchived = !showArchived; page = 0; active = -1; render(); });
+
+    // ---- Acties per klant (⋮): dezelfde als in het snelcontrole-paneel, plus archiveren (met Ongedaan maken) ----
+    function clientMenuItems(c) {
+      return [
+        { label: "Openen", href: "client-detail.html?tab=basis" },
+        { label: "Snel bekijken", act: "peek" },
+        null,
+        { label: "Nieuwe factuur", href: "document.html?nieuw=factuur&klant=noord" },
+        { label: "Nieuwe offerte", href: "document.html?nieuw=offerte&klant=noord" },
+        ...(c.overdue > 0 ? [{ label: "Herinnering sturen", href: "document-send.html?van=klanten&nr=F-2026-0012" }] : []),
+        null,
+        { label: c.archived ? "Terug uit archief" : "Archiveren", act: "archive" },
+      ];
+    }
+    const cliMenu = document.getElementById("client-menu");
+    let cliMenuFor = null, cliMenuBtn = null;
+    function closeClientMenu(refocus) {
+      if (cliMenu.hidden) return;
+      cliMenu.hidden = true;
+      if (cliMenuBtn) { cliMenuBtn.setAttribute("aria-expanded", "false"); if (refocus) cliMenuBtn.focus(); }
+      cliMenuFor = cliMenuBtn = null;
+    }
+    function openClientMenu(btn, c) {
+      closeClientMenu(false);
+      cliMenuFor = c; cliMenuBtn = btn;
+      const ITEM = "flex w-full items-center px-3 py-1.5 text-left text-slate-700 hover:bg-slate-50 focus:bg-slate-50 focus:outline-none";
+      cliMenu.innerHTML = clientMenuItems(c).map((it) => !it ? '<div role="separator" class="my-1 border-t border-slate-100"></div>'
+        : it.href ? `<a role="menuitem" tabindex="-1" href="${esc(it.href)}" class="${ITEM}">${esc(it.label)}</a>`
+        : `<button type="button" role="menuitem" tabindex="-1" data-act="${it.act}" class="${ITEM}">${esc(it.label)}</button>`).join("");
+      cliMenu.setAttribute("aria-label", "Acties voor " + c.name);
+      cliMenu.hidden = false;
+      const r = btn.getBoundingClientRect(), h = cliMenu.offsetHeight, w = cliMenu.offsetWidth;
+      cliMenu.style.left = Math.max(8, r.right - w) + "px";
+      cliMenu.style.top = (r.bottom + 4 + h > innerHeight - 8 ? Math.max(8, r.top - 4 - h) : r.bottom + 4) + "px";
+      btn.setAttribute("aria-expanded", "true");
+      cliMenu.querySelector('[role="menuitem"]').focus();
+    }
+    list.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-row-menu]"); if (!b) return;
+      const c = results[+b.dataset.rowMenu];
+      if (cliMenuFor === c) closeClientMenu(true); else openClientMenu(b, c);
+    });
+    cliMenu.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-act]"); if (!b) return;
+      const c = cliMenuFor, i = results.indexOf(c);
+      closeClientMenu(false);
+      if (b.dataset.act === "peek") openPeek(i);
+      if (b.dataset.act === "archive") {
+        const was = !!c.archived;
+        c.archived = !was; render();
+        toast(was ? c.name + " is terug uit het archief" : c.name + " gearchiveerd", () => { c.archived = was; render(); });
+      }
+    });
+    cliMenu.addEventListener("keydown", (e) => {
+      const items = [...cliMenu.querySelectorAll('[role="menuitem"]')], i = items.indexOf(document.activeElement);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus(); }
+      else if (e.key === "Home" || e.key === "End") { e.preventDefault(); items[e.key === "Home" ? 0 : items.length - 1].focus(); }
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeClientMenu(true); }
+      else if (e.key === "Tab") closeClientMenu(false);
+    });
+    document.addEventListener("mousedown", (e) => { if (!cliMenu.hidden && !cliMenu.contains(e.target) && !e.target.closest("[data-row-menu]")) closeClientMenu(false); });
+    addEventListener("scroll", () => closeClientMenu(false), { passive: true });
+    addEventListener("resize", () => closeClientMenu(false));
+
+    // ---- Melding met "Ongedaan maken" ----
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null, toastUndo = null;
+    const showEl = (el, on) => el.classList.toggle("!hidden", !on);
+    function toast(text, undo) {
+      document.getElementById("toast-text").textContent = text;
+      toastUndo = undo || null;
+      showEl(document.getElementById("toast-undo"), !!undo);
+      const collapsed = document.querySelector("[data-frame]").hasAttribute("data-collapsed");
+      toastEl.classList.toggle("lg:left-[16rem]", !collapsed);
+      toastEl.classList.toggle("lg:left-[5rem]", collapsed);
+      showEl(toastEl, true);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(hideToast, 6000);
+    }
+    function hideToast() { clearTimeout(toastTimer); showEl(toastEl, false); toastUndo = null; }
+    toastEl.addEventListener("mouseenter", () => clearTimeout(toastTimer));
+    toastEl.addEventListener("mouseleave", () => { if (!toastEl.classList.contains("!hidden")) toastTimer = setTimeout(hideToast, 6000); });
+    document.getElementById("toast-undo").addEventListener("click", () => { const u = toastUndo; hideToast(); if (u) u(); });
+    document.getElementById("toast-close").addEventListener("click", hideToast);
     archivedHint.addEventListener("click", () => { showArchived = true; render(); search.focus(); });
 
     // Snelcontrole-paneel
@@ -881,6 +989,7 @@
       const sv = (u.get("sort") || "").replace(/-af$/, "");
       if (sortValue[sv]) { sortKey = sv; sortDir = /-af$/.test(u.get("sort")) ? -1 : 1; }
       showArchived = u.get("archief") === "1";
+      if (CLIENT_FILTERS.some(([k]) => k === u.get("toon"))) clientFilter = u.get("toon");
       page = Math.max(0, (parseInt(u.get("pagina"), 10) || 1) - 1);
     }
     render();
