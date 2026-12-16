@@ -103,9 +103,9 @@
             <span class="hidden lg:inline text-slate-300" aria-hidden="true">/</span>
             <a href="client-detail.html" title="Testbedrijf Noord BV" class="hidden lg:block min-w-0 max-w-[24rem] truncate text-slate-500 hover:text-indigo-700">Testbedrijf Noord BV</a>
             <span class="hidden lg:inline text-slate-300" aria-hidden="true">/</span>
-            <a href="document.html" class="shrink-0 text-slate-500 hover:text-indigo-700 tabular-nums">F-2026-0012</a>
+            <a href="document.html" id="crumb-nr" class="shrink-0 text-slate-500 hover:text-indigo-700 tabular-nums">F-2026-0012</a>
             <span class="text-slate-300" aria-hidden="true">/</span>
-            <h1 class="min-w-0 truncate font-semibold text-slate-900">Versturen</h1>
+            <h1 id="send-title" class="min-w-0 truncate font-semibold text-slate-900">Versturen</h1>
           </nav>
         </div>
         <!-- PAGE-HEADER END -->
@@ -139,13 +139,13 @@
 
         <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] items-start">
           <section class="min-w-0 rounded-xl border border-slate-200 bg-white">
-            <div class="flex gap-1 border-b border-slate-200 px-3" role="tablist" aria-label="Verzendkanaal">
+            <div id="channel-tabs" class="flex gap-1 border-b border-slate-200 px-3" role="tablist" aria-label="Verzendkanaal">
               <button type="button" role="tab" data-tab="mail" class="tab-btn px-3 py-3 text-[0.875rem] font-medium border-b-2 -mb-px">E-mail</button>
               <button type="button" role="tab" data-tab="peppol" class="tab-btn px-3 py-3 text-[0.875rem] font-medium border-b-2 -mb-px">Peppol</button>
             </div>
 
             <!-- E-mail -->
-            <form data-panel="mail" role="tabpanel" class="p-4 sm:p-5 space-y-3 text-[0.875rem]" onsubmit="backToDocument(null, { text: 'Verstuurd naar facturen@example.com' }); return false">
+            <form data-panel="mail" role="tabpanel" class="p-4 sm:p-5 space-y-3 text-[0.875rem]" onsubmit="sendMail(); return false">
               <div><span class="inline-flex rounded-full bg-indigo-50 px-2 py-0.5 text-[0.75rem] font-medium text-indigo-700">AI-concept</span></div>
               <div class="grid sm:grid-cols-[5rem_minmax(0,1fr)] sm:items-center gap-1 sm:gap-3">
                 <label for="m-to" class="text-[0.8125rem] font-medium text-slate-700">Aan</label>
@@ -178,14 +178,14 @@ Voorbeeld Studio</textarea>
                 <span class="block text-[0.8125rem] font-medium text-slate-700">Bijlagen</span>
                 <ul class="mt-1.5 flex flex-wrap gap-2">
                   <li class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[0.8125rem]"><span class="rounded bg-rose-50 text-rose-700 text-[0.75rem] font-semibold px-1">PDF</span>F-2026-0012.pdf <span class="text-slate-400 tabular-nums">84 kB</span><button type="button" class="text-slate-400 hover:text-rose-600" aria-label="PDF-bijlage verwijderen">×</button></li>
-                  <li class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[0.8125rem]"><span class="rounded bg-indigo-50 text-indigo-700 text-[0.75rem] font-semibold px-1">UBL</span>F-2026-0012.xml <span class="text-slate-400 tabular-nums">12 kB</span><button type="button" class="text-slate-400 hover:text-rose-600" aria-label="UBL-bijlage verwijderen">×</button></li>
+                  <li data-ubl-attachment class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[0.8125rem]"><span class="rounded bg-indigo-50 text-indigo-700 text-[0.75rem] font-semibold px-1">UBL</span>F-2026-0012.xml <span class="text-slate-400 tabular-nums">12 kB</span><button type="button" class="text-slate-400 hover:text-rose-600" aria-label="UBL-bijlage verwijderen">×</button></li>
                 </ul>
               </div>
               <label class="flex items-center gap-2 text-[0.875rem] text-slate-600"><input type="checkbox" checked class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" /> Kopie naar mijzelf</label>
               <p class="pt-2 border-t border-slate-100 text-[0.8125rem] text-slate-500">Versturen is definitief.</p>
               <div class="flex justify-end gap-2">
                 <a href="document.html" class="h-9 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Annuleren</a>
-                <button type="submit" class="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">E-mail versturen</button>
+                <button type="submit" id="mail-send" class="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">E-mail versturen</button>
               </div>
             </form>
 
@@ -336,7 +336,9 @@ Voorbeeld Studio</textarea>
   </script>
   <script>
     // Terug naar het document met dezelfde herkomst en lijststand (?van=…&soort/filter/sort=…&nr=…): de knoppen hierboven gebruiken backToDocument()
-    const docSearch = location.search;
+    const docQuery = new URLSearchParams(location.search);
+    docQuery.delete("herinnering");
+    const docSearch = docQuery.toString() ? "?" + docQuery : "";
     function backToDocument(nr, message) {
       const p = new URLSearchParams(docSearch);
       if (nr) p.set("nr", nr);
@@ -344,6 +346,40 @@ Voorbeeld Studio</textarea>
       location.href = "document.html" + (p.toString() ? "?" + p : "");
     }
     for (const a of document.querySelectorAll('a[href^="document.html"]')) a.setAttribute("href", a.getAttribute("href").split(/[?#]/)[0] + docSearch);
+
+    // Herinnering (?herinnering=1|2|3, vanuit het actieblok van de factuur): alleen per e-mail, met de tekst uit Instellingen › Herinneringen.
+    // Na versturen terug naar de factuur; die leest de verstuurde herinneringen uit sessionStorage en past de volgende stap aan.
+    const sendParams = new URLSearchParams(location.search);
+    const sendNr = sendParams.get("nr") || "F-2026-0012";
+    const reminderLevel = ["1", "2", "3"].includes(sendParams.get("herinnering")) ? Number(sendParams.get("herinnering")) : 0;
+    const REMINDER_MAIL = {
+      1: { name: "1e herinnering", subject: "Herinnering: factuur " + sendNr,
+        body: "Wellicht is het aan uw aandacht ontsnapt: factuur " + sendNr + " van € 1.331,00 stond open tot 2 december 2026. Wilt u deze binnenkort voldoen?" },
+      2: { name: "2e herinnering", subject: "Tweede herinnering: factuur " + sendNr,
+        body: "Eerder stuurden wij u een herinnering voor factuur " + sendNr + ". Wij hebben € 1.331,00 nog niet ontvangen. Wilt u dit binnen 7 dagen overmaken?" },
+      3: { name: "Aanmaning", subject: "Aanmaning: factuur " + sendNr,
+        body: "Ondanks eerdere herinneringen staat factuur " + sendNr + " van € 1.331,00 nog open. Wij verzoeken u dringend dit binnen 14 dagen te voldoen. Daarna kunnen wij wettelijke incassokosten in rekening brengen." },
+    };
+    document.getElementById("crumb-nr").textContent = sendNr;
+    if (reminderLevel) {
+      const mail = REMINDER_MAIL[reminderLevel];
+      document.title = mail.name + " · " + sendNr;
+      document.getElementById("send-title").textContent = mail.name + " sturen";
+      document.getElementById("channel-tabs").classList.add("hidden");
+      document.querySelector("[data-ubl-attachment]").remove();
+      document.getElementById("m-subj").value = mail.subject;
+      document.getElementById("m-body").value = "Beste heer, mevrouw,\n\n" + mail.body + "\n\nHeeft u al betaald? Dan kunt u dit bericht als niet verzonden beschouwen.\n\nMet vriendelijke groet,\nSanne de Vries\nVoorbeeld Studio";
+      document.getElementById("mail-send").textContent = mail.name + " versturen";
+    }
+    function sendMail() {
+      if (!reminderLevel) { backToDocument(null, { text: "Verstuurd naar facturen@example.com" }); return; }
+      const stored = JSON.parse(sessionStorage.getItem("newadmin.reminders") || "{}");
+      (stored[sendNr] = stored[sendNr] || []).push({ level: reminderLevel, date: "2026-12-14" });
+      sessionStorage.setItem("newadmin.reminders", JSON.stringify(stored));
+      const p = new URLSearchParams(docSearch);
+      sessionStorage.setItem("newadmin.toast", JSON.stringify({ kind: "herinnering", text: REMINDER_MAIL[reminderLevel].name + " verstuurd naar facturen@example.com" }));
+      location.href = "document.html?" + p;
+    }
   </script>
 </body>
 </html>
