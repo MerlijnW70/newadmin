@@ -510,7 +510,16 @@
                 <span>${escapeHtml(formatCurrency(net, 2))}</span>
               </div>
 
-              <div class="action-col-empty"></div>
+              <div class="pr-1.5 -my-1 flex items-start justify-end md:justify-center">
+                <button
+                  type="button"
+                  data-row-menu-for="${idx}"
+                  aria-label="Regelopties"
+                  class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"
+                >
+                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10 6a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm0 5.5a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm0 5.5a1.5 1.5 0 110-3 1.5 1.5 0 010 3z"/></svg>
+                </button>
+              </div>
             </div>
           </div>
         `;
@@ -1655,6 +1664,20 @@
               e.preventDefault();
               openRow();
             }
+          });
+        });
+
+        // ⋮ op een gesloten regel: die regel wordt actief en het menu staat meteen open
+        document.querySelectorAll('[data-row-menu-for]').forEach((btn) => {
+          btn.addEventListener('keydown', (e) => e.stopPropagation());
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.activeIdx = Number(btn.getAttribute('data-row-menu-for'));
+            state.mode = 'write';
+            state.panel = null;
+            state.menuOpen = true;
+            renderAll();
+            document.getElementById('btn-row-menu')?.focus({ preventScroll: true });
           });
         });
 
