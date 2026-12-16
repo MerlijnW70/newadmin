@@ -465,7 +465,7 @@
       if (s === "concept") return {
         note: "Concept · nog geen nummer", tone: "slate",
         primary: { id: "issue", label: "Uitgeven", key: "U", hint: "Krijgt nummer " + NEXT_NR[quote ? "quote" : "invoice"], needsLines: true },
-        quick: [{ id: "duplicate", label: "Dupliceren", icon: "copy" }],
+        quick: [],
         groups: [{ title: "", items: [{ id: "delete", label: "Concept verwijderen", danger: true }] }],
       };
       const send = (label) => ({ id: "send", label, href: carry("document-send.html"), key: "V" });
