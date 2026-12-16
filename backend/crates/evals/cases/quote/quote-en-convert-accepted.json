@@ -98,6 +98,7 @@
         }
       },
       {
+        "as": "sent",
         "tool": "documents.send_quote",
         "input": {
           "id": "{{quote}}",
@@ -111,7 +112,10 @@
         "tool": "documents.accept_quote",
         "input": {
           "id": "{{quote}}",
-          "expected_version": 4
+          "expected_version": 4,
+          "signer_name": "Ann Example",
+          "include_optional": ["{{sent_line2}}"],
+          "allow_expired": true
         }
       }
     ]
