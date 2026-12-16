@@ -192,14 +192,16 @@
             <!-- Drie groepen (Adres en contact, Facturatie, Bedrijfsgegevens): naast elkaar vanaf 2xl, daaronder gestapeld. Elke regel: label links, waarde rechts.
                  Particulier: alleen adres, telefoon, hoofdcontact, facturatie zonder btw/Peppol/inkoopnummer, klantnummer.
                  Wijzigbare waarden: hele waardecel is klikbaar (lichte achtergrond en potlood bij hover/focus); alleen-lezen regels reageren niet. -->
-            <div data-slot aria-hidden="true" class="flex h-[3.75rem] items-center gap-x-6 px-5 border-b border-slate-200"></div>
-            <div id="fields" class="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-x-10 2xl:gap-x-16 gap-y-8 px-5 pt-6 pb-4"></div>
-            <dl id="note-field" class="border-t border-slate-100 px-5 py-2"></dl>
-            <!-- Zeldzame acties: rustig onderaan, als tekst -->
-            <div class="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 px-5 py-3 text-[0.8125rem]">
-              <button type="button" id="kind-btn" class="text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-900"></button>
-              <button type="button" id="archive-btn" title="Verdwijnt uit de klantenlijst; documenten blijven bewaard" class="text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-900"><span data-archive-label>Archiveren</span></button>
-              <span title="Kan niet: deze klant heeft documenten. Archiveer de klant in plaats daarvan."><button type="button" disabled aria-describedby="delete-reason" class="text-slate-400 cursor-not-allowed">Klant verwijderen</button><span id="delete-reason" class="sr-only">Kan niet: deze klant heeft documenten. Archiveer de klant in plaats daarvan.</span></span>
+            <!-- Subtabs: één groep tegelijk, in de volgorde waarin je een klant opbouwt (wie, wat voor bedrijf, hoe factureren, notities) -->
+            <div data-slot class="flex h-[3.75rem] items-center gap-x-6 px-5 border-b border-slate-200">
+              <div id="basis-subtabs" role="tablist" aria-label="Basisgegevens" class="flex flex-wrap items-center gap-1"></div>
+            </div>
+            <div id="fields" class="max-w-3xl px-5 pt-5 pb-4"></div>
+            <!-- Zeldzame acties: rustig onderaan, als knoppen -->
+            <div class="flex flex-wrap items-center gap-2 border-t border-slate-100 px-5 py-3">
+              <button type="button" id="kind-btn" class="inline-flex h-9 items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"></button>
+              <button type="button" id="archive-btn" title="Verdwijnt uit de klantenlijst; documenten blijven bewaard" class="inline-flex h-9 items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><span data-archive-label>Archiveren</span></button>
+              <span class="ml-auto" title="Kan niet: deze klant heeft documenten. Archiveer de klant in plaats daarvan."><button type="button" disabled aria-describedby="delete-reason" class="inline-flex h-9 items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-400 cursor-not-allowed">Klant verwijderen</button><span id="delete-reason" class="sr-only">Kan niet: deze klant heeft documenten. Archiveer de klant in plaats daarvan.</span></span>
             </div>
             <p id="saved-status" class="sr-only" aria-live="polite"></p>
           </div>
@@ -679,6 +681,9 @@
 
     // ---------- Basis: drie groepen, direct bewerken, één veld tegelijk ----------
     const GROUPS = [["contact", "Adres en contact"], ["facturatie", "Facturatie"], ["bedrijf", "Bedrijfsgegevens"]];
+    // Subtabs van Basis, in deze volgorde; de keuze staat in de URL (?sub=…)
+    const SUBTABS = [["contact", "Adres en contact"], ["bedrijf", "Bedrijfsgegevens"], ["facturatie", "Facturatie"], ["notitie", "Notitie"]];
+    let subTab = SUBTABS.some(([k]) => k === params.get("sub")) ? params.get("sub") : "contact";
     let isPerson = params.get("particulier") === "1";
     // "Facturen naar": de contactpersonen met de rol Facturen; zonder zo iemand het e-mailadres van de klant zelf (dit veld)
     // company: alleen bij een bedrijf (bij een particulier verborgen in plaats van leeg)
@@ -793,6 +798,8 @@
       if (f.key === "email" && invoiceContacts().length) return renderInvoiceTo(f, invoiceContacts());
       if (f.key === "branches") return row(f.label, `<div class="${CELL}"><button type="button" data-goto-tab="vestigingen" class="text-slate-900 underline decoration-slate-300 underline-offset-2 hover:decoration-slate-600">${BRANCHES.length} vestigingen</button></div>`);
       if (f.readonly) return row(f.label, `<div class="${CELL} ${f.quiet ? "text-slate-500" : "text-slate-900"} tabular-nums"${f.title ? ` title="${f.title}"` : ""}>${esc(f.value)}</div>`);
+      // Keuzevelden: de opties als knoppen naast elkaar, één klik slaat op (geen uitklaplijst)
+      if (f.type === "select") return row(f.label, `<div role="radiogroup" aria-label="${f.label}" class="flex flex-wrap items-center gap-1.5 px-2 py-1">${f.options.map((o) => `<button type="button" role="radio" aria-checked="${o === f.value}" data-pick="${f.key}" data-value="${esc(o)}" class="h-8 rounded-md border px-2.5 text-[0.8125rem] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${o === f.value ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"}">${esc(o)}</button>`).join("")}${justSaved === f.key ? SAVED_INLINE : ""}</div>`);
       if (editing === f.key) {
         const ctl = f.type === "select"
           ? `<select id="edit-input" aria-describedby="edit-error" class="${inputCls} w-full flex-1 px-2">${f.options.map((o) => `<option ${o === f.value ? "selected" : ""}>${o}</option>`).join("")}</select>`
@@ -807,12 +814,19 @@
     }
     function renderFields() {
       const visible = (f) => (f.key !== "addr" || BRANCHES.length === 1) && (f.key !== "branches" || BRANCHES.length > 1) && !(isPerson && f.company);
-      document.getElementById("fields").innerHTML = GROUPS.map(([g, title]) => [g, g === "bedrijf" && isPerson ? "Klantgegevens" : title]).map(([g, title]) => `<section aria-labelledby="group-${g}" class="min-w-0">
-          <h3 id="group-${g}" class="pb-1 text-[0.9375rem] font-semibold text-slate-900">${title}</h3>
-          <dl class="divide-y divide-slate-100">${FIELDS.filter((f) => f.group === g && visible(f)).map(renderField).join("")}</dl>
-        </section>`).join("");
-      document.getElementById("note-field").innerHTML = renderField(FIELDS.find((f) => f.key === "note"));
+      const label = (k, t) => k === "bedrijf" && isPerson ? "Klantgegevens" : t;
+      document.getElementById("basis-subtabs").innerHTML = SUBTABS.map(([k, t]) => `<button type="button" role="tab" data-subtab="${k}" aria-selected="${subTab === k}" aria-controls="fields" class="h-8 rounded-md px-3 text-[0.875rem] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${subTab === k ? "bg-slate-100 text-slate-900" : "text-slate-500 hover:bg-slate-50 hover:text-slate-800"}">${label(k, t)}</button>`).join("");
+      const fields = subTab === "notitie" ? [FIELDS.find((f) => f.key === "note")] : FIELDS.filter((f) => f.group === subTab && visible(f));
+      document.getElementById("fields").innerHTML = `<dl class="divide-y divide-slate-100" aria-label="${label(subTab, SUBTABS.find(([k]) => k === subTab)[1])}">${fields.map(renderField).join("")}</dl>`;
     }
+    document.getElementById("basis-subtabs").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-subtab]");
+      if (!b || b.dataset.subtab === subTab) return;
+      subTab = b.dataset.subtab; editing = null;
+      const u = new URL(location.href); u.searchParams.set("sub", subTab); history.replaceState(null, "", u);
+      renderFields();
+      document.querySelector(`[data-subtab="${subTab}"]`).focus();
+    });
     function renderBranches() {
       document.getElementById("branches").innerHTML = BRANCHES.map((b, i) => {
         const key = "branch:" + i, to = branchInvoiceTo({ ...b, email: "" });
@@ -1095,6 +1109,12 @@
       const go = e.target.closest("[data-goto-tab]");
       if (go) { showTab(go.dataset.gotoTab); return document.querySelector(`[data-tab="${go.dataset.gotoTab}"]`).focus(); }
       if (e.target.closest("[data-peppol-recheck]")) return recheckPeppol();
+      const pick = e.target.closest("[data-pick]");
+      if (pick) {
+        const key = pick.dataset.pick, value = pick.dataset.value;
+        saveField({ dataset: { editForm: key }, querySelector: () => ({ value }) });
+        return document.querySelector(`[data-pick="${key}"][aria-checked="true"]`)?.focus();
+      }
       const ed = e.target.closest("[data-edit]");
       if (ed) return startEdit(ed.dataset.edit);
       const ctRow = e.target.closest("tr[data-contact-row]");
