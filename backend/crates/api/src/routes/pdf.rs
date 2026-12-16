@@ -8,7 +8,7 @@ use db::Db;
 use documents::Document;
 use invoicing::snapshot::parties_for;
 use kernel::{AppError, AppResult, Permission, TenantId};
-use pdf::{Parties, PdfFile, PdfTheme, document_pdf};
+use pdf::{Branding, Parties, PdfFile, PdfTheme, document_pdf};
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
@@ -82,7 +82,13 @@ async fn export_pdf(
     let db = state.db()?;
     let (document, parties) = load(db, current.tenant, id).await?;
     let theme = PdfTheme::default();
-    let file = document_pdf(&document, &parties, document.locale, &theme)?;
+    let file = document_pdf(
+        &document,
+        &parties,
+        document.locale,
+        &theme,
+        &Branding::default(),
+    )?;
     let headers = headers(&file)?;
     Ok((headers, file.bytes).into_response())
 }

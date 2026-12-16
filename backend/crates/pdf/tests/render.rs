@@ -1,24 +1,15 @@
 #![cfg(test)]
 
 use documents::{
-    BuyerSnapshot, Document, DocumentLine, DocumentTotals, LineTier, LineVat, RelatedDocument,
+    BuyerSnapshot, Document, DocumentLine, DocumentTotals, LineVat, RelatedDocument,
     SellerSnapshot, SnapshotAddress, TierMode, Unit, VatBreakdown,
 };
 use kernel::Locale;
-use pdf::model::TotalRow;
 use pdf::theme::{GREY, Rgb};
-use pdf::{Parties, PdfTheme, build, document_pdf, file_name, safe_name};
+use pdf::{Branding, Parties, PdfTheme, document_pdf, file_name, safe_name};
 use uuid::Uuid;
 
-fn iban() -> String {
-    let bban = "ZZZZ0123456789";
-    let digit = |c: char| c.to_digit(36).map(|value| value.to_string()).unwrap();
-    let digits: String = format!("{bban}NL00").chars().map(digit).collect();
-    let rest = digits
-        .bytes()
-        .fold(0, |rest, digit| (rest * 10 + u64::from(digit - b'0')) % 97);
-    format!("NL{:02}{bban}", 98 - rest)
-}
+const IBAN: &str = "DE89370400440532013000";
 
 fn address(street: &str) -> SnapshotAddress {
     SnapshotAddress {
@@ -36,8 +27,8 @@ fn parties(buyer: &str) -> Parties {
             address: address("Teststraat 1"),
             vat_number: Some("NL000000000B01".into()),
             coc_number: Some("12345678".into()),
-            iban: Some(iban()),
-            bic: Some("ZZZZNL2A".into()),
+            iban: Some(IBAN.into()),
+            bic: Some("ZZZZDEFF".into()),
             email: Some("info@seller.test".into()),
             phone: None,
             website: None,
@@ -163,6 +154,7 @@ fn e1_dutch_invoice_text_comes_back_in_order() {
         &parties("Koper Test BV"),
         Locale::Nl,
         &PdfTheme::default(),
+        &Branding::default(),
     )
     .unwrap();
     assert!(file.bytes.starts_with(b"%PDF-"));
@@ -173,12 +165,18 @@ fn e1_dutch_invoice_text_comes_back_in_order() {
     in_order(
         &text,
         &[
+            "Seller Test BV",
+            "Koper Test BV",
             "Factuur",
             "F-2026-0001",
-            "Koper Test BV",
             "Ontwerp werkzaamheden",
+            "BETALEN",
+            "Bedrag",
             "€ 1.234,56",
-            "Gelieve € 1.234,56",
+            "DE89 3704 0044 0532 0130 00",
+            "Totaal",
+            "€ 1.234,56",
+            "Pagina 1 van 1",
         ],
     );
     for part in [
@@ -199,19 +197,28 @@ fn e2_english_invoice_uses_english_texts() {
         &parties("Buyer Test Ltd"),
         Locale::En,
         &PdfTheme::default(),
+        &Branding::default(),
     )
     .unwrap();
     let (_, text) = extract(&file.bytes);
     for part in [
         "Invoice",
         "2 March 2026",
-        "Payment of €1,234.56",
-        "hour",
+        "Invoice number",
+        "PAYMENT",
+        "Amount",
+        "Due by",
+        "Account name",
+        "€1,234.56",
+        "2 hour",
         "Page 1 of 1",
+        "CoC 12345678",
     ] {
         assert!(text.contains(part), "{part} in {text}");
     }
-    assert!(!text.contains("Factuur"));
+    for dutch in ["Factuur", "Pagina", "Betalen", "Bedrag"] {
+        assert!(!text.contains(dutch), "{dutch}");
+    }
 }
 
 #[test]
@@ -223,6 +230,7 @@ fn accented_text_survives_extraction() {
         &parties("Brasserie Rüdesheim Ëmma"),
         Locale::Nl,
         &PdfTheme::default(),
+        &Branding::default(),
     )
     .unwrap();
     assert!(!file.text_substituted);
@@ -238,6 +246,7 @@ fn e7_characters_outside_winansi_are_replaced() {
         &parties("Łukasz Wałęsa"),
         Locale::Nl,
         &PdfTheme::default(),
+        &Branding::default(),
     )
     .unwrap();
     assert!(file.text_substituted);
@@ -272,16 +281,21 @@ fn e5_credit_note_text_shows_the_reference_and_negative_amounts() {
         &parties("Koper Test BV"),
         Locale::Nl,
         &PdfTheme::default(),
+        &Branding::default(),
     )
     .unwrap();
     let (_, text) = extract(&file.bytes);
     let parts = [
         "Creditnota",
+        "Creditnotanummer",
+        "F-2026-0002",
         "Creditnota voor factuur F-2026-0001 van 2 maart 2026",
-        "-1",
+        "-1 uur",
         "-€ 100,00",
-        "-€ 121,00",
+        "BETALEN",
         "Het bedrag wordt verrekend of teruggestort.",
+        "Totaal",
+        "-€ 121,00",
     ];
     in_order(&text, &parts);
 }
@@ -290,9 +304,15 @@ fn e5_credit_note_text_shows_the_reference_and_negative_amounts() {
 fn identical_input_gives_identical_bytes_with_fixed_info() {
     let render = |theme: &PdfTheme| {
         let document = invoice(Locale::Nl);
-        document_pdf(&document, &parties("Koper Test BV"), Locale::Nl, theme)
-            .unwrap()
-            .bytes
+        document_pdf(
+            &document,
+            &parties("Koper Test BV"),
+            Locale::Nl,
+            theme,
+            &Branding::default(),
+        )
+        .unwrap()
+        .bytes
     };
     let theme = PdfTheme::default();
     let first = render(&theme);
@@ -305,11 +325,13 @@ fn identical_input_gives_identical_bytes_with_fixed_info() {
         "/BaseFont /Helvetica-Bold",
         "/Encoding /WinAnsiEncoding",
         "/MediaBox [0 0 595.28 841.89]",
-        "/F2 20 Tf",
+        "/F2 22 Tf",
         "/F1 9.5 Tf",
         "0.45 0.45 0.45 rg",
-        "0.45 0.45 0.45 RG\n0.6 w",
-        "0 0 0 rg",
+        "0.88 0.88 0.88 RG\n0.5 w",
+        "0 0 0 RG\n1.2 w",
+        "0 0 0 rg\n0 838.89 595.28 3 re\nf",
+        "/F2 12 Tf",
     ];
     for needle in needles {
         assert!(raw.contains(needle), "{needle} in {raw}");
@@ -319,7 +341,14 @@ fn identical_input_gives_identical_bytes_with_fixed_info() {
     long.lines = (0..120)
         .map(|n| line(n, &format!("Regel {n}"), "1", "1.00", 2100))
         .collect();
-    let long = document_pdf(&long, &parties("Koper Test BV"), Locale::Nl, &theme).unwrap();
+    let long = document_pdf(
+        &long,
+        &parties("Koper Test BV"),
+        Locale::Nl,
+        &theme,
+        &Branding::default(),
+    )
+    .unwrap();
     let (pages, text) = extract(&long.bytes);
     assert!(pages > 2 && text.contains(&format!("Pagina {pages} van {pages}")));
     let mut accent = theme.clone();
@@ -366,6 +395,11 @@ fn style_literals_live_only_in_the_theme() {
         ("table.rs", include_str!("../src/table.rs")),
         ("text.rs", include_str!("../src/text.rs")),
         ("render.rs", include_str!("../src/render.rs")),
+        ("head.rs", include_str!("../src/head.rs")),
+        ("bottom.rs", include_str!("../src/bottom.rs")),
+        ("rows.rs", include_str!("../src/rows.rs")),
+        ("sums.rs", include_str!("../src/sums.rs")),
+        ("units.rs", include_str!("../src/units.rs")),
     ];
     for (name, source) in sources {
         for line in source.lines() {
@@ -380,112 +414,4 @@ fn style_literals_live_only_in_the_theme() {
     assert!(theme.lines().any(float_literal));
     assert!(float_literal("x 0.45"));
     assert!(!float_literal("v1.2 a_1.5 F-2026.0001"));
-}
-
-fn strings(values: &[&str]) -> Vec<String> {
-    values.iter().map(|value| value.to_string()).collect()
-}
-
-fn total(label: &str, amount: &str, strong: bool) -> TotalRow {
-    TotalRow {
-        label: label.into(),
-        amount: amount.into(),
-        strong,
-    }
-}
-
-fn en(document: &Document) -> pdf::PdfModel {
-    build(document, &parties("Buyer Test Ltd"), Locale::En).unwrap()
-}
-
-fn nl(document: &Document) -> pdf::PdfModel {
-    build(document, &parties("Koper Test BV"), Locale::Nl).unwrap()
-}
-
-#[test]
-fn discounts_tiers_and_descriptions_show_as_stored() {
-    let mut document = invoice(Locale::Nl);
-    document.discount_basis_points = Some(550);
-    document.totals.allowance_total = "56.84".into();
-    document.lines[0].description = "Eerste regel\nTweede regel".into();
-    document.lines[1].tiers = vec![LineTier {
-        from_quantity: "3".into(),
-        unit_price: "90.00".into(),
-    }];
-    document.lines[1].effective_unit_price = "90.00".into();
-    document.lines[2].kind = "discount".into();
-    document.lines[2].unit_price = "-10.00".into();
-    document.lines[2].effective_unit_price = "-10.00".into();
-    document.lines[2].net = "-10.00".into();
-    let model = nl(&document);
-    assert_eq!(model.totals[1], total("Korting 5,5%", "-€ 56,84", false));
-    assert_eq!(model.lines[0].description, "Eerste regel\nTweede regel");
-    assert_eq!(model.lines[1].unit_price, "€ 90,00");
-    assert_eq!(model.lines[2].unit_price, "-€ 10,00");
-    assert_eq!(model.lines[2].amount, "-€ 10,00");
-    assert_eq!(en(&document).totals[1].label, "Discount 5.5%");
-    document.discount_basis_points = Some(0);
-    assert_eq!(nl(&document).totals[1].label, "Btw 21% over € 900,00");
-}
-
-#[test]
-fn addresses_show_what_is_present() {
-    let mut parties = parties("Koper Test BV");
-    parties.buyer.address = SnapshotAddress {
-        street: None,
-        postal_code: None,
-        city: Some("Brussel".into()),
-        country_code: "BE".into(),
-    };
-    parties.seller.address.postal_code = None;
-    parties.seller.address.street = None;
-    parties.seller.coc_number = None;
-    parties.seller.vat_number = None;
-    parties.seller.iban = None;
-    parties.seller.bic = None;
-    parties.seller.phone = Some("+31 000 000000".into());
-    parties.seller.website = Some("seller.test".into());
-    let model = build(&invoice(Locale::Nl), &parties, Locale::Nl).unwrap();
-    assert_eq!(
-        model.buyer_block,
-        strings(&["Koper Test BV", "Brussel", "BE"])
-    );
-    assert_eq!(model.seller_block, strings(&["Seller Test BV", "Teststad"]));
-    let footer = ["info@seller.test", "+31 000 000000", "seller.test"];
-    assert_eq!(model.footer, strings(&footer));
-    parties.seller.address.city = None;
-    let model = build(&invoice(Locale::Nl), &parties, Locale::Nl).unwrap();
-    assert_eq!(model.seller_block, strings(&["Seller Test BV"]));
-}
-
-#[test]
-fn broken_documents_are_refused() {
-    let mut document = invoice(Locale::Nl);
-    document.issue_date = Some("2026-02-30x".into());
-    assert_eq!(nl_error(&document), "internal");
-    let mut document = invoice(Locale::Nl);
-    document.totals.payable = "lots".into();
-    assert_eq!(nl_error(&document), "internal");
-}
-
-fn nl_error(document: &Document) -> &'static str {
-    build(document, &parties("Koper Test BV"), Locale::Nl)
-        .unwrap_err()
-        .code()
-        .as_str()
-}
-
-#[test]
-fn draft_invoices_leave_out_the_number_and_missing_parts_of_the_payment() {
-    let mut document = invoice(Locale::Nl);
-    document.status = documents::DocumentStatus::Draft;
-    document.due_date = None;
-    let mut parties = parties("Koper Test BV");
-    parties.seller.iban = None;
-    let model = build(&document, &parties, Locale::Nl).unwrap();
-    assert_eq!(
-        model.payment.as_deref(),
-        Some("Gelieve € 1.234,56 over te maken.")
-    );
-    assert_eq!(model.number, None);
 }

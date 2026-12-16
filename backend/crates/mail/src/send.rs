@@ -8,7 +8,7 @@ use invoicing::snapshot::parties_for;
 use kernel::Code;
 use kernel::email::normalize_email;
 use kernel::{ActorKind, AppError, AppResult, FieldError, Permission};
-use pdf::{Parties, PdfTheme, document_pdf};
+use pdf::{Branding, Parties, PdfTheme, document_pdf};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -175,7 +175,13 @@ impl SendDocumentMail {
             let (seller, buyer) = parties_for(conn, document).await?;
             let parties = Parties { seller, buyer };
             let theme = PdfTheme::default();
-            let pdf = document_pdf(document, &parties, document.locale, &theme)?;
+            let pdf = document_pdf(
+                document,
+                &parties,
+                document.locale,
+                &theme,
+                &Branding::default(),
+            )?;
             files.push(Attachment {
                 file_name: pdf.file_name,
                 content_type: PDF_CONTENT_TYPE.into(),
