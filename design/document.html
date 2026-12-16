@@ -133,16 +133,7 @@
         <!-- Regelblok: ontwerp eigenaar (body.html), ingesloten; vult de breedte, hoogte volgt de inhoud.
              Volgorde in het regelblok: klantkaart, documentgegevens (één regel, opent naar de velden), regels.
              De rand van 0,25rem in het regelblok valt weg tegen de negatieve marge. -->
-        <!-- Documentrij boven de klantkaart.
-             Alleen rechts: weergave van de regels; geen status, meldingen of bladeren. -->
-        <div class="mb-3 flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <div class="inline-flex rounded-md bg-slate-200/70 p-0.5 text-[0.75rem]" role="group" aria-label="Weergave van de regels">
-              <button type="button" data-mode="write" class="mode-btn px-2.5 py-1 rounded-md font-medium">Schrijf</button>
-              <button type="button" data-mode="client" class="mode-btn px-2.5 py-1 rounded-md font-medium">Klantweergave</button>
-            </div>
-          </div>
-        </div>
+        <!-- Schrijf / Klantweergave staat in de klantbalk van het regelblok; het regelblok meldt de gekozen weergave -->
         <iframe id="regels" src="body.html?embed=1&amp;kind=invoice&amp;number=F-2026-0012&amp;klant=Testbedrijf%20Noord%20BV&amp;plaats=Groningen" title="Regels" scrolling="no" class="block w-[calc(100%+0.5rem)] -mx-1 border-0"></iframe>
         <!-- Na "Verwijderen" van een concept: het document blijft terug te zetten (ook na de melding) -->
         <div id="deleted" class="!hidden rounded-md border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
@@ -322,22 +313,10 @@
     let viewMode = "write";
     let shownSrcKey = "invoice|F-2026-0012|false"; // past bij de src in de HTML
 
-    function renderModeBtns() {
-      for (const b of document.querySelectorAll(".mode-btn")) {
-        const on = b.dataset.mode === viewMode;
-        b.className = "mode-btn px-2.5 py-1 rounded-md font-medium " + (on ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800");
-        b.setAttribute("aria-pressed", on);
-      }
-    }
-    for (const b of document.querySelectorAll(".mode-btn")) b.addEventListener("click", () => {
-      viewMode = b.dataset.mode;
-      renderModeBtns();
-      if (regels.contentWindow) regels.contentWindow.postMessage({ type: "regelblok:set-mode", mode: viewMode }, "/");
-    });
     // Het regelblok meldt zijn weergave (bijv. een klik op een regel opent de schrijf-stand)
     addEventListener("message", (e) => {
       if (e.source !== regels.contentWindow || !e.data || e.data.type !== "regelblok:mode") return;
-      if (e.data.mode !== viewMode) { viewMode = e.data.mode; renderModeBtns(); }
+      viewMode = e.data.mode;
     });
     // Een nieuw document (nog geen klant, of net aangemaakt) begint met één lege regel; een bestaand document toont zijn regels
     let shownClient = "Testbedrijf Noord BV|Groningen";
@@ -683,7 +662,6 @@
     // Browser-terug/vooruit werkt: de stand staat in het adres
     addEventListener("popstate", render);
     addEventListener("hashchange", render);
-    renderModeBtns();
     render();
 
     // Melding van een vorig scherm (bijv. betaling geregistreerd op document-payment.html)

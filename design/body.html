@@ -1407,6 +1407,11 @@
               <span class="text-[0.75rem] font-medium text-slate-400">${doc.kind}</span>
               <span class="text-[0.875rem] font-semibold tabular-nums text-slate-900">${doc.number}</span>
             </span>`;
+        // Ingesloten: de keuze Schrijf / Klantweergave staat rechts in de klantbalk (het hostscherm heeft geen eigen rij meer)
+        const modeSwitch = !embed.on ? '' : `
+            <span class="shrink-0 inline-flex rounded-md bg-slate-100 p-0.5 text-[0.75rem]" role="group" aria-label="Weergave">
+              ${[['write', 'Schrijf'], ['client', 'Klantweergave']].map(([m, label]) => `<button type="button" data-card-mode="${m}" aria-pressed="${state.mode === m}" class="px-2.5 py-1 rounded font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${state.mode === m ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}">${label}</button>`).join('')}
+            </span>`;
         // Klantweergave: zoals de klant het ziet, dus alleen naam en plaats; geen klant kiezen of wisselen en geen gegevens openklappen
         if (state.mode === 'client') {
           host.innerHTML = `
@@ -1417,6 +1422,7 @@
                   ${d && d.city ? `<span class="ml-1.5 shrink-0 text-[0.875rem] text-slate-400">/ ${escapeHtml(d.city)}</span>` : ''}
                 </span>
                 ${docLabel}
+                ${modeSwitch}
               </div>
             </div>`;
           return;
@@ -1445,6 +1451,7 @@
                   </button>
                 </span>
                 ${docLabel}
+                ${modeSwitch}
               </div>
               ${pickerHtml}
             </div>`;
@@ -1467,6 +1474,7 @@
             </svg>
           </button>
           ${changeBtn}
+          ${modeSwitch}
           </div>`;
         if (!client.open) {
           host.innerHTML = `<div class="relative bg-white rounded-md border border-slate-200/90 shadow-sm">${summary}${pickerHtml}</div>`;
@@ -2085,6 +2093,13 @@
           renderClientCard();
         });
         // + Regel: nieuwe regel achteraan, meteen open
+        document.getElementById('client-card').addEventListener('click', (e) => {
+          const b = e.target.closest('[data-card-mode]');
+          if (!b || b.dataset.cardMode === state.mode) return;
+          state.mode = b.dataset.cardMode;
+          state.menuOpen = false;
+          renderAll();
+        });
         document.getElementById('btn-add-line').addEventListener('click', () => {
           const newLine = createEmptyLine();
           state.lines.push(newLine);
