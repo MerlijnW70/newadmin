@@ -157,7 +157,7 @@
       </section>
 
       <!-- Summary Card -->
-      <aside class="totals-sticky min-w-0 flex flex-col gap-4">
+      <aside class="totals-sticky min-w-0 flex flex-col gap-3">
         <!-- Volgorde van boven naar beneden: documentgegevens (klantweergave), overzicht, dan wat je ermee kunt doen -->
         <div id="doc-info" hidden class="bg-white rounded-md border border-slate-200/90 shadow-sm p-5"></div>
         <div id="totals-card" class="bg-white rounded-md border border-slate-200/90 shadow-sm p-5"></div>
@@ -1126,9 +1126,32 @@
             : x.quote === 'afgewezen' ? note('bg-slate-100 text-slate-600', 'Deze offerte is afgewezen.')
             : note('bg-slate-100 text-slate-600', 'Deze offerte is verlopen. Neem contact op voor een nieuwe.');
         }
-        box.innerHTML = top + files;
+        // Betaalstand (al betaald, nog te betalen, overmaken) hoort bij het betalen, niet bij de factuurgegevens
+        let pay = '';
+        if (x.kind === 'invoice') {
+          const { paid, open } = payState(x);
+          const row = (k, v, cls) => `<div class="flex items-baseline justify-between gap-4"><dt class="shrink-0 text-slate-500">${k}</dt><dd class="min-w-0 text-right tabular-nums ${cls}">${v}</dd></div>`;
+          pay = !paid && !(open > 0 && x.payTo) ? '' : `<dl class="mb-4 pb-4 border-b border-slate-100 space-y-2 text-sm">
+            ${paid ? row('Al betaald', escapeHtml(formatCurrency(paid, 2)), 'text-slate-900') : ''}
+            ${paid && open > 0 ? row('Nog te betalen', escapeHtml(formatCurrency(open, 2)), 'font-semibold text-slate-900') : ''}
+            ${open > 0 && x.payTo ? `<p class="pt-1 text-[0.8125rem] leading-relaxed text-slate-500">Of maak over naar <span class="tabular-nums text-slate-700">${escapeHtml(x.payTo.iban)}</span> t.n.v. ${escapeHtml(x.payTo.name)}, onder vermelding van <span class="tabular-nums text-slate-700">${escapeHtml(x.number)}</span>.</p>` : ''}
+          </dl>`;
+        }
+        box.innerHTML = top + pay + files;
+      }
+      // Klantweergave: het blok met documentgegevens even hoog als het blok met Aan, zodat Overzicht en de regels gelijk beginnen
+      window.addEventListener('resize', () => requestAnimationFrame(alignDocInfo));
+      function alignDocInfo() {
+        const info = document.getElementById('doc-info'), card = document.getElementById('client-detail')?.firstElementChild;
+        if (!info) return;
+        info.style.minHeight = '';
+        if (card) card.style.minHeight = '';
+        if (info.hidden || !card || state.mode !== 'client') return;
+        const h = Math.max(info.offsetHeight, card.offsetHeight);
+        info.style.minHeight = card.style.minHeight = h + 'px';
       }
       function renderDocInfo() {
+        requestAnimationFrame(alignDocInfo);
         const box = document.getElementById('doc-info');
         if (!box) return;
         const x = state.docInfo;
@@ -1140,15 +1163,6 @@
         const date = x.date ? escapeHtml(longDate(x.date)) : '<span class="text-slate-400">Bij uitgeven</span>';
         const due = x.due ? escapeHtml(longDate(x.due)) : `<span class="text-slate-400">${x.term} dagen na ${quote ? 'offertedatum' : 'factuurdatum'}</span>`;
         const relRow = x.rel.map(([k, nr]) => row(k === 'Uit offerte' ? 'Volgens offerte' : k, `<span class="tabular-nums">${escapeHtml(nr)}</span>`)).join('');
-        let pay = '';
-        if (x.kind === 'invoice' && !x.concept) {
-          const { paid, open } = payState(x);
-          pay = `<div class="mt-4 pt-4 border-t border-slate-100 space-y-2 text-sm">
-            ${paid ? row('Al betaald', escapeHtml(formatCurrency(paid, 2)), 'tabular-nums text-slate-900') : ''}
-            ${open > 0 ? row('Nog te betalen', escapeHtml(formatCurrency(open, 2)), 'tabular-nums font-semibold text-slate-900') : row('Status', 'Volledig betaald', 'font-medium text-emerald-700')}
-            ${open > 0 && x.payTo ? `<p class="pt-1 text-[0.8125rem] leading-relaxed text-slate-500">Graag overmaken naar <span class="tabular-nums text-slate-700">${escapeHtml(x.payTo.iban)}</span> t.n.v. ${escapeHtml(x.payTo.name)}, onder vermelding van <span class="tabular-nums text-slate-700">${escapeHtml(x.number)}</span>.</p>` : ''}
-          </div>`;
-        }
         box.innerHTML = `
           <h2 class="mb-4 text-sm font-semibold text-slate-900">${quote ? 'Offertegegevens' : credit ? 'Gegevens creditnota' : 'Factuurgegevens'}</h2>
           <dl class="space-y-2 text-sm">
@@ -1159,7 +1173,7 @@
             ${row('Vestiging', escapeHtml(x.branch))}
             ${relRow}
           </dl>
-          ${pay}`;
+          `;
       }
 
       function renderDocActions() {
@@ -1459,6 +1473,7 @@
       }
 
       function renderClientCard() {
+        requestAnimationFrame(alignDocInfo);
         const host = document.getElementById('client-card');
         if (!host) return;
         const detail = document.getElementById('client-detail');
