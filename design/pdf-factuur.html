@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ontwerp · factuur als PDF (A4)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!--
+    Ontwerp van de factuur zoals de klant hem als PDF krijgt (zelfde opmaak als pdf-offerte.html). Dit is het doel voor de PDF-opmaak van de backend.
+    Uitgangspunten (zie de toelichting rechts naast de pagina):
+    - Huisstijl: logo linksboven, één accentkleur van de organisatie (hier --accent), verder zwart/grijs op wit.
+    - Adresblok op de plek van het venster van een vensterenvelop (links, 45 mm van boven), gegevens van het document rechts.
+    - Titel en omschrijving voor de klant (spec 064) tussen de kop en de regels.
+    - Regels met details en staffel: de gekozen staffel staat bij de regel, de andere staffels klein eronder.
+    - Optionele regels apart en niet in het totaal; totaal met btw per tarief; accentkleur alleen op het totaal.
+    - Voorwaarden kort en concreet; akkoordblok met online accepteren en een handtekeningveld.
+    - Voettekst met KvK, btw, IBAN en contact op elke pagina, met paginanummer.
+    Alle gegevens zijn verzonnen. Alleen een test-IBAN.
+  -->
+  <style>
+    :root { --accent: #0f766e; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; font-family: 'Inter', -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body { background: #e5e7eb; color: var(--ink); -webkit-font-smoothing: antialiased; }
+    .wrap { display: flex; gap: 32px; justify-content: center; align-items: flex-start; padding: 32px 16px 64px; }
+    .notes { width: 300px; position: sticky; top: 32px; font-size: 13px; line-height: 1.55; color: #334155; }
+    .notes h2 { font-size: 14px; margin: 0 0 8px; color: var(--ink); }
+    .notes ul { margin: 0; padding-left: 18px; }
+    .notes li { margin: 0 0 6px; }
+    .notes .swatches { display: flex; gap: 6px; margin: 10px 0 14px; }
+    .notes .swatches button { width: 22px; height: 22px; border-radius: 4px; border: 2px solid #fff; box-shadow: 0 0 0 1px #cbd5e1; cursor: pointer; }
+    .notes a { color: var(--accent); }
+
+    /* A4: 210 × 297 mm. 1 mm ≈ 3.78 px */
+    .page { width: 210mm; min-height: 297mm; background: #fff; box-shadow: 0 2px 12px rgba(15,23,42,.12); position: relative; padding: 14mm 18mm 22mm; font-size: 9pt; line-height: 1.4; }
+    .page + .page { margin-top: 24px; }
+    .accent-bar { position: absolute; left: 0; top: 0; right: 0; height: 4px; background: var(--accent); }
+
+    .head { display: flex; justify-content: space-between; align-items: flex-start; }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo svg { width: 38px; height: 38px; }
+    .logo .name { font-size: 14pt; font-weight: 700; letter-spacing: -0.01em; }
+    .logo .tag { font-size: 7.5pt; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+    .sender { text-align: right; font-size: 8pt; color: var(--muted); line-height: 1.5; }
+    .sender b { color: var(--ink); font-weight: 600; }
+
+    /* Vensterenvelop: venster links, ±45 mm van de bovenkant, 90 × 45 mm */
+    .address-row { display: grid; grid-template-columns: 90mm 1fr; gap: 12mm; margin-top: 8mm; min-height: 34mm; }
+    .return { font-size: 6.5pt; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 2px; margin-bottom: 6px; }
+    .to b { font-weight: 600; }
+    .meta { align-self: end; }
+    .doc-kind { font-size: 22pt; font-weight: 700; letter-spacing: -0.02em; line-height: 1; margin-bottom: 4mm; }
+    .meta dl { display: grid; grid-template-columns: auto 1fr; gap: 1.2mm 6mm; margin: 0; font-size: 8.5pt; }
+    .meta dt { color: var(--muted); }
+    .meta dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+
+    .opening { margin-top: 5mm; }
+    .opening h1 { font-size: 12pt; margin: 0 0 2mm; font-weight: 600; }
+    .opening p { margin: 0; color: #334155; max-width: 150mm; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 5mm; font-variant-numeric: tabular-nums; }
+    thead th { font-size: 7.5pt; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; text-align: left; padding: 0 0 2mm; border-bottom: 1.5px solid var(--ink); }
+    th.num, td.num { text-align: right; white-space: nowrap; }
+    tbody td { padding: 1.6mm 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+    td + td, th + th { padding-left: 4mm; }
+    .pos { color: var(--muted); width: 7mm; }
+    .desc b { font-weight: 600; }
+    .desc .det { color: var(--muted); font-size: 8pt; margin-top: .5mm; }
+    .tiers { display: flex; flex-wrap: wrap; gap: 1.5mm 4mm; margin-top: 1.4mm; font-size: 7.5pt; color: var(--muted); }
+    .tiers .chosen { color: var(--accent); font-weight: 600; }
+    .tiers .chosen::before { content: '✓ '; }
+    .section td { padding-top: 5mm; border-bottom: none; font-size: 7.5pt; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    .optional td { color: var(--muted); }
+
+    .bottom { display: grid; grid-template-columns: 1fr 78mm; gap: 12mm; margin-top: 5mm; align-items: start; }
+    .bottom h2 { font-size: 7.5pt; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 1.5mm; font-weight: 600; }
+    .bottom ul { margin: 0; padding-left: 3.5mm; color: #334155; font-size: 8pt; }
+    .bottom li { margin-bottom: .6mm; }
+    .sum { display: flex; justify-content: flex-end; }
+    .sum dl { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 1.6mm 0; margin: 0; font-variant-numeric: tabular-nums; }
+    .sum dt { color: var(--muted); }
+    .sum dd { margin: 0; text-align: right; }
+    .sum .total { border-top: 1.5px solid var(--ink); padding-top: 2.4mm; margin-top: 1mm; font-size: 12pt; font-weight: 700; color: var(--ink); }
+    .sum .total.amount { color: var(--accent); }
+    .sum .opt { font-size: 8pt; }
+    .sum .paid { color: var(--muted); }
+    .sum .due { font-size: 12pt; font-weight: 700; color: var(--ink); }
+    .sum .due.amount { color: var(--accent); }
+    .sum .total.amount { color: var(--accent); }
+    .muted { color: var(--muted); }
+    .pay-grid { display: grid; grid-template-columns: 1fr 24mm; gap: 5mm; align-items: start; }
+    .transfer .online { font-size: 7pt; color: var(--muted); text-align: center; line-height: 1.3; }
+    .transfer .online .qr { margin: 0 auto 1.5mm; }
+    .transfer dl { display: grid; grid-template-columns: auto 1fr; gap: 1mm 5mm; margin: 0; font-size: 8.5pt; font-variant-numeric: tabular-nums; }
+    .transfer dt { color: var(--muted); }
+    .transfer dd { margin: 0; }
+
+    .terms { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; margin-top: 6mm; }
+    .terms h2 { font-size: 8pt; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 2mm; font-weight: 600; }
+    .terms ul { margin: 0; padding-left: 4mm; color: #334155; }
+    .terms li { margin-bottom: 1mm; }
+    .accept { border: 1px solid var(--line); border-radius: 2mm; padding: 3mm 4mm; margin-top: 6mm; display: grid; grid-template-columns: 17mm 1fr 62mm; gap: 5mm; align-items: center; font-size: 8pt; }
+    .accept h2 { font-size: 7.5pt; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 1mm; font-weight: 600; }
+    .accept .online { display: flex; gap: 4mm; align-items: center; }
+    .qr { width: 17mm; height: 17mm; flex: none; background:
+      conic-gradient(from 90deg at 2mm 2mm, var(--ink) 25%, #fff 0) 0 0 / 4mm 4mm; border: 1.5mm solid #fff; outline: 1px solid var(--line); opacity: .85; }
+    .accept .link { color: var(--accent); font-weight: 600; word-break: break-all; }
+    .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; font-size: 7.5pt; color: var(--muted); }
+    .sign span { display: block; border-bottom: 1px solid #94a3b8; height: 8mm; margin-bottom: 1mm; }
+
+    .closing { margin-top: 4mm; color: #334155; font-size: 8pt; }
+    .closing .who { margin-top: 3mm; color: var(--ink); }
+    .closing .who b { font-weight: 600; }
+
+    .foot { position: absolute; left: 18mm; right: 18mm; bottom: 9mm; display: flex; justify-content: space-between; gap: 6mm; border-top: 1px solid var(--line); padding-top: 2.5mm; font-size: 7pt; color: var(--muted); }
+    .foot span + span::before { content: '·'; margin: 0 2mm; }
+
+    @media print {
+      body { background: #fff; }
+      .wrap { display: block; padding: 0; }
+      .notes { display: none; }
+      html, body { width: 210mm; }
+      .page { box-shadow: none; margin: 0; width: 100%; min-height: 297mm; }
+      @page { size: A4; margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <article class="page" aria-label="Factuur F-2026-0012, pagina 1">
+      <div class="accent-bar"></div>
+
+      <header class="head">
+        <div class="logo" aria-label="Logo Studio Noorderlicht BV">
+          <!-- Plaatshouder: hier komt het logo uit Organisatie → Logo (PNG of SVG) -->
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <rect width="40" height="40" rx="8" fill="var(--accent)" />
+            <path d="M9 28 L20 10 L31 28" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" />
+            <circle cx="20" cy="27" r="3" fill="#fff" />
+          </svg>
+          <div>
+            <div class="name">Studio Noorderlicht</div>
+            <div class="tag">Ontwerp · drukwerk · signing</div>
+          </div>
+        </div>
+        <div class="sender">
+          <b>Studio Noorderlicht BV</b><br />
+          Voorbeeldweg 1<br />
+          3511 AA Utrecht<br />
+          030 123 4567<br />
+          hallo@noorderlicht.example.com
+        </div>
+      </header>
+
+      <section class="address-row">
+        <div class="to">
+          <div class="return">Studio Noorderlicht BV · Voorbeeldweg 1 · 3511 AA Utrecht</div>
+          <b>Testbedrijf Noord BV</b><br />
+          t.a.v. Femke Bakker<br />
+          Voorbeeldstraat 12<br />
+          1234 AB Groningen<br />
+          <span class="muted">Btw NL000099998B57</span>
+        </div>
+        <div class="meta">
+          <div class="doc-kind">Factuur</div>
+          <dl>
+            <dt>Factuurnummer</dt><dd>F-2026-0012</dd>
+            <dt>Factuurdatum</dt><dd>2 november 2026</dd>
+            <dt>Vervaldatum</dt><dd>2 december 2026</dd>
+            <dt>Uw referentie</dt><dd>PO-8410</dd>
+            <dt>Volgens offerte</dt><dd>OF-2026-0003</dd>
+            <dt>Contactpersoon</dt><dd>Sanne Vos</dd>
+          </dl>
+        </div>
+      </section>
+
+      <section class="opening">
+        <h1>Huisstijl en drukwerk najaar 2026</h1>
+        <p>Beste Femke, zoals afgesproken in ons overleg van 28 oktober: het ontwerp van de nieuwe huisstijl, het drukwerk en de montage van de gevelreclame.</p>
+      </section>
+
+      <table>
+        <thead>
+          <tr><th class="pos">#</th><th>Omschrijving</th><th class="num">Aantal</th><th class="num">Prijs</th><th class="num">Btw</th><th class="num">Bedrag</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="pos">1</td>
+            <td class="desc"><b>Briefpapier A4, 90 gr</b><div class="det">Offset, enkelzijdig full colour (4/0), met digitale proefdruk.</div></td>
+            <td class="num">1.000 vel</td><td class="num">€ 0,135</td><td class="num">21%</td><td class="num">€ 135,00</td>
+          </tr>
+          <tr>
+            <td class="pos">2</td>
+            <td class="desc"><b>Visitekaartjes 85 × 55 mm</b><div class="det">350 grams mat gesatineerd, dubbelzijdig full colour.</div></td>
+            <td class="num">500 stuk</td><td class="num">€ 0,19</td><td class="num">21%</td><td class="num">€ 95,00</td>
+          </tr>
+          <tr>
+            <td class="pos">3</td>
+            <td class="desc"><b>Ontwerp huisstijl</b><div class="det">Uitgevoerd 2 – 13 november 2026. Logo, kleurenpalet en typografie.</div></td>
+            <td class="num">12 uur</td><td class="num">€ 85,00</td><td class="num">21%</td><td class="num">€ 1.020,00</td>
+          </tr>
+          <tr>
+            <td class="pos">4</td>
+            <td class="desc"><b>Montage gevelreclame op locatie</b><div class="det">Uitgevoerd 20 november 2026.</div></td>
+            <td class="num">1 dag</td><td class="num">€ 640,00</td><td class="num">21%</td><td class="num">€ 640,00</td>
+          </tr>
+          <tr>
+            <td class="pos">5</td>
+            <td class="desc"><b>Spandoek PVC, met zomen en ogen</b></td>
+            <td class="num">3 m²</td><td class="num">€ 32,50</td><td class="num">21%</td><td class="num">€ 97,50</td>
+          </tr>
+          <tr>
+            <td class="pos">6</td>
+            <td class="desc"><b>Roll-up banner 85 × 200 cm</b><div class="det">Inclusief draagtas.</div></td>
+            <td class="num">2 set</td><td class="num">€ 79,00</td><td class="num">21%</td><td class="num">€ 158,00</td>
+          </tr>
+          <tr>
+            <td class="pos">7</td>
+            <td class="desc"><b>Jubileumboek, 64 pagina's gebonden</b></td>
+            <td class="num">50 stuk</td><td class="num">€ 18,50</td><td class="num">9%</td><td class="num">€ 925,00</td>
+          </tr>
+          <tr>
+            <td class="pos">8</td>
+            <td class="desc"><b>Portokosten pakketverzending</b></td>
+            <td class="num">1 stuk</td><td class="num">€ 12,95</td><td class="num">0%</td><td class="num">€ 12,95</td>
+          </tr>
+          <tr>
+            <td class="pos">9</td>
+            <td class="desc"><b>Spoedlevering binnen 48 uur</b></td>
+            <td class="num">1 stuk</td><td class="num">€ 75,00</td><td class="num">21%</td><td class="num">€ 75,00</td>
+          </tr>
+          <tr>
+            <td class="pos">10</td>
+            <td class="desc"><b>Vaste-klantkorting</b></td>
+            <td class="num">1</td><td class="num">−€ 50,00</td><td class="num">21%</td><td class="num">−€ 50,00</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <section class="bottom">
+        <div class="transfer">
+          <h2>Betalen</h2>
+          <div class="pay-grid">
+            <dl>
+              <dt>Bedrag</dt><dd>€ 3.163,51</dd>
+              <dt>Vóór</dt><dd>2 december 2026</dd>
+              <dt>IBAN</dt><dd>DE89 3704 0044 0532 0130 00</dd>
+              <dt>T.n.v.</dt><dd>Studio Noorderlicht BV</dd>
+              <dt>Kenmerk</dt><dd>F-2026-0012</dd>
+            </dl>
+            <div class="online">
+              <div class="qr" aria-label="QR-code naar de betaalpagina"></div>
+              <div>Of betaal direct met iDEAL, creditcard of Bancontact</div>
+            </div>
+          </div>
+        </div>
+        <div class="sum">
+          <dl>
+            <dt>Subtotaal</dt><dd>€ 3.108,45</dd>
+            <dt>Btw 21% over € 2.170,50</dt><dd>€ 455,81</dd>
+            <dt>Btw 9% over € 925,00</dt><dd>€ 83,25</dd>
+            <dt>Btw 0% over € 12,95</dt><dd>€ 0,00</dd>
+            <dt class="total">Totaal</dt><dd class="total">€ 3.647,51</dd>
+            <dt class="paid">Al betaald</dt><dd class="paid">−€ 484,00</dd>
+            <dt class="due">Te betalen</dt><dd class="due amount">€ 3.163,51</dd>
+          </dl>
+        </div>
+      </section>
+
+      <footer class="foot">
+        <div><span>KvK 87654321</span><span>Btw NL000099999B01</span><span>IBAN DE89 3704 0044 0532 0130 00</span><span>Algemene voorwaarden van toepassing</span></div>
+        <div>Pagina 1 van 1</div>
+      </footer>
+    </article>
+
+    <aside class="notes">
+      <h2>Factuur als PDF: ontwerp</h2>
+      <p>Zelfde opmaak als de offerte. Zo moet de PDF van een factuur eruitzien; de huidige PDF van de backend is nog kaal.</p>
+      <div>Accentkleur van de organisatie:</div>
+      <div class="swatches">
+        <button type="button" data-accent="#0f766e" style="background:#0f766e" aria-label="Petrol"></button>
+        <button type="button" data-accent="#1e3a8a" style="background:#1e3a8a" aria-label="Donkerblauw"></button>
+        <button type="button" data-accent="#9f1239" style="background:#9f1239" aria-label="Bordeaux"></button>
+        <button type="button" data-accent="#0f172a" style="background:#0f172a" aria-label="Zwart"></button>
+      </div>
+      <ul>
+        <li><b>Zelfde huisstijl</b> als de offerte: logo, accentbalk, adresblok voor de vensterenvelop.</li>
+        <li><b>Verplichte gegevens</b>: factuurnummer, factuurdatum, NAW en btw-nummer van beide partijen, leverdatum of periode bij de regel, btw per tarief, KvK.</li>
+        <li><b>Documentgegevens</b> rechts: vervaldatum, uw referentie (PO), de offerte waar hij uit komt en onze contactpersoon.</li>
+        <li><b>Staffels</b>: alleen de gekozen staffel als gewone regel, net als op de offerte.</li>
+        <li><b>Totaal en openstaand</b>: is er al iets betaald, dan staat het restbedrag als "Te betalen" in de accentkleur.</li>
+        <li><b>Betalen</b> links naast het totaal: QR en link naar de betaalpagina, daaronder de overmaakgegevens met kenmerk.</li>
+        <li><b>Voettekst</b> op elke pagina: KvK, btw, IBAN, paginanummer.</li>
+      </ul>
+      <p><a href="document.html?nr=F-2026-0012">Terug naar de factuur</a> · <a href="pdf-offerte.html">Offerte-ontwerp</a> · <a href="#" onclick="window.print();return false;">Afdrukken als PDF</a></p>
+    </aside>
+  </div>
+  <script>
+    document.querySelectorAll('[data-accent]').forEach((b) => b.addEventListener('click', () => document.documentElement.style.setProperty('--accent', b.dataset.accent)));
+  </script>
+</body>
+</html>

@@ -639,6 +639,9 @@
     const SAMPLE_PDF = { invoice: "pdf/F-2026-0012.pdf", quote: "pdf/OF-2026-0005.pdf" };
     function openPdf() {
       const cur = current(), file = cur.doc && SAMPLE_PDF[cur.doc.kind];
+      // Offerte en factuur: het ontwerp van de PDF (A4, met logo) in plaats van de huidige kale backend-PDF
+      const design = { quote: "pdf-offerte.html", invoice: "pdf-factuur.html" }[cur.doc && cur.doc.kind];
+      if (design) { window.open(design, "_blank"); return; }
       if (!file) { toast("Demo: voor deze soort is nog geen voorbeeld-PDF"); return; }
       const tab = window.open("", "_blank");
       fetch(file).then((res) => res.arrayBuffer()).then((buf) => {
