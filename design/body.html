@@ -1406,29 +1406,36 @@
         const x = state.docInfo;
         if (!x) return null;
         if (!state.docFields || state.docFields.number !== x.number) {
-          state.docFields = { number: x.number, ref: x.ref || '', contact: x.contact || '', subject: x.subject || '' };
+          state.docFields = { number: x.number, ref: x.ref || '', contact: x.contact || '', title: x.title || '', intro: x.intro || '' };
         }
         return state.docFields;
       }
       function renderDocFieldsSection() {
         const f = docFields(), x = state.docInfo;
         if (!f) return '';
-        const field = (key, label, wide, placeholder) => x.concept
-          ? `<label class="block ${wide ? 'sm:col-span-2' : ''}">
-              <span class="block text-[0.75rem] font-medium text-slate-500 mb-1">${label}</span>
-              <input data-doc-field="${key}" type="text" value="${escapeHtml(f[key])}" placeholder="${placeholder}"
-                class="w-full h-9 rounded-md border border-slate-200/90 bg-white px-2.5 text-[0.875rem] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
-            </label>`
-          : `<div class="${wide ? 'sm:col-span-2' : ''}">
-              <span class="block text-[0.75rem] font-medium text-slate-500 mb-1">${label}</span>
-              <span class="block py-1.5 text-[0.875rem] ${f[key] ? 'text-slate-900' : 'text-slate-400'}">${f[key] ? escapeHtml(f[key]) : '—'}</span>
-            </div>`;
+        // span: kolommen van 4; multi: meerdere regels (omschrijving voor de klant)
+        const field = (key, label, span, placeholder, multi) => {
+          const cls = span === 4 ? 'sm:col-span-4' : span === 2 ? 'sm:col-span-2' : '';
+          const input = 'w-full rounded-md border border-slate-200/90 bg-white px-2.5 text-[0.875rem] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15';
+          return x.concept
+            ? `<label class="block ${cls}">
+                <span class="block text-[0.75rem] font-medium text-slate-500 mb-1">${label}</span>
+                ${multi
+                  ? `<textarea data-doc-field="${key}" rows="2" placeholder="${placeholder}" class="${input} py-2 leading-relaxed resize-y">${escapeHtml(f[key])}</textarea>`
+                  : `<input data-doc-field="${key}" type="text" value="${escapeHtml(f[key])}" placeholder="${placeholder}" class="${input} h-9" />`}
+              </label>`
+            : `<div class="${cls}">
+                <span class="block text-[0.75rem] font-medium text-slate-500 mb-1">${label}</span>
+                <span class="block py-1.5 text-[0.875rem] whitespace-pre-line ${f[key] ? 'text-slate-900' : 'text-slate-400'}">${f[key] ? escapeHtml(f[key]) : '—'}</span>
+              </div>`;
+        };
         return `
             <div class="px-4 pt-4 pb-4">
               <div class="grid grid-cols-1 sm:grid-cols-4 gap-x-4 gap-y-3">
-                ${field('subject', 'Omschrijving bovenaan', true, 'Bijv. Huisstijl en drukwerk')}
-                ${field('ref', 'Uw referentie / PO', false, 'Bijv. PO-1234')}
-                ${field('contact', 'T.a.v.', false, 'Naam contactpersoon')}
+                ${field('title', 'Titel', 2, 'Bijv. Huisstijl en drukwerk')}
+                ${field('ref', 'Uw referentie / PO', 1, 'Bijv. PO-1234')}
+                ${field('contact', 'T.a.v.', 1, 'Naam contactpersoon')}
+                ${field('intro', 'Omschrijving voor de klant', 4, 'Komt bovenaan, boven de regels', true)}
               </div>
             </div>`;
       }
@@ -1463,7 +1470,10 @@
                 ${docLabel}
                 ${modeSwitch}
               </div>
-              ${(docFields() || {}).subject ? `<p class="border-t border-slate-100 px-4 py-2.5 text-[0.875rem] text-slate-700">${escapeHtml(docFields().subject)}</p>` : ''}
+              ${(() => { const f = docFields() || {}; return f.title || f.intro ? `<div class="border-t border-slate-100 px-4 py-3">
+                ${f.title ? `<p class="text-[0.9375rem] font-semibold text-slate-900">${escapeHtml(f.title)}</p>` : ''}
+                ${f.intro ? `<p class="${f.title ? 'mt-1 ' : ''}text-[0.875rem] leading-relaxed text-slate-600 whitespace-pre-line">${escapeHtml(f.intro)}</p>` : ''}
+              </div>` : ''; })()}
             </div>`;
           return;
         }
