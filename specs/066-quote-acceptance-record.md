@@ -41,6 +41,8 @@ backend/crates/api/**
 backend/crates/pdf/tests/**
 backend/crates/mail/tests/**
 backend/crates/bank/tests/**
+backend/crates/einvoice/tests/support/ubl_documents.rs
+backend/crates/evals/cases/quote/quote-en-convert-accepted.json
 contract/**
 packages/api-client/**
 packages/i18n/src/messages/**
