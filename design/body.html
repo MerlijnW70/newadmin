@@ -320,6 +320,13 @@
       /* =====================================================================
          3. FORMATTING, PARSING, CALCULATION & VALIDATION
       ===================================================================== */
+      // Klantweergave: alleen een openstaande offerte (verstuurd, niet verlopen) laat de klant nog staffels en opties kiezen;
+      // na accepteren (of afwijzen, verlopen, omzetten) en bij een factuur staat alles vast
+      function clientLocked() {
+        const x = state.docInfo;
+        if (state.mode !== 'client' || !x) return false;
+        return !(x.kind === 'quote' && (x.quote === 'verstuurd' || x.quote === 'uitgegeven') && !x.expired);
+      }
       function getUnitLabel(unitKey) {
         const found = UNITS.find((u) => u.key === unitKey);
         return found ? found.label : (unitKey || 'stuk');
@@ -921,7 +928,7 @@
         const datePrefix = (l.date_label || '').trim();
         const detailLines = (l.details || '').split('\n').filter((x) => x.trim().length > 0);
 
-        const canPickTiers = sortedTiers.length > 0 && state.docType === 'quote';
+        const canPickTiers = sortedTiers.length > 0 && state.docType === 'quote' && !clientLocked();
         const baseQty = state.baseQuantities[idx] != null ? state.baseQuantities[idx] : l.quantity;
 
         let tierOptionsHtml = '';
@@ -1027,7 +1034,7 @@
 
               <div class="px-3 min-w-0">
                 <div class="flex items-start gap-2">
-                  ${isOptional ? `
+                  ${isOptional && !clientLocked() ? `
                     <input
                       type="checkbox"
                       data-client-optional="${idx}"
@@ -1907,6 +1914,7 @@
         // Client view interactive tier & optional handlers
         document.querySelectorAll('[data-client-tier-line]').forEach((btn) => {
           btn.addEventListener('click', () => {
+            if (clientLocked()) return;
             const lineIdx = Number(btn.getAttribute('data-client-tier-line'));
             const qty = Number(btn.getAttribute('data-client-tier-qty'));
             if (state.lines[lineIdx] && Number.isFinite(qty)) {
@@ -1918,6 +1926,7 @@
 
         document.querySelectorAll('[data-client-optional]').forEach((cb) => {
           cb.addEventListener('change', () => {
+            if (clientLocked()) return;
             const lineIdx = Number(cb.getAttribute('data-client-optional'));
             if (state.lines[lineIdx]) {
               state.lines[lineIdx].clientChecked = cb.checked;
@@ -2282,7 +2291,9 @@
           if (e.source !== window.parent || !e.data || e.data.type !== 'regelblok:actions') return;
           state.docPanel = e.data.panel || null;
           picker.choices = Array.isArray(e.data.clients) ? e.data.clients : [];
+          const wasLocked = clientLocked();
           state.docInfo = e.data.info || null;
+          if (clientLocked() !== wasLocked) { renderAll(); return; }
           renderDocInfo();
           renderClientActions();
           if (!picker.choices.length) picker.open = false;
