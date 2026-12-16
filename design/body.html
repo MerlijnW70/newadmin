@@ -1150,6 +1150,69 @@
         const h = Math.max(info.offsetHeight, card.offsetHeight);
         info.style.minHeight = card.style.minHeight = h + 'px';
       }
+      // Offerte accepteren: eerst een overzicht van de gekozen regels, opties en het totaal; pas na akkoord gaat het naar het hostscherm
+      function openAcceptDialog() {
+        const dlg = document.getElementById('accept-dialog');
+        if (!dlg) return;
+        const x = state.docInfo || {}, f = docFields() || {}, title = f.title || docDefaults(x).title;
+        let net = 0, vat = 0;
+        const chosen = [], skipped = [];
+        state.lines.forEach((l) => {
+          if (!l.title && !l.unit_price) return;
+          const c = computeLine(l);
+          if (l.optional && l.clientChecked === false) { skipped.push(l); return; }
+          net += c.net;
+          vat += c.net * (getVatOption(l.vatKey).rate / 100);
+          chosen.push([l, c]);
+        });
+        const money = (v) => escapeHtml(formatCurrency(v, 2));
+        const qty = (l) => `${escapeHtml(formatNumber(l.quantity))} ${escapeHtml(getUnitLabel(l.unit))}`;
+        const row = ([l, c]) => `<li class="flex items-baseline gap-3 py-2">
+            <span class="w-24 shrink-0 tabular-nums text-slate-500">${qty(l)}</span>
+            <span class="min-w-0 flex-1 text-slate-900">${escapeHtml(l.title)}${l.optional ? ' <span class="ml-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[0.75rem] font-medium text-emerald-700">optie gekozen</span>' : ''}${l.tiers && l.tiers.length ? ' <span class="ml-1 text-[0.75rem] text-slate-400">staffel</span>' : ''}</span>
+            <span class="shrink-0 tabular-nums text-slate-900">${money(c.net)}</span>
+          </li>`;
+        dlg.innerHTML = `
+          <form method="dialog" class="flex max-h-[inherit] flex-col">
+            <div class="border-b border-slate-100 px-5 py-4">
+              <h2 id="accept-title" class="text-[1.0625rem] font-semibold text-slate-900">Offerte accepteren</h2>
+              <p class="mt-0.5 text-[0.8125rem] text-slate-500">${escapeHtml(title)}${x.number ? ` · <span class="tabular-nums">${escapeHtml(x.number)}</span>` : ''}. Controleer wat u heeft gekozen.</p>
+            </div>
+            <div class="min-h-0 flex-1 overflow-y-auto px-5 py-3 text-[0.875rem]">
+              <ul class="divide-y divide-slate-100">${chosen.map(row).join('')}</ul>
+              ${skipped.length ? `<p class="mt-3 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Niet gekozen</p>
+                <ul class="mt-1 space-y-1 text-[0.8125rem] text-slate-400">${skipped.map((l) => `<li>${qty(l)} · ${escapeHtml(l.title)}</li>`).join('')}</ul>` : ''}
+              <dl class="mt-4 space-y-1.5 border-t border-slate-200 pt-3">
+                <div class="flex justify-between text-slate-500"><dt>Totaal excl. btw</dt><dd class="tabular-nums">${money(net)}</dd></div>
+                <div class="flex justify-between text-slate-500"><dt>Btw</dt><dd class="tabular-nums">${money(vat)}</dd></div>
+                <div class="flex justify-between text-[1rem] font-semibold text-slate-900"><dt>Totaal incl. btw</dt><dd class="tabular-nums">${money(net + vat)}</dd></div>
+              </dl>
+              <label class="mt-5 block">
+                <span class="block text-[0.8125rem] font-medium text-slate-700">Uw naam</span>
+                <input id="accept-name" type="text" autocomplete="name" required class="mt-1 h-10 w-full rounded-md border border-slate-200 px-3 text-[0.875rem] focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10" />
+              </label>
+              <label class="mt-3 flex items-start gap-2.5 text-[0.8125rem] text-slate-600">
+                <input id="accept-agree" type="checkbox" required class="mt-0.5 h-4 w-4 rounded border-slate-300" />
+                <span>Ik ga akkoord met deze offerte en de algemene voorwaarden.</span>
+              </label>
+            </div>
+            <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 px-5 py-3">
+              <button type="button" data-accept-cancel class="h-10 rounded-md border border-slate-200 bg-white px-4 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Terug om aan te passen</button>
+              <button type="button" data-accept-confirm disabled class="h-10 rounded-md bg-slate-900 px-4 text-[0.875rem] font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40">Akkoord geven</button>
+            </div>
+          </form>`;
+        const name = dlg.querySelector('#accept-name'), agree = dlg.querySelector('#accept-agree'), ok = dlg.querySelector('[data-accept-confirm]');
+        const check = () => { ok.disabled = !(name.value.trim() && agree.checked); };
+        name.addEventListener('input', check);
+        agree.addEventListener('change', check);
+        dlg.querySelector('[data-accept-cancel]').addEventListener('click', () => dlg.close());
+        ok.addEventListener('click', () => {
+          dlg.close();
+          window.parent.postMessage({ type: 'regelblok:client-action', id: 'accept', name: name.value.trim() }, '/');
+        });
+        dlg.showModal();
+        name.focus();
+      }
       function renderDocInfo() {
         requestAnimationFrame(alignDocInfo);
         const box = document.getElementById('doc-info');
@@ -2245,6 +2308,7 @@
         });
         document.getElementById('client-actions').addEventListener('click', (e) => {
           const b = e.target.closest('[data-client-action]');
+          if (b && b.dataset.clientAction === 'accept') { openAcceptDialog(); return; }
           if (b) window.parent.postMessage({ type: 'regelblok:client-action', id: b.dataset.clientAction }, '/');
         });
         document.getElementById('doc-actions').addEventListener('click', (e) => {
@@ -2291,5 +2355,7 @@
       }
     })();
   </script>
+  <!-- Klantweergave: bevestigen vóór het accepteren van een offerte (overzicht van wat er gekozen is) -->
+  <dialog id="accept-dialog" aria-labelledby="accept-title" class="w-[min(40rem,calc(100%-2rem))] max-h-[calc(100%-2rem)] rounded-md border border-slate-200 bg-white p-0 shadow-xl backdrop:bg-slate-900/30"></dialog>
 </body>
 </html>
