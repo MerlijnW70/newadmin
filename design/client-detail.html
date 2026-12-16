@@ -126,8 +126,8 @@
       </header>
       <main class="w-full max-w-[120rem] mx-auto px-4 sm:px-8 xl:px-12 py-6">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
-        <!-- Klantpagina: één blok met tabs (basis, aandacht als er iets te doen is, contactpersonen, vestigingen, documenten,
-             betalingen, tijdlijn). De gekozen tab staat in de URL (?tab=…; het oude tab=gegevens opent Basis), net als filter, sortering, zoekterm, periode en pagina
+        <!-- Klantpagina: één blok met tabs (cijfers, documenten, basis, contactpersonen, vestigingen, tijdlijn, aandacht als er iets te doen is;
+             betalingen staan bij de facturen in Documenten en in de tijdlijn). De gekozen tab staat in de URL (?tab=…; het oude tab=gegevens opent Basis), net als filter, sortering, zoekterm, periode en pagina
              van de documentenlijst; terugkomen van een document opent dus weer de lijst zoals je hem achterliet.
              Een klant kan honderden documenten hebben: lijsten tonen 25 regels per keer; sorteren, filteren en zoeken werken op de hele set
              (in de echte app op de server). Voorbeeld van een klant met één vestiging: ?vestigingen=1 -->
@@ -145,10 +145,9 @@
         <div id="client-body" class="grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_18.5rem]">
         <section id="client-tabs" aria-label="Klant" class="flex min-w-0 flex-col overflow-hidden rounded-md border border-slate-200 bg-white xl:min-h-0">
           <div role="tablist" aria-label="Klant" class="shrink-0 flex flex-wrap gap-x-6 border-b border-slate-200 px-5 text-[0.9375rem]">
-            <!-- Volgorde: eerst geld (Cijfers als startpunt, Documenten, Betalingen), dan gegevens (Basis, Contactpersonen, Vestigingen), dan geschiedenis en wat aandacht vraagt -->
+            <!-- Volgorde: eerst geld (Cijfers als startpunt, Documenten; betalingen staan bij de facturen), dan gegevens (Basis, Contactpersonen, Vestigingen), dan geschiedenis en wat aandacht vraagt -->
             <button type="button" role="tab" id="tab-cijfers" aria-controls="panel-cijfers" data-tab="cijfers" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Cijfers" class="tab-label">Cijfers</span></button>
             <button type="button" role="tab" id="tab-documenten" aria-controls="panel-documenten" data-tab="documenten" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Documenten" class="tab-label">Documenten</span></button>
-            <button type="button" role="tab" id="tab-betalingen" aria-controls="panel-betalingen" data-tab="betalingen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Betalingen" class="tab-label">Betalingen</span></button>
             <button type="button" role="tab" id="tab-basis" aria-controls="panel-basis" data-tab="basis" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Basis" class="tab-label">Basis</span></button>
             <button type="button" role="tab" id="tab-contactpersonen" aria-controls="panel-contactpersonen" data-tab="contactpersonen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Contactpersonen" class="tab-label">Contactpersonen</span></button>
             <button type="button" role="tab" id="tab-vestigingen" aria-controls="panel-vestigingen" data-tab="vestigingen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Vestigingen" class="tab-label">Vestigingen</span></button>
@@ -245,21 +244,6 @@
               </table>
             </div>
             <div id="doc-foot" class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-[0.8125rem] text-slate-500"></div>
-          </div>
-
-          <div id="panel-betalingen" data-panel="betalingen" role="tabpanel" aria-labelledby="tab-betalingen" tabindex="0" hidden class="focus:outline-none xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:[scrollbar-width:none]">
-            <div data-slot class="bg-white xl:sticky xl:top-0 xl:z-10 flex min-h-[3.75rem] flex-wrap items-center gap-x-4 gap-y-3 border-b border-slate-200 px-5 py-2">
-              <label for="pay-period" class="sr-only">Periode</label>
-              <select id="pay-period" data-period class="ml-auto h-9 rounded-md border border-slate-200 bg-white px-2.5 text-[0.875rem] text-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15"></select>
-            </div>
-            <div class="overflow-x-auto xl:overflow-visible">
-              <table class="w-full min-w-[40rem] table-fixed text-[0.875rem]">
-                <colgroup><col class="w-[10rem]" /><col /><col class="w-[14rem]" /><col class="w-[12rem]" /><col class="w-[11rem]" /></colgroup>
-                <thead id="pay-head" class="text-[0.75rem] font-medium uppercase tracking-wide text-slate-400 text-left"></thead>
-                <tbody id="pay-body" class="divide-y divide-slate-100"></tbody>
-              </table>
-            </div>
-            <div id="pay-foot" class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-[0.8125rem] text-slate-500"></div>
           </div>
 
           <div id="panel-tijdlijn" data-panel="tijdlijn" role="tabpanel" aria-labelledby="tab-tijdlijn" tabindex="0" hidden class="focus:outline-none xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:[scrollbar-width:none]">
@@ -525,7 +509,7 @@
     const attentionCount = document.querySelectorAll("#attention-list > li").length;
     document.querySelector("[data-attention-count]").textContent = attentionCount;
     if (!attentionCount) { document.getElementById("tab-aandacht").remove(); document.getElementById("panel-aandacht").remove(); }
-    const TABS = ["cijfers", "documenten", "betalingen", "basis", "contactpersonen", "vestigingen", "tijdlijn", ...(attentionCount ? ["aandacht"] : [])];
+    const TABS = ["cijfers", "documenten", "basis", "contactpersonen", "vestigingen", "tijdlijn", ...(attentionCount ? ["aandacht"] : [])];
     const DOC_PARAMS = ["filter", "sort", "q", "periode", "pagina"];
     const tabParam = params.get("tab") === "gegevens" ? "basis" : params.get("tab"); // oude naam blijft werken
     let tab = TABS.includes(tabParam) ? tabParam : DOC_PARAMS.some((k) => params.has(k)) ? "documenten" : "cijfers";
@@ -608,52 +592,8 @@
     docSearch.addEventListener("input", () => { docSt.q = docSearch.value.trim(); docSt.pages = 1; renderDocs(); });
     docPeriod.addEventListener("change", () => { docSt.period = docPeriod.value; docSt.pages = 1; renderDocs(); });
 
-    // ---------- Betalingen ----------
-    const PAY_COLS = [
-      { key: "datum", label: "Datum", type: "date", get: (p) => p.date },
-      { key: "factuur", label: "Factuur", type: "text", get: (p) => p.inv },
-      { key: "methode", label: "Methode", type: "text", get: (p) => p.method },
-      { key: "termijn", label: "Betaald na", type: "num", get: (p) => paidAfter(p) ?? "" },
-      { key: "bedrag", label: "Bedrag", type: "num", right: true, get: (p) => p.amount },
-    ];
-    const DOC_BY_NO = Object.fromEntries(DOCS.filter((d) => d.no).map((d) => [d.no, d]));
-    const paidAfter = (p) => DOC_BY_NO[p.inv] ? dnum(p.date) - dnum(DOC_BY_NO[p.inv].date) : null;
-    const lateBy = (p) => DOC_BY_NO[p.inv] && DOC_BY_NO[p.inv].due ? dnum(p.date) - dnum(DOC_BY_NO[p.inv].due) : 0;
-    const paySt = { period: "alle", sortKey: null, sortDir: -1, pages: 1 };
-    const payPeriod = document.getElementById("pay-period");
-    fillPeriods(payPeriod);
-    const payDefault = (a, b) => b.date.localeCompare(a.date) || b.inv.localeCompare(a.inv, "nl", { numeric: true });
-    const payHref = (p) => "document.html?" + new URLSearchParams({ van: "klant", nr: p.inv, filter: "alle", sort: "datum-desc" }).toString();
-    function renderPays() {
-      const set = PAYS.filter((p) => inPeriod(p.date, paySt.period)).sort((a, b) => compare(PAY_COLS, paySt, a, b, payDefault));
-      const sum = set.reduce((s, p) => s + p.amount, 0);
-      document.getElementById("pay-head").innerHTML = headRow(PAY_COLS, paySt);
-      const shown = Math.min(set.length, paySt.pages * PAGE);
-      const byDate = !paySt.sortKey || paySt.sortKey === "datum";
-      const perYear = {};
-      if (byDate) for (const p of set) { const y = p.date.slice(0, 4); (perYear[y] ||= { n: 0, s: 0 }); perYear[y].n++; perYear[y].s += p.amount; }
-      let html = "", lastYear = null;
-      for (const p of set.slice(0, shown)) {
-        const y = p.date.slice(0, 4);
-        if (byDate && y !== lastYear) { html += yearRow(4, 0, y, `${perYear[y].n} ${perYear[y].n === 1 ? "betaling" : "betalingen"}`, eur(perYear[y].s)); lastYear = y; }
-        html += `<tr data-href="${esc(payHref(p))}" class="cursor-pointer hover:bg-slate-50">
-          <td class="pl-5 pr-3 py-2.5 tabular-nums text-slate-600 whitespace-nowrap">${fmtDate(p.date)}</td>
-          <td class="px-3 py-2.5"><a href="${esc(payHref(p))}" class="font-medium text-slate-900 hover:text-indigo-700 tabular-nums">${esc(p.inv)}</a>${p.partial ? ' <span class="text-[0.75rem] text-slate-500">deelbetaling</span>' : ""}</td>
-          <td class="px-3 py-2.5 text-slate-600">${p.method}</td>
-          <td class="px-3 py-2.5 tabular-nums whitespace-nowrap">${paidAfter(p) === null ? '<span class="text-slate-300">—</span>' : `<span class="text-slate-600">${paidAfter(p)} dagen</span>${lateBy(p) > 0 ? `<span class="ml-2 text-[0.8125rem] text-rose-700">${lateBy(p)} te laat</span>` : ""}`}</td>
-          <td class="pl-3 pr-5 py-2.5 text-right tabular-nums font-semibold text-emerald-700 whitespace-nowrap">${eur(p.amount)}</td>
-        </tr>`;
-      }
-      if (!set.length) html = `<tr><td colspan="5" class="px-5 py-10 text-center text-slate-500">Geen betalingen</td></tr>`;
-      document.getElementById("pay-body").innerHTML = html;
-      footer(document.getElementById("pay-foot"), shown, set.length, ["betaling", "betalingen"]);
-    }
-    document.getElementById("pay-head").addEventListener("click", (e) => { const b = e.target.closest("[data-sort]"); if (b) { cycleSort(paySt, b.dataset.sort, PAY_COLS); renderPays(); } });
-    document.getElementById("pay-foot").addEventListener("click", (e) => { if (e.target.closest("[data-more]")) { paySt.pages++; renderPays(); } });
-    payPeriod.addEventListener("change", () => { paySt.period = payPeriod.value; paySt.pages = 1; renderPays(); });
-
     // Klikbare rijen (de rijen worden door het script gemaakt): een klik op de rij volgt de link in de rij
-    for (const id of ["doc-body", "pay-body"]) document.getElementById(id).addEventListener("click", (e) => {
+    for (const id of ["doc-body"]) document.getElementById(id).addEventListener("click", (e) => {
       const row = e.target.closest("tr[data-href]");
       if (row && !e.target.closest("a, button")) location.href = row.dataset.href;
     });
@@ -1212,7 +1152,7 @@
     addEventListener("load", fitClientBody);
     document.fonts?.ready.then(fitClientBody);
     if (tab === "vestigingen" && BRANCHES.length < 2) tab = "basis";
-    renderDocs(); renderPays(); renderLog(); showTab(tab); renderData(); fitClientBody();
+    renderDocs(); renderLog(); showTab(tab); renderData(); fitClientBody();
   </script>
   <script src="client-stats.js"></script>
   <script>

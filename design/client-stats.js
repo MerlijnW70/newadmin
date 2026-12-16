@@ -1,6 +1,6 @@
 // Tab Cijfers op de klantpagina, ingericht naar het onderzoek "Klantcijfers en klantinteracties":
 // eerst wat de klant nog moet betalen en hoe oud dat is, dan betaalgedrag t.o.v. de afgesproken termijn, omzet (laatste 12 maanden) met
-// het aandeel in je eigen omzet, offertes en de laatste betaling. Elke tegel klikt door naar de documenten of betalingen eronder.
+// het aandeel in je eigen omzet, offertes en de laatste betaling. Elke tegel klikt door naar de documenten eronder.
 // Acties: rekeningoverzicht, één herinnering voor alle te late facturen, exporteren. Een voorstel van de assistent wordt pas
 // uitgevoerd na Accepteren. In de echte app levert de server deze cijfers; hier rekent de pagina ze uit de voorbeelddata.
 (function () {
@@ -56,11 +56,11 @@
   const tiles = [
     tile("open", "Openstaand", eur(openAmt), agingBar + sub(late.length ? `<span class="font-medium text-rose-700">${late.length} te laat</span> · oudste ${dagen(oldest)}` : open.length ? "Nog niets vervallen" : "Alles betaald"), openAmt ? "text-slate-900" : "text-slate-400"),
     recent.length >= MIN_PAID
-      ? tile("betalingen", "Betaalt gemiddeld", lateWord(dbt(recent)), sub(`${arrow}${recent.length} facturen, ${pct(recent.filter((d) => d.paid <= d.due).length, recent.length)}% op tijd`), dbt(recent) > 7 ? "text-rose-700" : "text-slate-900")
-      : tile("betalingen", "Betaalgedrag", "Nog te weinig", sub(`Pas na ${MIN_PAID} betaalde facturen`), "text-slate-400"),
+      ? tile("facturen", "Betaalt gemiddeld", lateWord(dbt(recent)), sub(`${arrow}${recent.length} facturen, ${pct(recent.filter((d) => d.paid <= d.due).length, recent.length)}% op tijd`), dbt(recent) > 7 ? "text-rose-700" : "text-slate-900")
+      : tile("facturen", "Betaalgedrag", "Nog te weinig", sub(`Pas na ${MIN_PAID} betaalde facturen`), "text-slate-400"),
     tile("alle", "Omzet laatste 12 maanden", eur(rev12), sub(`${growth == null ? "" : `<span class="font-medium ${growth >= 0 ? "text-emerald-700" : "text-rose-700"}">${growth >= 0 ? "▲" : "▼"} ${Math.abs(growth)}%</span> t.o.v. de 12 maanden ervoor · `}${share >= 10 ? `<span class="font-medium text-amber-700" title="Signaal voor de continuïteit, geen oordeel over zelfstandigheid">${share}% van je omzet</span>` : `${share}% van je omzet`}`)),
     tile("offertes", "Offertes gewonnen", decided.length ? `${pct(won, decided.length)}%` : "—", sub(`${won} van ${decided.length}${qOpen.length ? ` · ${qOpen.length} open (${eur(sum(qOpen, (d) => d.amount))})` : ""}`)),
-    tile("betalingen", "Laatste betaling", lastPay ? fmtDate(lastPay.date) : "—", sub(lastPay ? `${eur(lastPay.amount)} · ${esc(lastPay.inv)}${lastPay.partial ? " (deel)" : ""}` : "Nog niets ontvangen")),
+    tile("facturen", "Laatste betaling", lastPay ? fmtDate(lastPay.date) : "—", sub(lastPay ? `${eur(lastPay.amount)} · ${esc(lastPay.inv)}${lastPay.partial ? " (deel)" : ""}` : "Nog niets ontvangen")),
   ].join("");
 
   // Voorstel van de assistent: alleen met genoeg historie; label, reden, en de gebruiker beslist
@@ -134,7 +134,6 @@
   document.getElementById("client-body").addEventListener("click", (e) => {
     const g = e.target.closest("[data-go]");
     if (g) {
-      if (g.dataset.go === "betalingen") return showTab("betalingen");
       docSt.filter = g.dataset.go; docSt.pages = 1; renderDocs(); return showTab("documenten");
     }
     const a = e.target.closest("[data-act]");
