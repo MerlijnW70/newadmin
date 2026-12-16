@@ -263,8 +263,8 @@
         client: params.get('klant')
       };
 
-      // Bij openen staat de laatst toegevoegde regel open (de onderste gewone regel; een korting telt niet mee), zodat je daar verder gaat
-      const lastItemIdx = Math.max(0, initialLines.map((l) => l.kind).lastIndexOf("item"));
+      // Bij openen staat de laatst toegevoegde regel open (de onderste, ook als dat een korting is), zodat je daar verder gaat
+      const lastItemIdx = initialLines.length - 1;
       const state = {
         docType: (embed.on && embed.kind) || 'quote',  // 'quote' | 'invoice'
         mode: (embed.on && embed.mode) || 'write',     // 'write' | 'client'
