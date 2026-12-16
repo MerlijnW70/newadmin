@@ -94,6 +94,9 @@
     html.is-embedded, html.is-embedded body { height: 100%; overflow: hidden; }
     html.is-embedded main.workspace-host { height: 100%; display: flex; flex-direction: column; }
     html.is-embedded .workspace-grid { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+    /* Scrollen blijft (wiel, touchpad, toetsen), maar zonder zichtbare schuifbalk */
+    html.is-embedded .workspace-grid, html.is-embedded #lines-container, html.is-embedded .totals-sticky { scrollbar-width: none; }
+    html.is-embedded .workspace-grid::-webkit-scrollbar, html.is-embedded #lines-container::-webkit-scrollbar, html.is-embedded .totals-sticky::-webkit-scrollbar { display: none; }
     @container (min-width: 65rem) {
       html.is-embedded .workspace-grid { overflow: hidden; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
       html.is-embedded .workspace-grid > section { min-height: 0; display: flex; flex-direction: column; }
