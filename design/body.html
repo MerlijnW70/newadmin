@@ -1161,7 +1161,9 @@
         const quote = x.kind === 'quote', credit = x.kind === 'credit';
         const row = (k, v, cls = 'text-slate-900') => v ? `<div class="flex items-baseline justify-between gap-4"><dt class="shrink-0 text-slate-500">${escapeHtml(k)}</dt><dd class="min-w-0 text-right ${cls}">${v}</dd></div>` : '';
         const date = x.date ? escapeHtml(longDate(x.date)) : '<span class="text-slate-400">Bij uitgeven</span>';
-        const due = x.due ? escapeHtml(longDate(x.due)) : `<span class="text-slate-400">${x.term} dagen na ${quote ? 'offertedatum' : 'factuurdatum'}</span>`;
+        // Nog niet uitgegeven: de datum die het wordt als het vandaag uitgaat (datum + termijn), op één regel
+        const dueIso = x.due || (() => { const t = new Date(); t.setDate(t.getDate() + (x.term || 30)); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; })();
+        const due = `<span class="whitespace-nowrap">${escapeHtml(longDate(dueIso))}</span>`;
         const relRow = x.rel.map(([k, nr]) => row(k === 'Uit offerte' ? 'Volgens offerte' : k, `<span class="tabular-nums">${escapeHtml(nr)}</span>`)).join('');
         box.innerHTML = `
           <h2 class="mb-4 text-sm font-semibold text-slate-900">${quote ? 'Offertegegevens' : credit ? 'Gegevens creditnota' : 'Factuurgegevens'}</h2>
