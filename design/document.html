@@ -283,13 +283,13 @@
       "F-2026-0007": { date: "2026-09-11", due: "2026-11-10" }, "F-2026-0008": { date: "2026-09-14", due: "2026-10-14" },
       "F-2026-0009": { date: "2026-10-24", due: "2026-11-23" }, "F-2026-0010": { date: "2026-10-25", due: "2026-12-09" },
       "F-2026-0011": { date: "2026-10-30", due: "2026-11-29" },
-      "F-2026-0012": { date: "2026-11-02", due: "2026-12-02", ref: "PO-8410", contact: "Femke Bakker", paid: 484 },
+      "F-2026-0012": { date: "2026-11-02", due: "2026-12-02", ref: "PO-8410", contact: "Femke Bakker", subject: "Huisstijl en drukwerk najaar 2026", paid: 484 },
       "F-2026-0013": { date: "2026-11-05", due: "2027-01-04" }, "F-2026-0014": { date: "2026-11-05", due: "2026-12-05" },
       "F-2026-0015": { date: "2026-11-11", due: "2026-12-11" }, "F-2026-0016": { date: "2026-11-15", due: "2026-12-20" },
       "F-2026-0017": { date: "2026-11-19", due: "2027-01-03" }, "F-2026-0021": { date: "2026-11-28", due: "2026-12-12" },
       "CN-2026-0001": { date: "2026-10-05" }, "CN-2026-0002": { date: "2026-12-10" },
       "OF-2026-0001": { date: "2026-06-03", due: "2026-07-03" }, "OF-2026-0002": { date: "2026-11-19", due: "2026-12-19" },
-      "OF-2026-0003": { date: "2026-10-20", due: "2026-11-19", ref: "PO-8410", contact: "Femke Bakker" },
+      "OF-2026-0003": { date: "2026-10-20", due: "2026-11-19", ref: "PO-8410", contact: "Femke Bakker", subject: "Huisstijl en drukwerk najaar 2026" },
       "OF-2026-0004": { date: "2026-11-02", due: "2026-12-02" }, "OF-2026-0005": { date: "2026-12-09", due: "2027-01-08" },
     };
     const PAY_TO = { iban: "DE89 3704 0044 0532 0130 00", name: "Voorbeeld Studio" };
@@ -299,7 +299,7 @@
       const kind = d.kind, concept = !!(d.concept || cur.nieuw);
       const paidAll = ov.paid || /^Betaald/.test((d.status || [])[1] || "");
       return { kind, concept, number: concept ? "" : cur.nr, date: x.date || "", due: x.due || "", term: 30,
-        ref: x.ref || "", contact: x.contact || "", branch: d.branch || "", rel: d.rel || [],
+        ref: x.ref || "", contact: x.contact || "", subject: x.subject || "", branch: d.branch || "", rel: d.rel || [],
         paid: kind === "invoice" ? (paidAll ? "all" : x.paid || 0) : 0, payTo: kind === "invoice" && !concept ? PAY_TO : null,
         quote: kind === "quote" ? ov.quote || d.quote || "uitgegeven" : "", expired: kind === "quote" && !!x.due && x.due < Reminders.TODAY };
     }

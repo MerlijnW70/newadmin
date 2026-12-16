@@ -300,6 +300,7 @@
         errors: {},
         docPanel: null,          // actieblok van het hostscherm (ingesloten)
         docInfo: null,           // gegevens onder het overzicht (datum, vervaldatum, referentie, betaling), van het hostscherm
+        docFields: null,         // referentie/PO, t.a.v. en omschrijving bovenaan van dit document (in een concept aan te passen)
         moreOpen: false          // "Meer acties" uitgeklapt
       };
 
@@ -1149,8 +1150,8 @@
           <dl class="space-y-2 text-sm">
             ${row(quote ? 'Offertedatum' : credit ? 'Datum' : 'Factuurdatum', date)}
             ${credit ? '' : row(quote ? 'Geldig tot' : 'Vervaldatum', due)}
-            ${row('Uw referentie', x.ref ? `<span class="tabular-nums">${escapeHtml(x.ref)}</span>` : '')}
-            ${row('T.a.v.', escapeHtml(x.contact))}
+            ${row('Uw referentie', (docFields() || x).ref ? `<span class="tabular-nums">${escapeHtml((docFields() || x).ref)}</span>` : '')}
+            ${row('T.a.v.', escapeHtml((docFields() || x).contact))}
             ${row('Vestiging', escapeHtml(x.branch))}
             ${relRow}
           </dl>
@@ -1396,6 +1397,41 @@
           </label>`;
       }
 
+      // Velden van dit document (niet van de klant): referentie/PO, t.a.v. en een korte omschrijving bovenaan.
+      // Komen van het hostscherm; in een concept aan te passen, na uitgeven vast (een uitgegeven document verandert niet).
+      function docFields() {
+        const x = state.docInfo;
+        if (!x) return null;
+        if (!state.docFields || state.docFields.number !== x.number) {
+          state.docFields = { number: x.number, ref: x.ref || '', contact: x.contact || '', subject: x.subject || '' };
+        }
+        return state.docFields;
+      }
+      function renderDocFieldsSection() {
+        const f = docFields(), x = state.docInfo;
+        if (!f) return '';
+        const kindName = x.kind === 'quote' ? 'Deze offerte' : x.kind === 'credit' ? 'Deze creditnota' : 'Deze factuur';
+        const field = (key, label, wide, placeholder) => x.concept
+          ? `<label class="block ${wide ? 'sm:col-span-2' : ''}">
+              <span class="block text-[0.75rem] font-medium text-slate-500 mb-1">${label}</span>
+              <input data-doc-field="${key}" type="text" value="${escapeHtml(f[key])}" placeholder="${placeholder}"
+                class="w-full h-9 rounded-md border border-slate-200/90 bg-white px-2.5 text-[0.875rem] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+            </label>`
+          : `<div class="${wide ? 'sm:col-span-2' : ''}">
+              <span class="block text-[0.75rem] font-medium text-slate-500 mb-1">${label}</span>
+              <span class="block py-1.5 text-[0.875rem] ${f[key] ? 'text-slate-900' : 'text-slate-400'}">${f[key] ? escapeHtml(f[key]) : '—'}</span>
+            </div>`;
+        return `
+            <div class="border-t border-slate-100 px-4 pt-4 pb-4">
+              <h3 class="mb-3 text-[0.8125rem] font-semibold text-slate-900">${kindName}</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-x-4 gap-y-3">
+                ${field('subject', 'Omschrijving bovenaan', true, 'Bijv. Huisstijl en drukwerk')}
+                ${field('ref', 'Uw referentie / PO', false, 'Bijv. PO-1234')}
+                ${field('contact', 'T.a.v.', false, 'Naam contactpersoon')}
+              </div>
+            </div>`;
+      }
+
       function renderClientCard() {
         const host = document.getElementById('client-card');
         if (!host) return;
@@ -1424,6 +1460,7 @@
                 ${docLabel}
                 ${modeSwitch}
               </div>
+              ${(docFields() || {}).subject ? `<p class="border-t border-slate-100 px-4 py-2.5 text-[0.875rem] text-slate-700">${escapeHtml(docFields().subject)}</p>` : ''}
             </div>`;
           return;
         }
@@ -1467,6 +1504,7 @@
               ${d.city ? `<span class="ml-1.5 shrink-0 text-[0.875rem] text-slate-400">/ ${escapeHtml(d.city)}</span>` : ''}
             </span>
             ${client.saved ? '<span class="text-[0.75rem] font-medium text-emerald-700">Opgeslagen</span>' : ''}
+            ${(docFields() || {}).ref ? `<span class="shrink-0 text-[0.8125rem] text-slate-400">Ref <span class="tabular-nums text-slate-600">${escapeHtml(docFields().ref)}</span></span>` : ''}
           </button>
           ${changeBtn}
           ${modeSwitch}
@@ -1479,7 +1517,9 @@
           <div class="relative bg-white rounded-md border border-slate-200/90 shadow-sm">
             ${summary}
             ${pickerHtml}
+            ${renderDocFieldsSection()}
             <div class="border-t border-slate-100 px-4 pt-4 pb-4">
+              <h3 class="mb-3 text-[0.8125rem] font-semibold text-slate-900">Klantgegevens</h3>
               <div class="grid grid-cols-1 sm:grid-cols-4 gap-x-4 gap-y-3">
                 ${clientField('name', client.draft.kind === 'company' ? 'Bedrijfsnaam' : 'Naam', { wide: true })}
                 ${clientSelect('kind', 'Soort', [['company', 'Bedrijf'], ['person', 'Particulier']])}
@@ -1496,7 +1536,7 @@
               </div>
               <div class="mt-4 flex flex-wrap items-center justify-end gap-3">
                 <button type="button" data-client-cancel class="h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Annuleren</button>
-                <button type="button" data-client-save class="h-9 rounded-md bg-indigo-600 px-3 text-[0.875rem] font-medium text-white hover:bg-indigo-700">Opslaan</button>
+                <button type="button" data-client-save class="h-9 rounded-md bg-slate-900 px-3 text-[0.875rem] font-medium text-white hover:bg-slate-800">Klant opslaan</button>
               </div>
             </div>
           </div>`;
@@ -1530,7 +1570,7 @@
             client.saved = false;
             client.draft = client.open ? { ...client.data } : null;
             renderClientCard();
-            if (client.open) host.querySelector('[data-client-field="name"]')?.focus();
+            if (client.open) (host.querySelector('[data-doc-field]') || host.querySelector('[data-client-field="name"]'))?.focus();
           } else if (e.target.closest('[data-client-cancel]')) {
             client.open = false;
             client.draft = null;
@@ -1544,6 +1584,8 @@
           }
         });
         host.addEventListener('input', (e) => {
+          const df = e.target.closest('[data-doc-field]');
+          if (df && state.docFields) { state.docFields[df.dataset.docField] = df.value; return; }
           if (e.target.id === 'client-pick-search') {
             picker.query = e.target.value;
             const pos = e.target.selectionStart;
