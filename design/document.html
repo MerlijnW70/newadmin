@@ -143,7 +143,7 @@
             </div>
           </div>
         </div>
-        <iframe id="regels" src="body.html?embed=1&amp;kind=invoice&amp;number=F-2026-0012&amp;klant=Testbedrijf%20Noord%20BV" title="Regels" scrolling="no" class="block w-[calc(100%+0.5rem)] -mx-1 border-0"></iframe>
+        <iframe id="regels" src="body.html?embed=1&amp;kind=invoice&amp;number=F-2026-0012&amp;klant=Testbedrijf%20Noord%20BV&amp;plaats=Groningen" title="Regels" scrolling="no" class="block w-[calc(100%+0.5rem)] -mx-1 border-0"></iframe>
         <!-- Na "Verwijderen" van een concept: het document blijft terug te zetten (ook na de melding) -->
         <div id="deleted" class="!hidden rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
           <p class="text-[0.9375rem] font-medium text-slate-900">Concept verwijderd</p>
@@ -245,17 +245,17 @@
     // ---- Gegevens (alleen in dit ontwerp) ----
     // Klanten en documenten; het kruimelpad volgt altijd de eigenaar (klant) van het document, nooit de route.
     const CLIENTS = {
-      noord: { name: "Testbedrijf Noord BV" },
-      drukwerk: { name: "Voorbeeld Drukwerk BV" },
-      zuid: { name: "Bakkerij Zuid VOF" },
-      oost: { name: "Studio Oost Ontwerp" },
-      west: { name: "Proefstichting West" },
-      kade: { name: "Studio Kade 12" },
-      zonnebloem: { name: "Atelier Zonnebloem" },
-      jansen: { name: "Jan Jansen", person: true },
-      devries: { name: "Sanne de Vries", person: true },
-      vroeger: { name: "Kapsalon Vroeger", archived: true },
-      lang: { name: "Stichting Voorbeeldhuisvesting en Maatschappelijke Dienstverlening Regio Noord-Oost Nederland" },
+      noord: { name: "Testbedrijf Noord BV", city: "Groningen" },
+      drukwerk: { name: "Voorbeeld Drukwerk BV", city: "Utrecht" },
+      zuid: { name: "Bakkerij Zuid VOF", city: "Eindhoven" },
+      oost: { name: "Studio Oost Ontwerp", city: "Arnhem" },
+      west: { name: "Proefstichting West", city: "Haarlem" },
+      kade: { name: "Studio Kade 12", city: "Amsterdam" },
+      zonnebloem: { name: "Atelier Zonnebloem", city: "Utrecht" },
+      jansen: { name: "Jan Jansen", city: "Ede", person: true },
+      devries: { name: "Sanne de Vries", city: "Deventer", person: true },
+      vroeger: { name: "Kapsalon Vroeger", city: "Assen", archived: true },
+      lang: { name: "Stichting Voorbeeldhuisvesting en Maatschappelijke Dienstverlening Regio Noord-Oost Nederland", city: "Leeuwarden" },
     };
     // kind: invoice | quote | credit; status: [toon, tekst]; quote: verstuurd | geaccepteerd | afgewezen | omgezet; rel: [[label, nummer]]
     const DOCS = {
@@ -314,18 +314,19 @@
       if (e.data.mode !== viewMode) { viewMode = e.data.mode; renderModeBtns(); }
     });
     // Een nieuw document (nog geen klant, of net aangemaakt) begint met één lege regel; een bestaand document toont zijn regels
-    let shownClient = "Testbedrijf Noord BV";
-    function showBody(kind, number, clientName, empty) {
+    let shownClient = "Testbedrijf Noord BV|Groningen";
+    function showBody(kind, number, cl, empty) {
+      const clientName = cl ? cl.name : "", clientCity = cl ? cl.city || "" : "";
       // Alleen een andere klant: het regelblok niet herladen (regels blijven staan), de klant gaat er als bericht heen
       const key = kind + "|" + number + "|" + empty;
       if (key === shownSrcKey) {
-        if ((clientName || "") !== shownClient && regels.contentWindow) regels.contentWindow.postMessage({ type: "regelblok:set-client", name: clientName || "" }, "/");
-        shownClient = clientName || "";
+        if (clientName + "|" + clientCity !== shownClient && regels.contentWindow) regels.contentWindow.postMessage({ type: "regelblok:set-client", name: clientName, city: clientCity }, "/");
+        shownClient = clientName + "|" + clientCity;
         return;
       }
       shownSrcKey = key;
-      shownClient = clientName || "";
-      regels.src = "body.html?embed=1&kind=" + kind + "&number=" + encodeURIComponent(number) + "&mode=" + viewMode + (clientName ? "&klant=" + encodeURIComponent(clientName) : "") + (empty ? "&leeg=1" : "");
+      shownClient = clientName + "|" + clientCity;
+      regels.src = "body.html?embed=1&kind=" + kind + "&number=" + encodeURIComponent(number) + "&mode=" + viewMode + (clientName ? "&klant=" + encodeURIComponent(clientName) + "&plaats=" + encodeURIComponent(clientCity) : "") + (empty ? "&leeg=1" : "");
     }
 
     // ---- Adres van dit scherm: ?nr=… of ?nieuw=factuur|offerte[&klant=…]; #concept/#uitgegeven/#offerte (demo) ----
@@ -408,7 +409,7 @@
       // Actief menu-item: volgt de soort (offerte onder Offertes, factuur/creditnota onder Facturen); het kruimelpad toont de eigenaar
       document.body.dataset.nav = quote ? "quotes" : "invoices";
       markNav();
-      showBody(quote ? "quote" : "invoice", c.nieuw || d.concept ? "Concept" : c.nr, c.nieuw ? "" : (CLIENTS[d.client] || {}).name, !!(c.nieuw || d.fresh));
+      showBody(quote ? "quote" : "invoice", c.nieuw || d.concept ? "Concept" : c.nr, c.nieuw ? null : CLIENTS[d.client] || null, !!(c.nieuw || d.fresh));
       sendActions();
     }
     // De acties gaan naar het regelblok (ook opnieuw zodra het geladen is); een klik daar komt hier terug als regelblok:action
@@ -514,7 +515,7 @@
     function sendActions() {
       // Zonder klant of bij een concept krijgt het regelblok de klanten om uit te kiezen (gearchiveerde niet); uitgegeven ligt de klant vast
       const cur = current();
-      const clients = cur.nieuw || (cur.doc && cur.doc.concept && !(overrides[cur.nr] || {}).deleted) ? Object.entries(CLIENTS).filter(([, v]) => !v.archived).map(([id, v]) => ({ id, name: v.name })) : [];
+      const clients = cur.nieuw || (cur.doc && cur.doc.concept && !(overrides[cur.nr] || {}).deleted) ? Object.entries(CLIENTS).filter(([, v]) => !v.archived).map(([id, v]) => ({ id, name: v.name, city: v.city })) : [];
       if (regels.contentWindow) regels.contentWindow.postMessage({ type: "regelblok:actions", panel: docPanel, clients }, "/");
     }
 
