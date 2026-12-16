@@ -157,13 +157,14 @@
       </section>
 
       <!-- Summary Card -->
-      <aside class="totals-sticky min-w-0">
-        <!-- Klantweergave: wat de klant zelf kan doen (betalen, PDF, afdrukken) staat bovenaan, boven het overzicht -->
-        <div id="client-actions" hidden class="mb-4 bg-white rounded-md border border-slate-200/90 shadow-sm p-4"></div>
+      <aside class="totals-sticky min-w-0 flex flex-col gap-4">
+        <!-- Volgorde van boven naar beneden: documentgegevens (klantweergave), overzicht, dan wat je ermee kunt doen -->
+        <div id="doc-info" hidden class="bg-white rounded-md border border-slate-200/90 shadow-sm p-5"></div>
         <div id="totals-card" class="bg-white rounded-md border border-slate-200/90 shadow-sm p-5"></div>
+        <!-- Klantweergave: wat de klant zelf kan doen (betalen, PDF, afdrukken) -->
+        <div id="client-actions" hidden class="bg-white rounded-md border border-slate-200/90 shadow-sm p-4"></div>
         <!-- Acties van het document (alleen ingesloten): het hostscherm geeft ze door en voert ze uit; niet in de klantweergave -->
-        <div id="doc-actions" hidden class="mt-4 bg-white rounded-md border border-slate-200/90 shadow-sm p-4"></div>
-        <div id="doc-info" hidden class="mt-4 bg-white rounded-md border border-slate-200/90 shadow-sm p-5"></div>
+        <div id="doc-actions" hidden class="bg-white rounded-md border border-slate-200/90 shadow-sm p-4"></div>
       </aside>
     </div>
   </main>
