@@ -1606,6 +1606,7 @@
           renderDocInfo();
           renderClientActions();
           bindDynamicEvents();
+          placeRowMenu();
 
           if (focusTarget) {
             const el = document.getElementById(focusTarget);
@@ -1620,6 +1621,19 @@
         } catch (err) {
           console.error('Render error:', err);
         }
+      }
+
+      // Regelopties (⋮): onder de knop, of erboven als er onder te weinig ruimte is in het scrollvak (en het scherm)
+      function placeRowMenu() {
+        const pop = document.getElementById('row-menu-popover'), btn = document.getElementById('btn-row-menu');
+        if (!pop || !btn || !pop.offsetParent) return;
+        const scroller = [document.getElementById('lines-container'), document.querySelector('.workspace-grid')].find((el) => el && getComputedStyle(el).overflowY === 'auto');
+        const area = scroller ? scroller.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+        const top = Math.max(area.top, 0) + 8, bottom = Math.min(area.bottom, window.innerHeight) - 8;
+        const b = btn.getBoundingClientRect(), wrap = pop.offsetParent.getBoundingClientRect(), h = pop.offsetHeight;
+        const above = b.bottom + 4 + h > bottom && b.top - 4 - h >= top;
+        pop.style.top = (above ? b.top - wrap.top - 4 - h : b.bottom - wrap.top + 4) + 'px';
+        if (!above) pop.scrollIntoView({ block: 'nearest' });
       }
 
       function bindDynamicEvents() {
