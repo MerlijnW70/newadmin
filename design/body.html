@@ -1085,6 +1085,17 @@
                <p class="mt-2 mb-3 text-center text-[0.75rem] text-slate-500">iDEAL, creditcard of Bancontact · veilig betalen</p>`
             : '<p class="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-center text-[0.8125rem] font-medium text-emerald-700">Deze factuur is betaald. Bedankt!</p>';
         }
+        if (x.kind === 'quote') {
+          const open = (x.quote === 'verstuurd' || x.quote === 'uitgegeven') && !x.expired;
+          const note = (cls, text) => `<p class="mb-3 rounded-lg ${cls} px-3 py-2 text-center text-[0.8125rem] font-medium">${text}</p>`;
+          top = open
+            ? `<button type="button" data-client-action="accept" class="w-full inline-flex h-11 items-center justify-center rounded-lg bg-slate-900 px-4 text-[0.9375rem] font-semibold text-white hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40">Offerte accepteren</button>
+               <p class="mt-2 text-center text-[0.75rem] text-slate-500">U ontvangt een bevestiging per e-mail</p>
+               <button type="button" data-client-action="reject" class="mx-auto mt-1 mb-3 block rounded px-2 py-1 text-[0.8125rem] text-slate-500 underline-offset-2 hover:text-slate-800 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Afwijzen</button>`
+            : x.quote === 'geaccepteerd' || x.quote === 'omgezet' ? note('bg-emerald-50 text-emerald-700', 'U heeft deze offerte geaccepteerd. Bedankt!')
+            : x.quote === 'afgewezen' ? note('bg-slate-100 text-slate-600', 'Deze offerte is afgewezen.')
+            : note('bg-slate-100 text-slate-600', 'Deze offerte is verlopen. Neem contact op voor een nieuwe.');
+        }
         box.innerHTML = top + files;
       }
       function renderDocInfo() {

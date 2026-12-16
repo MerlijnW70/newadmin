@@ -309,7 +309,8 @@
       const paidAll = ov.paid || /^Betaald/.test((d.status || [])[1] || "");
       return { kind, concept, number: concept ? "" : cur.nr, date: x.date || "", due: x.due || "", term: 30,
         ref: x.ref || "", contact: x.contact || "", branch: d.branch || "", rel: d.rel || [],
-        paid: kind === "invoice" ? (paidAll ? "all" : x.paid || 0) : 0, payTo: kind === "invoice" && !concept ? PAY_TO : null };
+        paid: kind === "invoice" ? (paidAll ? "all" : x.paid || 0) : 0, payTo: kind === "invoice" && !concept ? PAY_TO : null,
+        quote: kind === "quote" ? ov.quote || d.quote || "uitgegeven" : "", expired: kind === "quote" && !!x.due && x.due < Reminders.TODAY };
     }
     const SOORT_LABEL = { facturen: "Facturen", offertes: "Offertes" };
     // Voorbeeldstatus (#concept, #uitgegeven, #offerte) wijst naar een vast document
@@ -654,6 +655,8 @@
       if (id === "pay") toast("Demo: de klant gaat naar de beveiligde betaalpagina (iDEAL, creditcard, Bancontact)");
       else if (id === "pdf") toast("PDF van " + nr + " gedownload");
       else if (id === "print") toast("Demo: het afdrukvoorbeeld van " + nr + " opent");
+      else if (id === "accept") setQuoteState("geaccepteerd", "Demo: de klant heeft " + nr + " geaccepteerd");
+      else if (id === "reject") setQuoteState("afgewezen", "Demo: de klant heeft " + nr + " afgewezen");
     }
     function runAction(id, msg) {
       const item = panelItems().find((a) => a.id === id);
