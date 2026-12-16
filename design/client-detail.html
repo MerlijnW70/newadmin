@@ -142,7 +142,7 @@
         </div>
         <!-- Zelfde indeling als offertes en facturen: de tabkaart links, rechts losse kaarten met wat je kunt doen.
              Bovenste kaart altijd (nieuw document), daaronder de knoppen van de open tab. -->
-        <div id="client-body" class="grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_18.5rem] xl:items-stretch">
+        <div id="client-body" class="grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_18.5rem]">
         <section id="client-tabs" aria-label="Klant" class="flex min-w-0 flex-col overflow-hidden rounded-md border border-slate-200 bg-white xl:min-h-0">
           <div role="tablist" aria-label="Klant" class="shrink-0 flex flex-wrap gap-x-6 border-b border-slate-200 px-5 text-[0.9375rem]">
             <button type="button" role="tab" id="tab-basis" aria-controls="panel-basis" data-tab="basis" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Basis" class="tab-label">Basis</span></button>
@@ -1197,12 +1197,13 @@
     });
     // "te laat" (in Aandacht) opent Documenten met het filter Te laat
 
-    // Zoals bij offertes en facturen: vanaf xl past het scherm precies in het venster en scrolt alleen de inhoud van de tab
+    // Zoals bij offertes en facturen: vanaf xl blijft het scherm binnen het venster en scrolt alleen de inhoud van de tab.
+    // De tabkaart is zo hoog als de inhoud, met de vensterhoogte als maximum (geen lege ruimte onderaan bij weinig inhoud).
     function fitClientBody() {
-      const el = document.getElementById("client-body");
-      if (innerWidth < 1280) { el.style.height = ""; document.documentElement.style.overflow = ""; return; }
+      const el = document.getElementById("client-body"), boxes = [document.getElementById("client-tabs"), el.querySelector("aside")];
+      if (innerWidth < 1280) { boxes.forEach((b) => (b.style.maxHeight = "")); document.documentElement.style.overflow = ""; return; }
       const top = el.getBoundingClientRect().top + scrollY;
-      el.style.height = Math.max(320, innerHeight - top - 24) + "px";
+      boxes.forEach((b) => (b.style.maxHeight = Math.max(320, innerHeight - top - 24) + "px"));
       document.documentElement.style.overflow = "hidden";
     }
     addEventListener("resize", fitClientBody);
