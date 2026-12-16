@@ -122,6 +122,8 @@ fn tiers(line: &DocumentLine) -> Vec<(&str, &str)> {
     line.tiers.iter().map(pair).collect()
 }
 
+type Choices = (Option<Vec<Uuid>>, Option<Vec<QuantityChoice>>);
+
 struct World {
     test_db: TestDb,
     org: TenantId,
@@ -169,6 +171,14 @@ impl World {
     }
 
     async fn accepted(&self, lines: &[LineInput]) -> Document {
+        self.accepted_with(lines, |_| Choices::default()).await
+    }
+
+    async fn accepted_with(
+        &self,
+        lines: &[LineInput],
+        choose: impl Fn(&Document) -> Choices,
+    ) -> Document {
         let header = HeaderInput {
             client_id: self.client,
             locale: s("nl"),
@@ -199,9 +209,15 @@ impl World {
             valid_days: None,
         };
         let sent = self.run(send).await.unwrap();
+        let (include_optional, quantities) = choose(&sent);
         let accept = AcceptQuote {
             id: sent.id,
             expected_version: sent.version,
+            signer_name: "Ann Example".into(),
+            signer_email: None,
+            include_optional,
+            quantities,
+            allow_expired: Some(true),
         };
         self.run(accept).await.unwrap()
     }
@@ -220,7 +236,9 @@ impl World {
 #[tokio::test]
 async fn e1_a_unit_tier_line_takes_the_chosen_tier_quantity() {
     let w = World::new().await;
-    let quote = w.accepted(&[flyers(), line("Setup", "1", "40.00")]).await;
+    let lines = [flyers(), line("Setup", "1", "40.00")];
+    let chosen = |sent: &Document| (None, Some(vec![pick(sent.lines[0].id, "1000")]));
+    let quote = w.accepted_with(&lines, chosen).await;
     let flyers = quote.lines[0].id;
     let invoice = w.run(convert(&quote, vec![pick(flyers, "1000")])).await;
     let invoice = invoice.unwrap();
@@ -263,7 +281,8 @@ async fn e2_the_quote_quantity_stays_and_other_quantities_are_refused() {
 #[tokio::test]
 async fn e3_a_package_line_takes_the_chosen_package() {
     let w = World::new().await;
-    let quote = w.accepted(&[posters()]).await;
+    let chosen = |sent: &Document| (None, Some(vec![pick(sent.lines[0].id, "1000")]));
+    let quote = w.accepted_with(&[posters()], chosen).await;
     let posters = quote.lines[0].id;
     for quantity in ["750", "250", "x"] {
         let refused = w.run(convert(&quote, vec![pick(posters, quantity)])).await;
@@ -302,7 +321,12 @@ async fn e5_package_unit_tier_and_optional_choices_apply_together() {
         optional("Design", "50.00"),
         optional("Rush", "25.00"),
     ];
-    let quote = w.accepted(&lines).await;
+    let chosen = |sent: &Document| {
+        let ids: Vec<Uuid> = sent.lines.iter().map(|line| line.id).collect();
+        let choices = vec![pick(ids[1], "500"), pick(ids[0], "1000")];
+        (Some(vec![ids[2]]), Some(choices))
+    };
+    let quote = w.accepted_with(&lines, chosen).await;
     let ids: Vec<Uuid> = quote.lines.iter().map(|line| line.id).collect();
     let choices = vec![pick(ids[1], "500"), pick(ids[0], "1000")];
     let command = ConvertQuote {

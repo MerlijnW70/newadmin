@@ -231,6 +231,11 @@ fn accept(document: &Document) -> AcceptQuote {
     AcceptQuote {
         id: document.id,
         expected_version: document.version,
+        signer_name: "Ann Example".into(),
+        signer_email: None,
+        include_optional: None,
+        quantities: None,
+        allow_expired: Some(true),
     }
 }
 
@@ -306,6 +311,11 @@ async fn e7_quotes_are_sent_then_accepted_or_declined() {
     let ghost = AcceptQuote {
         id: Uuid::new_v4(),
         expected_version: 1,
+        signer_name: "Ann Example".into(),
+        signer_email: None,
+        include_optional: None,
+        quantities: None,
+        allow_expired: Some(true),
     };
     assert_eq!(w.run(ghost).await.unwrap_err(), AppError::NotFound);
     let audit = w.audit("documents.send_quote").await;
@@ -317,7 +327,9 @@ async fn e7_quotes_are_sent_then_accepted_or_declined() {
         ("ok".into(), json!({ "input": input, "output": output }))
     );
     let decisions = w.audit("documents.accept_quote").await;
-    let plain = json!({ "id": sent.id, "expected_version": sent.version });
+    let plain = json!({ "id": sent.id, "expected_version": sent.version,
+                        "signer_name": "Ann Example", "signer_email": null,
+                        "include_optional": null, "quantities": null, "allow_expired": true });
     let output = serde_json::to_value(&accepted).unwrap();
     let recorded = json!({ "input": plain, "output": output });
     assert!(

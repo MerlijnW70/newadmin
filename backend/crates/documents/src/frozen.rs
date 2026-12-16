@@ -9,12 +9,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
+use utoipa::ToSchema;
 
 use crate::due::source_amount;
 use crate::model::DocumentTotals;
 use crate::view::{computed, load_lines, within_limits};
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct FrozenTotals {
     #[serde(flatten)]
     pub totals: DocumentTotals,
@@ -57,7 +58,7 @@ pub(crate) fn checked(result: Result<bool, MoneyError>) -> AppResult<()> {
     }
 }
 
-async fn discount_of(conn: &mut PgConnection, id: Uuid) -> AppResult<Option<i32>> {
+pub(crate) async fn discount_of(conn: &mut PgConnection, id: Uuid) -> AppResult<Option<i32>> {
     let discount: Option<Option<i32>> =
         sqlx::query_scalar("SELECT discount_basis_points FROM documents WHERE id = $1")
             .bind(id)

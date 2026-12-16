@@ -1,22 +1,15 @@
 use db::DbError;
 use documents::codes::PACKAGE_QUANTITY_NOT_A_TIER;
+pub use documents::{LineChoice, QuantityChoice};
 use documents::{Tier, TierMode};
 use kernel::money::{Currency, MoneyError, Quantity, UnitPrice};
 use kernel::{AppError, AppResult};
-use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
 use sqlx::types::{Decimal, Uuid};
-use utoipa::ToSchema;
 
 use crate::codes::{QUANTITY_NOT_OFFERED, UNKNOWN_LINE};
 
 pub const FIELD: &str = "quantities";
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
-pub struct QuantityChoice {
-    pub line_id: Uuid,
-    pub quantity: String,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TieredLine {
@@ -24,13 +17,6 @@ pub struct TieredLine {
     pub mode: TierMode,
     pub quantity: Quantity,
     pub tiers: Vec<Tier>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LineChoice {
-    pub line_id: Uuid,
-    pub quantity: Quantity,
-    pub price: Option<UnitPrice>,
 }
 
 pub fn unknown_line() -> AppError {

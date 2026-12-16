@@ -240,7 +240,7 @@ async fn e8_accepted_quotes_are_converted_over_http() {
         &owner,
         &quote,
         "accept",
-        json!({ "version": quote["version"] }),
+        json!({ "version": quote["version"], "signer_name": "Ann Example", "allow_expired": true }),
     )
     .await;
     let uri = format!("{}/convert", path_of(&quote));

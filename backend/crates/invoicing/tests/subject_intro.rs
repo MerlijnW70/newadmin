@@ -69,6 +69,11 @@ impl World {
         let accept = AcceptQuote {
             id: sent.id,
             expected_version: sent.version,
+            signer_name: "Ann Example".into(),
+            signer_email: None,
+            include_optional: None,
+            quantities: None,
+            allow_expired: Some(true),
         };
         self.run(accept).await.unwrap()
     }

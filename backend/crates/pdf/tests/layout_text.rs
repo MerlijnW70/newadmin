@@ -315,6 +315,7 @@ fn quote(lines: Vec<DocumentLine>) -> Document {
         credited_total: None,
         open_total: None,
         converted_to: None,
+        acceptance: None,
         created_at: "2026-03-01T09:00:00.000000Z".into(),
         updated_at: "2026-03-01T09:00:00.000000Z".into(),
         version: 1,

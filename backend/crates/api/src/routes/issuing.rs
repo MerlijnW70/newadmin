@@ -43,6 +43,16 @@ pub struct DecisionBody {
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
+pub struct AcceptBody {
+    version: i32,
+    signer_name: String,
+    signer_email: Option<String>,
+    include_optional: Option<Vec<Uuid>>,
+    quantities: Option<Vec<QuantityChoice>>,
+    allow_expired: Option<bool>,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct ConvertBody {
     version: i32,
     include_optional: Option<Vec<Uuid>>,
@@ -127,9 +137,9 @@ async fn send_quote(
     path = ACCEPT_PATH,
     tag = "documents",
     params(("id" = Uuid, Path, description = "Document id")),
-    request_body = DecisionBody,
+    request_body = AcceptBody,
     responses(
-        (status = 200, description = "Quote accepted", body = Document),
+        (status = 200, description = "Quote accepted with what the client chose", body = Document),
         (status = "default", description = "Error", body = ErrorResponse),
     ),
     security(("session_cookie" = [], "csrf_header" = [])),
@@ -138,11 +148,16 @@ async fn accept_quote(
     State(state): State<AppState>,
     current: CurrentTenant,
     ApiPath(id): ApiPath<String>,
-    ApiJson(body): ApiJson<DecisionBody>,
+    ApiJson(body): ApiJson<AcceptBody>,
 ) -> Result<Json<Document>, ApiError> {
     let command = AcceptQuote {
         id: path_id(&id)?,
         expected_version: body.version,
+        signer_name: body.signer_name,
+        signer_email: body.signer_email,
+        include_optional: body.include_optional,
+        quantities: body.quantities,
+        allow_expired: body.allow_expired,
     };
     Ok(Json(run(&state, current, command).await?))
 }

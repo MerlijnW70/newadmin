@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
+use crate::acceptance::QuoteAcceptance;
 use crate::extras::LineKind;
 use crate::kind::{DocumentKind, DocumentStatus};
 use crate::relation::{ConvertedTo, CreditNoteEntry, RelatedDocument};
@@ -207,6 +208,8 @@ pub struct Document {
     pub credited_total: Option<String>,
     pub open_total: Option<String>,
     pub converted_to: Option<ConvertedTo>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub acceptance: Option<QuoteAcceptance>,
     #[schema(format = DateTime)]
     pub created_at: String,
     #[schema(format = DateTime)]

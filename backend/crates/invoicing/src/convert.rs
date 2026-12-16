@@ -1,17 +1,19 @@
 use commands::{Command, CommandCtx, DomainEvent, SubjectType, after_state, topics};
 use db::DbError;
-use documents::{Document, DocumentKind, DocumentRelation, DocumentStatus, load_document};
+use documents::{
+    Document, DocumentKind, DocumentRelation, DocumentStatus, load_acceptance, load_document,
+};
 use kernel::{AppError, AppResult, Permission};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
-use crate::choice::{QuantityChoice, choose, tiered_lines};
+use crate::choice::QuantityChoice;
 use crate::codes::{ALREADY_CONVERTED, UNKNOWN_LINE};
 use crate::copy::{Lines, check_source, copy_header, copy_lines};
 use crate::issue::document_event;
+use crate::selection::{converted_selection, recorded_selection};
 
 pub const CONVERTED_ONCE: &str = "documents_converted_once_key";
 
@@ -62,16 +64,6 @@ fn insert_error(error: sqlx::Error) -> AppError {
     converted_once(constraint.as_deref(), DbError::from(error))
 }
 
-async fn optional_lines(conn: &mut PgConnection, id: Uuid) -> AppResult<Vec<Uuid>> {
-    let ids =
-        sqlx::query_scalar("SELECT id FROM document_lines WHERE document_id = $1 AND optional")
-            .bind(id)
-            .fetch_all(conn)
-            .await
-            .map_err(DbError::from)?;
-    Ok(ids)
-}
-
 impl Command for ConvertQuote {
     const NAME: &'static str = "documents.convert_quote";
     const PERMISSION: Permission = Permission::DocumentsWrite;
@@ -97,10 +89,15 @@ impl Command for ConvertQuote {
         let conn = ctx.conn();
         let (quote, accepted) = (DocumentKind::Quote, DocumentStatus::Accepted);
         check_source(&mut *conn, self.id, self.expected_version, quote, accepted).await?;
-        let chosen = self.include_optional.unwrap_or_default();
-        ensure_optional(&chosen, &optional_lines(&mut *conn, self.id).await?)?;
-        let choices = self.quantities.unwrap_or_default();
-        let quantities = choose(&choices, &tiered_lines(&mut *conn, self.id).await?)?;
+        let include = self.include_optional.as_deref();
+        let quantities = self.quantities.as_deref();
+        let selection = match load_acceptance(&mut *conn, self.id).await? {
+            Some(record) => {
+                let record = (&record.included_optional[..], &record.quantities[..]);
+                recorded_selection(&mut *conn, self.id, record, include, quantities).await?
+            }
+            None => converted_selection(&mut *conn, self.id, include, quantities).await?,
+        };
         let invoice = copy_header(
             &mut *conn,
             self.id,
@@ -109,7 +106,7 @@ impl Command for ConvertQuote {
         )
         .await
         .map_err(insert_error)?;
-        let lines = Lines::Chosen(&chosen, &quantities);
+        let lines = Lines::Chosen(&selection.include, &selection.quantities);
         copy_lines(&mut *conn, self.id, invoice, lines).await?;
         load_document(conn, invoice).await
     }

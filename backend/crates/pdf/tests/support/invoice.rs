@@ -131,6 +131,7 @@ pub fn invoice(locale: Locale) -> Document {
         credited_total: None,
         open_total: Some("1234.56".into()),
         converted_to: None,
+        acceptance: None,
         created_at: "c".into(),
         updated_at: "u".into(),
         version: 2,

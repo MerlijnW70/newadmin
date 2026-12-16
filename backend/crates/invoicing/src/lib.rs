@@ -1,3 +1,4 @@
+pub mod accept;
 pub mod choice;
 pub mod codes;
 pub mod convert;
@@ -7,6 +8,7 @@ pub mod credit_check;
 pub mod issue;
 pub mod quote;
 pub mod rules;
+pub mod selection;
 pub mod snapshot;
 
 pub use convert::ConvertQuote;

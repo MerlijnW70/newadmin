@@ -179,10 +179,23 @@ impl World {
     }
 
     async fn accepted(&self, lines: &[LineInput]) -> Document {
+        self.accepted_with(lines, |_| None).await
+    }
+
+    async fn accepted_with(
+        &self,
+        lines: &[LineInput],
+        include: impl Fn(&Document) -> Option<Vec<Uuid>>,
+    ) -> Document {
         let sent = self.sent(lines).await;
         let accept = AcceptQuote {
             id: sent.id,
             expected_version: sent.version,
+            signer_name: "Ann Example".into(),
+            signer_email: None,
+            include_optional: include(&sent),
+            quantities: None,
+            allow_expired: Some(true),
         };
         self.run(accept).await.unwrap()
     }
@@ -207,7 +220,8 @@ impl World {
 #[tokio::test]
 async fn e5_an_accepted_quote_becomes_a_draft_invoice() {
     let w = World::new().await;
-    let quote = w.accepted(&three_lines()).await;
+    let third = |sent: &Document| Some(vec![sent.lines[2].id]);
+    let quote = w.accepted_with(&three_lines(), third).await;
     assert_eq!(quote.number.as_deref(), Some("O-2026-0001"));
     assert_eq!(quote.converted_to, None);
     let c = quote.lines[2].id;
@@ -284,7 +298,8 @@ async fn e5_without_a_choice_optional_lines_are_dropped() {
         .collect();
     assert_eq!(kept, [(1, "A")]);
     assert_eq!(invoice.totals.payable, "121.00");
-    let other = w.accepted(&lines).await;
+    let first = |sent: &Document| Some(vec![sent.lines[0].id]);
+    let other = w.accepted_with(&lines, first).await;
     let all = Some(vec![other.lines[0].id, other.lines[0].id]);
     let invoice = w.run(convert(&other, all)).await.unwrap();
     let kept: Vec<_> = invoice

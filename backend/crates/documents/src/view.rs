@@ -238,6 +238,7 @@ pub(crate) fn build(
         credited_total: None,
         open_total: None,
         converted_to: None,
+        acceptance: None,
         created_at: row.created_at,
         updated_at: row.updated_at,
         version: row.version,

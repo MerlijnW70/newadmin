@@ -137,6 +137,11 @@ async fn r6_only_issued_invoices_and_credit_notes_or_sent_and_accepted_quotes_ar
     let accept = AcceptQuote {
         id: quote.id,
         expected_version: quote.version,
+        signer_name: "Ann Example".into(),
+        signer_email: None,
+        include_optional: None,
+        quantities: None,
+        allow_expired: Some(true),
     };
     w.run(accept).await.unwrap();
     assert_eq!(w.run(pdf_only).await.unwrap().status, "queued");

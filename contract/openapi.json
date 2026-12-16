@@ -3852,7 +3852,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DecisionBody"
+                "$ref": "#/components/schemas/AcceptBody"
               }
             }
           },
@@ -3860,7 +3860,7 @@
         },
         "responses": {
           "200": {
-            "description": "Quote accepted",
+            "description": "Quote accepted with what the client chose",
             "content": {
               "application/json": {
                 "schema": {
@@ -7277,13 +7277,56 @@
       "AcceptBody": {
         "type": "object",
         "required": [
-          "token"
+          "version",
+          "signer_name"
         ],
         "properties": {
-          "token": {
+          "allow_expired": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "include_optional": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "quantities": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/QuantityChoice"
+            }
+          },
+          "signer_email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "signer_name": {
             "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
           }
         }
+      },
+      "AcceptanceChannel": {
+        "type": "string",
+        "enum": [
+          "manual",
+          "portal"
+        ]
       },
       "Accepted": {
         "type": "object",
@@ -8902,6 +8945,16 @@
           "version"
         ],
         "properties": {
+          "acceptance": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/QuoteAcceptance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "buyer": {
             "oneOf": [
               {
@@ -9615,6 +9668,24 @@
             "type": "string"
           }
         }
+      },
+      "FrozenTotals": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DocumentTotals"
+          },
+          {
+            "type": "object",
+            "required": [
+              "optional_net"
+            ],
+            "properties": {
+              "optional_net": {
+                "type": "string"
+              }
+            }
+          }
+        ]
       },
       "GrantKind": {
         "type": "string",
@@ -12206,6 +12277,58 @@
           },
           "quantity": {
             "type": "string"
+          }
+        }
+      },
+      "QuoteAcceptance": {
+        "type": "object",
+        "required": [
+          "signer_name",
+          "channel",
+          "accepted_at",
+          "included_optional",
+          "quantities",
+          "totals"
+        ],
+        "properties": {
+          "accepted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "channel": {
+            "$ref": "#/components/schemas/AcceptanceChannel"
+          },
+          "included_optional": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "quantities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuantityChoice"
+            }
+          },
+          "recorded_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "signer_email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "signer_name": {
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/FrozenTotals"
           }
         }
       },

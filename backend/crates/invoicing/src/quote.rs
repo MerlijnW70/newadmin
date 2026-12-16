@@ -8,6 +8,8 @@ use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
+use crate::accept::accept;
+use crate::choice::QuantityChoice;
 use crate::issue::{Issue, document_event, issue};
 use crate::rules::valid_days;
 
@@ -23,6 +25,11 @@ pub struct SendQuote {
 pub struct AcceptQuote {
     pub id: Uuid,
     pub expected_version: i32,
+    pub signer_name: String,
+    pub signer_email: Option<String>,
+    pub include_optional: Option<Vec<Uuid>>,
+    pub quantities: Option<Vec<QuantityChoice>>,
+    pub allow_expired: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
@@ -66,6 +73,23 @@ fn quote_event(topic: &'static str, quote: &Document) -> Vec<DomainEvent> {
     document_event(topic, quote, payload)
 }
 
+pub fn accepted_payload(quote: &Document) -> Value {
+    match &quote.acceptance {
+        Some(acceptance) => json!({
+            "document_id": quote.id,
+            "number": quote.number,
+            "accepted_at": acceptance.accepted_at,
+            "channel": acceptance.channel,
+            "gross": acceptance.totals.totals.payable,
+        }),
+        None => json!({ "document_id": quote.id, "number": quote.number }),
+    }
+}
+
+fn accepted_event(quote: &Document) -> Vec<DomainEvent> {
+    document_event(topics::QUOTE_ACCEPTED, quote, accepted_payload(quote))
+}
+
 async fn decide(
     conn: &mut PgConnection,
     id: Uuid,
@@ -96,17 +120,13 @@ impl Command for AcceptQuote {
     }
 
     fn events(output: &Document) -> Vec<DomainEvent> {
-        quote_event(topics::QUOTE_ACCEPTED, output)
+        accepted_event(output)
     }
 
     async fn run(self, ctx: &mut CommandCtx<'_>) -> AppResult<Document> {
-        decide(
-            ctx.conn(),
-            self.id,
-            self.expected_version,
-            DocumentStatus::Accepted,
-        )
-        .await
+        let tenant = ctx.tenant().as_uuid();
+        let user = ctx.actor().user_id.as_uuid();
+        accept(ctx.conn(), self, tenant, user).await
     }
 }
 

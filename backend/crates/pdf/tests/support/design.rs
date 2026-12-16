@@ -201,6 +201,7 @@ fn document(kind: DocumentKind, lines: Vec<DocumentLine>, totals: DocumentTotals
         credited_total: None,
         open_total: None,
         converted_to: None,
+        acceptance: None,
         created_at: "c".into(),
         updated_at: "u".into(),
         version: 1,

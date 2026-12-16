@@ -137,7 +137,7 @@ tools! {
     Write<CreditInvoice> => false, "Create a draft credit note that reverses an issued invoice.",
     Write<ConvertQuote> => true, "Create a draft invoice from a quote, optionally including chosen optional lines and the client's chosen quantity for lines with tiers.",
     Write<SendQuote> => false, "Send a draft quote, which gives it a number and a validity period.",
-    Write<AcceptQuote> => false, "Mark a sent quote as accepted by the client.",
+    Write<AcceptQuote> => false, "Mark a sent quote as accepted by the client, recording who accepted it and the chosen optional lines and quantities for lines with tiers.",
     Write<DeclineQuote> => false, "Mark a sent quote as declined by the client.",
     Write<RecordPayment> => true, "Record a payment, or with a negative amount a refund, on an issued or imported invoice.",
     Write<VoidPayment> => false, "Void a recorded payment with a reason; payments are never deleted.",

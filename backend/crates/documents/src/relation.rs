@@ -9,6 +9,7 @@ use sqlx::PgConnection;
 use sqlx::types::Uuid;
 use utoipa::ToSchema;
 
+use crate::acceptance::load_acceptance;
 use crate::frozen::{amount_of, frozen_amount};
 use crate::kind::{DocumentKind, DocumentRelation, DocumentStatus};
 use crate::model::{DOCUMENT_COLUMNS, Document, LineRow, StoredRow};
@@ -181,6 +182,7 @@ pub async fn load_document(conn: &mut PgConnection, id: Uuid) -> AppResult<Docum
             with_credits(document, payable, credits)
         }
         DocumentKind::Quote => {
+            document.acceptance = load_acceptance(&mut *conn, id).await?;
             document.converted_to = converted_to(conn, id).await?;
             Ok(document)
         }

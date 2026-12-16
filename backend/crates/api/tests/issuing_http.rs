@@ -235,7 +235,8 @@ async fn e9_quotes_are_sent_and_decided_over_http() {
     assert_eq!(sent["status"], "sent");
     assert_eq!(sent["valid_until"], "2026-03-16");
     assert_eq!(sent["seller"]["iban"], Value::Null);
-    let decision = json!({ "version": sent["version"] });
+    let decision = json!({ "version": sent["version"], "signer_name": "Ann Example",
+                           "allow_expired": true });
     let accepted = owner
         .go("POST", &format!("{uri}/accept"), decision.clone())
         .await;
@@ -253,7 +254,7 @@ async fn e9_quotes_are_sent_and_decided_over_http() {
         .go("POST", &format!("{other}/decline"), decision)
         .await;
     assert_eq!(declined.is(200)["status"], "declined");
-    let bad = json!({ "version": 1 });
+    let bad = json!({ "version": 1, "signer_name": "Ann Example" });
     for action in ["send", "accept", "decline"] {
         let uri = format!("{DOCUMENTS}/nope/{action}");
         owner

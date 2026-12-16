@@ -1941,8 +1941,14 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         AcceptBody: {
-            token: string;
+            allow_expired?: boolean | null;
+            include_optional?: string[] | null;
+            quantities?: components["schemas"]["QuantityChoice"][] | null;
+            signer_email?: string | null;
+            signer_name: string;
+            version: number;
         };
+        AcceptanceChannel: "manual" | "portal";
         Accepted: {
             name: string;
             organization_id: components["schemas"]["TenantId"];
@@ -2283,6 +2289,7 @@ export interface components {
             current_password: string;
         };
         Document: {
+            acceptance?: components["schemas"]["QuoteAcceptance"] | null;
             buyer?: components["schemas"]["BuyerSnapshot"] | null;
             buyer_reference?: string | null;
             client_id: string;
@@ -2426,6 +2433,9 @@ export interface components {
             code: string;
             field: string;
             message: string;
+        };
+        FrozenTotals: components["schemas"]["DocumentTotals"] & {
+            optional_net: string;
         };
         GrantKind: "personal" | "oauth";
         GrantView: {
@@ -2962,6 +2972,16 @@ export interface components {
         QuantityChoice: {
             line_id: string;
             quantity: string;
+        };
+        QuoteAcceptance: {
+            accepted_at: string;
+            channel: components["schemas"]["AcceptanceChannel"];
+            included_optional: string[];
+            quantities: components["schemas"]["QuantityChoice"][];
+            recorded_by?: string | null;
+            signer_email?: string | null;
+            signer_name: string;
+            totals: components["schemas"]["FrozenTotals"];
         };
         ReadLine: {
             description: string;
@@ -5780,7 +5800,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DecisionBody"];
+                "application/json": components["schemas"]["AcceptBody"];
             };
         };
         responses: {

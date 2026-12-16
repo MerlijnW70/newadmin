@@ -235,8 +235,14 @@ async fn r3_quote_commands_emit_their_events() {
     let accept = AcceptQuote {
         id: quote.id,
         expected_version: quote.version,
+        signer_name: "Ann Example".into(),
+        signer_email: None,
+        include_optional: None,
+        quantities: None,
+        allow_expired: Some(true),
     };
     let accepted = w.run(accept).await.unwrap();
+    let acceptance = accepted.acceptance.clone().unwrap();
     let convert = ConvertQuote {
         id: accepted.id,
         expected_version: accepted.version,
@@ -254,7 +260,9 @@ async fn r3_quote_commands_emit_their_events() {
         event(
             "quote.accepted",
             quote.id,
-            json!({ "document_id": quote.id, "number": number }),
+            json!({ "document_id": quote.id, "number": number,
+                    "accepted_at": acceptance.accepted_at, "channel": "manual",
+                    "gross": acceptance.totals.totals.payable }),
         ),
         event(
             "quote.converted",
@@ -279,6 +287,11 @@ async fn r3_declining_a_quote_and_failed_commands_emit_nothing() {
     let stale = AcceptQuote {
         id: quote.id,
         expected_version: quote.version,
+        signer_name: "Ann Example".into(),
+        signer_email: None,
+        include_optional: None,
+        quantities: None,
+        allow_expired: Some(true),
     };
     assert!(w.run(stale).await.is_err());
     let topics: Vec<String> = w.events().await.into_iter().map(|row| row.0).collect();
