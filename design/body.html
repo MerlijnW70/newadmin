@@ -1156,7 +1156,6 @@
             ${row(quote ? 'Offertedatum' : credit ? 'Datum' : 'Factuurdatum', date)}
             ${credit ? '' : row(quote ? 'Geldig tot' : 'Vervaldatum', due)}
             ${row('Uw referentie', (docFields() || x).ref ? `<span class="tabular-nums">${escapeHtml((docFields() || x).ref)}</span>` : '')}
-            ${row('T.a.v.', escapeHtml((docFields() || x).contact))}
             ${row('Vestiging', escapeHtml(x.branch))}
             ${relRow}
           </dl>
