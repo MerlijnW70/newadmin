@@ -648,6 +648,13 @@
       ubl: () => toast("UBL van " + current().nr + " gedownload"),
       packing: () => toast("Pakbon van " + current().nr + " gedownload"),
     };
+    // Knoppen van de klant in de Klantweergave (demo): betalen gaat straks via een betaalprovider (zoals iDEAL via een PSP), PDF en afdrukken via de server
+    function clientAction(id) {
+      const cur = current(), nr = cur.doc && cur.doc.concept ? "concept" : cur.nr;
+      if (id === "pay") toast("Demo: de klant gaat naar de beveiligde betaalpagina (iDEAL, creditcard, Bancontact)");
+      else if (id === "pdf") toast("PDF van " + nr + " gedownload");
+      else if (id === "print") toast("Demo: het afdrukvoorbeeld van " + nr + " opent");
+    }
     function runAction(id, msg) {
       const item = panelItems().find((a) => a.id === id);
       if (id !== "pick" && !item) return;
@@ -658,6 +665,7 @@
       if (e.source !== regels.contentWindow || !e.data) return;
       if (e.data.type === "regelblok:blocked" && docPanel) docPanel.blocked = !!e.data.blocked;
       if (e.data.type === "regelblok:action") runAction(e.data.id, e.data);
+      if (e.data.type === "regelblok:client-action") clientAction(e.data.id);
     });
     // Sneltoetsen op dit scherm (in het regelblok vangt het regelblok ze zelf en stuurt ze door)
     document.addEventListener("keydown", (e) => {

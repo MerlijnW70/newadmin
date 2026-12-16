@@ -137,6 +137,7 @@
       <aside class="totals-sticky min-w-0">
         <div id="totals-card" class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5"></div>
         <!-- Acties van het document (alleen ingesloten): het hostscherm geeft ze door en voert ze uit; niet in de klantweergave -->
+        <div id="client-actions" hidden class="mt-4 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4"></div>
         <div id="doc-actions" hidden class="mt-4 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4"></div>
         <div id="doc-info" hidden class="mt-4 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5"></div>
       </aside>
@@ -1058,6 +1059,34 @@
       // ---- Gegevens onder het overzicht: wat ook de klant op de factuur moet zien (in beide weergaven) ----
       const INFO_MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
       const longDate = (iso) => { const [y, m, d] = iso.split('-').map(Number); return d + ' ' + INFO_MONTHS[m - 1] + ' ' + y; };
+      // Betaalstand van een uitgegeven factuur: totaal (van de regels), al betaald, nog open
+      function payState(x) {
+        const total = state.grandTotal || 0, paid = x.paid === 'all' ? total : x.paid || 0;
+        return { total, paid, open: Math.max(0, total - paid) };
+      }
+      // Klantweergave: wat de klant zelf kan doen (betalen via de betaalprovider, PDF, afdrukken); de knoppen gaan naar het hostscherm
+      function renderClientActions() {
+        const box = document.getElementById('client-actions');
+        if (!box) return;
+        const x = state.docInfo;
+        box.hidden = !embed.on || state.mode !== 'client' || !x || x.concept;
+        if (box.hidden) return;
+        const btn = 'inline-flex h-9 flex-1 whitespace-nowrap items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.8125rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30';
+        const icon = (d) => `<svg class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">${d}</svg>`;
+        const files = `<div class="flex gap-2">
+            <button type="button" data-client-action="pdf" aria-label="PDF downloaden" title="PDF downloaden" class="${btn}">${icon(ICONS.pdf)}PDF</button>
+            <button type="button" data-client-action="print" class="${btn}">${icon('<path stroke-linecap="round" stroke-linejoin="round" d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/>')}Afdrukken</button>
+          </div>`;
+        let top = '';
+        if (x.kind === 'invoice') {
+          const p = payState(x);
+          top = p.open > 0
+            ? `<button type="button" data-client-action="pay" class="w-full inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 text-[0.9375rem] font-semibold text-white hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40">Nu betalen <span class="tabular-nums font-medium text-white/80">${escapeHtml(formatCurrency(p.open, 2))}</span></button>
+               <p class="mt-2 mb-3 text-center text-[0.75rem] text-slate-500">iDEAL, creditcard of Bancontact · veilig betalen</p>`
+            : '<p class="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-center text-[0.8125rem] font-medium text-emerald-700">Deze factuur is betaald. Bedankt!</p>';
+        }
+        box.innerHTML = top + files;
+      }
       function renderDocInfo() {
         const box = document.getElementById('doc-info');
         if (!box) return;
@@ -1071,7 +1100,7 @@
         const relRow = x.rel.map(([k, nr]) => row(k === 'Uit offerte' ? 'Volgens offerte' : k, `<span class="tabular-nums">${escapeHtml(nr)}</span>`)).join('');
         let pay = '';
         if (x.kind === 'invoice' && !x.concept) {
-          const total = state.grandTotal || 0, paid = x.paid === 'all' ? total : x.paid || 0, open = Math.max(0, total - paid);
+          const { paid, open } = payState(x);
           pay = `<div class="mt-4 pt-4 border-t border-slate-100 space-y-2 text-sm">
             ${paid ? row('Al betaald', escapeHtml(formatCurrency(paid, 2)), 'tabular-nums text-slate-900') : ''}
             ${open > 0 ? row('Nog te betalen', escapeHtml(formatCurrency(open, 2)), 'tabular-nums font-semibold text-slate-900') : row('Status', 'Volledig betaald', 'font-medium text-emerald-700')}
@@ -1551,6 +1580,7 @@
           renderTotalsCard();
           renderDocActions();
           renderDocInfo();
+          renderClientActions();
           bindDynamicEvents();
 
           if (focusTarget) {
@@ -1980,9 +2010,14 @@
           picker.choices = Array.isArray(e.data.clients) ? e.data.clients : [];
           state.docInfo = e.data.info || null;
           renderDocInfo();
+          renderClientActions();
           if (!picker.choices.length) picker.open = false;
           renderDocActions();
           renderClientCard();
+        });
+        document.getElementById('client-actions').addEventListener('click', (e) => {
+          const b = e.target.closest('[data-client-action]');
+          if (b) window.parent.postMessage({ type: 'regelblok:client-action', id: b.dataset.clientAction }, '/');
         });
         document.getElementById('doc-actions').addEventListener('click', (e) => {
           if (e.target.closest('[data-more-toggle]')) { state.moreOpen = !state.moreOpen; renderDocActions(); document.querySelector('[data-more-toggle]')?.focus(); return; }
