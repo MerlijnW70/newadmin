@@ -708,6 +708,8 @@
     regels.addEventListener("load", () => {
       fitRegels();
       sendActions();
+      // Vanuit de PDF terug (?weergave=klant): meteen in de klantweergave openen
+      if (params().get("weergave") === "klant") regels.contentWindow.postMessage({ type: "regelblok:set-mode", mode: "client" }, "/");
       const win = regels.contentWindow;
       if (win.ResizeObserver) new win.ResizeObserver(fitRegels).observe(regels.contentDocument.body);
     });

@@ -106,7 +106,16 @@
     .foot { position: absolute; left: 18mm; right: 18mm; bottom: 9mm; display: flex; justify-content: space-between; gap: 6mm; border-top: 1px solid var(--line); padding-top: 2.5mm; font-size: 7pt; color: var(--muted); }
     .foot span + span::before { content: '·'; margin: 0 2mm; }
 
+    /* Alleen op het scherm: balk boven de PDF, terug naar de online versie om aan te passen */
+    .toolbar { position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 1px solid #e2e8f0; }
+    .toolbar .in { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 16px; font-size: 13px; }
+    .toolbar .back { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 6px; background: #0f172a; color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap; }
+    .toolbar .back:hover { background: #1e293b; }
+    .toolbar .hint { flex: 1; color: #64748b; min-width: 0; }
+    .toolbar .print { height: 36px; padding: 0 12px; border-radius: 6px; border: 1px solid #e2e8f0; background: #fff; color: #334155; font: inherit; font-weight: 500; cursor: pointer; white-space: nowrap; }
+    .toolbar .print:hover { background: #f8fafc; }
     @media print {
+      .toolbar { display: none; }
       body { background: #fff; }
       .wrap { display: block; padding: 0; }
       .notes { display: none; }
@@ -117,6 +126,13 @@
   </style>
 </head>
 <body>
+  <div class="toolbar" role="toolbar" aria-label="PDF">
+    <div class="in">
+      <a class="back" href="document.html?nr=OF-2026-0005&amp;weergave=klant" data-back>← Terug naar uw offerte</a>
+      <span class="hint">Wilt u nog iets aanpassen, zoals de oplage, een staffel of de optionele regels? Dat doet u in de online offerte, vóór het accepteren.</span>
+      <button type="button" class="print" onclick="window.print()">Afdrukken of opslaan</button>
+    </div>
+  </div>
   <div class="wrap">
     <article class="page" aria-label="Offerte OF-2026-0005, pagina 1">
       <div class="accent-bar"></div>
@@ -275,6 +291,10 @@
     </aside>
   </div>
   <script>
+    // Terug: was dit tabblad vanuit de online versie geopend, ga dan naar dat tabblad terug; anders open de online versie in de klantweergave
+    document.querySelector("[data-back]").addEventListener("click", (e) => {
+      if (window.opener && !window.opener.closed) { e.preventDefault(); window.opener.focus(); window.close(); }
+    });
     document.querySelectorAll('[data-accent]').forEach((b) => b.addEventListener('click', () => document.documentElement.style.setProperty('--accent', b.dataset.accent)));
   </script>
 </body>
