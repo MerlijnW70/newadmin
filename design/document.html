@@ -629,15 +629,27 @@
       reject: () => setQuoteState("afgewezen", current().nr + " afgewezen"),
       convert: convertQuote, duplicate: duplicateDoc, copylink: copyLink,
       "open-invoice": () => navigate(docUrl(docPanel.primary.target), true),
-      pdf: () => toast("PDF van " + current().nr + " gedownload"),
+      pdf: () => openPdf(),
       ubl: () => toast("UBL van " + current().nr + " gedownload"),
       packing: () => toast("Pakbon van " + current().nr + " gedownload"),
     };
     // Knoppen van de klant in de Klantweergave (demo): betalen gaat straks via een betaalprovider (zoals iDEAL via een PSP), PDF en afdrukken via de server
+    // PDF: een voorbeeld-PDF gemaakt met de echte PDF-opmaak van de backend (fictieve gegevens, één per soort).
+    // De ontwerpserver geeft alles als HTML, dus het bestand wordt als PDF-blob in een nieuw tabblad geopend.
+    const SAMPLE_PDF = { invoice: "pdf/F-2026-0012.pdf", quote: "pdf/OF-2026-0005.pdf" };
+    function openPdf() {
+      const cur = current(), file = cur.doc && SAMPLE_PDF[cur.doc.kind];
+      if (!file) { toast("Demo: voor deze soort is nog geen voorbeeld-PDF"); return; }
+      const tab = window.open("", "_blank");
+      fetch(file).then((res) => res.arrayBuffer()).then((buf) => {
+        const url = URL.createObjectURL(new Blob([buf], { type: "application/pdf" }));
+        if (tab) tab.location.href = url; else window.open(url, "_blank");
+      }).catch(() => { if (tab) tab.close(); toast("PDF kon niet worden geopend"); });
+    }
     function clientAction(id) {
       const cur = current(), nr = cur.doc && cur.doc.concept ? "concept" : cur.nr;
       if (id === "pay") toast("Demo: de klant gaat naar de beveiligde betaalpagina (iDEAL, creditcard, Bancontact)");
-      else if (id === "pdf") toast("PDF van " + nr + " gedownload");
+      else if (id === "pdf") openPdf();
       else if (id === "print") toast("Demo: het afdrukvoorbeeld van " + nr + " opent");
       else if (id === "accept") setQuoteState("geaccepteerd", "Demo: de klant heeft " + nr + " geaccepteerd");
       else if (id === "reject") setQuoteState("afgewezen", "Demo: de klant heeft " + nr + " afgewezen");
