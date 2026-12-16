@@ -236,13 +236,13 @@
     // ---- Gegevens (alleen in dit ontwerp) ----
     // Klanten en documenten; het kruimelpad volgt altijd de eigenaar (klant) van het document, nooit de route.
     const CLIENTS = {
-      noord: { name: "Testbedrijf Noord BV", city: "Groningen" },
-      drukwerk: { name: "Voorbeeld Drukwerk BV", city: "Utrecht" },
-      zuid: { name: "Bakkerij Zuid VOF", city: "Eindhoven" },
-      oost: { name: "Studio Oost Ontwerp", city: "Arnhem" },
-      west: { name: "Proefstichting West", city: "Haarlem" },
-      kade: { name: "Studio Kade 12", city: "Amsterdam" },
-      zonnebloem: { name: "Atelier Zonnebloem", city: "Utrecht" },
+      noord: { name: "Testbedrijf Noord BV", city: "Groningen", contact: "Femke Bakker" },
+      drukwerk: { name: "Voorbeeld Drukwerk BV", city: "Utrecht", contact: "Pieter Smit" },
+      zuid: { name: "Bakkerij Zuid VOF", city: "Eindhoven", contact: "Ilse Mulder" },
+      oost: { name: "Studio Oost Ontwerp", city: "Arnhem", contact: "Daan Visser" },
+      west: { name: "Proefstichting West", city: "Haarlem", contact: "Lotte de Graaf" },
+      kade: { name: "Studio Kade 12", city: "Amsterdam", contact: "Ruben Bos" },
+      zonnebloem: { name: "Atelier Zonnebloem", city: "Utrecht", contact: "Noor Hendriks" },
       jansen: { name: "Jan Jansen", city: "Ede", person: true },
       devries: { name: "Sanne de Vries", city: "Deventer", person: true },
       vroeger: { name: "Kapsalon Vroeger", city: "Assen", archived: true },
@@ -304,7 +304,7 @@
       const kind = d.kind, concept = !!(d.concept || cur.nieuw);
       const paidAll = ov.paid || /^Betaald/.test((d.status || [])[1] || "");
       return { kind, concept, number: concept ? "" : cur.nr, date: x.date || "", due: x.due || "", term: 30,
-        ref: x.ref || "", contact: x.contact || "", title: x.title || "", intro: x.intro || "", branch: d.branch || "", rel: d.rel || [],
+        ref: x.ref || "", contact: x.contact || "", clientContact: (CLIENTS[d.client] || {}).contact || "", title: x.title || "", intro: x.intro || "", branch: d.branch || "", rel: d.rel || [],
         paid: kind === "invoice" ? (paidAll ? "all" : x.paid || 0) : 0, payTo: kind === "invoice" && !concept ? PAY_TO : null, seller: SELLER,
         quote: kind === "quote" ? ov.quote || d.quote || "uitgegeven" : "", expired: kind === "quote" && !!x.due && x.due < Reminders.TODAY };
     }
