@@ -44,6 +44,7 @@ backend/crates/importer/**
 backend/crates/mail/tests/**
 backend/crates/peppol/tests/**
 backend/crates/reminders/tests/**
+backend/crates/einvoice/tests/support/ubl_documents.rs
 contract/openapi.json
 packages/api-client/**
 packages/i18n/src/messages/**
