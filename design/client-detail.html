@@ -149,15 +149,15 @@
           <div role="tablist" aria-label="Klant" class="flex flex-wrap gap-x-6 border-b border-slate-200 px-5 text-[0.9375rem]">
             <button type="button" role="tab" id="tab-basis" aria-controls="panel-basis" data-tab="basis" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Basis" class="tab-label">Basis</span></button>
             <button type="button" role="tab" id="tab-cijfers" aria-controls="panel-cijfers" data-tab="cijfers" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Cijfers" class="tab-label">Cijfers</span></button>
-            <button type="button" role="tab" id="tab-aandacht" aria-controls="panel-aandacht" data-tab="aandacht" class="tab-btn -mb-px inline-flex items-center gap-1.5 border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Aandacht" class="tab-label">Aandacht</span> <span data-attention-count class="inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-rose-500 px-1 text-[0.75rem] font-medium leading-none text-white tabular-nums"></span></button>
             <button type="button" role="tab" id="tab-contactpersonen" aria-controls="panel-contactpersonen" data-tab="contactpersonen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Contactpersonen" class="tab-label">Contactpersonen</span></button>
             <button type="button" role="tab" id="tab-vestigingen" aria-controls="panel-vestigingen" data-tab="vestigingen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Vestigingen" class="tab-label">Vestigingen</span></button>
             <button type="button" role="tab" id="tab-documenten" aria-controls="panel-documenten" data-tab="documenten" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Documenten" class="tab-label">Documenten</span></button>
             <button type="button" role="tab" id="tab-betalingen" aria-controls="panel-betalingen" data-tab="betalingen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Betalingen" class="tab-label">Betalingen</span></button>
             <button type="button" role="tab" id="tab-tijdlijn" aria-controls="panel-tijdlijn" data-tab="tijdlijn" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Tijdlijn" class="tab-label">Tijdlijn</span></button>
+            <button type="button" role="tab" id="tab-aandacht" aria-controls="panel-aandacht" data-tab="aandacht" class="tab-btn -mb-px inline-flex items-center gap-1.5 border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Aandacht" class="tab-label">Aandacht</span> <span data-attention-count class="inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-rose-500 px-1 text-[0.75rem] font-medium leading-none text-white tabular-nums"></span></button>
           </div>
 
-          <!-- Aandacht: eerste tab, alleen als er iets te doen is (dan ook de standaardtab); elke regel is één link naar waar het speelt -->
+          <!-- Aandacht: laatste tab, direct na Tijdlijn, alleen als er iets te doen is (dan ook de standaardtab); elke regel is één link naar waar het speelt -->
           <!-- Elke tab dezelfde opbouw: één rustige regel (tekst links, hoogstens twee knoppen rechts), balk met filters en sortering, scheidingslijn, lijst. Geen titel: de tab zegt al waar je bent. -->
           <div id="panel-aandacht" data-panel="aandacht" role="tabpanel" aria-labelledby="tab-aandacht" tabindex="0" hidden class="focus:outline-none">
             <div data-slot aria-hidden="true" class="flex h-[3.75rem] items-center gap-x-6 px-5 border-b border-slate-200"></div>
@@ -520,7 +520,7 @@
     const attentionCount = document.querySelectorAll("#attention-list > li").length;
     document.querySelector("[data-attention-count]").textContent = attentionCount;
     if (!attentionCount) { document.getElementById("tab-aandacht").remove(); document.getElementById("panel-aandacht").remove(); }
-    const TABS = ["basis", "cijfers", ...(attentionCount ? ["aandacht"] : []), "contactpersonen", "vestigingen", "documenten", "betalingen", "tijdlijn"];
+    const TABS = ["basis", "cijfers", "contactpersonen", "vestigingen", "documenten", "betalingen", "tijdlijn", ...(attentionCount ? ["aandacht"] : [])];
     const DOC_PARAMS = ["filter", "sort", "q", "periode", "pagina"];
     const tabParam = params.get("tab") === "gegevens" ? "basis" : params.get("tab"); // oude naam blijft werken
     let tab = TABS.includes(tabParam) ? tabParam : DOC_PARAMS.some((k) => params.has(k)) ? "documenten" : "basis";
