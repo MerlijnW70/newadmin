@@ -101,7 +101,7 @@
       html.is-embedded .workspace-grid { overflow: hidden; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
       html.is-embedded .workspace-grid > section { min-height: 0; display: flex; flex-direction: column; }
       html.is-embedded .lines-card { display: flex; flex-direction: column; min-height: 0; max-height: 100%; }
-      html.is-embedded #lines-container { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding-bottom: 1.5rem; padding-bottom: 1rem; }
+      html.is-embedded #lines-container { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding-bottom: 0.5rem; }
       html.is-embedded .totals-sticky { position: static; min-height: 0; overflow-y: auto; padding: 0 0.25rem 0.25rem; margin: 0 -0.25rem; }
     }
   </style>
@@ -145,6 +145,12 @@
 
           <!-- Rendered Lines -->
           <div id="lines-container" class="divide-y divide-slate-100"></div>
+          <!-- Altijd onder de laatste regel (scrolt niet mee): een regel toevoegen gaat over het document, niet over de open regel -->
+          <div id="add-line-row" class="shrink-0 px-2.5 py-2.5">
+            <button id="btn-add-line" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">
+              + Regel
+            </button>
+          </div>
         </div>
       </section>
 
@@ -852,10 +858,6 @@
               ${state.panel === 'tiers' && !isDiscount ? renderTiersPanel(l) : ''}
 
               <div class="flex flex-wrap items-center gap-2 pt-0.5">
-                <button id="btn-add-line" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition-colors">
-                  + Regel
-                </button>
-
                 <button
                   id="btn-toggle-details"
                   type="button"
@@ -1612,6 +1614,7 @@
               i === state.activeIdx ? renderMainLineWrite(l, i) : renderMainLineIdle(l, i)
             ).join('');
           }
+          document.getElementById('add-line-row').hidden = state.mode === 'client';
 
           renderTotalsCard();
           renderDocActions();
@@ -1838,19 +1841,6 @@
         }
 
         // Bottom bar actions
-        const btnAddLine = document.getElementById('btn-add-line');
-        if (btnAddLine) {
-          btnAddLine.addEventListener('click', () => {
-            const newLine = createEmptyLine();
-            state.lines.splice(state.activeIdx + 1, 0, newLine);
-            state.activeIdx += 1;
-            state.baseQuantities[state.activeIdx] = newLine.quantity;
-            state.panel = null;
-            state.menuOpen = false;
-            renderAll('input-title');
-          });
-        }
-
         const btnToggleDetails = document.getElementById('btn-toggle-details');
         if (btnToggleDetails) {
           btnToggleDetails.addEventListener('click', () => {
@@ -2081,6 +2071,16 @@
           if (!picker.choices.length) picker.open = false;
           renderDocActions();
           renderClientCard();
+        });
+        // + Regel: nieuwe regel achteraan, meteen open
+        document.getElementById('btn-add-line').addEventListener('click', () => {
+          const newLine = createEmptyLine();
+          state.lines.push(newLine);
+          state.activeIdx = state.lines.length - 1;
+          state.baseQuantities[state.activeIdx] = newLine.quantity;
+          state.panel = null;
+          state.menuOpen = false;
+          renderAll('input-title');
         });
         document.getElementById('client-actions').addEventListener('click', (e) => {
           const b = e.target.closest('[data-client-action]');
