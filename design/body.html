@@ -116,11 +116,11 @@
   <main class="workspace-host max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
     <!-- Minimal view & document type switcher (to preview all supported states) -->
     <div data-preview-switchers class="mb-4 flex flex-wrap items-center justify-between gap-2">
-      <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-xs" role="tablist" aria-label="Weergave">
+      <div class="inline-flex rounded-md bg-slate-200/70 p-0.5 text-xs" role="tablist" aria-label="Weergave">
         <button type="button" data-mode="write" class="mode-btn px-2.5 py-1 rounded-md font-medium transition-all">Schrijf-stand</button>
         <button type="button" data-mode="client" class="mode-btn px-2.5 py-1 rounded-md font-medium transition-all">Klantweergave</button>
       </div>
-      <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-xs">
+      <div class="inline-flex rounded-md bg-slate-200/70 p-0.5 text-xs">
         <button type="button" data-doctype="quote" class="doctype-btn px-2.5 py-1 rounded-md font-medium transition-all">Offerte</button>
         <button type="button" data-doctype="invoice" class="doctype-btn px-2.5 py-1 rounded-md font-medium transition-all">Factuur</button>
       </div>
@@ -132,9 +132,9 @@
     <!-- Workspace: Line Items (left) + Summary Card (right) -->
     <div class="workspace-grid">
       <section class="min-w-0">
-        <div class="lines-card bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-visible">
+        <div class="lines-card bg-white rounded-md border border-slate-200/90 shadow-sm overflow-visible">
           <!-- Column Header -->
-          <div class="desktop-header shrink-0 line-grid-5 border-b border-slate-200/80 bg-slate-50/80 rounded-t-2xl text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400">
+          <div class="desktop-header shrink-0 line-grid-5 border-b border-slate-200/80 bg-slate-50/80 rounded-t-md text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400">
             <div class="px-2.5 py-2.5">Aantal</div>
             <div class="px-3 py-2.5">Omschrijving</div>
             <div class="px-2.5 py-2.5 text-right">Prijs</div>
@@ -148,7 +148,7 @@
         </div>
         <!-- Buiten de regelkaart, direct eronder (scrolt niet mee): een regel toevoegen gaat over het document, niet over één regel -->
         <div id="add-line-row" class="shrink-0 pt-3">
-          <button id="btn-add-line" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">
+          <button id="btn-add-line" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">
             + Regel
           </button>
         </div>
@@ -156,11 +156,11 @@
 
       <!-- Summary Card -->
       <aside class="totals-sticky min-w-0">
-        <div id="totals-card" class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5"></div>
+        <div id="totals-card" class="bg-white rounded-md border border-slate-200/90 shadow-sm p-5"></div>
         <!-- Acties van het document (alleen ingesloten): het hostscherm geeft ze door en voert ze uit; niet in de klantweergave -->
-        <div id="client-actions" hidden class="mt-4 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4"></div>
-        <div id="doc-actions" hidden class="mt-4 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4"></div>
-        <div id="doc-info" hidden class="mt-4 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5"></div>
+        <div id="client-actions" hidden class="mt-4 bg-white rounded-md border border-slate-200/90 shadow-sm p-4"></div>
+        <div id="doc-actions" hidden class="mt-4 bg-white rounded-md border border-slate-200/90 shadow-sm p-4"></div>
+        <div id="doc-info" hidden class="mt-4 bg-white rounded-md border border-slate-200/90 shadow-sm p-5"></div>
       </aside>
     </div>
   </main>
@@ -524,7 +524,7 @@
                   type="button"
                   data-row-menu-for="${idx}"
                   aria-label="Regelopties"
-                  class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"
+                  class="w-7 h-7 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"
                 >
                   <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10 6a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm0 5.5a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm0 5.5a1.5 1.5 0 110-3 1.5 1.5 0 010 3z"/></svg>
                 </button>
@@ -553,7 +553,7 @@
             : null;
 
           return `
-            <div data-tier-row="${idx}" class="flex flex-wrap items-center gap-2 rounded-lg px-2 py-1.5 transition-all ${isSelected ? 'bg-white ring-1 ring-indigo-500/25 shadow-sm' : 'hover:bg-white/60'}">
+            <div data-tier-row="${idx}" class="flex flex-wrap items-center gap-2 rounded-md px-2 py-1.5 transition-all ${isSelected ? 'bg-white ring-1 ring-indigo-500/25 shadow-sm' : 'hover:bg-white/60'}">
               <button
                 type="button"
                 role="radio"
@@ -613,11 +613,11 @@
         }).join('');
 
         return `
-          <div class="mb-2.5 rounded-xl border border-slate-200/90 bg-slate-50/80 p-3">
+          <div class="mb-2.5 rounded-md border border-slate-200/90 bg-slate-50/80 p-3">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
               <div class="flex items-center gap-2">
                 <span class="text-xs font-semibold text-slate-800">Staffels</span>
-                <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-[0.75rem]">
+                <div class="inline-flex rounded-md bg-slate-200/70 p-0.5 text-[0.75rem]">
                   <button
                     type="button"
                     data-tier-mode="unit"
@@ -642,7 +642,7 @@
             </div>
 
             <div class="mt-2.5 pt-2 border-t border-slate-200/70 flex items-center justify-between">
-              <button id="btn-add-tier" type="button" class="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-800 px-2 py-1 -ml-2 rounded-lg hover:bg-white transition-colors">
+              <button id="btn-add-tier" type="button" class="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-800 px-2 py-1 -ml-2 rounded-md hover:bg-white transition-colors">
                 + Staffel toevoegen
               </button>
             </div>
@@ -652,7 +652,7 @@
 
       function renderDetailsPanel(l) {
         return `
-          <div class="mb-2.5 rounded-xl border border-slate-200/90 bg-slate-50/70 p-3">
+          <div class="mb-2.5 rounded-md border border-slate-200/90 bg-slate-50/70 p-3">
             <div class="flex items-center justify-end gap-2 mb-1.5">
               <button id="btn-close-panel" type="button" class="text-[0.75rem] font-medium text-slate-500 hover:text-slate-800 px-2 py-0.5 rounded hover:bg-white transition-colors">Sluiten</button>
             </div>
@@ -660,7 +660,7 @@
               id="input-details"
               rows="3"
               placeholder="Toelichting"
-              class="field-input w-full rounded-lg border border-slate-200 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 px-2.5 py-2 text-xs text-slate-800 placeholder:text-slate-400 leading-relaxed resize-y"
+              class="field-input w-full rounded-md border border-slate-200 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 px-2.5 py-2 text-xs text-slate-800 placeholder:text-slate-400 leading-relaxed resize-y"
             >${escapeHtml(l.details || '')}</textarea>
           </div>
         `;
@@ -669,7 +669,7 @@
       function renderDateStrip(l) {
         const hasRange = Boolean(l.date_end);
         return `
-          <div class="mb-2.5 flex flex-wrap items-center gap-2 rounded-lg border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5 text-xs">
+          <div class="mb-2.5 flex flex-wrap items-center gap-2 rounded-md border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5 text-xs">
             <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
             <input
               id="input-date-label"
@@ -712,7 +712,7 @@
         const hasTiers = l.kind === 'item' && Array.isArray(l.tiers) && l.tiers.length > 0;
 
         const menuHtml = state.menuOpen ? `
-          <div id="row-menu-popover" class="absolute right-2 top-11 z-40 w-52 rounded-xl bg-white border border-slate-200 shadow-lg py-1.5 text-xs">
+          <div id="row-menu-popover" class="absolute right-2 top-11 z-40 w-52 rounded-md bg-white border border-slate-200 shadow-lg py-1.5 text-xs">
             <div class="px-3 py-1 text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400">Regelopties</div>
             ${!isDiscount ? `
               <button type="button" data-menu-cmd="tiers" class="w-full px-3 py-1.5 text-left flex items-center justify-between text-slate-700 hover:bg-slate-50">
@@ -840,7 +840,7 @@
                   type="button"
                   aria-label="Regelopties"
                   aria-expanded="${state.menuOpen ? 'true' : 'false'}"
-                  class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors shrink-0"
+                  class="w-7 h-7 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors shrink-0"
                 >
                   <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10 6a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm0 5.5a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm0 5.5a1.5 1.5 0 110-3 1.5 1.5 0 010 3z"/></svg>
                 </button>
@@ -860,7 +860,7 @@
                 <button
                   id="btn-toggle-details"
                   type="button"
-                  class="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  class="inline-flex items-center px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
                     state.panel === 'details' || hasDetails
                       ? 'text-slate-900 bg-slate-100 hover:bg-slate-200/70'
                       : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100'
@@ -870,7 +870,7 @@
                 </button>
 
                 ${hasTiers ? `
-                  <div class="inline-flex items-center rounded-lg border ${state.panel === 'tiers' ? 'border-indigo-300 bg-indigo-50/70 text-indigo-700' : 'border-slate-200 bg-slate-50 text-slate-700'} text-xs font-medium overflow-hidden">
+                  <div class="inline-flex items-center rounded-md border ${state.panel === 'tiers' ? 'border-indigo-300 bg-indigo-50/70 text-indigo-700' : 'border-slate-200 bg-slate-50 text-slate-700'} text-xs font-medium overflow-hidden">
                     <button id="btn-toggle-tiers-chip" type="button" class="px-2.5 py-1 hover:bg-indigo-100/50 transition-colors tabular-nums">
                       Staffels (${l.tiers.length})
                     </button>
@@ -881,7 +881,7 @@
                 ` : ''}
 
                 ${hasDate ? `
-                  <div class="inline-flex items-center rounded-lg border ${state.panel === 'date' ? 'border-indigo-300 bg-indigo-50/70 text-indigo-700' : 'border-slate-200 bg-slate-50 text-slate-700'} text-xs font-medium overflow-hidden">
+                  <div class="inline-flex items-center rounded-md border ${state.panel === 'date' ? 'border-indigo-300 bg-indigo-50/70 text-indigo-700' : 'border-slate-200 bg-slate-50 text-slate-700'} text-xs font-medium overflow-hidden">
                     <button id="btn-toggle-date-chip" type="button" aria-expanded="${state.panel === 'date'}" class="px-2.5 py-1 hover:bg-indigo-100/50 transition-colors tabular-nums">
                       ${dateText ? `Datum: ${escapeHtml(dateText)}` : 'Datum'}
                     </button>
@@ -892,7 +892,7 @@
                 ` : ''}
 
                 ${isOptional ? `
-                  <div class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-xs font-medium overflow-hidden">
+                  <div class="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 text-slate-700 text-xs font-medium overflow-hidden">
                     <span class="px-2.5 py-1">Optioneel</span>
                     <button id="btn-remove-optional" type="button" aria-label="Optioneel uitschakelen" class="px-1.5 py-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors border-l border-slate-200/80">
                       ×
@@ -937,7 +937,7 @@
                       type="button"
                       data-client-tier-line="${idx}"
                       data-client-tier-qty="${tr.from_quantity}"
-                      class="flex h-[3.75rem] w-[11rem] flex-col justify-center text-left rounded-xl border px-3 transition-all ${
+                      class="flex h-[3.75rem] w-[11rem] flex-col justify-center text-left rounded-md border px-3 transition-all ${
                         isSel
                           ? 'border-indigo-600 bg-indigo-50/60 ring-1 ring-indigo-600/20'
                           : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70'
@@ -991,7 +991,7 @@
                     type="button"
                     data-client-tier-line="${idx}"
                     data-client-tier-qty="${opt.qty}"
-                    class="flex h-[3.75rem] w-[11rem] flex-col justify-center text-left rounded-xl border px-3 transition-all ${
+                    class="flex h-[3.75rem] w-[11rem] flex-col justify-center text-left rounded-md border px-3 transition-all ${
                       opt.selected
                         ? 'border-indigo-600 bg-indigo-50/60 ring-1 ring-indigo-600/20'
                         : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70'
@@ -1096,7 +1096,7 @@
         const x = state.docInfo;
         box.hidden = !embed.on || state.mode !== 'client' || !x || x.concept;
         if (box.hidden) return;
-        const btn = 'inline-flex h-9 flex-1 whitespace-nowrap items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.8125rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30';
+        const btn = 'inline-flex h-9 flex-1 whitespace-nowrap items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-[0.8125rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30';
         const icon = (d) => `<svg class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">${d}</svg>`;
         const files = `<div class="flex gap-2">
             <button type="button" data-client-action="pdf" aria-label="PDF downloaden" title="PDF downloaden" class="${btn}">${icon(ICONS.pdf)}PDF</button>
@@ -1106,15 +1106,15 @@
         if (x.kind === 'invoice') {
           const p = payState(x);
           top = p.open > 0
-            ? `<button type="button" data-client-action="pay" class="w-full inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 text-[0.9375rem] font-semibold text-white hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40">Nu betalen <span class="tabular-nums font-medium text-white/80">${escapeHtml(formatCurrency(p.open, 2))}</span></button>
+            ? `<button type="button" data-client-action="pay" class="w-full inline-flex h-11 items-center justify-center gap-2 rounded-md bg-slate-900 px-4 text-[0.9375rem] font-semibold text-white hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40">Nu betalen <span class="tabular-nums font-medium text-white/80">${escapeHtml(formatCurrency(p.open, 2))}</span></button>
                <p class="mt-2 mb-3 text-center text-[0.75rem] text-slate-500">iDEAL, creditcard of Bancontact · veilig betalen</p>`
-            : '<p class="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-center text-[0.8125rem] font-medium text-emerald-700">Deze factuur is betaald. Bedankt!</p>';
+            : '<p class="mb-3 rounded-md bg-emerald-50 px-3 py-2 text-center text-[0.8125rem] font-medium text-emerald-700">Deze factuur is betaald. Bedankt!</p>';
         }
         if (x.kind === 'quote') {
           const open = (x.quote === 'verstuurd' || x.quote === 'uitgegeven') && !x.expired;
-          const note = (cls, text) => `<p class="mb-3 rounded-lg ${cls} px-3 py-2 text-center text-[0.8125rem] font-medium">${text}</p>`;
+          const note = (cls, text) => `<p class="mb-3 rounded-md ${cls} px-3 py-2 text-center text-[0.8125rem] font-medium">${text}</p>`;
           top = open
-            ? `<button type="button" data-client-action="accept" class="w-full inline-flex h-11 items-center justify-center rounded-lg bg-slate-900 px-4 text-[0.9375rem] font-semibold text-white hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40">Offerte accepteren</button>
+            ? `<button type="button" data-client-action="accept" class="w-full inline-flex h-11 items-center justify-center rounded-md bg-slate-900 px-4 text-[0.9375rem] font-semibold text-white hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40">Offerte accepteren</button>
                <p class="mt-2 text-center text-[0.75rem] text-slate-500">U ontvangt een bevestiging per e-mail</p>
                <button type="button" data-client-action="reject" class="mx-auto mt-1 mb-3 block rounded px-2 py-1 text-[0.8125rem] text-slate-500 underline-offset-2 hover:text-slate-800 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Afwijzen</button>`
             : x.quote === 'geaccepteerd' || x.quote === 'omgezet' ? note('bg-emerald-50 text-emerald-700', 'U heeft deze offerte geaccepteerd. Bedankt!')
@@ -1169,11 +1169,11 @@
           ? `<a href="${escapeHtml(a.href)}" target="_top" class="${cls}"${attrs}>${inner}</a>`
           : `<button type="button" data-doc-action="${escapeHtml(a.id)}" class="${cls}"${attrs}>${inner}</button>`;
         const primary = !p.primary ? '' : blocked
-          ? `<button type="button" disabled class="mt-3 w-full h-10 inline-flex items-center rounded-lg bg-slate-100 px-3.5 text-[0.875rem] font-medium text-slate-400 cursor-not-allowed">${escapeHtml(p.primary.label)}${kbd(p.primary.key)}</button>
+          ? `<button type="button" disabled class="mt-3 w-full h-10 inline-flex items-center rounded-md bg-slate-100 px-3.5 text-[0.875rem] font-medium text-slate-400 cursor-not-allowed">${escapeHtml(p.primary.label)}${kbd(p.primary.key)}</button>
              <button type="button" data-goto-line="${open[0]}" class="mt-1.5 text-left text-[0.8125rem] text-slate-600 hover:text-slate-900">Nog ${open.length === 1 ? '1 regel' : open.length + ' regels'} zonder omschrijving · <span class="font-medium underline underline-offset-2">toon</span></button>`
-          : act(p.primary, 'mt-3 w-full h-10 inline-flex items-center rounded-lg bg-slate-900 px-3.5 text-[0.875rem] font-medium text-white hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/30 focus-visible:ring-offset-2', escapeHtml(p.primary.label) + kbd(p.primary.key))
+          : act(p.primary, 'mt-3 w-full h-10 inline-flex items-center rounded-md bg-slate-900 px-3.5 text-[0.875rem] font-medium text-white hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/30 focus-visible:ring-offset-2', escapeHtml(p.primary.label) + kbd(p.primary.key))
             + (p.primary.hint ? `<p class="mt-1.5 text-[0.8125rem] text-slate-500">${escapeHtml(p.primary.hint)}</p>` : '');
-        const quick = p.quick.length ? `<div class="mt-3 flex gap-1.5">${p.quick.map((a) => act(a, 'h-9 w-9 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30', `<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">${ICONS[a.icon] || ''}</svg>`, ` title="${escapeHtml(a.label)}${a.key ? ' (' + a.key + ')' : ''}" aria-label="${escapeHtml(a.label)}"`)).join('')}</div>` : '';
+        const quick = p.quick.length ? `<div class="mt-3 flex gap-1.5">${p.quick.map((a) => act(a, 'h-9 w-9 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30', `<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">${ICONS[a.icon] || ''}</svg>`, ` title="${escapeHtml(a.label)}${a.key ? ' (' + a.key + ')' : ''}" aria-label="${escapeHtml(a.label)}"`)).join('')}</div>` : '';
         const groups = p.groups.filter((g) => g.items.length);
         const more = !groups.length ? '' : `
           <div class="mt-3 border-t border-slate-100 pt-2">
@@ -1253,7 +1253,7 @@
           </div>
 
           ${optionalExcludedCount > 0 ? `
-            <div class="mt-4 rounded-xl bg-slate-50 border border-slate-200/70 px-3 py-2 text-[0.8125rem] text-slate-500 leading-snug">
+            <div class="mt-4 rounded-md bg-slate-50 border border-slate-200/70 px-3 py-2 text-[0.8125rem] text-slate-500 leading-snug">
               ${optionalExcludedCount} optionele ${optionalExcludedCount === 1 ? 'regel' : 'regels'} (${escapeHtml(formatCurrency(optionalExcludedSum, 2))} excl. BTW) niet meegeteld
             </div>
           ` : ''}
@@ -1410,7 +1410,7 @@
         // Klantweergave: zoals de klant het ziet, dus alleen naam en plaats; geen klant kiezen of wisselen en geen gegevens openklappen
         if (state.mode === 'client') {
           host.innerHTML = `
-            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm">
+            <div class="bg-white rounded-md border border-slate-200/90 shadow-sm">
               <div class="flex items-center gap-3 px-4 h-12">
                 <span class="min-w-0 flex-1 flex items-baseline">
                   <span class="truncate text-[0.875rem] font-semibold text-slate-900">${d ? escapeHtml(d.name) : ''}</span>
@@ -1424,7 +1424,7 @@
         const pq = picker.query.trim().toLowerCase();
         const pickList = picker.choices.filter((c) => (!pq || c.name.toLowerCase().includes(pq)) && (!d || c.name !== d.name));
         const pickerHtml = !picker.open ? '' : `
-                <div role="dialog" aria-label="${d ? 'Andere klant kiezen' : 'Klant kiezen'}" class="absolute left-3 top-12 z-40 w-[min(24rem,calc(100%-1.5rem))] rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
+                <div role="dialog" aria-label="${d ? 'Andere klant kiezen' : 'Klant kiezen'}" class="absolute left-3 top-12 z-40 w-[min(24rem,calc(100%-1.5rem))] rounded-md border border-slate-200 bg-white p-2 shadow-lg">
                   <input id="client-pick-search" type="search" autocomplete="off" value="${escapeHtml(picker.query)}" placeholder="Zoek klant…" aria-label="Zoek klant" class="w-full h-9 rounded-md border border-slate-200 px-3 text-[0.875rem] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
                   <ul class="mt-1.5 max-h-64 overflow-y-auto" role="listbox" aria-label="Klanten">
                     ${pickList.length ? pickList.map((c) => `<li><button type="button" role="option" data-client-choice="${escapeHtml(c.id)}" class="w-full truncate rounded-md px-2.5 py-2 text-left text-[0.875rem] text-slate-800 hover:bg-slate-50 focus:bg-slate-50 focus:outline-none" title="${escapeHtml(c.name)}">${escapeHtml(c.name)}${c.city ? ` <span class="text-slate-400">/ ${escapeHtml(c.city)}</span>` : ''}</button></li>`).join('')
@@ -1436,10 +1436,10 @@
                 </div>`;
         if (!d) {
           host.innerHTML = `
-            <div class="relative bg-white rounded-2xl border border-slate-200/90 shadow-sm">
+            <div class="relative bg-white rounded-md border border-slate-200/90 shadow-sm">
               <div class="flex items-center gap-3 px-4 h-12">
                 <span class="min-w-0 flex-1">
-                  <button type="button" data-client-pick aria-haspopup="dialog" aria-expanded="${picker.open}" class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">
+                  <button type="button" data-client-pick aria-haspopup="dialog" aria-expanded="${picker.open}" class="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">
                     Kies klant
                     <svg class="h-4 w-4 text-slate-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd" /></svg>
                   </button>
@@ -1451,11 +1451,11 @@
           return;
         }
         // Zolang het document een concept is (het hostscherm stuurt dan klanten mee) kan de klant nog worden gewisseld
-        const changeBtn = picker.choices.length ? `<button type="button" data-client-pick aria-haspopup="dialog" aria-expanded="${picker.open}" class="shrink-0 inline-flex h-8 items-center rounded-lg px-2.5 text-[0.8125rem] font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Andere klant</button>` : '';
+        const changeBtn = picker.choices.length ? `<button type="button" data-client-pick aria-haspopup="dialog" aria-expanded="${picker.open}" class="shrink-0 inline-flex h-8 items-center rounded-md px-2.5 text-[0.8125rem] font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Andere klant</button>` : '';
         const summary = `
           <div class="flex items-center gap-1 pr-2">
           <button type="button" data-client-toggle aria-expanded="${client.open}"
-            class="min-w-0 flex-1 flex items-center gap-3 px-4 h-12 text-left rounded-2xl hover:bg-slate-50/80 transition-colors">
+            class="min-w-0 flex-1 flex items-center gap-3 px-4 h-12 text-left rounded-md hover:bg-slate-50/80 transition-colors">
             <span class="min-w-0 flex-1 flex items-baseline">
               <span class="truncate text-[0.875rem] font-semibold text-slate-900">${escapeHtml(d.name)}</span>
               ${d.city ? `<span class="ml-1.5 shrink-0 text-[0.875rem] text-slate-400">/ ${escapeHtml(d.city)}</span>` : ''}
@@ -1469,11 +1469,11 @@
           ${changeBtn}
           </div>`;
         if (!client.open) {
-          host.innerHTML = `<div class="relative bg-white rounded-2xl border border-slate-200/90 shadow-sm">${summary}${pickerHtml}</div>`;
+          host.innerHTML = `<div class="relative bg-white rounded-md border border-slate-200/90 shadow-sm">${summary}${pickerHtml}</div>`;
           return;
         }
         host.innerHTML = `
-          <div class="relative bg-white rounded-2xl border border-slate-200/90 shadow-sm">
+          <div class="relative bg-white rounded-md border border-slate-200/90 shadow-sm">
             ${summary}
             ${pickerHtml}
             <div class="border-t border-slate-100 px-4 pt-4 pb-4">

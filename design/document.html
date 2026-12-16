@@ -26,7 +26,7 @@
     <script>if (localStorage.getItem("newadmin.sidebar") === "closed") document.currentScript.parentElement.setAttribute("data-collapsed", "");</script>
     <aside id="sidebar" data-sidebar class="hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-screen border-r border-slate-200 bg-white">
       <div class="h-14 shrink-0 flex items-center gap-2 px-5 border-b border-slate-100 lg:group-data-[collapsed]/frame:justify-center lg:group-data-[collapsed]/frame:px-0">
-        <span class="h-7 w-7 shrink-0 rounded-lg bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
+        <span class="h-7 w-7 shrink-0 rounded-md bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
         <span class="text-[1rem] font-semibold tracking-tight lg:group-data-[collapsed]/frame:sr-only">NewAdmin</span>
       </div>
       <nav class="flex-1 overflow-y-auto px-3 py-4 text-[0.875rem] lg:group-data-[collapsed]/frame:px-2" aria-label="Hoofdnavigatie">
@@ -137,7 +137,7 @@
              Alleen rechts: weergave van de regels; geen status, meldingen of bladeren. -->
         <div class="mb-3 flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
           <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-[0.75rem]" role="group" aria-label="Weergave van de regels">
+            <div class="inline-flex rounded-md bg-slate-200/70 p-0.5 text-[0.75rem]" role="group" aria-label="Weergave van de regels">
               <button type="button" data-mode="write" class="mode-btn px-2.5 py-1 rounded-md font-medium">Schrijf</button>
               <button type="button" data-mode="client" class="mode-btn px-2.5 py-1 rounded-md font-medium">Klantweergave</button>
             </div>
@@ -145,9 +145,9 @@
         </div>
         <iframe id="regels" src="body.html?embed=1&amp;kind=invoice&amp;number=F-2026-0012&amp;klant=Testbedrijf%20Noord%20BV&amp;plaats=Groningen" title="Regels" scrolling="no" class="block w-[calc(100%+0.5rem)] -mx-1 border-0"></iframe>
         <!-- Na "Verwijderen" van een concept: het document blijft terug te zetten (ook na de melding) -->
-        <div id="deleted" class="!hidden rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+        <div id="deleted" class="!hidden rounded-md border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
           <p class="text-[0.9375rem] font-medium text-slate-900">Concept verwijderd</p>
-          <button type="button" id="restore" class="mt-4 inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Terugzetten</button>
+          <button type="button" id="restore" class="mt-4 inline-flex h-9 items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Terugzetten</button>
         </div>
 
         <!-- Acties per status staan in het regelblok, als eigen blok onder het overzicht (rechts); dit scherm bepaalt welke en voert ze uit. -->
@@ -156,24 +156,24 @@
   </div>
 
   <!-- Bevestiging voor een onomkeerbare actie: één stap, zegt waarom het niet terug kan en wat de correctieroute is -->
-  <dialog id="issue-dialog" aria-labelledby="issue-title" aria-describedby="issue-desc" class="w-[min(30rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/30">
+  <dialog id="issue-dialog" aria-labelledby="issue-title" aria-describedby="issue-desc" class="w-[min(30rem,calc(100vw-2rem))] rounded-md border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/30">
     <form method="dialog">
       <div class="px-5 pt-5">
         <h2 id="issue-title" class="text-[1rem] font-semibold"><span data-next-nr class="tabular-nums">F-2026-0022</span> uitgeven?</h2>
         <p id="issue-desc" class="mt-2 text-[0.875rem] text-slate-600">Het nummer ligt daarna vast.</p>
       </div>
       <div class="mt-5 flex justify-end gap-2 border-t border-slate-200 px-5 py-3">
-        <button value="cancel" autofocus class="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Annuleren</button>
-        <button value="ok" class="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Uitgeven als&nbsp;<span data-next-nr class="tabular-nums">F-2026-0022</span></button>
+        <button value="cancel" autofocus class="inline-flex h-9 items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Annuleren</button>
+        <button value="ok" class="inline-flex h-9 items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Uitgeven als&nbsp;<span data-next-nr class="tabular-nums">F-2026-0022</span></button>
       </div>
     </form>
   </dialog>
 
   <!-- Melding met "Ongedaan maken": linksonder naast de zijbalk, rustig, verdwijnt na 6 seconden; Escape sluit -->
-  <div id="toast" role="status" aria-live="polite" class="!hidden fixed bottom-20 left-4 lg:left-[16rem] z-40 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-lg border border-slate-200 bg-white py-2 pl-4 pr-2 text-[0.875rem] text-slate-700 shadow-lg">
+  <div id="toast" role="status" aria-live="polite" class="!hidden fixed bottom-20 left-4 lg:left-[16rem] z-40 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-md border border-slate-200 bg-white py-2 pl-4 pr-2 text-[0.875rem] text-slate-700 shadow-lg">
     <span id="toast-text" class="min-w-0">Concept verwijderd</span>
-    <button type="button" id="toast-undo" class="inline-flex h-9 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Ongedaan maken</button>
-    <button type="button" id="toast-close" class="h-9 w-9 shrink-0 rounded-lg text-[1.125rem] leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Melding sluiten (Escape)" title="Sluiten (Escape)">×</button>
+    <button type="button" id="toast-undo" class="inline-flex h-9 shrink-0 items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Ongedaan maken</button>
+    <button type="button" id="toast-close" class="h-9 w-9 shrink-0 rounded-md text-[1.125rem] leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Melding sluiten (Escape)" title="Sluiten (Escape)">×</button>
   </div>
 
   <script>
