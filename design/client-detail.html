@@ -173,7 +173,7 @@
                 </a>
               </li>
               <li class="px-5 py-3">
-                <a href="client-detail.html?tab=documenten&amp;filter=concepten" class="inline-flex items-center gap-3 text-slate-900 hover:text-indigo-700">
+                <a href="client-detail.html?tab=documenten&amp;soort=facturen&amp;filter=concept" class="inline-flex items-center gap-3 text-slate-900 hover:text-indigo-700">
                   <span class="h-2 w-2 shrink-0 rounded-full bg-amber-500" aria-hidden="true"></span>
                   <span>2 conceptfacturen nog niet verstuurd <span class="tabular-nums text-slate-500">(€ 2.057,00)</span></span>
                 </a>
@@ -225,7 +225,9 @@
 
           <div id="panel-documenten" data-panel="documenten" role="tabpanel" aria-labelledby="tab-documenten" tabindex="0" hidden class="focus:outline-none xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:[scrollbar-width:none]">
             <div data-slot class="bg-white xl:sticky xl:top-0 xl:z-10 flex min-h-[3.75rem] flex-wrap items-center gap-x-4 gap-y-3 border-b border-slate-200 px-5 py-2">
-              <div id="doc-chips" class="flex flex-wrap items-center gap-0.5 rounded-md bg-slate-100 p-1" role="group" aria-label="Snelfilter"></div>
+              <!-- Zelfde lijst als het overzicht Facturen / Offertes: eerst de soort, dan dezelfde statusfilters -->
+              <div id="doc-kinds" role="tablist" aria-label="Soort" class="flex items-center gap-1"></div>
+              <div id="doc-chips" class="flex flex-wrap items-center gap-0.5 rounded-md bg-slate-100 p-1" role="group" aria-label="Status"></div>
               <div class="ml-auto flex flex-wrap items-center gap-2">
                 <div class="relative">
                   <label for="doc-search" class="sr-only">Zoek in documenten</label>
@@ -236,13 +238,8 @@
                 <select id="doc-period" data-period class="h-9 rounded-md border border-slate-200 bg-white px-2.5 text-[0.875rem] text-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15"></select>
               </div>
             </div>
-            <div class="overflow-x-auto xl:overflow-visible">
-              <table class="w-full min-w-[56rem] table-fixed text-[0.875rem]">
-                <colgroup><col class="w-[10rem]" /><col /><col class="w-[7rem]" /><col class="w-[9rem]" /><col class="w-[9rem]" /><col class="w-[11rem]" /><col class="w-[9rem]" /></colgroup>
-                <thead id="doc-head" class="text-[0.75rem] font-medium uppercase tracking-wide text-slate-400 text-left"></thead>
-                <tbody id="doc-body" class="divide-y divide-slate-100"></tbody>
-              </table>
-            </div>
+            <div id="doc-cols" role="row" class="hidden md:grid grid-cols-2 gap-x-6 md:grid-cols-[minmax(8rem,0.8fr)_minmax(0,2.2fr)_minmax(7rem,0.6fr)_minmax(7rem,0.6fr)_minmax(8rem,0.7fr)_minmax(13rem,1fr)] border-b border-slate-100 px-5 py-2.5 text-[0.75rem] font-medium text-slate-400"></div>
+            <ul id="doc-list" class="divide-y divide-slate-100 text-[0.875rem]"></ul>
             <div id="doc-foot" class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-[0.8125rem] text-slate-500"></div>
           </div>
 
@@ -480,7 +477,6 @@
         ${rest > 0 ? `<button type="button" data-more class="inline-flex h-9 items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900">${older ? "Ouder laden" : "Meer laden"} (${rest})</button>` : '<span class="text-slate-400">Alles getoond</span>'}` : "";
     }
     // Jaarregel: jaar en aantal links, jaartotaal in de bedragkolom
-    const yearRow = (lead, after, year, count, sum) => `<tr aria-hidden="true"><td colspan="${lead}" class="bg-white px-5 pt-4 pb-1.5 text-[0.75rem] font-medium text-slate-400 tabular-nums"><span class="text-slate-600">${year}</span><span class="ml-3">${count}</span></td><td class="bg-white ${after ? "px-3" : "pl-3 pr-5"} pt-4 pb-1.5 text-right text-[0.75rem] font-medium text-slate-600 tabular-nums whitespace-nowrap">${sum}</td>${after ? `<td colspan="${after}" class="bg-white"></td>` : ""}</tr>`;
     const figure = (label, value, cls = "text-slate-900") => `<div><div class="text-[0.75rem] text-slate-500">${label}</div><div class="text-[0.9375rem] font-medium tabular-nums ${cls}">${value}</div></div>`;
     function fillPeriods(sel) {
       const opts = [["alle", "Alle jaren"], [String(THIS_YEAR), `Dit jaar (${THIS_YEAR})`], [String(THIS_YEAR - 1), `Vorig jaar (${THIS_YEAR - 1})`]];
@@ -490,17 +486,26 @@
     const inPeriod = (date, p) => p === "alle" || date.startsWith(p);
 
     // ---------- Documenten ----------
-    const STATUS_STYLE = { "Te laat": "bg-rose-50 text-rose-700", "Open": "bg-slate-100 text-slate-700", "Betaald": "bg-emerald-50 text-emerald-700", "Concept": "bg-slate-100 text-slate-500",
-      "Verstuurd": "bg-indigo-50 text-indigo-700", "Geaccepteerd": "bg-emerald-50 text-emerald-700", "Afgewezen": "bg-slate-100 text-slate-500", "Verlopen": "bg-slate-100 text-slate-500" };
-    const CHIPS = [["alle", "Alle", () => true], ["open", "Open", (d) => d.open > 0], ["te-laat", "Te laat", (d) => d.status === "Te laat"], ["concepten", "Concepten", (d) => d.status === "Concept"], ["facturen", "Facturen", (d) => d.kind === "Factuur"], ["offertes", "Offertes", (d) => d.kind === "Offerte"]];
+    // Zelfde lijst als Facturen / Offertes (documents.html): soort, statusfilters, kolommen en statuslabels; Omschrijving staat waar daar Klant staat
+    const KINDS = {
+      facturen: { kind: "Factuur", label: "Facturen", one: "factuur", due: "Vervaldatum", filters: [["alle", "Alle"], ["concept", "Concepten"], ["openstaand", "Open"], ["te-laat", "Te laat"], ["betaald", "Betaald"], ["creditnota", "Creditnota's"], ["herinnering", "Herinneringen"]] },
+      offertes: { kind: "Offerte", label: "Offertes", one: "offerte", due: "Geldig tot", filters: [["alle", "Alle"], ["concept", "Concepten"], ["verstuurd", "Verstuurd"], ["geaccepteerd", "Geaccepteerd"], ["om-te-zetten", "Om te zetten"], ["afgewezen", "Afgewezen"], ["verlopen", "Verlopen"]] },
+    };
+    const STATUS = {
+      concept: ["bg-slate-100 text-slate-600", "Concept"], openstaand: ["bg-amber-50 text-amber-700", "Open"], "te-laat": ["bg-rose-50 text-rose-700", "Te laat"],
+      betaald: ["bg-emerald-50 text-emerald-700", "Betaald"], creditnota: ["bg-slate-100 text-slate-600", "Creditnota"], verstuurd: ["bg-indigo-50 text-indigo-700", "Verstuurd"],
+      geaccepteerd: ["bg-emerald-50 text-emerald-700", "Geaccepteerd"], afgewezen: ["bg-slate-100 text-slate-600", "Afgewezen"], verlopen: ["bg-slate-100 text-slate-600", "Verlopen"],
+    };
+    // Status zoals op het overzicht; geaccepteerde offertes van deze klant zijn in de voorbeelddata al omgezet naar een factuur
+    const stOf = (d) => d.status === "Concept" ? "concept" : d.kind === "Factuur" ? (d.status === "Te laat" ? "te-laat" : d.open > 0 ? "openstaand" : "betaald") : d.status.toLowerCase();
+    const inStatus = (d, f) => f === "alle" || (f === "herinnering" ? stOf(d) === "te-laat" : f === "om-te-zetten" ? false : stOf(d) === f);
     const DOC_COLS = [
-      { key: "nummer", label: "Nummer", type: "text", get: (d) => d.no },
+      { key: "nummer", label: "Nummer", type: "text", get: (d) => d.no || "\uffff" },
       { key: "omschrijving", label: "Omschrijving", type: "text", get: (d) => d.desc },
-      { key: "soort", label: "Soort", type: "text", get: (d) => d.kind },
       { key: "datum", label: "Datum", type: "date", get: (d) => d.date },
-      { key: "vervaldatum", label: "Vervaldatum", type: "date", get: (d) => d.due },
+      { key: "vervaldatum", label: "", type: "date", get: (d) => d.due || "" },
       { key: "bedrag", label: "Bedrag", type: "num", right: true, get: (d) => d.amount },
-      { key: "status", label: "Status", type: "text", get: (d) => d.status },
+      { key: "status", label: "Status", type: "text", get: (d) => STATUS[stOf(d)][1] },
     ];
     // Standaard: wat aandacht vraagt eerst (Open als er iets open staat), nieuwste bovenaan. Stand komt uit de URL (terugkomen = zelfde weergave).
     // Tab ook uit de URL; zonder tab maar met lijst-parameters (terug van een document) opent Documenten, anders Cijfers (de eerste tab).
@@ -510,12 +515,15 @@
     document.querySelector("[data-attention-count]").textContent = attentionCount;
     if (!attentionCount) { document.getElementById("tab-aandacht").remove(); document.getElementById("panel-aandacht").remove(); }
     const TABS = ["cijfers", "documenten", "basis", "contactpersonen", "vestigingen", "tijdlijn", ...(attentionCount ? ["aandacht"] : [])];
-    const DOC_PARAMS = ["filter", "sort", "q", "periode", "pagina"];
+    const DOC_PARAMS = ["soort", "filter", "sort", "q", "periode", "pagina"];
     const tabParam = params.get("tab") === "gegevens" ? "basis" : params.get("tab"); // oude naam blijft werken
     let tab = TABS.includes(tabParam) ? tabParam : DOC_PARAMS.some((k) => params.has(k)) ? "documenten" : "cijfers";
     const ONE_BRANCH_DEMO = params.get("vestigingen") === "1";
-    const docSt = { filter: DOCS.some((d) => d.open > 0) ? "open" : "alle", q: "", period: "alle", sortKey: null, sortDir: -1, pages: 1 };
-    if (CHIPS.some(([k]) => k === params.get("filter"))) docSt.filter = params.get("filter");
+    const docSt = { kind: params.get("soort") === "offertes" ? "offertes" : "facturen", filter: "alle", q: "", period: "alle", sortKey: null, sortDir: -1, pages: 1 };
+    const OLD_FILTER = { open: ["facturen", "te-laat"], concepten: [null, "concept"], facturen: ["facturen", "alle"], offertes: ["offertes", "alle"] };
+    const fParam = params.get("filter");
+    if (OLD_FILTER[fParam]) { docSt.kind = OLD_FILTER[fParam][0] || docSt.kind; docSt.filter = OLD_FILTER[fParam][1]; }
+    else if (KINDS[docSt.kind].filters.some(([k]) => k === fParam)) docSt.filter = fParam;
     if (params.get("q")) docSt.q = params.get("q");
     if (params.get("periode")) docSt.period = params.get("periode");
     const sortParam = /^([a-z]+)-(asc|desc)$/.exec(params.get("sort") || "");
@@ -527,6 +535,7 @@
       p.set("tab", tab);
       if (tab === "basis" && typeof subTab !== "undefined" && subTab !== "contact") p.set("sub", subTab);
       if (ONE_BRANCH_DEMO) p.set("vestigingen", "1");
+      p.set("soort", docSt.kind);
       p.set("filter", docSt.filter);
       p.set("sort", sortToken(docSt));
       if (docSt.q) p.set("q", docSt.q);
@@ -535,7 +544,7 @@
       history.replaceState(null, "", "?" + p.toString() + location.hash);
     }
     const docHref = (d) => {
-      const p = new URLSearchParams({ van: "klant", nr: d.no || "concept", filter: docSt.filter, sort: sortToken(docSt) });
+      const p = new URLSearchParams({ van: "klant", nr: d.no || "concept", soort: docSt.kind, filter: docSt.filter, sort: sortToken(docSt) });
       return "document.html?" + p.toString() + (d.status === "Concept" ? "#concept" : d.kind === "Offerte" ? "#offerte" : "");
     };
     const normQ = (s) => s.toLowerCase().replace(/[€\s]/g, "");
@@ -547,56 +556,52 @@
       const amounts = [eur(d.amount), d.amount.toFixed(2), d.amount.toFixed(2).replace(".", ","), String(Math.round(d.amount))].map(normQ);
       return amounts.some((a) => a.startsWith(nq));
     }
-    // Vervaldatum telt alleen zolang er iets van de klant verwacht wordt (open factuur, verstuurde offerte)
-    const dueCounts = (d) => d.open > 0 || d.status === "Open" || d.status === "Te laat" || d.status === "Verstuurd";
     const docDefault = (a, b) => b.date.localeCompare(a.date) || b.no.localeCompare(a.no, "nl", { numeric: true });
     const docSearch = document.getElementById("doc-search"), docPeriod = document.getElementById("doc-period");
     fillPeriods(docPeriod);
     if (![...docPeriod.options].some((o) => o.value === docSt.period)) docSt.period = "alle";
     docPeriod.value = docSt.period;
     docSearch.value = docSt.q;
+    const DOC_GRID = "grid grid-cols-2 gap-x-6 gap-y-1 md:grid-cols-[minmax(8rem,0.8fr)_minmax(0,2.2fr)_minmax(7rem,0.6fr)_minmax(7rem,0.6fr)_minmax(8rem,0.7fr)_minmax(13rem,1fr)]";
+    const DOC_SORT_ICON = '<svg data-sort-icon class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg>';
     function renderDocs() {
-      const base = DOCS.filter((d) => inPeriod(d.date, docSt.period) && docMatchesQuery(d, docSt.q));
-      document.getElementById("doc-chips").innerHTML = CHIPS.map(([k, t]) => {
+      const K = KINDS[docSt.kind];
+      DOC_COLS[3].label = K.due;
+      if (!K.filters.some(([k]) => k === docSt.filter)) docSt.filter = "alle";
+      document.getElementById("doc-kinds").innerHTML = Object.entries(KINDS).map(([k, v]) => `<button type="button" role="tab" data-kind="${k}" aria-selected="${k === docSt.kind}" class="h-8 rounded-md px-3 text-[0.875rem] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${k === docSt.kind ? "bg-slate-100 text-slate-900" : "text-slate-500 hover:bg-slate-50 hover:text-slate-800"}">${v.label}</button>`).join("");
+      document.getElementById("doc-chips").innerHTML = K.filters.map(([k, t]) => {
         const on = k === docSt.filter;
-        return `<button type="button" data-chip="${k}" aria-pressed="${on}" class="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[0.8125rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${on ? "bg-white font-medium text-slate-900 shadow-sm ring-1 ring-slate-200" : "text-slate-600 hover:text-slate-900"}">${t}</button>`;
+        return `<button type="button" data-chip="${k}" aria-pressed="${on}" class="inline-flex h-8 items-center rounded-md px-3 text-[0.8125rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${on ? "bg-white font-medium text-slate-900 shadow-sm ring-1 ring-slate-200" : "text-slate-600 hover:text-slate-900"}">${t}</button>`;
       }).join("");
-      const set = base.filter(CHIPS.find(([k]) => k === docSt.filter)[2]).sort((a, b) => compare(DOC_COLS, docSt, a, b, docDefault));
-      document.getElementById("doc-head").innerHTML = headRow(DOC_COLS, docSt);
+      const set = DOCS.filter((d) => d.kind === K.kind && inStatus(d, docSt.filter) && inPeriod(d.date, docSt.period) && docMatchesQuery(d, docSt.q)).sort((a, b) => compare(DOC_COLS, docSt, a, b, docDefault));
+      document.getElementById("doc-cols").innerHTML = DOC_COLS.map((c) => {
+        const on = docSt.sortKey ? c.key === docSt.sortKey : c.key === "datum";
+        const dir = docSt.sortKey ? docSt.sortDir : -1;
+        return `<span role="columnheader" aria-sort="${on ? (dir > 0 ? "ascending" : "descending") : "none"}" class="${c.right ? "text-right" : ""}"><button type="button" data-sort="${c.key}" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700 ${on ? "text-slate-700" : ""}">${c.label}<span class="${on ? "" : "opacity-0 group-hover/sort:opacity-60"} ${on && dir < 0 ? "rotate-180" : ""}">${DOC_SORT_ICON}</span></button></span>`;
+      }).join("");
       const shown = Math.min(set.length, docSt.pages * PAGE);
-      const byDate = !docSt.sortKey || docSt.sortKey === "datum";
-      const perYear = {};
-      if (byDate) for (const d of set) { const y = d.date.slice(0, 4); (perYear[y] ||= { n: 0, s: 0 }); perYear[y].n++; perYear[y].s += d.amount; }
-      let html = "", lastYear = null;
-      for (const d of set.slice(0, shown)) {
-        const y = d.date.slice(0, 4);
-        if (byDate && y !== lastYear) { html += yearRow(5, 1, y, `${perYear[y].n} ${perYear[y].n === 1 ? "document" : "documenten"}`, eur(perYear[y].s)); lastYear = y; }
-        html += `<tr data-href="${esc(docHref(d))}" class="cursor-pointer hover:bg-slate-50">
-          <td class="pl-5 pr-3 py-2.5"><a href="${esc(docHref(d))}" class="font-medium text-slate-900 hover:text-indigo-700 tabular-nums">${d.no ? esc(d.no) : '<span class="text-slate-500">Concept</span>'}</a></td>
-          <td class="px-3 py-2.5 min-w-0"><div class="truncate text-slate-700">${esc(d.desc)}</div>${d.branch || d.ref ? `<div class="flex gap-x-4 truncate text-[0.8125rem] text-slate-500">${d.branch ? `<span>${esc(d.branch)}</span>` : ""}${d.ref ? `<span class="tabular-nums">${esc(d.ref)}</span>` : ""}</div>` : ""}</td>
-          <td class="px-3 py-2.5 text-slate-600">${d.kind}</td>
-          <td class="px-3 py-2.5 text-slate-600 tabular-nums whitespace-nowrap">${fmtDate(d.date)}</td>
-          <td class="px-3 py-2.5 text-slate-600 tabular-nums whitespace-nowrap">${d.due && dueCounts(d) ? fmtDate(d.due) : '<span class="text-slate-300">—</span>'}</td>
-          <td class="px-3 py-2.5 text-right tabular-nums whitespace-nowrap"><span class="font-semibold">${eur(d.amount)}</span>${d.open ? `<span class="block text-[0.75rem] text-rose-700">${eur(d.open)} open</span>` : ""}</td>
-          <td class="pl-3 pr-5 py-2.5"><span class="whitespace-nowrap rounded-full px-2 py-0.5 text-[0.75rem] font-medium ${STATUS_STYLE[d.status]}">${d.status}</span></td>
-        </tr>`;
-      }
-      if (!set.length) html = `<tr><td colspan="7" class="px-5 py-10 text-center text-slate-500">Geen documenten</td></tr>`;
-      document.getElementById("doc-body").innerHTML = html;
-      footer(document.getElementById("doc-foot"), shown, set.length, ["document", "documenten"]);
+      document.getElementById("doc-list").innerHTML = set.slice(0, shown).map((d) => {
+        const st = stOf(d), [pill, text] = STATUS[st];
+        const dueCls = d.due && ["openstaand", "verstuurd", "te-laat"].includes(st) ? "text-slate-600" : "text-slate-400";
+        return `<li><a href="${esc(docHref(d))}" class="${DOC_GRID} py-3 px-5 hover:bg-slate-50 focus:outline-none focus-visible:bg-slate-50">
+          <span class="truncate tabular-nums ${d.no ? "font-medium text-slate-900" : "italic text-slate-500"}">${d.no || "Concept"}</span>
+          <span class="truncate text-slate-700">${esc(d.desc)}${d.ref || d.branch ? ` <span class="text-slate-400">/ ${esc([d.branch, d.ref].filter(Boolean).join(" · "))}</span>` : ""}</span>
+          <span class="hidden md:block tabular-nums text-slate-600">${fmtDate(d.date)}</span>
+          <span class="hidden md:block tabular-nums ${dueCls}">${d.due ? fmtDate(d.due) : "—"}</span>
+          <span class="text-right tabular-nums font-semibold ${d.amount < 0 ? "text-rose-600" : "text-slate-900"}">${eur(d.amount)}</span>
+          <span class="truncate"><span class="rounded-full px-2 py-0.5 text-[0.75rem] font-medium ${pill}">${text}</span>${d.open ? ` <span class="ml-1 text-[0.75rem] text-rose-600">${eur(d.open)} open</span>` : ""}</span>
+        </a></li>`;
+      }).join("") || `<li class="px-5 py-10 text-center text-slate-500">${docSt.q ? `Niets gevonden voor “${esc(docSt.q)}”.` : `Geen ${K.label.toLowerCase()} in deze selectie.`}</li>`;
+      footer(document.getElementById("doc-foot"), shown, set.length, [K.one, K.label.toLowerCase()]);
       syncUrl();
     }
     document.getElementById("doc-chips").addEventListener("click", (e) => { const b = e.target.closest("[data-chip]"); if (b) { docSt.filter = b.dataset.chip; docSt.pages = 1; renderDocs(); } });
-    document.getElementById("doc-head").addEventListener("click", (e) => { const b = e.target.closest("[data-sort]"); if (b) { cycleSort(docSt, b.dataset.sort, DOC_COLS); renderDocs(); } });
+    document.getElementById("doc-kinds").addEventListener("click", (e) => { const b = e.target.closest("[data-kind]"); if (b && b.dataset.kind !== docSt.kind) { docSt.kind = b.dataset.kind; docSt.filter = "alle"; docSt.pages = 1; renderDocs(); } });
+    document.getElementById("doc-cols").addEventListener("click", (e) => { const b = e.target.closest("[data-sort]"); if (b) { cycleSort(docSt, b.dataset.sort, DOC_COLS); renderDocs(); } });
     document.getElementById("doc-foot").addEventListener("click", (e) => { if (e.target.closest("[data-more]")) { docSt.pages++; renderDocs(); } });
     docSearch.addEventListener("input", () => { docSt.q = docSearch.value.trim(); docSt.pages = 1; renderDocs(); });
     docPeriod.addEventListener("change", () => { docSt.period = docPeriod.value; docSt.pages = 1; renderDocs(); });
 
-    // Klikbare rijen (de rijen worden door het script gemaakt): een klik op de rij volgt de link in de rij
-    for (const id of ["doc-body"]) document.getElementById(id).addEventListener("click", (e) => {
-      const row = e.target.closest("tr[data-href]");
-      if (row && !e.target.closest("a, button")) location.href = row.dataset.href;
-    });
 
     // ---------- Tijdlijn ----------
     const LOG_TYPES = [["alles", "Alles"], ["doc", "Documenten"], ["pay", "Betalingen"], ["change", "Wijzigingen"], ["ai", "Assistent"]];

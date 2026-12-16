@@ -134,7 +134,8 @@
   document.getElementById("client-body").addEventListener("click", (e) => {
     const g = e.target.closest("[data-go]");
     if (g) {
-      docSt.filter = g.dataset.go; docSt.pages = 1; renderDocs(); return showTab("documenten");
+      const GO = { open: ["facturen", late.length ? "te-laat" : "openstaand"], facturen: ["facturen", "alle"], alle: ["facturen", "alle"], offertes: ["offertes", "alle"] }[g.dataset.go];
+      docSt.kind = GO[0]; docSt.filter = GO[1]; docSt.pages = 1; renderDocs(); return showTab("documenten");
     }
     const a = e.target.closest("[data-act]");
     if (a) return say({ statement: "Demo: rekeningoverzicht met ouderdom klaargezet om te versturen", remind: `Demo: één herinnering met ${late.length} te late ${late.length === 1 ? "factuur" : "facturen"} klaargezet`, export: "Demo: export als Excel/CSV gedownload" }[a.dataset.act]);
