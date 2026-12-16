@@ -1473,18 +1473,38 @@
             <span class="shrink-0 inline-flex rounded-md bg-slate-100 p-0.5 text-[0.75rem]" role="group" aria-label="Weergave">
               ${[['write', 'Schrijf'], ['client', 'Klantweergave']].map(([m, label]) => `<button type="button" data-card-mode="${m}" aria-pressed="${state.mode === m}" class="px-2.5 py-1 rounded font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${state.mode === m ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}">${label}</button>`).join('')}
             </span>`;
-        // Klantweergave: zoals de klant het ziet, dus alleen naam en plaats; geen klant kiezen of wisselen en geen gegevens openklappen
+        // Klantweergave: zoals de klant het ziet. De afzender is de kop; daaronder Van (afzender) en Aan (klant),
+        // dan titel en omschrijving. Geen klant kiezen of wisselen en geen gegevens openklappen.
         if (state.mode === 'client') {
+          const x = state.docInfo || {}, seller = x.seller, f = docFields() || {};
+          const lines = (arr) => arr.filter(Boolean).map((t) => `<span class="block">${t}</span>`).join('');
+          const party = (label, name, rest) => `
+              <div class="min-w-0">
+                <span class="block text-[0.75rem] font-medium text-slate-400 mb-1">${label}</span>
+                ${name ? `<span class="block text-[0.875rem] font-semibold text-slate-900">${escapeHtml(name)}</span>` : ''}
+                <span class="${name ? 'mt-0.5 ' : ''}block text-[0.8125rem] leading-relaxed text-slate-600">${lines(rest)}</span>
+              </div>`;
+          const kv = (k, v) => v ? `<span class="text-slate-400">${k}</span> <span class="tabular-nums">${escapeHtml(v)}</span>` : '';
+          // De naam van de afzender staat al in de kop: Van toont adres en contact, ernaast de registratiegegevens
+          const from = seller ? party('Van', '', [
+            escapeHtml(seller.street), escapeHtml([seller.postal, seller.city].filter(Boolean).join(' ')),
+            escapeHtml(seller.email), escapeHtml(seller.phone),
+          ]) + party('Gegevens', '', [
+            kv('KvK', seller.coc), kv('Btw', seller.vat), x.payTo ? kv('IBAN', x.payTo.iban) : '',
+          ]) : '';
+          const to = d ? party('Aan', d.name, [
+            f.contact ? 't.a.v. ' + escapeHtml(f.contact) : '',
+            escapeHtml(d.street), escapeHtml([d.postal_code, d.city].filter(Boolean).join(' ')),
+            d.kind === 'company' ? kv('Btw', d.vat_number) : '',
+          ]) : '';
           host.innerHTML = `
             <div class="bg-white rounded-md border border-slate-200/90 shadow-sm">
-              <div class="flex items-center gap-3 px-4 h-12">
-                <span class="min-w-0 flex-1 flex items-baseline">
-                  <span class="truncate text-[0.875rem] font-semibold text-slate-900">${d ? escapeHtml(d.name) : ''}</span>
-                  ${d && d.city ? `<span class="ml-1.5 shrink-0 text-[0.875rem] text-slate-400">/ ${escapeHtml(d.city)}</span>` : ''}
-                </span>
+              <div class="flex items-center gap-3 px-4 h-14">
+                <span class="min-w-0 flex-1 truncate text-[1.0625rem] font-semibold text-slate-900">${seller ? escapeHtml(seller.name) : ''}</span>
                 ${docLabel}
                 ${modeSwitch}
               </div>
+              ${from || to ? `<div class="grid grid-cols-1 sm:grid-cols-3 gap-x-8 gap-y-4 border-t border-slate-100 px-4 py-4">${from}${to}</div>` : ''}
               ${(() => { const g = docFields(); if (!g) return ''; const d = docDefaults(state.docInfo), f = { title: g.title || d.title, intro: g.intro || d.intro }; return f.title || f.intro ? `<div class="border-t border-slate-100 px-4 pt-3.5 pb-5">
                 ${f.title ? `<p class="text-[0.9375rem] font-semibold text-slate-900">${escapeHtml(f.title)}</p>` : ''}
                 ${f.intro ? `<p class="${f.title ? 'mt-1 ' : ''}text-[0.875rem] leading-relaxed text-slate-600 whitespace-pre-line">${escapeHtml(f.intro)}</p>` : ''}

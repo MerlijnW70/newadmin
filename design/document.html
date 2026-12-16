@@ -293,6 +293,11 @@
       "OF-2026-0004": { date: "2026-11-02", due: "2026-12-02" }, "OF-2026-0005": { date: "2026-12-09", due: "2027-01-08", title: "Jubileumuitgave en drukwerk", intro: "Hierbij onze offerte voor het jubileumboek en het bijbehorende drukwerk. De staffels laten zien wat een grotere oplage kost." },
     };
     const PAY_TO = { iban: "DE89 3704 0044 0532 0130 00", name: "Voorbeeld Studio" };
+    // Afzender (eigen organisatie, fictief): komt later uit Instellingen / Organisatie
+    const SELLER = {
+      name: "Voorbeeld Studio", street: "Voorbeeldweg 1", postal: "3511 AA", city: "Utrecht",
+      email: "hallo@voorbeeldstudio.example.com", phone: "030 123 4567", coc: "87654321", vat: "NL000099999B01",
+    };
     function docInfo(cur) {
       if (!cur.doc || (overrides[cur.nr] || {}).deleted) return null;
       const d = cur.doc, x = DOC_INFO[cur.nr] || {}, ov = overrides[cur.nr] || {};
@@ -300,7 +305,7 @@
       const paidAll = ov.paid || /^Betaald/.test((d.status || [])[1] || "");
       return { kind, concept, number: concept ? "" : cur.nr, date: x.date || "", due: x.due || "", term: 30,
         ref: x.ref || "", contact: x.contact || "", title: x.title || "", intro: x.intro || "", branch: d.branch || "", rel: d.rel || [],
-        paid: kind === "invoice" ? (paidAll ? "all" : x.paid || 0) : 0, payTo: kind === "invoice" && !concept ? PAY_TO : null,
+        paid: kind === "invoice" ? (paidAll ? "all" : x.paid || 0) : 0, payTo: kind === "invoice" && !concept ? PAY_TO : null, seller: SELLER,
         quote: kind === "quote" ? ov.quote || d.quote || "uitgegeven" : "", expired: kind === "quote" && !!x.due && x.due < Reminders.TODAY };
     }
     const SOORT_LABEL = { facturen: "Facturen", offertes: "Offertes" };
