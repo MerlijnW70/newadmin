@@ -128,10 +128,6 @@
       <button type="button" data-act="export" class="${BTN}">Exporteren</button>
       <span id="stats-status" role="status" class="ml-1 text-[0.8125rem] text-emerald-700"></span>`;
 
-  // Klant sinds: naar de kop van de pagina (geen cijfer om op te sturen)
-  const firstDoc = DOCS.reduce((m, d) => (d.date < m ? d.date : m), TODAY);
-  document.getElementById("client-archived").insertAdjacentHTML("beforebegin", `<span class="text-[0.875rem] text-slate-500">Klant sinds ${fmtDate(firstDoc).replace(/^\d+ /, "")}</span>`);
-
   // Doorklikken: tegel opent Documenten met het passende filter, of Betalingen
   const status = document.getElementById("stats-status");
   const say = (t) => { status.textContent = t; clearTimeout(say.t); say.t = setTimeout(() => (status.textContent = ""), 3000); };
