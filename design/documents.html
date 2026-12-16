@@ -277,10 +277,11 @@
       { kind: "factuur", no: "F-2026-0002", client: "Kapsalon Vroeger", date: "2026-02-03", due: "2026-03-05", amount: 459.8, st: "betaald" },
       { kind: "factuur", no: "CN-2026-0001", client: "Sanne de Vries", date: "2026-10-05", amount: -121, st: "creditnota" },
       { kind: "factuur", no: "CN-2026-0002", client: "Testbedrijf Noord BV", date: "2026-12-10", amount: -302.5, st: "creditnota" },
+      { kind: "offerte", no: "", key: "concept-24", client: "Proefstichting West", date: "2026-12-13", amount: 1452, st: "concept" },
       { kind: "offerte", no: "OF-2026-0005", client: "Proefstichting West", date: "2026-12-09", due: "2027-01-08", amount: 2146.7, st: "verstuurd" },
       { kind: "offerte", no: "OF-2026-0004", client: "Jan Jansen", date: "2026-11-02", due: "2026-12-02", amount: 726, st: "afgewezen" },
-      { kind: "offerte", no: "OF-2026-0003", client: "Testbedrijf Noord BV", date: "2026-10-20", due: "2026-11-19", amount: 1815, st: "geaccepteerd" },
-      { kind: "offerte", no: "OF-2026-0002", client: "Stichting Voorbeeldhuisvesting en Maatschappelijke Dienstverlening Regio Noord-Oost Nederland", date: "2026-11-30", due: "2026-12-30", amount: 3025, st: "verstuurd" },
+      { kind: "offerte", no: "OF-2026-0003", client: "Testbedrijf Noord BV", date: "2026-10-20", due: "2026-11-19", amount: 1815, st: "geaccepteerd", converted: "F-2026-0015" },
+      { kind: "offerte", no: "OF-2026-0002", client: "Stichting Voorbeeldhuisvesting en Maatschappelijke Dienstverlening Regio Noord-Oost Nederland", date: "2026-11-19", due: "2026-12-19", amount: 3025, st: "verstuurd" },
       { kind: "offerte", no: "OF-2026-0001", client: "Atelier Zonnebloem", date: "2026-06-03", due: "2026-07-03", amount: 12100, st: "geaccepteerd" },
     ];
     function generated() {
@@ -311,7 +312,7 @@
         for (let i = 1; i <= Math.round(n * 0.35); i++) {
           const date = addDays(`${y}-01-03`, Math.floor((i / (n * 0.35)) * 355));
           const r = rnd();
-          out.push({ kind: "offerte", no: `OF-${y}-${String(i).padStart(4, "0")}`, client: pick(clients), date, due: addDays(date, 30), amount: Math.round((300 + rnd() * rnd() * 20000) * 100) / 100, st: r < 0.62 ? "geaccepteerd" : r < 0.82 ? "afgewezen" : "verlopen" });
+          out.push({ kind: "offerte", no: `OF-${y}-${String(i).padStart(4, "0")}`, client: pick(clients), date, due: addDays(date, 30), amount: Math.round((300 + rnd() * rnd() * 20000) * 100) / 100, st: r < 0.62 ? "geaccepteerd" : r < 0.82 ? "afgewezen" : "verlopen", ...(r < 0.62 ? { converted: `F-${y}-${String(i * 2 + 5).padStart(4, "0")}` } : {}) });
         }
       }
       return out;
@@ -320,25 +321,33 @@
 
     const SOORT = {
       facturen: { kind: "factuur", label: "Facturen", one: "factuur", nav: "invoices", due: "Vervaldatum", filters: [["alle", "Alle"], ["concept", "Concepten"], ["openstaand", "Open"], ["te-laat", "Te laat"], ["betaald", "Betaald"], ["creditnota", "Creditnota's"], ["herinnering", "Herinneringen"]] },
-      offertes: { kind: "offerte", label: "Offertes", one: "offerte", nav: "quotes", due: "Geldig tot", filters: [["alle", "Alle"], ["concept", "Concepten"], ["verstuurd", "Verstuurd"], ["geaccepteerd", "Geaccepteerd"], ["afgewezen", "Afgewezen"], ["verlopen", "Verlopen"]] },
+      offertes: { kind: "offerte", label: "Offertes", one: "offerte", nav: "quotes", due: "Geldig tot", filters: [["alle", "Alle"], ["concept", "Concepten"], ["verstuurd", "Verstuurd"], ["geaccepteerd", "Geaccepteerd"], ["om-te-zetten", "Om te zetten"], ["afgewezen", "Afgewezen"], ["verlopen", "Verlopen"]] },
     };
     // Laatst verstuurde herinnering naast de status, zodat je het ziet zonder de factuur te openen
     const BELL = '<svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" /></svg>';
     function lastReminder(d) {
-      if (!d.no || d.st !== "te-laat") return null;
+      if (!d.no || !(d.st === "te-laat" || (d.kind === "offerte" && d.st === "verstuurd"))) return null;
       const sent = Reminders.sent(d.no);
       return sent.length ? sent[sent.length - 1] : null;
     }
     function reminderText(d) {
       const r = lastReminder(d);
-      return r ? Reminders.NAMES[r.level] + " " + Reminders.whenShort(r.date) : "";
+      return r ? Reminders.label(d.no, r.level) + " " + Reminders.whenShort(r.date) : "";
     }
     function reminderTag(d) {
       const r = lastReminder(d);
       if (!r) return "";
-      const full = Reminders.NAMES[r.level] + " verstuurd " + Reminders.whenSent(r.date);
-      return ` <span class="ml-1 inline-flex items-center gap-1 align-middle text-[0.75rem] text-slate-500" title="${full}">${BELL}${esc(Reminders.NAMES[r.level])}</span>`;
+      const full = Reminders.isQuote(d.no) ? "Opgevolgd " + Reminders.whenSent(r.date) : Reminders.NAMES[r.level] + " verstuurd " + Reminders.whenSent(r.date);
+      return ` <span class="ml-1 inline-flex items-center gap-1 align-middle text-[0.75rem] text-slate-500" title="${full}">${BELL}${esc(Reminders.label(d.no, r.level))}</span>`;
     }
+    // Offerte: omgezet naar welke factuur (naast de status)
+    function quoteTags(d) {
+      if (d.kind !== "offerte" || !d.converted) return "";
+      const to = d.converted === "concept" ? "conceptfactuur" : d.converted;
+      return ` <span class="ml-1 align-middle text-[0.75rem] text-slate-500" title="Omgezet naar ${esc(to)}">→ ${esc(to)}</span>`;
+    }
+    // Verstuurde offerte die over 7 dagen of minder verloopt: de datum in Geldig tot krijgt een rustige oranje kleur
+    const expiresSoon = (d) => { const left = d.kind === "offerte" && d.st === "verstuurd" && d.due ? dnum(d.due) - dnum(TODAY) : -1; return left >= 0 && left <= 7; };
     const STATUS = {
       concept: ["bg-slate-100 text-slate-600", () => "Concept"],
       openstaand: ["bg-amber-50 text-amber-700", () => "Open"],
@@ -348,7 +357,7 @@
       gecrediteerd: ["bg-slate-100 text-slate-600", () => "Gecrediteerd"],
       verstuurd: ["bg-indigo-50 text-indigo-700", () => "Verstuurd"],
       geaccepteerd: ["bg-emerald-50 text-emerald-700", () => "Geaccepteerd"],
-      afgewezen: ["bg-rose-50 text-rose-700", () => "Afgewezen"],
+      afgewezen: ["bg-slate-100 text-slate-600", () => "Afgewezen"],
       verlopen: ["bg-slate-100 text-slate-600", () => "Verlopen"],
     };
     const COLS = [
@@ -458,7 +467,7 @@
     const matches = (d) => !q || parsed.test(d);
     const OWN = DOCS.filter((d) => d.kind === S.kind);
     // Tab Herinneringen: te late facturen waarvoor al een herinnering is verstuurd; de andere tabs volgen de status
-    const inFilter = (d, f) => f === "alle" || (f === "herinnering" ? !!lastReminder(d) : d.st === f);
+    const inFilter = (d, f) => f === "alle" || (f === "herinnering" ? !!lastReminder(d) : f === "om-te-zetten" ? d.st === "geaccepteerd" && !d.converted : d.st === f);
     const removeTokensFrom = (from, tokens) => tokens.reduce((acc, t) => acc.replace(new RegExp("(^|\\s)" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+") + "(?=\\s|$)", "i"), " "), from).replace(/\s+/g, " ").trim();
     function rowsNow() {
       const col = COLS.find((c) => c.key === sortKey);
@@ -497,14 +506,14 @@
       shown = slice;
       document.getElementById("doc-list").innerHTML = slice.map((d, i) => {
         const [pill, text] = STATUS[d.st];
-        const dueCls = d.due && ["openstaand", "verstuurd", "te-laat"].includes(d.st) ? "text-slate-600" : "text-slate-400";
+        const dueCls = expiresSoon(d) ? "text-amber-700 font-medium" : d.due && ["openstaand", "verstuurd", "te-laat"].includes(d.st) ? "text-slate-600" : "text-slate-400";
         return `<li class="relative"><a href="${esc(docHref(d))}" class="${GRID} py-3 pl-5 pr-14 md:pr-5 hover:bg-slate-50 focus:outline-none focus-visible:bg-slate-50">
           <span class="truncate tabular-nums ${d.no ? "font-medium text-slate-900" : "italic text-slate-500"}">${d.no || "Concept"}</span>
           <span class="truncate text-slate-700">${esc(d.client)}</span>
           <span class="hidden md:block tabular-nums text-slate-600">${fdate(d.date)}</span>
-          <span class="hidden md:block tabular-nums ${dueCls}">${d.due ? fdate(d.due) : "—"}</span>
+          <span class="hidden md:block tabular-nums ${dueCls}"${expiresSoon(d) ? ` title="Verloopt binnenkort"` : ""}>${d.due ? fdate(d.due) : "—"}</span>
           <span class="text-right tabular-nums font-semibold ${d.amount < 0 ? "text-rose-600" : "text-slate-900"}">${eur(d.amount)}</span>
-          <span class="truncate"><span class="rounded-full px-2 py-0.5 text-[0.75rem] font-medium ${pill}">${text(d)}</span>${d.note ? ` <span class="ml-1 text-[0.75rem] text-rose-600">${esc(d.note)}</span>` : ""}${reminderTag(d)}</span>
+          <span class="truncate"><span class="rounded-full px-2 py-0.5 text-[0.75rem] font-medium ${pill}">${text(d)}</span>${d.note ? ` <span class="ml-1 text-[0.75rem] text-rose-600">${esc(d.note)}</span>` : ""}${quoteTags(d)}${reminderTag(d)}</span>
           <span class="hidden md:block" aria-hidden="true"></span>
         </a><button type="button" data-row-menu="${i}" aria-haspopup="menu" aria-expanded="false" aria-label="Acties voor ${esc(d.no || "concept")} · ${esc(d.client)}" class="absolute right-4 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 aria-expanded:bg-slate-100 aria-expanded:text-slate-700"><svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="10" cy="4" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="10" cy="16" r="1.6"/></svg></button></li>`;
       }).join("");
@@ -628,7 +637,7 @@
         if (d.st === "betaald") return [open, pdf, dup, arch];
         return [open, pdf, arch];
       }
-      if (d.st === "verstuurd") return [open, { label: "Opnieuw versturen", href: "document-send.html?" + qs }, { label: "Accepteren", act: "accept" }, { label: "Afwijzen", act: "reject" }, pdf, dup];
+      if (d.st === "verstuurd") return [open, { label: "Opvolgen", href: "document-send.html?" + qs + "&opvolgen=1" }, { label: "Opnieuw versturen", href: "document-send.html?" + qs }, { label: "Accepteren", act: "accept" }, { label: "Afwijzen", act: "reject" }, pdf, dup];
       if (d.st === "geaccepteerd") return [open, ...(d.converted ? [] : [{ label: "Omzetten naar factuur", act: "convert" }]), pdf, dup, arch];
       return [open, pdf, dup, arch];
     }
@@ -685,7 +694,7 @@
       reject: (d) => { d.st = "afgewezen"; changed(d); toast(`${d.no} afgewezen`, () => { d.st = "verstuurd"; changed(d); }); },
       convert: (d) => {
         const inv = { kind: "factuur", no: "", key: "concept-" + ++copyNr, client: d.client, date: TODAY, amount: Math.abs(d.amount), st: "concept" };
-        DOCS.unshift(inv); d.converted = true; changed(d);
+        DOCS.unshift(inv); d.converted = "concept"; changed(d);
         toast(`Concept-factuur gemaakt van ${d.no}`, () => { inv.gone = true; d.converted = false; changed(d); });
       },
     };

@@ -174,8 +174,8 @@ Voorbeeld Studio</textarea>
               <div>
                 <span class="block text-[0.8125rem] font-medium text-slate-700">Bijlagen</span>
                 <ul class="mt-1.5 flex flex-wrap gap-2">
-                  <li class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[0.8125rem]"><span class="rounded bg-rose-50 text-rose-700 text-[0.75rem] font-semibold px-1">PDF</span>F-2026-0012.pdf <span class="text-slate-400 tabular-nums">84 kB</span><button type="button" class="text-slate-400 hover:text-rose-600" aria-label="PDF-bijlage verwijderen">×</button></li>
-                  <li data-ubl-attachment class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[0.8125rem]"><span class="rounded bg-indigo-50 text-indigo-700 text-[0.75rem] font-semibold px-1">UBL</span>F-2026-0012.xml <span class="text-slate-400 tabular-nums">12 kB</span><button type="button" class="text-slate-400 hover:text-rose-600" aria-label="UBL-bijlage verwijderen">×</button></li>
+                  <li class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[0.8125rem]"><span class="rounded bg-rose-50 text-rose-700 text-[0.75rem] font-semibold px-1">PDF</span><span data-attachment="pdf">F-2026-0012.pdf</span> <span class="text-slate-400 tabular-nums">84 kB</span><button type="button" class="text-slate-400 hover:text-rose-600" aria-label="PDF-bijlage verwijderen">×</button></li>
+                  <li data-ubl-attachment class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[0.8125rem]"><span class="rounded bg-indigo-50 text-indigo-700 text-[0.75rem] font-semibold px-1">UBL</span><span data-attachment="xml">F-2026-0012.xml</span> <span class="text-slate-400 tabular-nums">12 kB</span><button type="button" class="text-slate-400 hover:text-rose-600" aria-label="UBL-bijlage verwijderen">×</button></li>
                 </ul>
               </div>
               <label class="flex items-center gap-2 text-[0.875rem] text-slate-600"><input type="checkbox" checked class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" /> Kopie naar mijzelf</label>
@@ -335,6 +335,7 @@ Voorbeeld Studio</textarea>
     // Terug naar het document met dezelfde herkomst en lijststand (?van=…&soort/filter/sort=…&nr=…): de knoppen hierboven gebruiken backToDocument()
     const docQuery = new URLSearchParams(location.search);
     docQuery.delete("herinnering");
+    docQuery.delete("opvolgen");
     const docSearch = docQuery.toString() ? "?" + docQuery : "";
     function backToDocument(nr, message) {
       const p = new URLSearchParams(docSearch);
@@ -358,6 +359,17 @@ Voorbeeld Studio</textarea>
         body: "Ondanks eerdere herinneringen staat factuur " + sendNr + " van € 1.331,00 nog open. Wij verzoeken u dringend dit binnen 14 dagen te voldoen. Daarna kunnen wij wettelijke incassokosten in rekening brengen." },
     };
     document.getElementById("crumb-nr").textContent = sendNr;
+    const followUp = sendParams.get("opvolgen") === "1" && /^OF-/.test(sendNr);
+    for (const el of document.querySelectorAll("[data-attachment]")) el.textContent = sendNr + "." + el.dataset.attachment;
+    if (followUp) {
+      document.title = "Opvolgen · " + sendNr;
+      document.getElementById("send-title").textContent = "Offerte opvolgen";
+      document.getElementById("channel-tabs").classList.add("hidden");
+      document.querySelector("[data-ubl-attachment]").remove();
+      document.getElementById("m-subj").value = "Offerte " + sendNr + ": heeft u nog vragen?";
+      document.getElementById("m-body").value = "Beste heer, mevrouw,\n\nOnlangs stuurden wij u offerte " + sendNr + ". Heeft u deze al kunnen bekijken? Heeft u vragen of wilt u iets aanpassen, dan hoor ik het graag.\n\nMet vriendelijke groet,\nSanne de Vries\nVoorbeeld Studio";
+      document.getElementById("mail-send").textContent = "Opvolgmail versturen";
+    }
     if (reminderLevel) {
       const mail = REMINDER_MAIL[reminderLevel];
       document.title = mail.name + " · " + sendNr;
@@ -369,6 +381,12 @@ Voorbeeld Studio</textarea>
       document.getElementById("mail-send").textContent = mail.name + " versturen";
     }
     function sendMail() {
+      if (followUp) {
+        Reminders.add(sendNr, 1);
+        sessionStorage.setItem("newadmin.toast", JSON.stringify({ kind: "herinnering", text: "Opvolgmail verstuurd naar facturen@example.com" }));
+        location.href = "document.html" + docSearch;
+        return;
+      }
       if (!reminderLevel) { backToDocument(null, { text: "Verstuurd naar facturen@example.com" }); return; }
       Reminders.add(sendNr, reminderLevel);
       const p = new URLSearchParams(docSearch);

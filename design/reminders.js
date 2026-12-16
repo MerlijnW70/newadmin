@@ -1,4 +1,4 @@
-// Verstuurde herinneringen per factuur, gedeeld door Facturen, het factuurscherm en het verzendscherm.
+// Verstuurde herinneringen per factuur en opvolgmails per offerte (OF-…), gedeeld door de lijsten, het documentscherm en het verzendscherm.
 // Demo: vaste voorbeelden plus wat in dit tabblad is verstuurd (sessionStorage). In de echte app komt dit van de server.
 window.Reminders = (() => {
   const TODAY = "2026-12-14";
@@ -8,6 +8,7 @@ window.Reminders = (() => {
     "F-2026-0007": [{ level: 1, date: "2026-11-17" }, { level: 2, date: "2026-12-01" }],
     "F-2026-0009": [{ level: 1, date: "2026-11-30" }, { level: 2, date: "2026-12-10" }],
     "F-2026-0011": [{ level: 1, date: "2026-12-02" }],
+    "OF-2026-0002": [{ level: 1, date: "2026-12-08" }],
   };
   const KEY = "newadmin.reminders";
   const MONTHS = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
@@ -29,5 +30,7 @@ window.Reminders = (() => {
   const daysBetween = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / DAY);
   const whenSent = (iso) => iso === TODAY ? "vandaag" : daysBetween(iso, TODAY) === 1 ? "gisteren" : "op " + shortDate(iso);
   const whenShort = (iso) => iso === TODAY ? "vandaag" : daysBetween(iso, TODAY) === 1 ? "gisteren" : shortDate(iso);
-  return { TODAY, GAP, NAMES, sent, add, dropLast, shortDate, addDays, whenSent, whenShort };
+  const isQuote = (nr) => /^OF-/.test(nr || "");
+  const label = (nr, level) => isQuote(nr) ? "Opgevolgd" : NAMES[level];
+  return { TODAY, GAP, NAMES, label, isQuote, sent, add, dropLast, shortDate, addDays, whenSent, whenShort };
 })();

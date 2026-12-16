@@ -283,6 +283,7 @@
       "OF-2026-0003": { kind: "quote", client: "noord", quote: "omgezet", rel: [["Omgezet naar", "F-2026-0015"]] },
       "OF-2026-0004": { kind: "quote", client: "jansen", quote: "afgewezen" },
       "OF-2026-0005": { kind: "quote", client: "west", quote: "verstuurd" },
+      "concept-24": { kind: "quote", client: "west", concept: true },
     };
     const NEXT_NR = { invoice: "F-2026-0022", quote: "OF-2026-0006" };
     const SOORT_LABEL = { facturen: "Facturen", offertes: "Offertes" };
@@ -468,9 +469,14 @@
         const st = ov.quote || d.quote;
         const rel = (d.rel || []).find(([k]) => k === "Omgezet naar");
         const common = [{ title: "Delen", items: [send("Opnieuw versturen")] }, beheer];
-        if (st === "verstuurd") return { note: "Verstuurd · wacht op reactie", tone: "indigo",
-          primary: { id: "accept", label: "Accepteren", key: "A", hint: "Daarna omzetten naar een factuur" },
-          quick: QUICK(), groups: [{ title: "Reactie", items: [{ id: "reject", label: "Afwijzen" }] }, ...common] };
+        if (st === "verstuurd") {
+          const follows = sentReminders(nr), lastFollow = follows[follows.length - 1];
+          const p = new URLSearchParams(location.search);
+          p.set("nr", nr); p.set("opvolgen", "1");
+          return { note: lastFollow ? "Opgevolgd " + whenSent(lastFollow.date) : "Verstuurd · wacht op reactie", tone: "indigo",
+            primary: { id: "accept", label: "Accepteren", key: "A", hint: "Daarna omzetten naar een factuur" },
+            quick: QUICK(), groups: [{ title: "Reactie", items: [{ id: "follow", label: lastFollow ? "Opnieuw opvolgen" : "Opvolgen", href: "document-send.html?" + p }, { id: "reject", label: "Afwijzen" }] }, ...common] };
+        }
         if (st === "geaccepteerd") return { note: "Geaccepteerd", tone: "emerald",
           primary: { id: "convert", label: "Omzetten naar factuur", key: "O", hint: "Maakt een conceptfactuur met deze regels" },
           quick: QUICK(), groups: common };
