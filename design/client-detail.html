@@ -495,7 +495,7 @@
     // ---------- Documenten ----------
     const STATUS_STYLE = { "Te laat": "bg-rose-50 text-rose-700", "Open": "bg-slate-100 text-slate-700", "Betaald": "bg-emerald-50 text-emerald-700", "Concept": "bg-slate-100 text-slate-500",
       "Verstuurd": "bg-indigo-50 text-indigo-700", "Geaccepteerd": "bg-emerald-50 text-emerald-700", "Afgewezen": "bg-slate-100 text-slate-500", "Verlopen": "bg-slate-100 text-slate-500" };
-    const CHIPS = [["alle", "Alle", () => true], ["open", "Open", (d) => d.open > 0], ["te-laat", "Te laat", (d) => d.status === "Te laat"], ["concepten", "Concepten", (d) => d.status === "Concept"], ["offertes", "Offertes", (d) => d.kind === "Offerte"]];
+    const CHIPS = [["alle", "Alle", () => true], ["open", "Open", (d) => d.open > 0], ["te-laat", "Te laat", (d) => d.status === "Te laat"], ["concepten", "Concepten", (d) => d.status === "Concept"], ["facturen", "Facturen", (d) => d.kind === "Factuur"], ["offertes", "Offertes", (d) => d.kind === "Offerte"]];
     const DOC_COLS = [
       { key: "nummer", label: "Nummer", type: "text", get: (d) => d.no },
       { key: "omschrijving", label: "Omschrijving", type: "text", get: (d) => d.desc },
