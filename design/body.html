@@ -1410,6 +1410,21 @@
         }
         return state.docFields;
       }
+      // Standaardtitel en -omschrijving voor de klant als de gebruiker niets invult (later instelbaar per organisatie)
+      function docDefaults(x) {
+        if (x.kind === 'quote') return {
+          title: 'Onze offerte',
+          intro: 'Bedankt voor uw aanvraag. Hieronder vindt u onze offerte. Heeft u vragen, neem dan gerust contact met ons op.',
+        };
+        if (x.kind === 'credit') return {
+          title: 'Uw creditnota',
+          intro: 'Hieronder vindt u de creditnota. Het bedrag wordt verrekend of aan u terugbetaald.',
+        };
+        return {
+          title: 'Uw factuur',
+          intro: 'Bedankt voor uw opdracht. Hieronder vindt u de factuur voor de geleverde producten en diensten.',
+        };
+      }
       function renderDocFieldsSection() {
         const f = docFields(), x = state.docInfo;
         if (!f) return '';
@@ -1426,16 +1441,16 @@
               </label>`
             : `<div class="${cls}">
                 <span class="block text-[0.75rem] font-medium text-slate-500 mb-1">${label}</span>
-                <span class="block py-1.5 text-[0.875rem] whitespace-pre-line ${f[key] ? 'text-slate-900' : 'text-slate-400'}">${f[key] ? escapeHtml(f[key]) : '—'}</span>
+                <span class="block py-1.5 text-[0.875rem] whitespace-pre-line ${f[key] ? 'text-slate-900' : 'text-slate-400'}">${f[key] ? escapeHtml(f[key]) : key === 'title' || key === 'intro' ? escapeHtml(placeholder) : '—'}</span>
               </div>`;
         };
         return `
             <div class="px-4 pt-4 pb-4">
               <div class="grid grid-cols-1 sm:grid-cols-4 gap-x-4 gap-y-3">
-                ${field('title', 'Titel', 2, 'Bijv. Huisstijl en drukwerk')}
+                ${field('title', 'Titel', 2, docDefaults(x).title)}
                 ${field('ref', 'Uw referentie / PO', 1, 'Bijv. PO-1234')}
                 ${field('contact', 'T.a.v.', 1, 'Naam contactpersoon')}
-                ${field('intro', 'Omschrijving voor de klant', 4, 'Komt bovenaan, boven de regels', true)}
+                ${field('intro', 'Omschrijving voor de klant', 4, docDefaults(x).intro, true)}
               </div>
             </div>`;
       }
@@ -1470,7 +1485,7 @@
                 ${docLabel}
                 ${modeSwitch}
               </div>
-              ${(() => { const f = docFields() || {}; return f.title || f.intro ? `<div class="border-t border-slate-100 px-4 py-3">
+              ${(() => { const g = docFields(); if (!g) return ''; const d = docDefaults(state.docInfo), f = { title: g.title || d.title, intro: g.intro || d.intro }; return f.title || f.intro ? `<div class="border-t border-slate-100 px-4 py-3">
                 ${f.title ? `<p class="text-[0.9375rem] font-semibold text-slate-900">${escapeHtml(f.title)}</p>` : ''}
                 ${f.intro ? `<p class="${f.title ? 'mt-1 ' : ''}text-[0.875rem] leading-relaxed text-slate-600 whitespace-pre-line">${escapeHtml(f.intro)}</p>` : ''}
               </div>` : ''; })()}
