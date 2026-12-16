@@ -108,12 +108,6 @@
 
   const card = (title, body, extra = "") => `<section class="flex min-w-0 flex-col rounded-md border border-slate-200 px-5 py-4 ${extra}"><h3 class="text-[0.9375rem] font-semibold text-slate-900">${title}</h3>${body}</section>`;
   panel.innerHTML = `
-    <div class="mb-3 flex flex-wrap items-center gap-2">
-      <button type="button" data-act="statement" class="${BTN}">Rekeningoverzicht</button>
-      ${late.length ? `<button type="button" data-act="remind" class="${BTN}">Herinner alle te late (${late.length})</button>` : ""}
-      <button type="button" data-act="export" class="${BTN}">Exporteren</button>
-      <span id="stats-status" role="status" class="ml-1 text-[0.8125rem] text-emerald-700"></span>
-    </div>
     <div class="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-5">${tiles}</div>
     <div class="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-3">
       ${card("Gefactureerd per jaar", `<p class="mt-0.5 text-[0.8125rem] text-slate-500">Incl. btw; ${THIS_YEAR} tot nu toe</p>
@@ -125,6 +119,12 @@
           <div class="mt-2 flex gap-4 text-[0.75rem] text-slate-500"><span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Op tijd</span><span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-amber-400"></span>Te laat</span></div>
           ${payRows ? `<ul class="mt-2">${payRows}</ul>` : `<p class="mt-3 text-[0.8125rem] text-slate-500">Nog geen betaalde facturen. Zodra deze klant betaalt, zie je hier of dat op tijd gebeurt.</p>`}`)}
       </div>
+    </div>
+    <div class="-mx-5 -mb-5 mt-5 flex flex-wrap items-center gap-2 border-t border-slate-100 px-5 py-3">
+      <button type="button" data-act="statement" class="${BTN}">Rekeningoverzicht</button>
+      ${late.length ? `<button type="button" data-act="remind" class="${BTN}">Herinner alle te late (${late.length})</button>` : ""}
+      <button type="button" data-act="export" class="${BTN}">Exporteren</button>
+      <span id="stats-status" role="status" class="ml-1 text-[0.8125rem] text-emerald-700"></span>
     </div>
     <div id="stats-tip" class="pointer-events-none fixed z-50 hidden rounded-md bg-slate-900 px-2.5 py-1.5 text-[0.8125rem] tabular-nums text-white shadow-lg"></div>`;
 

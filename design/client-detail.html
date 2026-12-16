@@ -215,9 +215,7 @@
           </div>
 
           <div id="panel-contactpersonen" data-panel="contactpersonen" role="tabpanel" aria-labelledby="tab-contactpersonen" tabindex="0" hidden class="focus:outline-none">
-            <div data-slot class="flex h-[3.75rem] items-center gap-x-6 px-5 border-b border-slate-200">
-              <div class="ml-auto flex flex-wrap items-center gap-2 empty:hidden"><button type="button" data-add-contact class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Contactpersoon</button></div>
-            </div>
+            <div data-slot aria-hidden="true" class="flex h-[3.75rem] items-center gap-x-6 px-5 border-b border-slate-200"></div>
             <div class="overflow-x-auto xl:overflow-visible">
               <table class="w-full min-w-[56rem] table-fixed text-[0.875rem]">
                 <colgroup id="ct-cols"></colgroup>
@@ -225,13 +223,15 @@
                 <tbody id="ct-body" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
+            <!-- Acties onderaan, net als op Basis -->
+            <div data-actions class="flex flex-wrap items-center gap-2 border-t border-slate-100 px-5 py-3"><button type="button" data-add-contact class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Contactpersoon</button></div>
           </div>
 
           <div id="panel-vestigingen" data-panel="vestigingen" role="tabpanel" aria-labelledby="tab-vestigingen" tabindex="0" hidden class="focus:outline-none">
-            <div data-slot class="flex h-[3.75rem] items-center gap-x-6 px-5 border-b border-slate-200">
-              <div class="ml-auto flex flex-wrap items-center gap-2 empty:hidden"><button type="button" id="add-branch" data-add-branch class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Vestiging</button></div>
-            </div>
+            <div data-slot aria-hidden="true" class="flex h-[3.75rem] items-center gap-x-6 px-5 border-b border-slate-200"></div>
             <ul id="branches" class="divide-y divide-slate-100 px-5 py-2 text-[0.9375rem]"></ul>
+            <!-- Acties onderaan, net als op Basis -->
+            <div data-actions class="flex flex-wrap items-center gap-2 border-t border-slate-100 px-5 py-3"><button type="button" id="add-branch" data-add-branch class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Vestiging</button></div>
           </div>
 
           <div id="panel-documenten" data-panel="documenten" role="tabpanel" aria-labelledby="tab-documenten" tabindex="0" hidden class="focus:outline-none">
