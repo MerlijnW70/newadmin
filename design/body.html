@@ -1502,8 +1502,10 @@
           host.innerHTML = `
             <div class="bg-white rounded-md border border-slate-200/90 shadow-sm">
               <div class="flex items-center gap-3 px-4 h-14">
-                <span class="min-w-0 flex-1 truncate text-[1.0625rem] font-semibold text-slate-900">${seller ? escapeHtml(seller.name) : ''}</span>
-                ${docLabel}
+                <span class="min-w-0 flex-1 truncate text-[1.0625rem]">
+                  <span class="font-semibold text-slate-900">${doc.kind}</span>${seller ? ` <span class="text-slate-500">van ${escapeHtml(seller.name)}</span>` : ''}
+                </span>
+                <span class="text-[0.875rem] font-semibold tabular-nums text-slate-900 whitespace-nowrap">${doc.number}</span>
                 ${modeSwitch}
               </div>
             </div>`;
