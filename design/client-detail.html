@@ -551,13 +551,6 @@
     }
     // Vervaldatum telt alleen zolang er iets van de klant verwacht wordt (open factuur, verstuurde offerte)
     const dueCounts = (d) => d.open > 0 || d.status === "Open" || d.status === "Te laat" || d.status === "Verstuurd";
-    const shortDate = (iso) => fmtDate(iso).replace(" " + THIS_YEAR, "");
-    function statusNote(d) {
-      if (d.status === "Betaald" && d.paid) return "op " + shortDate(d.paid);
-      if (d.status === "Te laat") { const n = dnum(TODAY) - dnum(d.due); return n === 1 ? "1 dag" : n + " dagen"; }
-      if (d.status === "Verstuurd" && d.due) return "verloopt " + shortDate(d.due);
-      return "";
-    }
     const docDefault = (a, b) => b.date.localeCompare(a.date) || b.no.localeCompare(a.no, "nl", { numeric: true });
     const docSearch = document.getElementById("doc-search"), docPeriod = document.getElementById("doc-period");
     fillPeriods(docPeriod);
@@ -587,7 +580,7 @@
           <td class="px-3 py-2.5 text-slate-600 tabular-nums whitespace-nowrap">${fmtDate(d.date)}</td>
           <td class="px-3 py-2.5 text-slate-600 tabular-nums whitespace-nowrap">${d.due && dueCounts(d) ? fmtDate(d.due) : '<span class="text-slate-300">—</span>'}</td>
           <td class="px-3 py-2.5 text-right tabular-nums whitespace-nowrap"><span class="font-semibold">${eur(d.amount)}</span>${d.open ? `<span class="block text-[0.75rem] text-rose-700">${eur(d.open)} open</span>` : ""}</td>
-          <td class="pl-3 pr-5 py-2.5"><span class="whitespace-nowrap rounded-full px-2 py-0.5 text-[0.75rem] font-medium ${STATUS_STYLE[d.status]}">${d.status}</span>${statusNote(d) ? `<div class="mt-0.5 whitespace-nowrap text-[0.75rem] text-slate-500 tabular-nums">${statusNote(d)}</div>` : ""}</td>
+          <td class="pl-3 pr-5 py-2.5"><span class="whitespace-nowrap rounded-full px-2 py-0.5 text-[0.75rem] font-medium ${STATUS_STYLE[d.status]}">${d.status}</span></td>
         </tr>`;
       }
       if (!set.length) html = `<tr><td colspan="7" class="px-5 py-10 text-center text-slate-500">Geen documenten</td></tr>`;

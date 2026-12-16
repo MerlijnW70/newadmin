@@ -151,7 +151,7 @@
             <div class="flex min-h-[3.75rem] flex-wrap items-center gap-x-4 gap-y-3 border-b border-slate-200 px-5 py-2">
               <div id="doc-chips" class="flex flex-wrap items-center gap-0.5 rounded-lg bg-slate-100 p-1" role="group" aria-label="Soort"></div>
             </div>
-            <div id="doc-cols" role="row" class="hidden md:grid grid-cols-[minmax(8rem,0.8fr)_minmax(0,2.2fr)_minmax(7rem,0.6fr)_minmax(7rem,0.6fr)_minmax(8rem,0.7fr)_minmax(18rem,1.3fr)_2rem] gap-x-6 px-5 py-2.5 border-b border-slate-100 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400"></div>
+            <div id="doc-cols" role="row" class="hidden md:grid grid-cols-[minmax(8rem,0.8fr)_minmax(0,2.2fr)_minmax(7rem,0.6fr)_minmax(7rem,0.6fr)_minmax(8rem,0.7fr)_minmax(13rem,1fr)_2rem] gap-x-6 px-5 py-2.5 border-b border-slate-100 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400"></div>
           </div>
           <ul id="doc-list" aria-label="Facturen" class="divide-y divide-slate-100 text-[0.875rem]"></ul>
           <p id="empty" hidden class="px-5 py-12 text-center text-[0.9375rem] text-slate-600"></p>
@@ -266,7 +266,7 @@
       { kind: "factuur", no: "F-2026-0016", client: "Voorbeeld Drukwerk BV", date: "2026-11-15", due: "2026-12-20", amount: 1573, st: "openstaand" },
       { kind: "factuur", no: "F-2026-0015", client: "Testbedrijf Noord BV", date: "2026-11-11", due: "2026-12-11", amount: 1815, st: "te-laat" },
       { kind: "factuur", no: "F-2026-0014", client: "Studio Kade 12", date: "2026-11-05", due: "2026-12-05", amount: 968, st: "te-laat" },
-      { kind: "factuur", no: "F-2026-0013", client: "Voorbeeld Drukwerk BV", date: "2026-11-05", due: "2027-01-04", amount: 4840, st: "openstaand", note: "bezorging mislukt" },
+      { kind: "factuur", no: "F-2026-0013", client: "Voorbeeld Drukwerk BV", date: "2026-11-05", due: "2027-01-04", amount: 4840, st: "openstaand", note: "niet bezorgd" },
       { kind: "factuur", no: "F-2026-0012", client: "Testbedrijf Noord BV", date: "2026-11-02", due: "2026-12-02", amount: 1815, st: "te-laat" },
       { kind: "factuur", no: "F-2026-0011", client: "Testbedrijf Noord BV", date: "2026-10-30", due: "2026-11-29", amount: 2662, st: "te-laat" },
       { kind: "factuur", no: "F-2026-0010", client: "Sanne de Vries", date: "2026-10-25", due: "2026-12-09", amount: 363, st: "te-laat" },
@@ -337,12 +337,12 @@
       const r = lastReminder(d);
       if (!r) return "";
       const full = Reminders.NAMES[r.level] + " verstuurd " + Reminders.whenSent(r.date);
-      return ` <span class="ml-1 inline-flex items-center gap-1 align-middle text-[0.75rem] text-slate-500" title="${full}">${BELL}${esc(reminderText(d))}</span>`;
+      return ` <span class="ml-1 inline-flex items-center gap-1 align-middle text-[0.75rem] text-slate-500" title="${full}">${BELL}${esc(Reminders.NAMES[r.level])}</span>`;
     }
     const STATUS = {
       concept: ["bg-slate-100 text-slate-600", () => "Concept"],
       openstaand: ["bg-amber-50 text-amber-700", () => "Open"],
-      "te-laat": ["bg-rose-50 text-rose-700", (d) => `Te laat · ${dnum(TODAY) - dnum(d.due)} dagen`],
+      "te-laat": ["bg-rose-50 text-rose-700", () => "Te laat"],
       betaald: ["bg-emerald-50 text-emerald-700", () => "Betaald"],
       creditnota: ["bg-slate-100 text-slate-600", () => "Creditnota"],
       gecrediteerd: ["bg-slate-100 text-slate-600", () => "Gecrediteerd"],
@@ -478,7 +478,7 @@
     }
     const docHref = (d) => { const s = state(); s.set("van", soortKey); s.set("nr", d.no || d.key); return "document.html?" + s; };
     const SORT_ICON = `<svg data-sort-icon class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg>`;
-    const GRID = "grid grid-cols-2 gap-x-6 gap-y-1 md:grid-cols-[minmax(8rem,0.8fr)_minmax(0,2.2fr)_minmax(7rem,0.6fr)_minmax(7rem,0.6fr)_minmax(8rem,0.7fr)_minmax(18rem,1.3fr)_2rem]";
+    const GRID = "grid grid-cols-2 gap-x-6 gap-y-1 md:grid-cols-[minmax(8rem,0.8fr)_minmax(0,2.2fr)_minmax(7rem,0.6fr)_minmax(7rem,0.6fr)_minmax(8rem,0.7fr)_minmax(13rem,1fr)_2rem]";
 
     function render() {
       document.getElementById("doc-chips").innerHTML = S.filters.map(([k, t]) => {
