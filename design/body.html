@@ -98,7 +98,7 @@
       html.is-embedded .workspace-grid { overflow: hidden; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
       html.is-embedded .workspace-grid > section { min-height: 0; display: flex; flex-direction: column; }
       html.is-embedded .lines-card { display: flex; flex-direction: column; min-height: 0; max-height: 100%; }
-      html.is-embedded #lines-container { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+      html.is-embedded #lines-container { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding-bottom: 1.5rem; padding-bottom: 1rem; }
       html.is-embedded .totals-sticky { position: static; min-height: 0; overflow-y: auto; padding: 0 0.25rem 0.25rem; margin: 0 -0.25rem; }
     }
   </style>
@@ -1610,8 +1610,11 @@
           if (focusTarget) {
             const el = document.getElementById(focusTarget);
             if (el) {
-              el.focus();
+              el.focus({ preventScroll: true });
               if (el.select && focusTarget !== 'input-title') el.select();
+              // De hele actieve regel in beeld (ook de rij met + Regel eronder), niet alleen het veld
+              const line = document.getElementById('lines-container')?.children[state.activeIdx];
+              (line || el).scrollIntoView({ block: 'nearest' });
             }
           }
         } catch (err) {

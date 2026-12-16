@@ -704,7 +704,7 @@
       const rootSize = parseFloat(getComputedStyle(document.documentElement).fontSize);
       doc.documentElement.style.fontSize = rootSize + "px";
       const top = regels.getBoundingClientRect().top + scrollY;
-      const h = Math.max(24 * rootSize, innerHeight - top - 1.5 * rootSize);
+      const h = Math.max(24 * rootSize, innerHeight - top - 3.5 * rootSize);
       if (Math.abs(regels.getBoundingClientRect().height - h) > 1) regels.style.height = h / rootSize + "rem";
     }
     regels.addEventListener("load", () => {
