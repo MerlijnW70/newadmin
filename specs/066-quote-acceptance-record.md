@@ -38,6 +38,9 @@ backend/crates/documents/**
 backend/crates/commands/**
 backend/crates/tools/**
 backend/crates/api/**
+backend/crates/pdf/tests/**
+backend/crates/mail/tests/**
+backend/crates/bank/tests/**
 contract/**
 packages/api-client/**
 packages/i18n/src/messages/**
@@ -110,6 +113,8 @@ R8: Codes. Add the new codes:
 - `choices_differ_from_acceptance`
 
 Each gets nl and en texts, written plainly with no explanation of internals. For example, nl `quote_expired`: "Deze offerte is verlopen." and nl `choices_differ_from_acceptance`: "Dit wijkt af van wat de klant heeft geaccepteerd."
+
+R9: Existing tests. Existing tests that build an `AcceptQuote` or a `Document` value (for example `crates/invoicing/tests/quote.rs` and tests in `crates/pdf`, `crates/mail` and `crates/bank`) may be changed only to supply the new fields (`signer_name`, `acceptance: None`, and so on). Their assertions stay as they are. Field names such as `tier_mode`, `valid_until` and `document_id` are not renamed.
 
 ## Tests
 - **Domain** (`crates/invoicing/tests/`): accepting without choices records no options and the quoted quantities. Each of these is recorded and gives the correct totals:
