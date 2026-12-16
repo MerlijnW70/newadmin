@@ -145,12 +145,13 @@
         <div id="client-body" class="grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_18.5rem]">
         <section id="client-tabs" aria-label="Klant" class="flex min-w-0 flex-col overflow-hidden rounded-md border border-slate-200 bg-white xl:min-h-0">
           <div role="tablist" aria-label="Klant" class="shrink-0 flex flex-wrap gap-x-6 border-b border-slate-200 px-5 text-[0.9375rem]">
-            <button type="button" role="tab" id="tab-basis" aria-controls="panel-basis" data-tab="basis" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Basis" class="tab-label">Basis</span></button>
+            <!-- Volgorde: eerst geld (Cijfers als startpunt, Documenten, Betalingen), dan gegevens (Basis, Contactpersonen, Vestigingen), dan geschiedenis en wat aandacht vraagt -->
             <button type="button" role="tab" id="tab-cijfers" aria-controls="panel-cijfers" data-tab="cijfers" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Cijfers" class="tab-label">Cijfers</span></button>
-            <button type="button" role="tab" id="tab-contactpersonen" aria-controls="panel-contactpersonen" data-tab="contactpersonen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Contactpersonen" class="tab-label">Contactpersonen</span></button>
-            <button type="button" role="tab" id="tab-vestigingen" aria-controls="panel-vestigingen" data-tab="vestigingen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Vestigingen" class="tab-label">Vestigingen</span></button>
             <button type="button" role="tab" id="tab-documenten" aria-controls="panel-documenten" data-tab="documenten" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Documenten" class="tab-label">Documenten</span></button>
             <button type="button" role="tab" id="tab-betalingen" aria-controls="panel-betalingen" data-tab="betalingen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Betalingen" class="tab-label">Betalingen</span></button>
+            <button type="button" role="tab" id="tab-basis" aria-controls="panel-basis" data-tab="basis" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Basis" class="tab-label">Basis</span></button>
+            <button type="button" role="tab" id="tab-contactpersonen" aria-controls="panel-contactpersonen" data-tab="contactpersonen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Contactpersonen" class="tab-label">Contactpersonen</span></button>
+            <button type="button" role="tab" id="tab-vestigingen" aria-controls="panel-vestigingen" data-tab="vestigingen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Vestigingen" class="tab-label">Vestigingen</span></button>
             <button type="button" role="tab" id="tab-tijdlijn" aria-controls="panel-tijdlijn" data-tab="tijdlijn" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Tijdlijn" class="tab-label">Tijdlijn</span></button>
             <button type="button" role="tab" id="tab-aandacht" aria-controls="panel-aandacht" data-tab="aandacht" class="tab-btn -mb-px inline-flex items-center gap-1.5 border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Aandacht" class="tab-label">Aandacht</span> <span data-attention-count class="inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-rose-500 px-1 text-[0.75rem] font-medium leading-none text-white tabular-nums"></span></button>
           </div>
@@ -518,16 +519,16 @@
       { key: "status", label: "Status", type: "text", get: (d) => d.status },
     ];
     // Standaard: wat aandacht vraagt eerst (Open als er iets open staat), nieuwste bovenaan. Stand komt uit de URL (terugkomen = zelfde weergave).
-    // Tab ook uit de URL; zonder tab maar met lijst-parameters (terug van een document) opent Documenten, anders altijd Basis.
+    // Tab ook uit de URL; zonder tab maar met lijst-parameters (terug van een document) opent Documenten, anders Cijfers (de eerste tab).
     const params = new URLSearchParams(location.search);
     // Aandacht bestaat alleen als er iets te doen is; dan staat die als eerste tab (badge = aantal regels), maar is niet de standaardtab
     const attentionCount = document.querySelectorAll("#attention-list > li").length;
     document.querySelector("[data-attention-count]").textContent = attentionCount;
     if (!attentionCount) { document.getElementById("tab-aandacht").remove(); document.getElementById("panel-aandacht").remove(); }
-    const TABS = ["basis", "cijfers", "contactpersonen", "vestigingen", "documenten", "betalingen", "tijdlijn", ...(attentionCount ? ["aandacht"] : [])];
+    const TABS = ["cijfers", "documenten", "betalingen", "basis", "contactpersonen", "vestigingen", "tijdlijn", ...(attentionCount ? ["aandacht"] : [])];
     const DOC_PARAMS = ["filter", "sort", "q", "periode", "pagina"];
     const tabParam = params.get("tab") === "gegevens" ? "basis" : params.get("tab"); // oude naam blijft werken
-    let tab = TABS.includes(tabParam) ? tabParam : DOC_PARAMS.some((k) => params.has(k)) ? "documenten" : "basis";
+    let tab = TABS.includes(tabParam) ? tabParam : DOC_PARAMS.some((k) => params.has(k)) ? "documenten" : "cijfers";
     const ONE_BRANCH_DEMO = params.get("vestigingen") === "1";
     const docSt = { filter: DOCS.some((d) => d.open > 0) ? "open" : "alle", q: "", period: "alle", sortKey: null, sortDir: -1, pages: 1 };
     if (CHIPS.some(([k]) => k === params.get("filter"))) docSt.filter = params.get("filter");

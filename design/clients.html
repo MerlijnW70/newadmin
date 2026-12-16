@@ -577,7 +577,7 @@
         <div class="hidden md:block tabular-nums text-slate-500">${hl(c.no, tokens)}</div>
         <button type="button" data-peek-open tabindex="-1" title="Snel bekijken" aria-label="Snel bekijken: ${esc(c.name)}" class="hidden md:inline-flex self-center -my-1 -ml-2 h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3.75" y="4.5" width="16.5" height="15" rx="2" /><path stroke-linecap="round" d="M14.25 4.5v15" /></svg></button>
         <div class="min-w-0 flex items-baseline gap-x-2">
-          <a href="client-detail.html?tab=basis" tabindex="-1" class="min-w-0 truncate font-medium text-slate-900 hover:text-indigo-700">${hl(c.name, tokens)}</a>
+          <a href="client-detail.html" tabindex="-1" class="min-w-0 truncate font-medium text-slate-900 hover:text-indigo-700">${hl(c.name, tokens)}</a>
           ${c.kind === "person" ? '<span class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-600">Particulier</span>' : ""}
           ${c.archived ? '<span class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-500">Gearchiveerd</span>' : ""}
           ${n > 1 ? `<span class="shrink-0 text-[0.8125rem] text-slate-500">${n} vestigingen</span>` : ""}
@@ -697,7 +697,7 @@
       active = active < 0 ? (step > 0 ? 0 : results.length - 1) : Math.min(results.length - 1, Math.max(0, active + step));
       syncActive();
     }
-    const openClientPage = () => { location.href = 'client-detail.html?tab=basis'; };
+    const openClientPage = () => { location.href = 'client-detail.html'; };
 
     search.addEventListener("input", () => { active = -1; page = 0; render(); });
     search.addEventListener("keydown", (e) => {
@@ -718,7 +718,7 @@
       if (e.target.closest("a, [data-row-menu]")) return;
       e.preventDefault();
       if (e.target.closest("[data-peek-open]")) openPeek(Number(li.dataset.index));
-      else if (e.ctrlKey || e.metaKey) window.open("client-detail.html?tab=basis", "_blank");
+      else if (e.ctrlKey || e.metaKey) window.open("client-detail.html", "_blank");
       else openClientPage();
     });
     archivedToggle.addEventListener("click", () => { showArchived = !showArchived; page = 0; active = -1; render(); });
@@ -726,7 +726,7 @@
     // ---- Acties per klant (⋮): dezelfde als in het snelcontrole-paneel, plus archiveren (met Ongedaan maken) ----
     function clientMenuItems(c) {
       return [
-        { label: "Openen", href: "client-detail.html?tab=basis" },
+        { label: "Openen", href: "client-detail.html" },
         { label: "Snel bekijken", act: "peek" },
         null,
         { label: "Nieuwe factuur", href: "document.html?nieuw=factuur&klant=noord" },
@@ -901,7 +901,7 @@
         c.overdue > 0 ? btn("document-send.html?van=klanten&nr=F-2026-0012", "Herinnering", BELL) : "",
         btn("document.html?nieuw=factuur&klant=noord", "Factuur", PLUS),
         btn("document.html?nieuw=offerte&klant=noord", "Offerte", PLUS),
-        btn("client-detail.html?tab=basis", "Open klant"),
+        btn("client-detail.html", "Open klant"),
       ].join("");
       peekBody.scrollTop = 0;
     }
