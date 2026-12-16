@@ -142,9 +142,9 @@
         </div>
         <!-- Zelfde indeling als offertes en facturen: de tabkaart links, rechts losse kaarten met wat je kunt doen.
              Bovenste kaart altijd (nieuw document), daaronder de knoppen van de open tab. -->
-        <div id="client-body" class="grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_18.5rem]">
-        <section id="client-tabs" aria-label="Klant" class="min-w-0 rounded-md border border-slate-200 bg-white">
-          <div role="tablist" aria-label="Klant" class="flex flex-wrap gap-x-6 border-b border-slate-200 px-5 text-[0.9375rem]">
+        <div id="client-body" class="grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_18.5rem] xl:items-stretch">
+        <section id="client-tabs" aria-label="Klant" class="flex min-w-0 flex-col overflow-hidden rounded-md border border-slate-200 bg-white xl:min-h-0">
+          <div role="tablist" aria-label="Klant" class="shrink-0 flex flex-wrap gap-x-6 border-b border-slate-200 px-5 text-[0.9375rem]">
             <button type="button" role="tab" id="tab-basis" aria-controls="panel-basis" data-tab="basis" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Basis" class="tab-label">Basis</span></button>
             <button type="button" role="tab" id="tab-cijfers" aria-controls="panel-cijfers" data-tab="cijfers" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Cijfers" class="tab-label">Cijfers</span></button>
             <button type="button" role="tab" id="tab-contactpersonen" aria-controls="panel-contactpersonen" data-tab="contactpersonen" class="tab-btn -mb-px border-b-2 py-3 focus:outline-none focus-visible:text-indigo-700"><span data-t="Contactpersonen" class="tab-label">Contactpersonen</span></button>
@@ -157,8 +157,8 @@
 
           <!-- Aandacht: laatste tab, direct na Tijdlijn, alleen als er iets te doen is (dan ook de standaardtab); elke regel is één link naar waar het speelt -->
           <!-- Elke tab dezelfde opbouw: één rustige regel (tekst links, hoogstens twee knoppen rechts), balk met filters en sortering, scheidingslijn, lijst. Geen titel: de tab zegt al waar je bent. -->
-          <div id="panel-aandacht" data-panel="aandacht" role="tabpanel" aria-labelledby="tab-aandacht" tabindex="0" hidden class="focus:outline-none">
-            <div data-slot aria-hidden="true" class="flex h-[3.75rem] items-center gap-x-6 px-5 border-b border-slate-200"></div>
+          <div id="panel-aandacht" data-panel="aandacht" role="tabpanel" aria-labelledby="tab-aandacht" tabindex="0" hidden class="focus:outline-none xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:[scrollbar-width:none]">
+            <div data-slot aria-hidden="true" class="bg-white xl:sticky xl:top-0 xl:z-10 flex h-[3.75rem] items-center gap-x-6 px-5 border-b border-slate-200"></div>
             <ul id="attention-list" class="py-1 divide-y divide-slate-100 text-[0.9375rem]">
               <li class="px-5 py-3">
                 <a href="document.html?van=klant&amp;nr=F-2026-0012&amp;filter=open&amp;sort=datum-desc" class="inline-flex items-center gap-3 text-slate-900 hover:text-indigo-700">
@@ -187,12 +187,12 @@
             </ul>
           </div>
 
-          <div id="panel-basis" data-panel="basis" role="tabpanel" aria-labelledby="tab-basis" tabindex="0" class="focus:outline-none">
+          <div id="panel-basis" data-panel="basis" role="tabpanel" aria-labelledby="tab-basis" tabindex="0" class="focus:outline-none xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:[scrollbar-width:none]">
             <!-- Drie groepen (Adres en contact, Facturatie, Bedrijfsgegevens): naast elkaar vanaf 2xl, daaronder gestapeld. Elke regel: label links, waarde rechts.
                  Particulier: alleen adres, telefoon, hoofdcontact, facturatie zonder btw/Peppol/inkoopnummer, klantnummer.
                  Wijzigbare waarden: hele waardecel is klikbaar (lichte achtergrond en potlood bij hover/focus); alleen-lezen regels reageren niet. -->
             <!-- Subtabs: één groep tegelijk, in de volgorde waarin je een klant opbouwt (wie, wat voor bedrijf, hoe factureren, notities) -->
-            <div data-slot class="flex h-[3.75rem] items-center gap-x-6 px-5 border-b border-slate-200">
+            <div data-slot class="bg-white xl:sticky xl:top-0 xl:z-10 flex h-[3.75rem] items-center gap-x-6 px-5 border-b border-slate-200">
               <div id="basis-subtabs" role="tablist" aria-label="Basisgegevens" class="flex flex-wrap items-center gap-1"></div>
             </div>
             <div id="fields" class="max-w-3xl px-5 pt-5 pb-4"></div>
@@ -202,12 +202,12 @@
           <!-- Contactpersonen: klik op een regel om die ter plekke te wijzigen (rollen via vinkjes). Precies één hoofdcontact.
                Verwijderen kan zonder bevestiging: de regel blijft even staan met "Ongedaan maken". -->
           <!-- Cijfers: kerncijfers bovenaan, daaronder omzet per jaar, betaalgedrag en waar de omzet vandaan komt (client-stats.js) -->
-          <div id="panel-cijfers" data-panel="cijfers" role="tabpanel" aria-labelledby="tab-cijfers" tabindex="0" hidden class="focus:outline-none">
+          <div id="panel-cijfers" data-panel="cijfers" role="tabpanel" aria-labelledby="tab-cijfers" tabindex="0" hidden class="focus:outline-none xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:[scrollbar-width:none]">
             <div id="stats" class="p-5"></div>
           </div>
 
-          <div id="panel-contactpersonen" data-panel="contactpersonen" role="tabpanel" aria-labelledby="tab-contactpersonen" tabindex="0" hidden class="focus:outline-none">
-            <div data-slot aria-hidden="true" class="flex h-[3.75rem] items-center gap-x-6 px-5 border-b border-slate-200"></div>
+          <div id="panel-contactpersonen" data-panel="contactpersonen" role="tabpanel" aria-labelledby="tab-contactpersonen" tabindex="0" hidden class="focus:outline-none xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:[scrollbar-width:none]">
+            <div data-slot aria-hidden="true" class="bg-white xl:sticky xl:top-0 xl:z-10 flex h-[3.75rem] items-center gap-x-6 px-5 border-b border-slate-200"></div>
             <div class="overflow-x-auto xl:overflow-visible">
               <table class="w-full min-w-[56rem] table-fixed text-[0.875rem]">
                 <colgroup id="ct-cols"></colgroup>
@@ -217,13 +217,13 @@
             </div>
           </div>
 
-          <div id="panel-vestigingen" data-panel="vestigingen" role="tabpanel" aria-labelledby="tab-vestigingen" tabindex="0" hidden class="focus:outline-none">
-            <div data-slot aria-hidden="true" class="flex h-[3.75rem] items-center gap-x-6 px-5 border-b border-slate-200"></div>
+          <div id="panel-vestigingen" data-panel="vestigingen" role="tabpanel" aria-labelledby="tab-vestigingen" tabindex="0" hidden class="focus:outline-none xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:[scrollbar-width:none]">
+            <div data-slot aria-hidden="true" class="bg-white xl:sticky xl:top-0 xl:z-10 flex h-[3.75rem] items-center gap-x-6 px-5 border-b border-slate-200"></div>
             <ul id="branches" class="divide-y divide-slate-100 px-5 py-2 text-[0.9375rem]"></ul>
           </div>
 
-          <div id="panel-documenten" data-panel="documenten" role="tabpanel" aria-labelledby="tab-documenten" tabindex="0" hidden class="focus:outline-none">
-            <div data-slot class="flex min-h-[3.75rem] flex-wrap items-center gap-x-4 gap-y-3 border-b border-slate-200 px-5 py-2">
+          <div id="panel-documenten" data-panel="documenten" role="tabpanel" aria-labelledby="tab-documenten" tabindex="0" hidden class="focus:outline-none xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:[scrollbar-width:none]">
+            <div data-slot class="bg-white xl:sticky xl:top-0 xl:z-10 flex min-h-[3.75rem] flex-wrap items-center gap-x-4 gap-y-3 border-b border-slate-200 px-5 py-2">
               <div id="doc-chips" class="flex flex-wrap items-center gap-0.5 rounded-md bg-slate-100 p-1" role="group" aria-label="Snelfilter"></div>
               <div class="ml-auto flex flex-wrap items-center gap-2">
                 <div class="relative">
@@ -245,8 +245,8 @@
             <div id="doc-foot" class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-[0.8125rem] text-slate-500"></div>
           </div>
 
-          <div id="panel-betalingen" data-panel="betalingen" role="tabpanel" aria-labelledby="tab-betalingen" tabindex="0" hidden class="focus:outline-none">
-            <div data-slot class="flex min-h-[3.75rem] flex-wrap items-center gap-x-4 gap-y-3 border-b border-slate-200 px-5 py-2">
+          <div id="panel-betalingen" data-panel="betalingen" role="tabpanel" aria-labelledby="tab-betalingen" tabindex="0" hidden class="focus:outline-none xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:[scrollbar-width:none]">
+            <div data-slot class="bg-white xl:sticky xl:top-0 xl:z-10 flex min-h-[3.75rem] flex-wrap items-center gap-x-4 gap-y-3 border-b border-slate-200 px-5 py-2">
               <label for="pay-period" class="sr-only">Periode</label>
               <select id="pay-period" data-period class="ml-auto h-9 rounded-md border border-slate-200 bg-white px-2.5 text-[0.875rem] text-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15"></select>
             </div>
@@ -260,15 +260,15 @@
             <div id="pay-foot" class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-[0.8125rem] text-slate-500"></div>
           </div>
 
-          <div id="panel-tijdlijn" data-panel="tijdlijn" role="tabpanel" aria-labelledby="tab-tijdlijn" tabindex="0" hidden class="focus:outline-none">
-            <div data-slot class="flex min-h-[3.75rem] flex-wrap items-center gap-x-4 gap-y-3 border-b border-slate-200 px-5 py-2">
+          <div id="panel-tijdlijn" data-panel="tijdlijn" role="tabpanel" aria-labelledby="tab-tijdlijn" tabindex="0" hidden class="focus:outline-none xl:min-h-0 xl:flex-1 xl:overflow-y-auto xl:[scrollbar-width:none]">
+            <div data-slot class="bg-white xl:sticky xl:top-0 xl:z-10 flex min-h-[3.75rem] flex-wrap items-center gap-x-4 gap-y-3 border-b border-slate-200 px-5 py-2">
               <div id="log-chips" class="flex flex-wrap items-center gap-0.5 rounded-md bg-slate-100 p-1" role="group" aria-label="Soort gebeurtenis"></div>
             </div>
             <ol id="timeline" class="px-5 py-4"></ol>
             <div id="log-foot" class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-[0.8125rem] text-slate-500"></div>
           </div>
         </section>
-        <aside aria-label="Acties" class="flex min-w-0 flex-col gap-3 xl:sticky xl:top-6">
+        <aside aria-label="Acties" class="flex min-w-0 flex-col gap-3 xl:min-h-0 xl:overflow-y-auto">
           <div class="rounded-md border border-slate-200/90 bg-white p-4 shadow-sm flex flex-col gap-2 [&_a]:w-full [&_button]:w-full [&_a]:justify-start [&_button]:justify-start">
             <a href="document.html?nieuw=offerte&amp;klant=noord" class="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Nieuwe offerte</a>
             <a href="document.html?nieuw=factuur&amp;klant=noord" class="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>Nieuwe factuur</a>
@@ -1197,8 +1197,19 @@
     });
     // "te laat" (in Aandacht) opent Documenten met het filter Te laat
 
+    // Zoals bij offertes en facturen: vanaf xl past het scherm precies in het venster en scrolt alleen de inhoud van de tab
+    function fitClientBody() {
+      const el = document.getElementById("client-body");
+      if (innerWidth < 1280) { el.style.height = ""; document.documentElement.style.overflow = ""; return; }
+      const top = el.getBoundingClientRect().top + scrollY;
+      el.style.height = Math.max(320, innerHeight - top - 24) + "px";
+      document.documentElement.style.overflow = "hidden";
+    }
+    addEventListener("resize", fitClientBody);
+    addEventListener("load", fitClientBody);
+    document.fonts?.ready.then(fitClientBody);
     if (tab === "vestigingen" && BRANCHES.length < 2) tab = "basis";
-    renderDocs(); renderPays(); renderLog(); showTab(tab); renderData();
+    renderDocs(); renderPays(); renderLog(); showTab(tab); renderData(); fitClientBody();
   </script>
   <script src="client-stats.js"></script>
   <script>
