@@ -1402,6 +1402,7 @@
         if (!host) return;
         const d = client.data;
         const doc = documentLabel();
+        // Soort en nummer alleen in de Klantweergave; in de schrijfweergave staan ze al in het statusblok rechts en in het kruimelpad
         const docLabel = `
             <span class="flex items-baseline gap-1.5 whitespace-nowrap">
               <span class="text-[0.75rem] font-medium text-slate-400">${doc.kind}</span>
@@ -1450,7 +1451,6 @@
                     <svg class="h-4 w-4 text-slate-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd" /></svg>
                   </button>
                 </span>
-                ${docLabel}
                 ${modeSwitch}
               </div>
               ${pickerHtml}
@@ -1468,10 +1468,6 @@
               ${d.city ? `<span class="ml-1.5 shrink-0 text-[0.875rem] text-slate-400">/ ${escapeHtml(d.city)}</span>` : ''}
             </span>
             ${client.saved ? '<span class="text-[0.75rem] font-medium text-emerald-700">Opgeslagen</span>' : ''}
-            ${docLabel}
-            <svg class="h-4 w-4 text-slate-400 transition-transform ${client.open ? 'rotate-180' : ''}" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
-            </svg>
           </button>
           ${changeBtn}
           ${modeSwitch}
