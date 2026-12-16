@@ -1338,6 +1338,7 @@
       ===================================================================== */
       const client = {
         open: false,
+        tab: 'doc',              // uitgeklapt: 'doc' (dit document) of 'client' (klantgegevens)
         saved: false,
         data: {
           kind: 'company',
@@ -1410,7 +1411,6 @@
       function renderDocFieldsSection() {
         const f = docFields(), x = state.docInfo;
         if (!f) return '';
-        const kindName = x.kind === 'quote' ? 'Deze offerte' : x.kind === 'credit' ? 'Deze creditnota' : 'Deze factuur';
         const field = (key, label, wide, placeholder) => x.concept
           ? `<label class="block ${wide ? 'sm:col-span-2' : ''}">
               <span class="block text-[0.75rem] font-medium text-slate-500 mb-1">${label}</span>
@@ -1422,8 +1422,7 @@
               <span class="block py-1.5 text-[0.875rem] ${f[key] ? 'text-slate-900' : 'text-slate-400'}">${f[key] ? escapeHtml(f[key]) : '—'}</span>
             </div>`;
         return `
-            <div class="border-t border-slate-100 px-4 pt-4 pb-4">
-              <h3 class="mb-3 text-[0.8125rem] font-semibold text-slate-900">${kindName}</h3>
+            <div class="px-4 pt-4 pb-4">
               <div class="grid grid-cols-1 sm:grid-cols-4 gap-x-4 gap-y-3">
                 ${field('subject', 'Omschrijving bovenaan', true, 'Bijv. Huisstijl en drukwerk')}
                 ${field('ref', 'Uw referentie / PO', false, 'Bijv. PO-1234')}
@@ -1513,13 +1512,22 @@
           host.innerHTML = `<div class="relative bg-white rounded-md border border-slate-200/90 shadow-sm">${summary}${pickerHtml}</div>`;
           return;
         }
+        // Uitgeklapt: twee tabs, eerst dit document, dan de klant
+        const x = state.docInfo;
+        const cardTabs = [
+          ...(docFields() ? [['doc', x.kind === 'quote' ? 'Deze offerte' : x.kind === 'credit' ? 'Deze creditnota' : 'Deze factuur']] : []),
+          ['client', 'Klantgegevens'],
+        ];
+        const tab = cardTabs.some(([t]) => t === client.tab) ? client.tab : cardTabs[0][0];
         host.innerHTML = `
           <div class="relative bg-white rounded-md border border-slate-200/90 shadow-sm">
             ${summary}
             ${pickerHtml}
-            ${renderDocFieldsSection()}
-            <div class="border-t border-slate-100 px-4 pt-4 pb-4">
-              <h3 class="mb-3 text-[0.8125rem] font-semibold text-slate-900">Klantgegevens</h3>
+            <div class="flex gap-5 border-b border-t border-slate-100 px-4" role="tablist" aria-label="Gegevens">
+              ${cardTabs.map(([t, label]) => `<button type="button" role="tab" data-card-tab="${t}" aria-selected="${tab === t}" class="-mb-px border-b-2 py-2.5 text-[0.8125rem] font-medium focus:outline-none focus-visible:text-slate-900 ${tab === t ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'}">${label}</button>`).join('')}
+            </div>
+            ${tab === 'doc' ? renderDocFieldsSection() : `
+            <div class="px-4 pt-4 pb-4">
               <div class="grid grid-cols-1 sm:grid-cols-4 gap-x-4 gap-y-3">
                 ${clientField('name', client.draft.kind === 'company' ? 'Bedrijfsnaam' : 'Naam', { wide: true })}
                 ${clientSelect('kind', 'Soort', [['company', 'Bedrijf'], ['person', 'Particulier']])}
@@ -1538,7 +1546,7 @@
                 <button type="button" data-client-cancel class="h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Annuleren</button>
                 <button type="button" data-client-save class="h-9 rounded-md bg-slate-900 px-3 text-[0.875rem] font-medium text-white hover:bg-slate-800">Klant opslaan</button>
               </div>
-            </div>
+            </div>`}
           </div>`;
       }
 
@@ -1567,10 +1575,15 @@
           }
           if (e.target.closest('[data-client-toggle]')) {
             client.open = !client.open;
+            client.tab = 'doc';
             client.saved = false;
             client.draft = client.open ? { ...client.data } : null;
             renderClientCard();
             if (client.open) (host.querySelector('[data-doc-field]') || host.querySelector('[data-client-field="name"]'))?.focus();
+          } else if (e.target.closest('[data-card-tab]')) {
+            client.tab = e.target.closest('[data-card-tab]').dataset.cardTab;
+            renderClientCard();
+            host.querySelector(`[data-card-tab="${client.tab}"]`)?.focus();
           } else if (e.target.closest('[data-client-cancel]')) {
             client.open = false;
             client.draft = null;
