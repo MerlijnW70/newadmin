@@ -688,8 +688,7 @@
     // "Facturen naar": de contactpersonen met de rol Facturen; zonder zo iemand het e-mailadres van de klant zelf (dit veld)
     // company: alleen bij een bedrijf (bij een particulier verborgen in plaats van leeg)
     const FIELDS = [
-      { key: "addr", group: "contact", label: "Adres", special: true }, // alleen bij precies één vestiging
-      { key: "branches", group: "contact", label: "Vestigingen", special: true }, // alleen bij meer dan één vestiging
+      { key: "addr", group: "contact", label: "Adres", special: true }, // adres van de (hoofd)vestiging; overige vestigingen staan op de tab Vestigingen
       { key: "postal", group: "contact", label: "Postadres", type: "text", value: "Postbus 1234, 9700 AA Groningen", emptyText: "Zelfde als adres", placeholder: "Postbus 1234, 9700 AA Groningen", company: true },
       { key: "phone", group: "contact", label: "Telefoon", type: "tel", value: "050 000 1234", call: true },
       { key: "primary", group: "contact", label: "Hoofdcontact", special: true },
@@ -765,8 +764,8 @@
             <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-2">${branchInput(b, "street", "Straat en huisnummer", "sm:col-span-2")}${branchInput(b, "zip", "Postcode")}${branchInput(b, "city", "Plaats")}${branchInput(b, "country", "Land", "sm:col-span-2")}</div>
             <div class="mt-2 flex flex-wrap items-center gap-2">${saveBtn}${cancelBtn}<p data-error class="hidden text-[0.8125rem] text-rose-700"></p></div>
           </form>`);
-      return row(f.label, `${valueBtn("addr", f.label, `<span class="min-w-0 break-words">${esc(b.street)}<br />${esc(b.zip)} ${esc(b.city)}${b.country && b.country !== "Nederland" ? "<br />" + esc(b.country) : ""}</span>`)}
-          <div class="flex gap-x-4 px-2 pb-1"><button type="button" data-copy-addr class="${QUIET_ACTION}">${copied ? "Gekopieerd" : "Kopiëren"}</button><button type="button" data-add-branch class="${QUIET_ACTION}">Vestiging toevoegen</button></div>`);
+      return row(f.label, `${valueBtn("addr", f.label, `<span class="min-w-0 break-words leading-6">${BRANCHES.length > 1 ? `<span class="block text-[0.8125rem] text-slate-500">${esc(b.name)}</span>` : ""}${esc(b.street)}<br /><span class="tabular-nums">${esc(b.zip)}</span> ${esc(b.city)}${b.country && b.country !== "Nederland" ? "<br />" + esc(b.country) : ""}</span>`)}
+          <div class="flex gap-x-4 px-2 pb-1"><button type="button" data-copy-addr class="${QUIET_ACTION}">${copied ? "Gekopieerd" : "Kopiëren"}</button>${BRANCHES.length > 1 ? "" : `<button type="button" data-add-branch class="${QUIET_ACTION}">Vestiging toevoegen</button>`}</div>`);
     }
     function renderPeppol(f) {
       return row(f.label, `<div class="${CELL} flex-wrap gap-x-3 gap-y-1">
@@ -796,7 +795,6 @@
       if (f.key === "peppol") return renderPeppol(f);
       if (f.key === "primary") return renderPrimary(f);
       if (f.key === "email" && invoiceContacts().length) return renderInvoiceTo(f, invoiceContacts());
-      if (f.key === "branches") return row(f.label, `<div class="${CELL}"><button type="button" data-goto-tab="vestigingen" class="text-slate-900 underline decoration-slate-300 underline-offset-2 hover:decoration-slate-600">${BRANCHES.length} vestigingen</button></div>`);
       if (f.readonly) return row(f.label, `<div class="${CELL} ${f.quiet ? "text-slate-500" : "text-slate-900"} tabular-nums"${f.title ? ` title="${f.title}"` : ""}>${esc(f.value)}</div>`);
       // Keuzevelden: de opties als knoppen naast elkaar, één klik slaat op (geen uitklaplijst)
       if (f.type === "select") return row(f.label, `<div role="radiogroup" aria-label="${f.label}" class="flex flex-wrap items-center gap-1.5 px-2 py-1">${f.options.map((o) => `<button type="button" role="radio" aria-checked="${o === f.value}" data-pick="${f.key}" data-value="${esc(o)}" class="h-8 rounded-md border px-2.5 text-[0.8125rem] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${o === f.value ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"}">${esc(o)}</button>`).join("")}${justSaved === f.key ? SAVED_INLINE : ""}</div>`);
@@ -808,12 +806,18 @@
             <p id="edit-error" data-error class="hidden px-2 pt-1 text-[0.8125rem] text-rose-700"></p>`);
       }
       const badge = f.key === "vat" && f.value ? (vatValid(f.value) ? '<span class="shrink-0 text-[0.8125rem] font-medium text-emerald-700" title="Gecontroleerd bij de EU (VIES), 12 dec 2026">Geldig</span>' : '<span class="shrink-0 text-[0.8125rem] font-medium text-amber-700" title="Niet gevonden bij de EU (VIES)">Niet gevonden</span>') : "";
+      // Postadres: net als het adres op twee regels (postbus, dan postcode en plaats)
+      if (f.key === "postal" && f.value && editing !== f.key) {
+        const i = f.value.indexOf(",");
+        const lines = i > 0 ? `${esc(f.value.slice(0, i))}<br />${esc(f.value.slice(i + 1).trim())}` : esc(f.value);
+        return row(f.label, valueBtn(f.key, f.label, `<span class="min-w-0 break-words leading-6">${lines}</span>`));
+      }
       const shown = f.value ? `<span class="min-w-0 break-words ${numeric(f) ? "tabular-nums" : ""}">${esc(display(f))}</span>${badge}` : `<span class="text-slate-400">${f.emptyText || "Toevoegen"}</span>`;
       if (f.call && f.value) return row(f.label, `<div class="flex items-center gap-1"><div class="min-w-0 flex-1">${valueBtn(f.key, f.label, shown)}</div><a href="${telHref(f.value)}" aria-label="Bellen: ${esc(f.value)}" title="Bellen" class="${ICON_LINK}">${PHONE_SVG}</a></div>`);
       return row(f.label, valueBtn(f.key, f.label, shown));
     }
     function renderFields() {
-      const visible = (f) => (f.key !== "addr" || BRANCHES.length === 1) && (f.key !== "branches" || BRANCHES.length > 1) && !(isPerson && f.company);
+      const visible = (f) => !(isPerson && f.company);
       const label = (k, t) => k === "bedrijf" && isPerson ? "Klantgegevens" : t;
       document.getElementById("basis-subtabs").innerHTML = SUBTABS.map(([k, t]) => `<button type="button" role="tab" data-subtab="${k}" aria-selected="${subTab === k}" aria-controls="fields" class="h-8 rounded-md px-3 text-[0.875rem] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${subTab === k ? "bg-slate-100 text-slate-900" : "text-slate-500 hover:bg-slate-50 hover:text-slate-800"}">${label(k, t)}</button>`).join("");
       const fields = subTab === "notitie" ? [FIELDS.find((f) => f.key === "note")] : FIELDS.filter((f) => f.group === subTab && visible(f));
