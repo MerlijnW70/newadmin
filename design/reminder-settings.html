@@ -25,7 +25,7 @@
     <script>if (localStorage.getItem("newadmin.sidebar") === "closed") document.currentScript.parentElement.setAttribute("data-collapsed", "");</script>
     <aside id="sidebar" data-sidebar class="hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-screen border-r border-slate-200 bg-white">
       <div class="h-14 shrink-0 flex items-center gap-2 px-5 border-b border-slate-100 lg:group-data-[collapsed]/frame:justify-center lg:group-data-[collapsed]/frame:px-0">
-        <span class="h-7 w-7 shrink-0 rounded-lg bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
+        <span class="h-7 w-7 shrink-0 rounded-md bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
         <span class="text-[1rem] font-semibold tracking-tight lg:group-data-[collapsed]/frame:sr-only">NewAdmin</span>
       </div>
       <nav class="flex-1 overflow-y-auto px-3 py-4 text-[0.875rem] lg:group-data-[collapsed]/frame:px-2" aria-label="Hoofdnavigatie">
@@ -137,14 +137,14 @@
           <div class="min-w-0 mt-4 lg:mt-0">
         <div class="mb-5 flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Opslaan</button>
+            <button type="button" class="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Opslaan</button>
           </div>
         </div>
 
         <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_22.5rem] gap-4 items-start">
           <div class="min-w-0 space-y-4">
             <!-- Algemeen -->
-            <section aria-labelledby="general-title" class="rounded-xl border border-slate-200 bg-white p-4">
+            <section aria-labelledby="general-title" class="rounded-md border border-slate-200 bg-white p-4">
               <h2 id="general-title" class="text-sm font-semibold">Algemeen</h2>
               <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -166,7 +166,7 @@
               </div>
 
               <!-- Bevestiging (step-up) -->
-              <div id="confirm" hidden class="mt-4 rounded-lg border border-amber-200 bg-amber-50/70 p-3" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-desc">
+              <div id="confirm" hidden class="mt-4 rounded-md border border-amber-200 bg-amber-50/70 p-3" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-desc">
                 <h3 id="confirm-title" class="text-[0.875rem] font-semibold text-amber-900">Automatisch versturen aanzetten?</h3>
                 <p id="confirm-desc" class="mt-1 text-[0.8125rem] text-amber-800">Morgen gaan er <span class="font-semibold tabular-nums">4</span> zonder controle uit.</p>
                 <div class="mt-2 flex flex-wrap items-end gap-2">
@@ -181,7 +181,7 @@
             </section>
 
             <!-- Niveaus -->
-            <section aria-labelledby="levels-title" class="rounded-xl border border-slate-200 bg-white">
+            <section aria-labelledby="levels-title" class="rounded-md border border-slate-200 bg-white">
               <div class="flex items-center justify-between gap-2 px-4 pt-4">
                 <h2 id="levels-title" class="text-sm font-semibold">Niveaus</h2>
                 <button type="button" class="text-[0.8125rem] font-medium text-indigo-700 hover:underline">+ Niveau toevoegen</button>
@@ -200,7 +200,7 @@
                     <div><label for="t1" class="block text-[0.75rem] font-medium text-slate-500">Toon</label><select id="t1" class="mt-0.5 w-full h-8 rounded-md border border-slate-200 bg-white px-2 text-[0.875rem] focus:outline-none focus:border-indigo-500"><option selected>Vriendelijk</option><option>Zakelijk</option><option>Streng</option></select></div>
                   </div>
                   <label for="b1" class="mt-3 block text-[0.75rem] font-medium text-slate-500">Tekst</label>
-                  <textarea id="b1" rows="3" class="mt-0.5 w-full rounded-lg border border-slate-200 px-2.5 py-2 text-[0.8125rem] leading-relaxed focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15">Beste {contactpersoon},
+                  <textarea id="b1" rows="3" class="mt-0.5 w-full rounded-md border border-slate-200 px-2.5 py-2 text-[0.8125rem] leading-relaxed focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15">Beste {contactpersoon},
 
 Wellicht is het aan uw aandacht ontsnapt: factuur {factuurnummer} van {bedrag} stond open tot {vervaldatum}. Wilt u deze binnenkort voldoen?</textarea>
                 </fieldset>
@@ -217,7 +217,7 @@ Wellicht is het aan uw aandacht ontsnapt: factuur {factuurnummer} van {bedrag} s
                     <div><label for="t2" class="block text-[0.75rem] font-medium text-slate-500">Toon</label><select id="t2" class="mt-0.5 w-full h-8 rounded-md border border-slate-200 bg-white px-2 text-[0.875rem] focus:outline-none focus:border-indigo-500"><option>Vriendelijk</option><option selected>Zakelijk</option><option>Streng</option></select></div>
                   </div>
                   <label for="b2" class="mt-3 block text-[0.75rem] font-medium text-slate-500">Tekst</label>
-                  <textarea id="b2" rows="3" class="mt-0.5 w-full rounded-lg border border-slate-200 px-2.5 py-2 text-[0.8125rem] leading-relaxed focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15">Beste {contactpersoon},
+                  <textarea id="b2" rows="3" class="mt-0.5 w-full rounded-md border border-slate-200 px-2.5 py-2 text-[0.8125rem] leading-relaxed focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15">Beste {contactpersoon},
 
 Op {vorige_herinnering} stuurden wij u een herinnering voor factuur {factuurnummer}. Wij hebben {bedrag} nog niet ontvangen. Wilt u dit binnen 7 dagen overmaken?</textarea>
                 </fieldset>
@@ -234,7 +234,7 @@ Op {vorige_herinnering} stuurden wij u een herinnering voor factuur {factuurnumm
                     <div><label for="t3" class="block text-[0.75rem] font-medium text-slate-500">Toon</label><select id="t3" class="mt-0.5 w-full h-8 rounded-md border border-slate-200 bg-white px-2 text-[0.875rem] focus:outline-none focus:border-indigo-500"><option>Vriendelijk</option><option>Zakelijk</option><option selected>Streng</option></select></div>
                   </div>
                   <label for="b3" class="mt-3 block text-[0.75rem] font-medium text-slate-500">Tekst</label>
-                  <textarea id="b3" rows="3" class="mt-0.5 w-full rounded-lg border border-slate-200 px-2.5 py-2 text-[0.8125rem] leading-relaxed focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15">Geachte {contactpersoon},
+                  <textarea id="b3" rows="3" class="mt-0.5 w-full rounded-md border border-slate-200 px-2.5 py-2 text-[0.8125rem] leading-relaxed focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15">Geachte {contactpersoon},
 
 Ondanks eerdere herinneringen staat factuur {factuurnummer} van {bedrag} nog open. Wij verzoeken u dringend dit binnen 14 dagen te voldoen. Daarna kunnen wij wettelijke incassokosten in rekening brengen.</textarea>
                   <span class="mt-2 inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[0.75rem] font-medium text-amber-800">Particulier: termijn min. 14 dagen</span>
@@ -245,7 +245,7 @@ Ondanks eerdere herinneringen staat factuur {factuurnummer} van {bedrag} nog ope
           </div>
 
           <!-- Voorbeeld -->
-          <aside aria-labelledby="pv-title" class="min-w-0 rounded-xl border border-slate-200 bg-white xl:sticky xl:top-20">
+          <aside aria-labelledby="pv-title" class="min-w-0 rounded-md border border-slate-200 bg-white xl:sticky xl:top-20">
             <div class="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
               <h2 id="pv-title" class="text-sm font-semibold">Voorbeeld</h2>
               <span id="pv-badge" class="rounded-full bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-600">1e herinnering</span>

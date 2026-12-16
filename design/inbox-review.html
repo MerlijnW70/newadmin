@@ -25,7 +25,7 @@
     <script>if (localStorage.getItem("newadmin.sidebar") === "closed") document.currentScript.parentElement.setAttribute("data-collapsed", "");</script>
     <aside id="sidebar" data-sidebar class="hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-screen border-r border-slate-200 bg-white">
       <div class="h-14 shrink-0 flex items-center gap-2 px-5 border-b border-slate-100 lg:group-data-[collapsed]/frame:justify-center lg:group-data-[collapsed]/frame:px-0">
-        <span class="h-7 w-7 shrink-0 rounded-lg bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
+        <span class="h-7 w-7 shrink-0 rounded-md bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
         <span class="text-[1rem] font-semibold tracking-tight lg:group-data-[collapsed]/frame:sr-only">NewAdmin</span>
       </div>
       <nav class="flex-1 overflow-y-auto px-3 py-4 text-[0.875rem] lg:group-data-[collapsed]/frame:px-2" aria-label="Hoofdnavigatie">
@@ -131,7 +131,7 @@
           </div>
           <div class="flex items-center gap-1.5">
             <span class="text-[0.75rem] text-slate-400" aria-hidden="true">Voorbeeld</span>
-            <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-[0.75rem]" role="group" aria-label="Demo-weergave">
+            <div class="inline-flex rounded-md bg-slate-200/70 p-0.5 text-[0.75rem]" role="group" aria-label="Demo-weergave">
               <button type="button" data-state="manual" class="state-btn px-2.5 py-1 rounded-md font-medium">Handmatig</button>
               <button type="button" data-state="ai" class="state-btn px-2.5 py-1 rounded-md font-medium">AI-voorstel</button>
             </div>
@@ -139,7 +139,7 @@
         </div>
         <div class="grid gap-6 lg:grid-cols-2 items-start">
           <!-- Documentvoorbeeld -->
-          <section aria-label="Documentvoorbeeld" class="rounded-xl border border-slate-200 bg-slate-100 p-3 sm:p-5 lg:sticky lg:top-20">
+          <section aria-label="Documentvoorbeeld" class="rounded-md border border-slate-200 bg-slate-100 p-3 sm:p-5 lg:sticky lg:top-20">
             <div class="mb-2 flex items-center justify-between text-[0.8125rem] text-slate-500">
               <span>factuur-TZ-88213.pdf · pagina 1 van 2</span>
               <button type="button" class="rounded px-2 py-0.5 hover:bg-white">Pagina 2 →</button>
@@ -169,7 +169,7 @@
 
           <div class="min-w-0 space-y-4">
             <!-- AI-voorstel -->
-            <section id="ai-panel" class="hidden bg-white rounded-xl border border-indigo-200 shadow-sm" aria-labelledby="ai-title">
+            <section id="ai-panel" class="hidden bg-white rounded-md border border-indigo-200 shadow-sm" aria-labelledby="ai-title">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
                 <div class="flex items-center gap-2">
                   <span class="rounded bg-indigo-50 text-indigo-700 text-[0.75rem] font-semibold px-1.5 py-0.5">AI-voorstel</span>
@@ -199,7 +199,7 @@
             </section>
 
             <!-- Velden -->
-            <form class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5" aria-labelledby="fields-title" onsubmit="return false">
+            <form class="bg-white rounded-md border border-slate-200 shadow-sm p-4 sm:p-5" aria-labelledby="fields-title" onsubmit="return false">
               <h2 id="fields-title" class="text-[0.9375rem] font-semibold">Gegevens</h2>
               <div class="mt-4 grid gap-3 sm:grid-cols-2 text-[0.875rem]">
                 <div class="sm:col-span-2"><label for="f-lev" class="block text-[0.8125rem] font-medium text-slate-600">Leverancier</label><input id="f-lev" value="Testleverancier Zuid BV" class="mt-1 w-full h-9 rounded-md border border-slate-200 px-2.5 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" /></div>
@@ -222,11 +222,11 @@
               <div class="mt-5">
                 <h3 class="text-[0.8125rem] font-semibold text-slate-700">Controles</h3>
                 <ul class="mt-2 space-y-1.5 text-[0.875rem]">
-                  <li id="chk-total" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-rose-700"><span class="font-medium">Regels en totaal wijken af</span><dl class="mt-1.5 flex flex-wrap gap-x-8 gap-y-1 tabular-nums"><div><dt class="text-[0.75rem] text-rose-600/80">Regels</dt><dd class="font-medium">€ 918,00</dd></div><div><dt class="text-[0.75rem] text-rose-600/80">Document</dt><dd class="font-medium">€ 1.020,30</dd></div><div><dt class="text-[0.75rem] text-rose-600/80">Verschil</dt><dd class="font-medium">€ 102,30</dd></div></dl></li>
-                  <li class="rounded-lg bg-amber-50 px-3 py-2 text-amber-800">Vervaldatum ontbreekt</li>
-                  <li class="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-700">IBAN-controlecijfer klopt</li>
-                  <li class="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-700">Btw 21% klopt</li>
-                  <li class="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-700">Geen dubbele factuur</li>
+                  <li id="chk-total" class="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-rose-700"><span class="font-medium">Regels en totaal wijken af</span><dl class="mt-1.5 flex flex-wrap gap-x-8 gap-y-1 tabular-nums"><div><dt class="text-[0.75rem] text-rose-600/80">Regels</dt><dd class="font-medium">€ 918,00</dd></div><div><dt class="text-[0.75rem] text-rose-600/80">Document</dt><dd class="font-medium">€ 1.020,30</dd></div><div><dt class="text-[0.75rem] text-rose-600/80">Verschil</dt><dd class="font-medium">€ 102,30</dd></div></dl></li>
+                  <li class="rounded-md bg-amber-50 px-3 py-2 text-amber-800">Vervaldatum ontbreekt</li>
+                  <li class="rounded-md bg-emerald-50 px-3 py-2 text-emerald-700">IBAN-controlecijfer klopt</li>
+                  <li class="rounded-md bg-emerald-50 px-3 py-2 text-emerald-700">Btw 21% klopt</li>
+                  <li class="rounded-md bg-emerald-50 px-3 py-2 text-emerald-700">Geen dubbele factuur</li>
                 </ul>
               </div>
 

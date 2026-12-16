@@ -26,7 +26,7 @@
     <script>if (localStorage.getItem("newadmin.sidebar") === "closed") document.currentScript.parentElement.setAttribute("data-collapsed", "");</script>
     <aside id="sidebar" data-sidebar class="hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-screen border-r border-slate-200 bg-white">
       <div class="h-14 shrink-0 flex items-center gap-2 px-5 border-b border-slate-100 lg:group-data-[collapsed]/frame:justify-center lg:group-data-[collapsed]/frame:px-0">
-        <span class="h-7 w-7 shrink-0 rounded-lg bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
+        <span class="h-7 w-7 shrink-0 rounded-md bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
         <span class="text-[1rem] font-semibold tracking-tight lg:group-data-[collapsed]/frame:sr-only">NewAdmin</span>
       </div>
       <nav class="flex-1 overflow-y-auto px-3 py-4 text-[0.875rem] lg:group-data-[collapsed]/frame:px-2" aria-label="Hoofdnavigatie">
@@ -135,7 +135,7 @@
         </dl>
 
         <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] items-start">
-          <section class="min-w-0 rounded-xl border border-slate-200 bg-white">
+          <section class="min-w-0 rounded-md border border-slate-200 bg-white">
             <div id="channel-tabs" class="flex gap-1 border-b border-slate-200 px-3" role="tablist" aria-label="Verzendkanaal">
               <button type="button" role="tab" data-tab="mail" class="tab-btn px-3 py-3 text-[0.875rem] font-medium border-b-2 -mb-px">E-mail</button>
               <button type="button" role="tab" data-tab="peppol" class="tab-btn px-3 py-3 text-[0.875rem] font-medium border-b-2 -mb-px">Peppol</button>
@@ -174,21 +174,21 @@ Voorbeeld Studio</textarea>
               <div>
                 <span class="block text-[0.8125rem] font-medium text-slate-700">Bijlagen</span>
                 <ul class="mt-1.5 flex flex-wrap gap-2">
-                  <li class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[0.8125rem]"><span class="rounded bg-rose-50 text-rose-700 text-[0.75rem] font-semibold px-1">PDF</span><span data-attachment="pdf">F-2026-0012.pdf</span> <span class="text-slate-400 tabular-nums">84 kB</span><button type="button" class="text-slate-400 hover:text-rose-600" aria-label="PDF-bijlage verwijderen">×</button></li>
-                  <li data-ubl-attachment class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[0.8125rem]"><span class="rounded bg-indigo-50 text-indigo-700 text-[0.75rem] font-semibold px-1">UBL</span><span data-attachment="xml">F-2026-0012.xml</span> <span class="text-slate-400 tabular-nums">12 kB</span><button type="button" class="text-slate-400 hover:text-rose-600" aria-label="UBL-bijlage verwijderen">×</button></li>
+                  <li class="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[0.8125rem]"><span class="rounded bg-rose-50 text-rose-700 text-[0.75rem] font-semibold px-1">PDF</span><span data-attachment="pdf">F-2026-0012.pdf</span> <span class="text-slate-400 tabular-nums">84 kB</span><button type="button" class="text-slate-400 hover:text-rose-600" aria-label="PDF-bijlage verwijderen">×</button></li>
+                  <li data-ubl-attachment class="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[0.8125rem]"><span class="rounded bg-indigo-50 text-indigo-700 text-[0.75rem] font-semibold px-1">UBL</span><span data-attachment="xml">F-2026-0012.xml</span> <span class="text-slate-400 tabular-nums">12 kB</span><button type="button" class="text-slate-400 hover:text-rose-600" aria-label="UBL-bijlage verwijderen">×</button></li>
                 </ul>
               </div>
               <label class="flex items-center gap-2 text-[0.875rem] text-slate-600"><input type="checkbox" checked class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" /> Kopie naar mijzelf</label>
               <p class="pt-2 border-t border-slate-100 text-[0.8125rem] text-slate-500">Versturen is definitief.</p>
               <div class="flex justify-end gap-2">
                 <a href="document.html" class="h-9 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Annuleren</a>
-                <button type="submit" id="mail-send" class="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">E-mail versturen</button>
+                <button type="submit" id="mail-send" class="inline-flex h-9 items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">E-mail versturen</button>
               </div>
             </form>
 
             <!-- Peppol -->
             <div data-panel="peppol" role="tabpanel" class="hidden p-4 sm:p-5 space-y-4 text-[0.875rem]">
-              <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-xs" role="group" aria-label="Voorbeeld opzoekresultaat">
+              <div class="inline-flex rounded-md bg-slate-200/70 p-0.5 text-xs" role="group" aria-label="Voorbeeld opzoekresultaat">
                 <button type="button" data-found="yes" class="found-btn px-2.5 py-1 rounded-md font-medium">Gevonden</button>
                 <button type="button" data-found="no" class="found-btn px-2.5 py-1 rounded-md font-medium">Niet gevonden</button>
               </div>
@@ -199,16 +199,16 @@ Voorbeeld Studio</textarea>
                   <button type="button" class="h-9 shrink-0 rounded-md border border-slate-200 bg-white px-3 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50">Opnieuw opzoeken</button>
                 </div>
               </div>
-              <div data-found-panel="yes" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-emerald-800" role="status">
+              <div data-found-panel="yes" class="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-emerald-800" role="status">
                 <div class="font-medium">Ontvanger gevonden</div>
                 <div class="text-[0.8125rem]">Testbedrijf Noord BV · UBL</div>
               </div>
-              <div data-found-panel="no" class="hidden rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-amber-800" role="status">
+              <div data-found-panel="no" class="hidden rounded-md border border-amber-200 bg-amber-50 px-3 py-2.5 text-amber-800" role="status">
                 <div class="font-medium">Niet gevonden</div>
               </div>
               <div class="flex justify-end gap-2">
                 <button type="button" data-tab-go="mail" class="h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Toch per e-mail</button>
-                <button type="button" id="p-send" onclick="backToDocument(null, { text: 'Via Peppol verstuurd' })" class="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 disabled:opacity-40 disabled:cursor-not-allowed">Via Peppol versturen</button>
+                <button type="button" id="p-send" onclick="backToDocument(null, { text: 'Via Peppol verstuurd' })" class="inline-flex h-9 items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 disabled:opacity-40 disabled:cursor-not-allowed">Via Peppol versturen</button>
               </div>
               <div class="pt-4 border-t border-slate-100">
                 <h2 class="text-[0.8125rem] font-semibold text-slate-700">Bezorgstatus</h2>
@@ -224,20 +224,20 @@ Voorbeeld Studio</textarea>
 
           <!-- Verzendlog -->
           <aside class="min-w-0">
-            <section class="rounded-xl border border-slate-200 bg-white p-5" aria-labelledby="log-title">
+            <section class="rounded-md border border-slate-200 bg-white p-5" aria-labelledby="log-title">
               <h2 id="log-title" class="text-sm font-semibold">Verzendlog</h2>
               <ol class="mt-3 space-y-3 text-[0.875rem]">
-                <li class="rounded-lg border border-slate-100 px-3 py-2.5">
+                <li class="rounded-md border border-slate-100 px-3 py-2.5">
                   <div class="flex items-center justify-between gap-2"><span class="font-medium">E-mail · poging 1</span><span class="rounded-full bg-rose-50 text-rose-700 px-2 py-0.5 text-[0.75rem] font-medium">Niet afgeleverd</span></div>
                   <div class="mt-0.5 text-[0.8125rem] text-slate-500">info@example.com · 2 nov, 14:20</div>
                   <div class="text-[0.8125rem] text-rose-600">Mailbox bestaat niet</div>
                 </li>
-                <li class="rounded-lg border border-slate-100 px-3 py-2.5">
+                <li class="rounded-md border border-slate-100 px-3 py-2.5">
                   <div class="flex items-center justify-between gap-2"><span class="font-medium">E-mail · poging 2</span><span class="rounded-full bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[0.75rem] font-medium">Afgeleverd</span></div>
                   <div class="mt-0.5 text-[0.8125rem] text-slate-500">facturen@example.com · 2 nov, 15:05</div>
                   <div class="text-[0.8125rem] text-slate-500">Geopend 3 nov, 08:41</div>
                 </li>
-                <li class="rounded-lg border border-slate-100 px-3 py-2.5">
+                <li class="rounded-md border border-slate-100 px-3 py-2.5">
                   <div class="flex items-center justify-between gap-2"><span class="font-medium">Peppol · poging 1</span><span class="rounded-full bg-amber-50 text-amber-700 px-2 py-0.5 text-[0.75rem] font-medium">Onderweg</span></div>
                   <div class="mt-0.5 text-[0.8125rem] text-slate-500">0106:12345678 · 14 dec, 10:02</div>
                 </li>

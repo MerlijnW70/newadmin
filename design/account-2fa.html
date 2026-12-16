@@ -25,7 +25,7 @@
     <script>if (localStorage.getItem("newadmin.sidebar") === "closed") document.currentScript.parentElement.setAttribute("data-collapsed", "");</script>
     <aside id="sidebar" data-sidebar class="hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-screen border-r border-slate-200 bg-white">
       <div class="h-14 shrink-0 flex items-center gap-2 px-5 border-b border-slate-100 lg:group-data-[collapsed]/frame:justify-center lg:group-data-[collapsed]/frame:px-0">
-        <span class="h-7 w-7 shrink-0 rounded-lg bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
+        <span class="h-7 w-7 shrink-0 rounded-md bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
         <span class="text-[1rem] font-semibold tracking-tight lg:group-data-[collapsed]/frame:sr-only">NewAdmin</span>
       </div>
       <nav class="flex-1 overflow-y-auto px-3 py-4 text-[0.875rem] lg:group-data-[collapsed]/frame:px-2" aria-label="Hoofdnavigatie">
@@ -131,19 +131,19 @@
             <a href="account-passkeys.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Passkeys</a>
           </nav>
           <div class="min-w-0 mt-4 lg:mt-0 space-y-6">
-            <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-xs" role="group" aria-label="Voorbeeldweergave">
+            <div class="inline-flex rounded-md bg-slate-200/70 p-0.5 text-xs" role="group" aria-label="Voorbeeldweergave">
               <button type="button" data-state="setup" class="state-btn px-2.5 py-1 rounded-md font-medium">Instellen</button>
               <button type="button" data-state="codes" class="state-btn px-2.5 py-1 rounded-md font-medium">Herstelcodes</button>
               <button type="button" data-state="on" class="state-btn px-2.5 py-1 rounded-md font-medium">Ingeschakeld</button>
             </div>
 
-            <section data-view="setup" class="bg-white rounded-xl border border-slate-200 shadow-sm">
+            <section data-view="setup" class="bg-white rounded-md border border-slate-200 shadow-sm">
               <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                 <h2 class="text-[0.9375rem] font-semibold">Authenticator-app koppelen</h2>
                 <span class="rounded-full bg-amber-50 px-2 py-0.5 text-[0.75rem] font-medium text-amber-800">Uitgeschakeld</span>
               </div>
               <div class="p-5 grid gap-6 md:grid-cols-[11.25rem_minmax(0,1fr)]">
-                <div class="h-[11.25rem] w-[11.25rem] rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 flex items-center justify-center text-[0.8125rem] text-slate-400" role="img" aria-label="QR-code om te scannen">QR-code</div>
+                <div class="h-[11.25rem] w-[11.25rem] rounded-md border-2 border-dashed border-slate-200 bg-slate-50 flex items-center justify-center text-[0.8125rem] text-slate-400" role="img" aria-label="QR-code om te scannen">QR-code</div>
                 <div class="space-y-4 min-w-0">
                   <div>
                     <div class="text-[0.875rem] font-semibold text-slate-900">1. Scan de QR-code</div>
@@ -164,13 +164,13 @@
               </div>
             </section>
 
-            <section data-view="codes" class="bg-white rounded-xl border border-slate-200 shadow-sm" hidden>
+            <section data-view="codes" class="bg-white rounded-md border border-slate-200 shadow-sm" hidden>
               <div class="px-5 py-4 border-b border-slate-100"><h2 class="text-[0.9375rem] font-semibold">Herstelcodes</h2></div>
               <div class="p-5 space-y-4">
-                <div class="rounded-lg border border-amber-200/80 bg-amber-50/60 px-3 py-2.5 text-[0.8125rem] text-amber-800">
+                <div class="rounded-md border border-amber-200/80 bg-amber-50/60 px-3 py-2.5 text-[0.8125rem] text-amber-800">
                   Eenmalig zichtbaar
                 </div>
-                <ul class="grid grid-cols-2 sm:grid-cols-5 gap-2 rounded-xl bg-slate-50 border border-slate-200 p-3 font-mono text-[0.875rem] tabular-nums text-slate-800" aria-label="Herstelcodes">
+                <ul class="grid grid-cols-2 sm:grid-cols-5 gap-2 rounded-md bg-slate-50 border border-slate-200 p-3 font-mono text-[0.875rem] tabular-nums text-slate-800" aria-label="Herstelcodes">
                     <li class="rounded-md bg-white border border-slate-200 px-2 py-1.5 text-center">7F3K-92QD</li>
                     <li class="rounded-md bg-white border border-slate-200 px-2 py-1.5 text-center">M8RT-4XLA</li>
                     <li class="rounded-md bg-white border border-slate-200 px-2 py-1.5 text-center">Q2VN-H7WE</li>
@@ -194,7 +194,7 @@
               </div>
             </section>
 
-            <section data-view="on" class="bg-white rounded-xl border border-slate-200 shadow-sm" hidden>
+            <section data-view="on" class="bg-white rounded-md border border-slate-200 shadow-sm" hidden>
               <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                 <h2 class="text-[0.9375rem] font-semibold">Tweestapsverificatie</h2>
                 <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[0.75rem] font-medium text-emerald-700">Ingeschakeld</span>

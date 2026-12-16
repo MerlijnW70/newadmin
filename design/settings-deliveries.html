@@ -25,7 +25,7 @@
     <script>if (localStorage.getItem("newadmin.sidebar") === "closed") document.currentScript.parentElement.setAttribute("data-collapsed", "");</script>
     <aside id="sidebar" data-sidebar class="hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-screen border-r border-slate-200 bg-white">
       <div class="h-14 shrink-0 flex items-center gap-2 px-5 border-b border-slate-100 lg:group-data-[collapsed]/frame:justify-center lg:group-data-[collapsed]/frame:px-0">
-        <span class="h-7 w-7 shrink-0 rounded-lg bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
+        <span class="h-7 w-7 shrink-0 rounded-md bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
         <span class="text-[1rem] font-semibold tracking-tight lg:group-data-[collapsed]/frame:sr-only">NewAdmin</span>
       </div>
       <nav class="flex-1 overflow-y-auto px-3 py-4 text-[0.875rem] lg:group-data-[collapsed]/frame:px-2" aria-label="Hoofdnavigatie">
@@ -136,13 +136,13 @@
           </nav>
           <div class="min-w-0 mt-4 lg:mt-0 space-y-6">
             <div class="grid grid-cols-3 gap-3">
-              <div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3"><div class="text-[0.8125rem] text-slate-500">Afgeleverd (7 dagen)</div><div class="mt-0.5 text-[1.25rem] font-semibold tabular-nums">21</div></div>
-              <div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3"><div class="text-[0.8125rem] text-slate-500">Mislukt</div><div class="mt-0.5 text-[1.25rem] font-semibold tabular-nums text-rose-600">2</div></div>
-              <div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3"><div class="text-[0.8125rem] text-slate-500">Wacht op poging</div><div class="mt-0.5 text-[1.25rem] font-semibold tabular-nums text-amber-700">2</div></div>
+              <div class="bg-white rounded-md border border-slate-200 shadow-sm px-4 py-3"><div class="text-[0.8125rem] text-slate-500">Afgeleverd (7 dagen)</div><div class="mt-0.5 text-[1.25rem] font-semibold tabular-nums">21</div></div>
+              <div class="bg-white rounded-md border border-slate-200 shadow-sm px-4 py-3"><div class="text-[0.8125rem] text-slate-500">Mislukt</div><div class="mt-0.5 text-[1.25rem] font-semibold tabular-nums text-rose-600">2</div></div>
+              <div class="bg-white rounded-md border border-slate-200 shadow-sm px-4 py-3"><div class="text-[0.8125rem] text-slate-500">Wacht op poging</div><div class="mt-0.5 text-[1.25rem] font-semibold tabular-nums text-amber-700">2</div></div>
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-xs" role="group" aria-label="Status">
+              <div class="inline-flex rounded-md bg-slate-200/70 p-0.5 text-xs" role="group" aria-label="Status">
                 <button type="button" aria-pressed="true" class="px-2.5 py-1 rounded-md font-medium bg-white text-slate-900 shadow-sm">Alle</button>
                 <button type="button" aria-pressed="false" class="px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-800">Mislukt</button>
                 <button type="button" aria-pressed="false" class="px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-800">Wacht</button>
@@ -154,7 +154,7 @@
               </div>
             </div>
 
-            <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <section class="bg-white rounded-md border border-slate-200 shadow-sm overflow-hidden">
               <div class="overflow-x-auto">
                 <table class="w-full min-w-[51.25rem] text-[0.875rem]">
                   <thead class="bg-slate-50/80 border-b border-slate-200/80">

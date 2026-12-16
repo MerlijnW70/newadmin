@@ -25,7 +25,7 @@
     <script>if (localStorage.getItem("newadmin.sidebar") === "closed") document.currentScript.parentElement.setAttribute("data-collapsed", "");</script>
     <aside id="sidebar" data-sidebar class="hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-screen border-r border-slate-200 bg-white">
       <div class="h-14 shrink-0 flex items-center gap-2 px-5 border-b border-slate-100 lg:group-data-[collapsed]/frame:justify-center lg:group-data-[collapsed]/frame:px-0">
-        <span class="h-7 w-7 shrink-0 rounded-lg bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
+        <span class="h-7 w-7 shrink-0 rounded-md bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
         <span class="text-[1rem] font-semibold tracking-tight lg:group-data-[collapsed]/frame:sr-only">NewAdmin</span>
       </div>
       <nav class="flex-1 overflow-y-auto px-3 py-4 text-[0.875rem] lg:group-data-[collapsed]/frame:px-2" aria-label="Hoofdnavigatie">
@@ -135,19 +135,19 @@
             <a href="ai-settings.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Assistent</a>
           </nav>
           <div class="min-w-0 mt-4 lg:mt-0 space-y-6">
-            <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-xs" role="group" aria-label="Documentsoort">
+            <div class="inline-flex rounded-md bg-slate-200/70 p-0.5 text-xs" role="group" aria-label="Documentsoort">
               <button type="button" data-kind="F" aria-pressed="true" class="kind-btn px-3 py-1 rounded-md font-medium">Facturen</button>
               <button type="button" data-kind="O" aria-pressed="false" class="kind-btn px-3 py-1 rounded-md font-medium">Offertes</button>
             </div>
 
-            <section class="bg-white rounded-xl border border-slate-200 shadow-sm">
+            <section class="bg-white rounded-md border border-slate-200 shadow-sm">
               <div class="px-5 py-4 border-b border-slate-100">
                 <h2 class="text-[0.9375rem] font-semibold">Nummerschema</h2>
               </div>
               <fieldset class="p-5">
                 <legend class="sr-only">Nummerschema</legend>
                 <div class="grid gap-3 sm:grid-cols-2">
-                <label class="cursor-pointer rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-300 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60 has-[:checked]:ring-1 has-[:checked]:ring-indigo-600/20 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500/40">
+                <label class="cursor-pointer rounded-md border border-slate-200 bg-white p-4 hover:border-slate-300 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60 has-[:checked]:ring-1 has-[:checked]:ring-indigo-600/20 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500/40">
                   <input type="radio" name="scheme" value="s1" class="sr-only" checked />
                   <span class="flex items-center justify-between gap-2">
                     <span class="text-[0.875rem] font-semibold text-slate-900">Voorvoegsel, jaar en volgnummer</span>
@@ -155,21 +155,21 @@
                   </span>
                   <span data-example="s1" class="mt-2 block text-[1rem] font-semibold tabular-nums text-indigo-700">F-2026-0001</span>
                 </label>
-                <label class="cursor-pointer rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-300 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60 has-[:checked]:ring-1 has-[:checked]:ring-indigo-600/20 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500/40">
+                <label class="cursor-pointer rounded-md border border-slate-200 bg-white p-4 hover:border-slate-300 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60 has-[:checked]:ring-1 has-[:checked]:ring-indigo-600/20 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500/40">
                   <input type="radio" name="scheme" value="s2" class="sr-only" />
                   <span class="flex items-center justify-between gap-2">
                     <span class="text-[0.875rem] font-semibold text-slate-900">Jaar en volgnummer</span>
                   </span>
                   <span data-example="s2" class="mt-2 block text-[1rem] font-semibold tabular-nums text-indigo-700">2026-0001</span>
                 </label>
-                <label class="cursor-pointer rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-300 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60 has-[:checked]:ring-1 has-[:checked]:ring-indigo-600/20 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500/40">
+                <label class="cursor-pointer rounded-md border border-slate-200 bg-white p-4 hover:border-slate-300 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60 has-[:checked]:ring-1 has-[:checked]:ring-indigo-600/20 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500/40">
                   <input type="radio" name="scheme" value="s3" class="sr-only" />
                   <span class="flex items-center justify-between gap-2">
                     <span class="text-[0.875rem] font-semibold text-slate-900">Kort jaar en volgnummer</span>
                   </span>
                   <span data-example="s3" class="mt-2 block text-[1rem] font-semibold tabular-nums text-indigo-700">26-001</span>
                 </label>
-                <label class="cursor-pointer rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-300 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60 has-[:checked]:ring-1 has-[:checked]:ring-indigo-600/20 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500/40">
+                <label class="cursor-pointer rounded-md border border-slate-200 bg-white p-4 hover:border-slate-300 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60 has-[:checked]:ring-1 has-[:checked]:ring-indigo-600/20 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500/40">
                   <input type="radio" name="scheme" value="s4" class="sr-only" />
                   <span class="flex items-center justify-between gap-2">
                     <span class="text-[0.875rem] font-semibold text-slate-900">Doorlopend</span>
@@ -180,7 +180,7 @@
               </fieldset>
             </section>
 
-            <section class="bg-white rounded-xl border border-slate-200 shadow-sm">
+            <section class="bg-white rounded-md border border-slate-200 shadow-sm">
               <div class="px-5 py-4 border-b border-slate-100">
                 <h2 class="text-[0.9375rem] font-semibold">Volgend nummer</h2>
               </div>
@@ -189,9 +189,9 @@
                   <label for="next" class="block text-[0.8125rem] font-medium text-slate-700">Volgnummer</label>
                   <input id="next" type="number" min="1" value="42" aria-describedby="next-hint" class="mt-1 w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 tabular-nums sm:max-w-[10rem]" />
                   <p id="next-hint" class="mt-1 text-[0.8125rem] text-slate-500">Laatst gebruikt: <span id="last" class="font-medium tabular-nums text-slate-700">F-2026-0041</span></p>
-                  <p id="next-warn" hidden class="mt-2 rounded-lg border border-amber-200/80 bg-amber-50/60 px-3 py-2 text-[0.8125rem] text-amber-800">Al gebruikt · minimaal <span id="min" class="font-medium tabular-nums">42</span></p>
+                  <p id="next-warn" hidden class="mt-2 rounded-md border border-amber-200/80 bg-amber-50/60 px-3 py-2 text-[0.8125rem] text-amber-800">Al gebruikt · minimaal <span id="min" class="font-medium tabular-nums">42</span></p>
                 </div>
-                <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-4">
+                <div class="rounded-md border border-slate-200 bg-slate-50/80 p-4">
                   <div class="text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400">Voorbeeld</div>
                   <div class="mt-1 text-[0.8125rem] text-slate-500"><span id="kind-label">Volgende factuur</span></div>
                   <div id="preview" aria-live="polite" class="mt-0.5 text-[1.375rem] font-semibold tracking-tight tabular-nums text-slate-900">F-2026-0042</div>

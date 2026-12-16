@@ -25,7 +25,7 @@
     <script>if (localStorage.getItem("newadmin.sidebar") === "closed") document.currentScript.parentElement.setAttribute("data-collapsed", "");</script>
     <aside id="sidebar" data-sidebar class="hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-screen border-r border-slate-200 bg-white">
       <div class="h-14 shrink-0 flex items-center gap-2 px-5 border-b border-slate-100 lg:group-data-[collapsed]/frame:justify-center lg:group-data-[collapsed]/frame:px-0">
-        <span class="h-7 w-7 shrink-0 rounded-lg bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
+        <span class="h-7 w-7 shrink-0 rounded-md bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
         <span class="text-[1rem] font-semibold tracking-tight lg:group-data-[collapsed]/frame:sr-only">NewAdmin</span>
       </div>
       <nav class="flex-1 overflow-y-auto px-3 py-4 text-[0.875rem] lg:group-data-[collapsed]/frame:px-2" aria-label="Hoofdnavigatie">
@@ -123,7 +123,7 @@
 
         <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] items-start">
           <!-- Werklijst -->
-          <section aria-labelledby="todo-title" class="min-w-0 rounded-xl border border-slate-200 bg-white">
+          <section aria-labelledby="todo-title" class="min-w-0 rounded-md border border-slate-200 bg-white">
             <h2 id="todo-title" class="sr-only">Te doen</h2>
 
             <!-- AI-voorstellen -->
@@ -226,7 +226,7 @@
 
             <!-- Mislukte bezorging -->
             <div class="border-t border-slate-100 px-4 sm:px-5 pt-4 pb-1 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Bezorging mislukt · 1</div>
-            <div class="m-3 sm:mx-4 rounded-lg border border-rose-200 bg-rose-50/60 px-3 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
+            <div class="m-3 sm:mx-4 rounded-md border border-rose-200 bg-rose-50/60 px-3 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
               <div class="min-w-0 flex-1">
                 <div class="text-[0.875rem] font-medium text-rose-800">F-2026-0013 niet afgeleverd bij info@example.com</div>
                 <div class="mt-0.5 text-[0.8125rem] text-rose-700">Mailbox bestaat niet · 13 dec, 09:14</div>
@@ -240,18 +240,18 @@
 
           <!-- Openstaand -->
           <aside class="min-w-0 space-y-4" aria-labelledby="recv-title">
-            <div class="rounded-xl border border-slate-200 bg-white p-5">
+            <div class="rounded-md border border-slate-200 bg-white p-5">
               <div class="flex items-center justify-between">
                 <h2 id="recv-title" class="text-sm font-semibold text-slate-900">Openstaand</h2>
                 <a href="documents.html?soort=facturen&amp;filter=te-laat" class="text-[0.8125rem] font-medium text-indigo-600 hover:text-indigo-800">Alles bekijken</a>
               </div>
               <dl class="mt-4 grid grid-cols-2 gap-3">
-                <div class="rounded-lg bg-slate-50 px-3 py-2.5">
+                <div class="rounded-md bg-slate-50 px-3 py-2.5">
                   <dt class="text-[0.75rem] font-medium text-slate-500">Totaal open</dt>
                   <dd class="mt-0.5 text-[1rem] font-semibold tabular-nums text-slate-900">€ 14.380,50</dd>
                   <dd class="text-[0.75rem] text-slate-500">9 facturen</dd>
                 </div>
-                <div class="rounded-lg bg-rose-50 px-3 py-2.5">
+                <div class="rounded-md bg-rose-50 px-3 py-2.5">
                   <dt class="text-[0.75rem] font-medium text-rose-700">Te laat</dt>
                   <dd class="mt-0.5 text-[1rem] font-semibold tabular-nums text-rose-700">€ 4.126,80</dd>
                   <dd class="text-[0.75rem] text-rose-600">3 facturen</dd>

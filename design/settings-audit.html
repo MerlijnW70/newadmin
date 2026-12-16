@@ -25,7 +25,7 @@
     <script>if (localStorage.getItem("newadmin.sidebar") === "closed") document.currentScript.parentElement.setAttribute("data-collapsed", "");</script>
     <aside id="sidebar" data-sidebar class="hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-screen border-r border-slate-200 bg-white">
       <div class="h-14 shrink-0 flex items-center gap-2 px-5 border-b border-slate-100 lg:group-data-[collapsed]/frame:justify-center lg:group-data-[collapsed]/frame:px-0">
-        <span class="h-7 w-7 shrink-0 rounded-lg bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
+        <span class="h-7 w-7 shrink-0 rounded-md bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
         <span class="text-[1rem] font-semibold tracking-tight lg:group-data-[collapsed]/frame:sr-only">NewAdmin</span>
       </div>
       <nav class="flex-1 overflow-y-auto px-3 py-4 text-[0.875rem] lg:group-data-[collapsed]/frame:px-2" aria-label="Hoofdnavigatie">
@@ -126,7 +126,7 @@
         <div class="mb-5 flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
           <div class="flex flex-wrap items-center gap-2">
             <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-600">Alleen-lezen</span>
-            <button type="button" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Exporteren (CSV)</button>
+            <button type="button" class="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Exporteren (CSV)</button>
           </div>
         </div>
         <div class="lg:grid lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-8">
@@ -141,7 +141,7 @@
             <a href="ai-settings.html" class="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-slate-600 hover:bg-white hover:text-slate-900">Assistent</a>
           </nav>
           <div class="min-w-0 mt-4 lg:mt-0 space-y-6">
-            <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+            <section class="bg-white rounded-md border border-slate-200 shadow-sm p-5">
               <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <div>
                   <label for="f-who" class="block text-[0.8125rem] font-medium text-slate-700">Wie</label>
@@ -170,7 +170,7 @@
               </div>
             </section>
 
-            <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <section class="bg-white rounded-md border border-slate-200 shadow-sm overflow-hidden">
               <div class="hidden sm:grid grid-cols-[6rem_11.875rem_minmax(0,1fr)_minmax(0,1fr)_1.25rem] gap-x-4 px-5 py-2.5 bg-slate-50/80 border-b border-slate-200/80 text-[0.75rem] font-semibold uppercase tracking-wider text-slate-400" aria-hidden="true">
                 <span>Tijd</span><span>Wie</span><span>Actie</span><span>Onderwerp</span><span></span>
               </div>
@@ -184,7 +184,7 @@
                       <span class="truncate text-slate-600 tabular-nums">Organisatie</span>
                       <span class="hidden sm:block text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">›</span>
                     </summary>
-                    <dl class="mx-5 mb-3 grid grid-cols-[6.875rem_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-[0.8125rem]"><dt class="text-slate-500">Veld</dt><dd class="text-slate-800 tabular-nums">IBAN</dd><dt class="text-slate-500">Nieuw</dt><dd class="text-slate-800 tabular-nums">BE68 5390 0754 7034</dd><dt class="text-slate-500">Bevestigd met</dt><dd class="text-slate-800 tabular-nums">Tweestapsverificatie</dd><dt class="text-slate-500">IP-adres</dt><dd class="text-slate-800 tabular-nums">192.0.2.14</dd></dl>
+                    <dl class="mx-5 mb-3 grid grid-cols-[6.875rem_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-md bg-slate-50 px-3 py-2.5 text-[0.8125rem]"><dt class="text-slate-500">Veld</dt><dd class="text-slate-800 tabular-nums">IBAN</dd><dt class="text-slate-500">Nieuw</dt><dd class="text-slate-800 tabular-nums">BE68 5390 0754 7034</dd><dt class="text-slate-500">Bevestigd met</dt><dd class="text-slate-800 tabular-nums">Tweestapsverificatie</dd><dt class="text-slate-500">IP-adres</dt><dd class="text-slate-800 tabular-nums">192.0.2.14</dd></dl>
                   </details>
                 </li>
                 <li>
@@ -196,7 +196,7 @@
                       <span class="truncate text-slate-600 tabular-nums">F-2026-0042</span>
                       <span class="hidden sm:block text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">›</span>
                     </summary>
-                    <dl class="mx-5 mb-3 grid grid-cols-[6.875rem_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-[0.8125rem]"><dt class="text-slate-500">Bron</dt><dd class="text-slate-800 tabular-nums">Chatgesprek</dd><dt class="text-slate-500">Status</dt><dd class="text-slate-800 tabular-nums">Wacht op goedkeuring</dd><dt class="text-slate-500">Bedrag</dt><dd class="text-slate-800 tabular-nums">€ 2.420,00 incl. btw</dd></dl>
+                    <dl class="mx-5 mb-3 grid grid-cols-[6.875rem_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-md bg-slate-50 px-3 py-2.5 text-[0.8125rem]"><dt class="text-slate-500">Bron</dt><dd class="text-slate-800 tabular-nums">Chatgesprek</dd><dt class="text-slate-500">Status</dt><dd class="text-slate-800 tabular-nums">Wacht op goedkeuring</dd><dt class="text-slate-500">Bedrag</dt><dd class="text-slate-800 tabular-nums">€ 2.420,00 incl. btw</dd></dl>
                   </details>
                 </li>
                 <li>
@@ -208,7 +208,7 @@
                       <span class="truncate text-slate-600 tabular-nums">F-2026-0038</span>
                       <span class="hidden sm:block text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">›</span>
                     </summary>
-                    <dl class="mx-5 mb-3 grid grid-cols-[6.875rem_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-[0.8125rem]"><dt class="text-slate-500">Bedrag</dt><dd class="text-slate-800 tabular-nums">€ 1.210,00</dd><dt class="text-slate-500">Zekerheid</dt><dd class="text-slate-800 tabular-nums">98%</dd><dt class="text-slate-500">Regel</dt><dd class="text-slate-800 tabular-nums">Bedrag en kenmerk komen overeen</dd></dl>
+                    <dl class="mx-5 mb-3 grid grid-cols-[6.875rem_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-md bg-slate-50 px-3 py-2.5 text-[0.8125rem]"><dt class="text-slate-500">Bedrag</dt><dd class="text-slate-800 tabular-nums">€ 1.210,00</dd><dt class="text-slate-500">Zekerheid</dt><dd class="text-slate-800 tabular-nums">98%</dd><dt class="text-slate-500">Regel</dt><dd class="text-slate-800 tabular-nums">Bedrag en kenmerk komen overeen</dd></dl>
                   </details>
                 </li>
                 <li>
@@ -220,7 +220,7 @@
                       <span class="truncate text-slate-600 tabular-nums">F-2026-0041</span>
                       <span class="hidden sm:block text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">›</span>
                     </summary>
-                    <dl class="mx-5 mb-3 grid grid-cols-[6.875rem_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-[0.8125rem]"><dt class="text-slate-500">Kanaal</dt><dd class="text-slate-800 tabular-nums">E-mail</dd><dt class="text-slate-500">Aan</dt><dd class="text-slate-800 tabular-nums">administratie@example.com</dd></dl>
+                    <dl class="mx-5 mb-3 grid grid-cols-[6.875rem_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-md bg-slate-50 px-3 py-2.5 text-[0.8125rem]"><dt class="text-slate-500">Kanaal</dt><dd class="text-slate-800 tabular-nums">E-mail</dd><dt class="text-slate-500">Aan</dt><dd class="text-slate-800 tabular-nums">administratie@example.com</dd></dl>
                   </details>
                 </li>
                 <li>
@@ -232,7 +232,7 @@
                       <span class="truncate text-slate-600 tabular-nums">Atelier Noord</span>
                       <span class="hidden sm:block text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">›</span>
                     </summary>
-                    <dl class="mx-5 mb-3 grid grid-cols-[6.875rem_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-[0.8125rem]"><dt class="text-slate-500">Betaaltermijn</dt><dd class="text-slate-800 tabular-nums">14 dagen → 30 dagen</dd><dt class="text-slate-500">Taal</dt><dd class="text-slate-800 tabular-nums">Nederlands → Engels</dd></dl>
+                    <dl class="mx-5 mb-3 grid grid-cols-[6.875rem_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-md bg-slate-50 px-3 py-2.5 text-[0.8125rem]"><dt class="text-slate-500">Betaaltermijn</dt><dd class="text-slate-800 tabular-nums">14 dagen → 30 dagen</dd><dt class="text-slate-500">Taal</dt><dd class="text-slate-800 tabular-nums">Nederlands → Engels</dd></dl>
                   </details>
                 </li>
                 <li>
@@ -244,7 +244,7 @@
                       <span class="truncate text-slate-600 tabular-nums">lisa@example.com</span>
                       <span class="hidden sm:block text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">›</span>
                     </summary>
-                    <dl class="mx-5 mb-3 grid grid-cols-[6.875rem_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-[0.8125rem]"><dt class="text-slate-500">Rol</dt><dd class="text-slate-800 tabular-nums">Boekhouder</dd><dt class="text-slate-500">Geldig tot</dt><dd class="text-slate-800 tabular-nums">19 dec. 2026</dd></dl>
+                    <dl class="mx-5 mb-3 grid grid-cols-[6.875rem_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-md bg-slate-50 px-3 py-2.5 text-[0.8125rem]"><dt class="text-slate-500">Rol</dt><dd class="text-slate-800 tabular-nums">Boekhouder</dd><dt class="text-slate-500">Geldig tot</dt><dd class="text-slate-800 tabular-nums">19 dec. 2026</dd></dl>
                   </details>
                 </li>
                 <li>
@@ -256,7 +256,7 @@
                       <span class="truncate text-slate-600 tabular-nums">Account</span>
                       <span class="hidden sm:block text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">›</span>
                     </summary>
-                    <dl class="mx-5 mb-3 grid grid-cols-[6.875rem_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-[0.8125rem]"><dt class="text-slate-500">Methode</dt><dd class="text-slate-800 tabular-nums">Passkey “Werklaptop”</dd><dt class="text-slate-500">IP-adres</dt><dd class="text-slate-800 tabular-nums">198.51.100.7</dd></dl>
+                    <dl class="mx-5 mb-3 grid grid-cols-[6.875rem_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-md bg-slate-50 px-3 py-2.5 text-[0.8125rem]"><dt class="text-slate-500">Methode</dt><dd class="text-slate-800 tabular-nums">Passkey “Werklaptop”</dd><dt class="text-slate-500">IP-adres</dt><dd class="text-slate-800 tabular-nums">198.51.100.7</dd></dl>
                   </details>
                 </li>
               </ul>

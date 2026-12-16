@@ -25,7 +25,7 @@
     <script>if (localStorage.getItem("newadmin.sidebar") === "closed") document.currentScript.parentElement.setAttribute("data-collapsed", "");</script>
     <aside id="sidebar" data-sidebar class="hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-screen border-r border-slate-200 bg-white">
       <div class="h-14 shrink-0 flex items-center gap-2 px-5 border-b border-slate-100 lg:group-data-[collapsed]/frame:justify-center lg:group-data-[collapsed]/frame:px-0">
-        <span class="h-7 w-7 shrink-0 rounded-lg bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
+        <span class="h-7 w-7 shrink-0 rounded-md bg-indigo-600 text-white text-[0.875rem] font-semibold flex items-center justify-center" aria-hidden="true">N</span>
         <span class="text-[1rem] font-semibold tracking-tight lg:group-data-[collapsed]/frame:sr-only">NewAdmin</span>
       </div>
       <nav class="flex-1 overflow-y-auto px-3 py-4 text-[0.875rem] lg:group-data-[collapsed]/frame:px-2" aria-label="Hoofdnavigatie">
@@ -136,7 +136,7 @@
           </nav>
         <form class="min-w-0 mt-4 lg:mt-0 space-y-6" onsubmit="return false">
           <!-- Autonomie -->
-          <section class="bg-white rounded-xl border border-slate-200 shadow-sm" aria-labelledby="auto-title">
+          <section class="bg-white rounded-md border border-slate-200 shadow-sm" aria-labelledby="auto-title">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 sm:px-5 py-4">
               <h2 id="auto-title" class="text-[0.9375rem] font-semibold">Autonomie per onderdeel</h2>
               <span class="rounded-full bg-slate-100 text-slate-600 text-[0.75rem] font-medium px-2 py-0.5">Versturen en betalen: altijd bevestigen</span>
@@ -145,7 +145,7 @@
           </section>
 
           <!-- Verbruik -->
-          <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5" aria-labelledby="usage-title">
+          <section class="bg-white rounded-md border border-slate-200 shadow-sm p-4 sm:p-5" aria-labelledby="usage-title">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
               <h2 id="usage-title" class="text-[0.9375rem] font-semibold">Verbruik en budget</h2>
               <span class="text-[0.8125rem] text-slate-500">December 2026</span>
@@ -158,9 +158,9 @@
               <div class="h-2 rounded-full bg-indigo-600" style="width:34%"></div>
             </div>
             <dl class="mt-4 grid grid-cols-3 gap-3 text-[0.8125rem]">
-              <div class="rounded-lg bg-slate-50 px-3 py-2"><dt class="text-slate-500">Chat</dt><dd class="mt-0.5 font-semibold tabular-nums text-slate-900">46 verzoeken</dd></div>
-              <div class="rounded-lg bg-slate-50 px-3 py-2"><dt class="text-slate-500">Inbox-herkenning</dt><dd class="mt-0.5 font-semibold tabular-nums text-slate-900">18 documenten</dd></div>
-              <div class="rounded-lg bg-slate-50 px-3 py-2"><dt class="text-slate-500">Voorstellen</dt><dd class="mt-0.5 font-semibold tabular-nums text-slate-900">12</dd></div>
+              <div class="rounded-md bg-slate-50 px-3 py-2"><dt class="text-slate-500">Chat</dt><dd class="mt-0.5 font-semibold tabular-nums text-slate-900">46 verzoeken</dd></div>
+              <div class="rounded-md bg-slate-50 px-3 py-2"><dt class="text-slate-500">Inbox-herkenning</dt><dd class="mt-0.5 font-semibold tabular-nums text-slate-900">18 documenten</dd></div>
+              <div class="rounded-md bg-slate-50 px-3 py-2"><dt class="text-slate-500">Voorstellen</dt><dd class="mt-0.5 font-semibold tabular-nums text-slate-900">12</dd></div>
             </dl>
             <div class="mt-4 grid gap-3 sm:grid-cols-2 text-[0.875rem]">
               <div>
@@ -172,7 +172,7 @@
           </section>
 
           <!-- Agents en koppelingen -->
-          <section class="bg-white rounded-xl border border-slate-200 shadow-sm" aria-labelledby="agents-title">
+          <section class="bg-white rounded-md border border-slate-200 shadow-sm" aria-labelledby="agents-title">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 sm:px-5 py-4">
               <h2 id="agents-title" class="text-[0.9375rem] font-semibold">Agents en koppelingen</h2>
               <a href="auth-consent.html" class="h-9 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Agent koppelen</a>
@@ -222,7 +222,7 @@
           <div class="grid gap-3 px-4 sm:px-5 py-4 lg:grid-cols-[13.75rem_minmax(0,1fr)]">
             <h3 class="g-name text-[0.875rem] font-medium text-slate-900"></h3>
             <div class="space-y-3">
-              <div class="g-levels inline-flex flex-wrap rounded-lg bg-slate-200/70 p-0.5 text-xs" role="radiogroup"></div>
+              <div class="g-levels inline-flex flex-wrap rounded-md bg-slate-200/70 p-0.5 text-xs" role="radiogroup"></div>
               <div class="g-limits grid gap-3 sm:grid-cols-3 items-end text-[0.875rem]">
                 <div><label class="l-max block text-[0.8125rem] font-medium text-slate-600">Max. bedrag per actie</label><div class="relative mt-1"><span class="absolute left-2.5 top-2 text-slate-400">€</span><input class="i-max w-full h-9 rounded-md border border-slate-200 pl-6 pr-2.5 text-right tabular-nums focus:outline-none focus:border-indigo-500 disabled:bg-slate-50 disabled:text-slate-400" inputmode="decimal" /></div></div>
                 <div><label class="l-day block text-[0.8125rem] font-medium text-slate-600">Max. acties per dag</label><input class="i-day mt-1 w-full h-9 rounded-md border border-slate-200 px-2.5 text-right tabular-nums focus:outline-none focus:border-indigo-500 disabled:bg-slate-50 disabled:text-slate-400" inputmode="numeric" /></div>
