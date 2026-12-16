@@ -1151,6 +1151,7 @@
         box.innerHTML = `
           <h2 class="mb-4 text-sm font-semibold text-slate-900">${quote ? 'Offertegegevens' : credit ? 'Gegevens creditnota' : 'Factuurgegevens'}</h2>
           <dl class="space-y-2 text-sm">
+            ${row(quote ? 'Offertenummer' : credit ? 'Nummer' : 'Factuurnummer', x.number ? `<span class="tabular-nums font-medium">${escapeHtml(x.number)}</span>` : '<span class="text-slate-400">Bij uitgeven</span>')}
             ${row(quote ? 'Offertedatum' : credit ? 'Datum' : 'Factuurdatum', date)}
             ${credit ? '' : row(quote ? 'Geldig tot' : 'Vervaldatum', due)}
             ${row('Uw referentie', (docFields() || x).ref ? `<span class="tabular-nums">${escapeHtml((docFields() || x).ref)}</span>` : '')}
@@ -1500,7 +1501,6 @@
                 <span class="min-w-0 flex-1 truncate text-[1.0625rem]">
                   <span class="font-semibold text-slate-900">${doc.kind}</span>${seller ? ` <span class="text-slate-500">van ${escapeHtml(seller.name)}</span>` : ''}
                 </span>
-                <span class="text-[0.875rem] font-semibold tabular-nums text-slate-900 whitespace-nowrap">${doc.number}</span>
                 ${modeSwitch}
               </div>
             </div>`;
