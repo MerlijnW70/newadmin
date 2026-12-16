@@ -1621,7 +1621,7 @@
           renderDocInfo();
           renderClientActions();
           bindDynamicEvents();
-          placeRowMenu();
+          followRowMenu();
 
           if (focusTarget) {
             const el = document.getElementById(focusTarget);
@@ -1639,7 +1639,18 @@
       }
 
       // Regelopties (⋮): zweeft boven alles (fixed), dus het scrollvak en de kaart knippen het niet af.
-      // Onder de knop, of erboven als er onder te weinig ruimte is in het venster; schuift mee met scrollen.
+      // Onder de knop, of erboven als er onder te weinig ruimte is in het venster. Zolang het open is volgt het
+      // de knop elk beeld, want de regel kan na het openen nog verschuiven (focus, lettergrootte, scrollen).
+      let rowMenuFollow = 0;
+      function followRowMenu() {
+        cancelAnimationFrame(rowMenuFollow);
+        const step = () => {
+          if (!document.getElementById('row-menu-popover')) return;
+          placeRowMenu();
+          rowMenuFollow = requestAnimationFrame(step);
+        };
+        step();
+      }
       function placeRowMenu() {
         const pop = document.getElementById('row-menu-popover'), btn = document.getElementById('btn-row-menu');
         if (!pop || !btn) return;
@@ -2074,8 +2085,6 @@
           renderDocActions();
           renderClientCard();
         });
-        document.getElementById('lines-container').addEventListener('scroll', placeRowMenu, { passive: true });
-        window.addEventListener('resize', placeRowMenu);
         // + Regel: nieuwe regel achteraan, meteen open
         document.getElementById('btn-add-line').addEventListener('click', () => {
           const newLine = createEmptyLine();
