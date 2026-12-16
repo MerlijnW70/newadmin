@@ -1091,7 +1091,8 @@
         const box = document.getElementById('doc-info');
         if (!box) return;
         const x = state.docInfo;
-        box.hidden = !embed.on || !x;
+        // Alleen in de Klantweergave; in de schrijfweergave krijgen deze gegevens later een eigen plek
+        box.hidden = !embed.on || state.mode !== 'client' || !x;
         if (box.hidden) return;
         const quote = x.kind === 'quote', credit = x.kind === 'credit';
         const row = (k, v, cls = 'text-slate-900') => v ? `<div class="flex items-baseline justify-between gap-4"><dt class="shrink-0 text-slate-500">${escapeHtml(k)}</dt><dd class="min-w-0 text-right ${cls}">${v}</dd></div>` : '';
