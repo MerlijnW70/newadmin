@@ -1638,17 +1638,19 @@
         }
       }
 
-      // Regelopties (⋮): onder de knop, of erboven als er onder te weinig ruimte is in het scrollvak (en het scherm)
+      // Regelopties (⋮): zweeft boven alles (fixed), dus het scrollvak en de kaart knippen het niet af.
+      // Onder de knop, of erboven als er onder te weinig ruimte is in het venster; schuift mee met scrollen.
       function placeRowMenu() {
         const pop = document.getElementById('row-menu-popover'), btn = document.getElementById('btn-row-menu');
-        if (!pop || !btn || !pop.offsetParent) return;
-        const scroller = [document.getElementById('lines-container'), document.querySelector('.workspace-grid')].find((el) => el && getComputedStyle(el).overflowY === 'auto');
-        const area = scroller ? scroller.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
-        const top = Math.max(area.top, 0) + 8, bottom = Math.min(area.bottom, window.innerHeight) - 8;
-        const b = btn.getBoundingClientRect(), wrap = pop.offsetParent.getBoundingClientRect(), h = pop.offsetHeight;
-        const above = b.bottom + 4 + h > bottom && b.top - 4 - h >= top;
-        pop.style.top = (above ? b.top - wrap.top - 4 - h : b.bottom - wrap.top + 4) + 'px';
-        if (!above) pop.scrollIntoView({ block: 'nearest' });
+        if (!pop || !btn) return;
+        const b = btn.getBoundingClientRect(), h = pop.offsetHeight, w = pop.offsetWidth, vh = window.innerHeight;
+        const above = b.bottom + 4 + h > vh - 8 && b.top - 4 - h >= 8;
+        Object.assign(pop.style, {
+          position: 'fixed',
+          right: 'auto',
+          left: Math.max(8, b.right - w) + 'px',
+          top: (above ? b.top - 4 - h : Math.min(b.bottom + 4, vh - 8 - h)) + 'px',
+        });
       }
 
       function bindDynamicEvents() {
@@ -2072,6 +2074,8 @@
           renderDocActions();
           renderClientCard();
         });
+        document.getElementById('lines-container').addEventListener('scroll', placeRowMenu, { passive: true });
+        window.addEventListener('resize', placeRowMenu);
         // + Regel: nieuwe regel achteraan, meteen open
         document.getElementById('btn-add-line').addEventListener('click', () => {
           const newLine = createEmptyLine();
