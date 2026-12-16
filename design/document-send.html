@@ -82,7 +82,7 @@
       </nav>
       <div class="shrink-0 flex items-center gap-2 border-t border-slate-100 px-3 py-3 lg:group-data-[collapsed]/frame:justify-center lg:group-data-[collapsed]/frame:px-2">
         <div class="min-w-0 flex-1 px-2 text-[0.8125rem] lg:group-data-[collapsed]/frame:hidden">
-          <div class="truncate font-medium text-slate-800">Voorbeeld Studio</div>
+          <div class="truncate font-medium text-slate-800">Studio Noorderlicht BV</div>
           <div class="truncate text-slate-500">Sanne de Vries</div>
         </div>
         <button type="button" data-sidebar-collapse aria-controls="sidebar" aria-expanded="true" aria-label="Zijbalk inklappen" title="Zijbalk inklappen" class="hidden lg:inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">
@@ -157,7 +157,7 @@
               </div>
               <div class="grid sm:grid-cols-[5rem_minmax(0,1fr)] sm:items-center gap-1 sm:gap-3">
                 <label for="m-subj" class="text-[0.8125rem] font-medium text-slate-700">Onderwerp</label>
-                <input id="m-subj" type="text" value="Factuur F-2026-0012 van Voorbeeld Studio" class="h-9 rounded-md border border-slate-200 px-3 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+                <input id="m-subj" type="text" value="Factuur F-2026-0012 van Studio Noorderlicht BV" class="h-9 rounded-md border border-slate-200 px-3 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
               </div>
               <div>
                 <label for="m-body" class="block text-[0.8125rem] font-medium text-slate-700">Bericht</label>
@@ -169,7 +169,7 @@ Heeft u vragen? Dan hoor ik het graag.
 
 Met vriendelijke groet,
 Sanne de Vries
-Voorbeeld Studio</textarea>
+Studio Noorderlicht BV</textarea>
               </div>
               <div>
                 <span class="block text-[0.8125rem] font-medium text-slate-700">Bijlagen</span>
@@ -367,7 +367,7 @@ Voorbeeld Studio</textarea>
       document.getElementById("channel-tabs").classList.add("hidden");
       document.querySelector("[data-ubl-attachment]").remove();
       document.getElementById("m-subj").value = "Offerte " + sendNr + ": heeft u nog vragen?";
-      document.getElementById("m-body").value = "Beste heer, mevrouw,\n\nOnlangs stuurden wij u offerte " + sendNr + ". Heeft u deze al kunnen bekijken? Heeft u vragen of wilt u iets aanpassen, dan hoor ik het graag.\n\nMet vriendelijke groet,\nSanne de Vries\nVoorbeeld Studio";
+      document.getElementById("m-body").value = "Beste heer, mevrouw,\n\nOnlangs stuurden wij u offerte " + sendNr + ". Heeft u deze al kunnen bekijken? Heeft u vragen of wilt u iets aanpassen, dan hoor ik het graag.\n\nMet vriendelijke groet,\nSanne de Vries\nStudio Noorderlicht BV";
       document.getElementById("mail-send").textContent = "Opvolgmail versturen";
     }
     if (reminderLevel) {
@@ -377,7 +377,7 @@ Voorbeeld Studio</textarea>
       document.getElementById("channel-tabs").classList.add("hidden");
       document.querySelector("[data-ubl-attachment]").remove();
       document.getElementById("m-subj").value = mail.subject;
-      document.getElementById("m-body").value = "Beste heer, mevrouw,\n\n" + mail.body + "\n\nHeeft u al betaald? Dan kunt u dit bericht als niet verzonden beschouwen.\n\nMet vriendelijke groet,\nSanne de Vries\nVoorbeeld Studio";
+      document.getElementById("m-body").value = "Beste heer, mevrouw,\n\n" + mail.body + "\n\nHeeft u al betaald? Dan kunt u dit bericht als niet verzonden beschouwen.\n\nMet vriendelijke groet,\nSanne de Vries\nStudio Noorderlicht BV";
       document.getElementById("mail-send").textContent = mail.name + " versturen";
     }
     function sendMail() {
