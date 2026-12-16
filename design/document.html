@@ -696,17 +696,16 @@
       else toast(m.text);
     }
 
-    // Regelblok: zelfde lettergrootte als dit scherm, hoogte gelijk aan de inhoud
+    // Regelblok: zelfde lettergrootte als dit scherm, en precies zo hoog als wat er onder de kopbalk overblijft;
+    // de regels scrollen daarbinnen, zodat klantbalk, kolomkop en overzicht blijven staan
     function fitRegels() {
       const doc = regels.contentDocument;
       if (!doc || !doc.body) return;
-      const rootSize = getComputedStyle(document.documentElement).fontSize;
-      doc.documentElement.style.fontSize = rootSize;
-      doc.body.style.minHeight = "0";
-      doc.documentElement.style.overflow = "hidden";
-      const h = doc.body.scrollHeight;
-      const rem = h / parseFloat(rootSize);
-      if (Math.abs(regels.getBoundingClientRect().height - h) > 1) regels.style.height = rem + "rem";
+      const rootSize = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      doc.documentElement.style.fontSize = rootSize + "px";
+      const top = regels.getBoundingClientRect().top + scrollY;
+      const h = Math.max(24 * rootSize, innerHeight - top - 1.5 * rootSize);
+      if (Math.abs(regels.getBoundingClientRect().height - h) > 1) regels.style.height = h / rootSize + "rem";
     }
     regels.addEventListener("load", () => {
       fitRegels();
