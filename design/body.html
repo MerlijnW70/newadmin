@@ -1511,7 +1511,7 @@
             </div>`;
           detail.innerHTML = `
             <div class="mb-3 bg-white rounded-md border border-slate-200/90 shadow-sm">
-              ${from || to ? `<div class="grid grid-cols-1 sm:grid-cols-3 gap-x-8 gap-y-4 px-4 py-4">${from}${to}</div>` : ''}
+              ${from || to ? `<div class="grid grid-cols-1 sm:grid-cols-3 gap-x-8 gap-y-4 px-4 py-4">${to}${from}</div>` : ''}
               ${(() => { const g = docFields(); if (!g) return ''; const d = docDefaults(state.docInfo), f = { title: g.title || d.title, intro: g.intro || d.intro }; return f.title || f.intro ? `<div class="border-t border-slate-100 px-4 pt-3.5 pb-5">
                 ${f.title ? `<p class="text-[0.9375rem] font-semibold text-slate-900">${escapeHtml(f.title)}</p>` : ''}
                 ${f.intro ? `<p class="${f.title ? 'mt-1 ' : ''}text-[0.875rem] leading-relaxed text-slate-600 whitespace-pre-line">${escapeHtml(f.intro)}</p>` : ''}
