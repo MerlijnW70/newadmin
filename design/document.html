@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Document · F-2026-0012</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="reminders.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -415,31 +416,8 @@
     let docPanel = null;
     const carry = (page, hash) => page + location.search + (hash ? "#" + hash : "");
     // ---- Herinneringen per factuur: verstuurd vanaf document-send.html (?herinnering=1|2|3), bewaard in sessionStorage zodat de stand na terugkomen klopt ----
-    const TODAY = "2026-12-14";
-    const REMINDER_GAP = 10;
-    const REMINDER_NAMES = { 1: "1e herinnering", 2: "2e herinnering", 3: "Aanmaning" };
-    const REMINDER_SEED = {
-      "F-2026-0007": [{ level: 1, date: "2026-11-17" }, { level: 2, date: "2026-12-01" }],
-      "F-2026-0009": [{ level: 1, date: "2026-11-30" }, { level: 2, date: "2026-12-10" }],
-      "F-2026-0011": [{ level: 1, date: "2026-12-02" }],
-    };
-    function sentReminders(nr) {
-      let stored = {};
-      try { stored = JSON.parse(sessionStorage.getItem("newadmin.reminders") || "{}"); } catch (_) {}
-      return [...(REMINDER_SEED[nr] || []), ...(stored[nr] || [])];
-    }
-    function dropLastReminder(nr) {
-      const stored = JSON.parse(sessionStorage.getItem("newadmin.reminders") || "{}");
-      (stored[nr] || []).pop();
-      sessionStorage.setItem("newadmin.reminders", JSON.stringify(stored));
-      render();
-    }
-    const MONTHS = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
-    const dayMs = 86400000;
-    const shortDate = (iso) => { const [, m, dd] = iso.split("-").map(Number); return dd + " " + MONTHS[m - 1]; };
-    const addDays = (iso, n) => new Date(Date.parse(iso + "T00:00:00Z") + n * dayMs).toISOString().slice(0, 10);
-    const daysBetween = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / dayMs);
-    const whenSent = (iso) => iso === TODAY ? "vandaag" : daysBetween(iso, TODAY) === 1 ? "gisteren" : "op " + shortDate(iso);
+    const { TODAY, GAP: REMINDER_GAP, NAMES: REMINDER_NAMES, sent: sentReminders, shortDate, addDays, whenSent } = Reminders;
+    function dropLastReminder(nr) { Reminders.dropLast(nr); render(); }
     function remindHref(nr, level) {
       const p = new URLSearchParams(location.search);
       p.set("nr", nr);

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Versturen · F-2026-0012</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="reminders.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -369,9 +370,7 @@ Voorbeeld Studio</textarea>
     }
     function sendMail() {
       if (!reminderLevel) { backToDocument(null, { text: "Verstuurd naar facturen@example.com" }); return; }
-      const stored = JSON.parse(sessionStorage.getItem("newadmin.reminders") || "{}");
-      (stored[sendNr] = stored[sendNr] || []).push({ level: reminderLevel, date: "2026-12-14" });
-      sessionStorage.setItem("newadmin.reminders", JSON.stringify(stored));
+      Reminders.add(sendNr, reminderLevel);
       const p = new URLSearchParams(docSearch);
       sessionStorage.setItem("newadmin.toast", JSON.stringify({ kind: "herinnering", text: REMINDER_MAIL[reminderLevel].name + " verstuurd naar facturen@example.com" }));
       location.href = "document.html?" + p;
