@@ -319,7 +319,7 @@
     const DOCS = [...FIXED, ...generated()];
 
     const SOORT = {
-      facturen: { kind: "factuur", label: "Facturen", one: "factuur", nav: "invoices", due: "Vervaldatum", filters: [["alle", "Alle"], ["concept", "Concepten"], ["openstaand", "Open"], ["te-laat", "Te laat"], ["betaald", "Betaald"], ["creditnota", "Creditnota's"]] },
+      facturen: { kind: "factuur", label: "Facturen", one: "factuur", nav: "invoices", due: "Vervaldatum", filters: [["alle", "Alle"], ["concept", "Concepten"], ["openstaand", "Open"], ["te-laat", "Te laat"], ["betaald", "Betaald"], ["creditnota", "Creditnota's"], ["herinnering", "Herinneringen"]] },
       offertes: { kind: "offerte", label: "Offertes", one: "offerte", nav: "quotes", due: "Geldig tot", filters: [["alle", "Alle"], ["concept", "Concepten"], ["verstuurd", "Verstuurd"], ["geaccepteerd", "Geaccepteerd"], ["afgewezen", "Afgewezen"], ["verlopen", "Verlopen"]] },
     };
     // Laatst verstuurde herinnering naast de status, zodat je het ziet zonder de factuur te openen
@@ -457,10 +457,12 @@
     let parsed = parseQuery(q);
     const matches = (d) => !q || parsed.test(d);
     const OWN = DOCS.filter((d) => d.kind === S.kind);
+    // Tab Herinneringen: te late facturen waarvoor al een herinnering is verstuurd; de andere tabs volgen de status
+    const inFilter = (d, f) => f === "alle" || (f === "herinnering" ? !!lastReminder(d) : d.st === f);
     const removeTokensFrom = (from, tokens) => tokens.reduce((acc, t) => acc.replace(new RegExp("(^|\\s)" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+") + "(?=\\s|$)", "i"), " "), from).replace(/\s+/g, " ").trim();
     function rowsNow() {
       const col = COLS.find((c) => c.key === sortKey);
-      return OWN.filter((d) => !d.gone && (filter === "alle" || d.st === filter) && matches(d)).sort((a, b) => {
+      return OWN.filter((d) => !d.gone && inFilter(d, filter) && matches(d)).sort((a, b) => {
         const va = col.get(a), vb = col.get(b);
         const diff = typeof va === "number" ? va - vb : String(va).localeCompare(String(vb), "nl", { numeric: true });
         return diff * sortDir || b.date.localeCompare(a.date) || String(b.no).localeCompare(String(a.no), "nl", { numeric: true });
