@@ -120,13 +120,13 @@
           ${payRows ? `<ul class="mt-2">${payRows}</ul>` : `<p class="mt-3 text-[0.8125rem] text-slate-500">Nog geen betaalde facturen. Zodra deze klant betaalt, zie je hier of dat op tijd gebeurt.</p>`}`)}
       </div>
     </div>
-    <div class="-mx-5 -mb-5 mt-5 flex flex-wrap items-center gap-2 border-t border-slate-100 px-5 py-3">
-      <button type="button" data-act="statement" class="${BTN}">Rekeningoverzicht</button>
+    <div id="stats-tip" class="pointer-events-none fixed z-50 hidden rounded-md bg-slate-900 px-2.5 py-1.5 text-[0.8125rem] tabular-nums text-white shadow-lg"></div>`;
+
+  // Acties: in de kaart rechts naast de tabs (zelfde indeling als offertes en facturen)
+  document.getElementById("stats-actions").innerHTML = `<button type="button" data-act="statement" class="${BTN}">Rekeningoverzicht</button>
       ${late.length ? `<button type="button" data-act="remind" class="${BTN}">Herinner alle te late (${late.length})</button>` : ""}
       <button type="button" data-act="export" class="${BTN}">Exporteren</button>
-      <span id="stats-status" role="status" class="ml-1 text-[0.8125rem] text-emerald-700"></span>
-    </div>
-    <div id="stats-tip" class="pointer-events-none fixed z-50 hidden rounded-md bg-slate-900 px-2.5 py-1.5 text-[0.8125rem] tabular-nums text-white shadow-lg"></div>`;
+      <span id="stats-status" role="status" class="ml-1 text-[0.8125rem] text-emerald-700"></span>`;
 
   // Klant sinds: naar de kop van de pagina (geen cijfer om op te sturen)
   const firstDoc = DOCS.reduce((m, d) => (d.date < m ? d.date : m), TODAY);
@@ -135,7 +135,7 @@
   // Doorklikken: tegel opent Documenten met het passende filter, of Betalingen
   const status = document.getElementById("stats-status");
   const say = (t) => { status.textContent = t; clearTimeout(say.t); say.t = setTimeout(() => (status.textContent = ""), 3000); };
-  panel.addEventListener("click", (e) => {
+  document.getElementById("client-body").addEventListener("click", (e) => {
     const g = e.target.closest("[data-go]");
     if (g) {
       if (g.dataset.go === "betalingen") return showTab("betalingen");
