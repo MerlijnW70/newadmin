@@ -495,8 +495,7 @@
       shown = slice;
       document.getElementById("doc-list").innerHTML = slice.map((d, i) => {
         const [pill, text] = STATUS[d.st];
-        const lateDue = d.st === "te-laat";
-        const dueCls = lateDue ? "text-rose-600 font-medium" : d.due && (d.st === "openstaand" || d.st === "verstuurd") ? "text-slate-600" : "text-slate-400";
+        const dueCls = d.due && ["openstaand", "verstuurd", "te-laat"].includes(d.st) ? "text-slate-600" : "text-slate-400";
         return `<li class="relative"><a href="${esc(docHref(d))}" class="${GRID} py-3 pl-5 pr-14 md:pr-5 hover:bg-slate-50 focus:outline-none focus-visible:bg-slate-50">
           <span class="truncate tabular-nums ${d.no ? "font-medium text-slate-900" : "italic text-slate-500"}">${d.no || "Concept"}</span>
           <span class="truncate text-slate-700">${esc(d.client)}</span>
