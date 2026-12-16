@@ -56,6 +56,8 @@ mod tests {
             discount_basis_points: None,
             notes: None,
             buyer_reference: None,
+            subject: None,
+            intro: None,
             number: Some("2026010007".into()),
             issue_date: None,
             due_date: None,

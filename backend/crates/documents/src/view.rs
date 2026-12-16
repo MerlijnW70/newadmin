@@ -216,6 +216,8 @@ pub(crate) fn build(
         discount_basis_points,
         notes: row.notes,
         buyer_reference: row.buyer_reference,
+        subject: row.subject,
+        intro: row.intro,
         lines: lines
             .into_iter()
             .zip(&priced)

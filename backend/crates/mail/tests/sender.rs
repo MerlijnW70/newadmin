@@ -105,6 +105,8 @@ impl World {
             discount_basis_points: None,
             notes: None,
             buyer_reference: None,
+            subject: None,
+            intro: None,
         };
         let create = CreateDocument {
             kind: "invoice".into(),

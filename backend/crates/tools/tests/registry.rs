@@ -334,6 +334,22 @@ fn e1_add_line_reaches_line_input_and_its_nested_types() {
 }
 
 #[test]
+fn header_tools_name_and_accept_the_subject_and_intro() {
+    for name in ["documents.create", "documents.update_header"] {
+        let spec = tool(name);
+        assert!(spec.description.contains("subject"), "{name}");
+        assert!(spec.description.contains("intro"), "{name}");
+        let schema = &spec.input_schema;
+        let header = resolve(schema, &schema["properties"]["header"]);
+        let required = header["required"].as_array().unwrap();
+        for field in ["subject", "intro"] {
+            assert!(header["properties"][field].is_object(), "{name} {field}");
+            assert!(!required.contains(&json!(field)), "{name} {field}");
+        }
+    }
+}
+
+#[test]
 fn e2_issue_date_stays_optional() {
     let schema = &tool("documents.issue").input_schema;
     assert_eq!(schema["required"], json!(["id", "expected_version"]));

@@ -55,6 +55,8 @@ impl World {
             discount_basis_points: None,
             notes: None,
             buyer_reference: None,
+            subject: None,
+            intro: None,
         };
         let kind = "quote".into();
         self.run(CreateDocument { kind, header }).await.unwrap()

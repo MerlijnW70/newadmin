@@ -102,6 +102,8 @@ fn invoice(locale: Locale) -> Document {
         discount_basis_points: None,
         notes: None,
         buyer_reference: None,
+        subject: None,
+        intro: None,
         lines: vec![
             line(1, "Ontwerp werkzaamheden", "2", "300.00", 2100),
             line(2, "Advies", "3", "100.00", 2100),

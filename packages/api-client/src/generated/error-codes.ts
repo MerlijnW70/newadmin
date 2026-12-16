@@ -224,6 +224,7 @@ export const ERROR_CODES = [
   "spreadsheet_too_large",
   "stale_version",
   "statement_already_imported",
+  "subject_single_line",
   "template_shared",
   "tiers_not_allowed",
   "tiers_not_ascending",

@@ -90,6 +90,8 @@ fn header(client_id: Uuid) -> HeaderInput {
         discount_basis_points: None,
         notes: None,
         buyer_reference: None,
+        subject: None,
+        intro: None,
     }
 }
 
@@ -174,6 +176,7 @@ async fn e1_create_takes_the_client_language_and_starts_empty() {
     let expected = json!({ "kind": "invoice", "header": {
         "client_id": client.to_string(), "locale": "nl",
         "discount_basis_points": 250, "notes": "Thanks", "buyer_reference": null,
+        "subject": null, "intro": null,
     }});
     assert_eq!(audit["input"], expected);
     assert_eq!(audit["output"], serde_json::to_value(&invoice).unwrap());

@@ -363,6 +363,7 @@ export const nl: Messages = {
   "error.period_end_before_start": "De einddatum ligt voor de begindatum.",
   "error.period_label_needs_date": "Een datumlabel heeft een datum nodig.",
   "error.period_not_allowed": "Een kortingsregel heeft geen datum.",
+  "error.subject_single_line": "Een titel is één regel.",
   "unit.sheet": "vel",
   "unit.set": "set",
   "unit.piece": "stuk",

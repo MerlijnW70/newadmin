@@ -344,6 +344,8 @@ mod tests {
             discount_basis_points: None,
             notes: None,
             buyer_reference: None,
+            subject: None,
+            intro: None,
             number: None,
             issue_date: None,
             due_date: None,

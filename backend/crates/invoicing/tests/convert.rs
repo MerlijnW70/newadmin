@@ -147,6 +147,8 @@ impl World {
             discount_basis_points: Some(0),
             notes: s("Quote notes"),
             buyer_reference: None,
+            subject: None,
+            intro: None,
         };
         let create = CreateDocument {
             kind: kind.into(),

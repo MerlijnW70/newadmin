@@ -75,6 +75,10 @@ pub(crate) async fn check_source(
     source_refusal(stored, expected, kind, status)
 }
 
+pub fn keeps_intro(relation: DocumentRelation) -> bool {
+    relation == DocumentRelation::ConvertedFrom
+}
+
 pub(crate) async fn copy_header(
     conn: &mut PgConnection,
     source: Uuid,
@@ -83,13 +87,15 @@ pub(crate) async fn copy_header(
 ) -> Result<Uuid, sqlx::Error> {
     sqlx::query_scalar(
         "INSERT INTO documents (organization_id, kind, client_id, locale, \
-         discount_basis_points, notes, related_document_id, relation) \
-         SELECT organization_id, $2, client_id, locale, discount_basis_points, notes, id, $3 \
+         discount_basis_points, notes, subject, intro, related_document_id, relation) \
+         SELECT organization_id, $2, client_id, locale, discount_basis_points, notes, subject, \
+         CASE WHEN $4 THEN intro END, id, $3 \
          FROM documents WHERE id = $1 RETURNING id",
     )
     .bind(source)
     .bind(kind.as_str())
     .bind(relation.as_str())
+    .bind(keeps_intro(relation))
     .fetch_one(conn)
     .await
 }
@@ -157,6 +163,12 @@ mod tests {
         );
         assert_eq!(check(stored(3, Invoice, Draft)), Err(invalid_transition()));
         assert_eq!(check(stored(3, Quote, Issued)), Err(invalid_transition()));
+    }
+
+    #[test]
+    fn only_conversions_keep_the_intro() {
+        assert!(keeps_intro(DocumentRelation::ConvertedFrom));
+        assert!(!keeps_intro(DocumentRelation::Credits));
     }
 
     #[test]

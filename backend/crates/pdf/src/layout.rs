@@ -250,6 +250,23 @@ fn top_column(flow: &mut Flow, model: &PdfModel, blocks: &[Block], x: f32, width
     cursor
 }
 
+fn opening(flow: &mut Flow, model: &PdfModel) {
+    let theme = flow.theme;
+    let subject = flow.style(true, theme.sizes.subject, theme.colors.text);
+    let intro = flow.style(false, theme.sizes.body, theme.colors.text);
+    let texts = [(&model.subject, subject), (&model.intro, intro)];
+    let mut drawn = false;
+    for (text, style) in texts {
+        if let Some(text) = text {
+            flow.paragraph(text, style);
+            drawn = true;
+        }
+    }
+    if drawn {
+        flow.cursor -= theme.spacing.block;
+    }
+}
+
 fn footer(flow: &mut Flow, model: &PdfModel) -> Vec<String> {
     let theme = flow.theme;
     let style = flow.style(false, theme.sizes.footer, theme.colors.accent);
@@ -311,6 +328,7 @@ pub fn layout(model: &PdfModel, theme: &PdfTheme) -> Layout {
     );
     let left_end = top_column(&mut flow, model, &theme.top_left, left, split - gap);
     flow.cursor = left_end.min(right_end) - gap;
+    opening(&mut flow, model);
     table(&mut flow, model);
     totals(&mut flow, model);
     let body = flow.style(false, theme.sizes.body, theme.colors.text);

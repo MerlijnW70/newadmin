@@ -57,6 +57,7 @@ pub struct Sizes {
     pub title: f32,
     pub mark: f32,
     pub body: f32,
+    pub subject: f32,
     pub table: f32,
     pub footer: f32,
 }
@@ -135,6 +136,7 @@ impl Default for PdfTheme {
                 title: 20.0,
                 mark: 14.0,
                 body: 9.5,
+                subject: 10.5,
                 table: 9.0,
                 footer: 7.5,
             },

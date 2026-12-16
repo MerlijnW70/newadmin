@@ -332,6 +332,11 @@ fn footer(seller: &SellerSnapshot, locale: Locale) -> Vec<String> {
     lines
 }
 
+fn filled(text: Option<&str>) -> Option<String> {
+    text.filter(|text| !text.trim().is_empty())
+        .map(str::to_string)
+}
+
 pub fn build(document: &Document, parties: &Parties, locale: Locale) -> AppResult<PdfModel> {
     let kind = document.kind;
     let draft = document.status == DocumentStatus::Draft;
@@ -352,15 +357,14 @@ pub fn build(document: &Document, parties: &Parties, locale: Locale) -> AppResul
         meta: meta(document, kind, locale)?,
         seller_block: seller_block(&parties.seller),
         buyer_block: buyer_block(&parties.buyer, locale),
+        subject: filled(document.subject.as_deref()),
+        intro: filled(document.intro.as_deref()),
         headers,
         lines: lines.collect::<AppResult<Vec<_>>>()?,
         totals: totals(document, kind, locale)?,
         vat_notes: vat_notes(document, &parties.buyer, locale),
         payment: payment(document, kind, &parties.seller, locale)?,
-        notes: document
-            .notes
-            .clone()
-            .filter(|notes| !notes.trim().is_empty()),
+        notes: filled(document.notes.as_deref()),
         footer: footer(&parties.seller, locale),
         page_label: Text::Page.text(locale).to_string(),
     })

@@ -146,6 +146,8 @@ pub fn document(
         discount_basis_points: Some(500),
         notes: Some("Bedankt voor de opdracht".into()),
         buyer_reference: None,
+        subject: None,
+        intro: None,
         lines,
         totals,
         source_totals: None,

@@ -45,6 +45,8 @@ fn header(edit: impl Fn(&mut HeaderInput)) -> HeaderInput {
         discount_basis_points: None,
         notes: None,
         buyer_reference: None,
+        subject: None,
+        intro: None,
     };
     edit(&mut input);
     input
@@ -212,6 +214,8 @@ fn the_client_must_exist_and_be_active() {
         locale: Locale::En,
         discount_basis_points: None,
         notes: None,
+        subject: None,
+        intro: None,
     };
     assert_eq!(resolved(header(|_| {}), EN), expected);
     let errors = header_errors("quote", None, header(|_| {}));
@@ -293,6 +297,8 @@ fn headers_normalize_without_the_client() {
         locale: Some(Locale::En),
         discount_basis_points: Some(250),
         notes: s("Thanks"),
+        subject: None,
+        intro: None,
     };
     assert_eq!(normalize_header(&input), Ok(expected));
     assert_eq!(normalize_header(&header(|_| {})).unwrap().locale, None);

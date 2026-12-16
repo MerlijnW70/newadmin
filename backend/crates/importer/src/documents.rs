@@ -210,6 +210,8 @@ pub(crate) fn check(
         discount_basis_points: None,
         notes: document.notes.clone(),
         buyer_reference: None,
+        subject: None,
+        intro: None,
     };
     let header = normalize_header(&header)
         .map_err(|e| errors.extend(ImportError::from_fields(RecordKind::Document, id, e)))

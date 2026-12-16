@@ -114,6 +114,8 @@ pub async fn draft_quote(
         discount_basis_points: None,
         notes: None,
         buyer_reference: None,
+        subject: None,
+        intro: None,
     };
     let resolved = validate_header(None, &header, Some(client))?;
     let chat = ChatInput {

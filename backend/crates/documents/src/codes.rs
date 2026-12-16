@@ -15,3 +15,4 @@ pub const PACKAGE_NEEDS_TIERS: Code = Code::new("package_needs_tiers");
 pub const PERIOD_END_BEFORE_START: Code = Code::new("period_end_before_start");
 pub const PERIOD_LABEL_NEEDS_DATE: Code = Code::new("period_label_needs_date");
 pub const PERIOD_NOT_ALLOWED: Code = Code::new("period_not_allowed");
+pub const SUBJECT_SINGLE_LINE: Code = Code::new("subject_single_line");

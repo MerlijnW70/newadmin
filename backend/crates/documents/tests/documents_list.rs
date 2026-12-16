@@ -75,6 +75,8 @@ fn header(client_id: Uuid) -> HeaderInput {
         discount_basis_points: None,
         notes: None,
         buyer_reference: None,
+        subject: None,
+        intro: None,
     }
 }
 

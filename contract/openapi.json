@@ -8970,6 +8970,12 @@
             "type": "string",
             "format": "uuid"
           },
+          "intro": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "issue_date": {
             "type": [
               "string",
@@ -9049,6 +9055,12 @@
           },
           "status": {
             "$ref": "#/components/schemas/DocumentStatus"
+          },
+          "subject": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "totals": {
             "$ref": "#/components/schemas/DocumentTotals"
@@ -9729,6 +9741,12 @@
             "format": "int32",
             "minimum": 0
           },
+          "intro": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "locale": {
             "type": [
               "string",
@@ -9736,6 +9754,12 @@
             ]
           },
           "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subject": {
             "type": [
               "string",
               "null"

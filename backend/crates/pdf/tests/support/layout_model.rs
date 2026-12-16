@@ -42,6 +42,8 @@ pub fn model(lines: usize) -> PdfModel {
         }],
         seller_block: vec!["Seller Test BV".into(), "Teststraat 1".into()],
         buyer_block: vec!["Koper Test BV".into()],
+        subject: None,
+        intro: None,
         headers: headers.map(String::from),
         lines: (0..lines).map(row).collect(),
         totals: vec![

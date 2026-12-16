@@ -32,6 +32,8 @@ pub struct PdfModel {
     pub meta: Vec<MetaRow>,
     pub seller_block: Vec<String>,
     pub buyer_block: Vec<String>,
+    pub subject: Option<String>,
+    pub intro: Option<String>,
     pub headers: [String; 6],
     pub lines: Vec<LineRow>,
     pub totals: Vec<TotalRow>,

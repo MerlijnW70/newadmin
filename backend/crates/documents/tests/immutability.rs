@@ -75,6 +75,8 @@ impl World {
             discount_basis_points: None,
             notes: None,
             buyer_reference: None,
+            subject: None,
+            intro: None,
         };
         let kind = kind.into();
         let created = self.run(CreateDocument { kind, header }).await.unwrap();
@@ -218,6 +220,8 @@ async fn e1_an_issued_invoice_its_lines_and_tiers_are_immutable() {
             discount_basis_points: None,
             notes: Some("x".into()),
             buyer_reference: None,
+            subject: None,
+            intro: None,
         },
     };
     assert_eq!(w.run(update).await.unwrap_err().code(), "not_editable");
@@ -346,6 +350,8 @@ async fn e4_drafts_stay_free_through_the_commands_and_sql() {
             discount_basis_points: Some(100),
             notes: Some("Changed".into()),
             buyer_reference: None,
+            subject: None,
+            intro: None,
         },
     };
     let draft = w.run(update).await.unwrap();

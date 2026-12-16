@@ -2294,6 +2294,7 @@ export interface components {
             discount_basis_points?: number | null;
             due_date?: string | null;
             id: string;
+            intro?: string | null;
             issue_date?: string | null;
             issued_at?: string | null;
             kind: components["schemas"]["DocumentKind"];
@@ -2307,6 +2308,7 @@ export interface components {
             seller?: components["schemas"]["SellerSnapshot"] | null;
             source_totals?: components["schemas"]["DocumentSourceTotals"] | null;
             status: components["schemas"]["DocumentStatus"];
+            subject?: string | null;
             totals: components["schemas"]["DocumentTotals"];
             updated_at: string;
             valid_until?: string | null;
@@ -2449,8 +2451,10 @@ export interface components {
             buyer_reference?: string | null;
             client_id: string;
             discount_basis_points?: number | null;
+            intro?: string | null;
             locale?: string | null;
             notes?: string | null;
+            subject?: string | null;
         };
         ImportBatch: {
             clients: components["schemas"]["ImportClient"][];

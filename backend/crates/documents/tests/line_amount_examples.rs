@@ -77,6 +77,8 @@ impl World {
             discount_basis_points: case.discount_basis_points,
             notes: None,
             buyer_reference: None,
+            subject: None,
+            intro: None,
         };
         let kind = case.kind.clone();
         let mut document = self.run(CreateDocument { kind, header }).await.unwrap();

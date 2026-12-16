@@ -228,6 +228,8 @@ fn quote(lines: Vec<DocumentLine>) -> Document {
         discount_basis_points: None,
         notes: None,
         buyer_reference: None,
+        subject: None,
+        intro: None,
         lines,
         totals: DocumentTotals {
             lines_net: money("135.00"),
@@ -321,4 +323,28 @@ fn a_period_prints_with_or_without_label_and_end() {
     plain.period = None;
     let built = build(&quote(vec![plain]), &parties(), Locale::Nl).unwrap();
     assert_eq!(built.lines[0].description, "Flyers");
+}
+
+#[test]
+fn a_draft_prints_its_subject_and_intro_once_on_the_first_page() {
+    let mut document = quote(vec![flyers()]);
+    document.subject = Some("Huisstijl najaar".into());
+    document.intro = Some("Regel één\nRegel twee".into());
+    let built = build(&document, &parties(), Locale::Nl).unwrap();
+    assert_eq!(built.subject.as_deref(), Some("Huisstijl najaar"));
+    assert_eq!(built.intro.as_deref(), Some("Regel één\nRegel twee"));
+    let laid = layout(&built, &PdfTheme::default());
+    assert_eq!(one(&laid, "CONCEPT").0, 0);
+    for text in ["Huisstijl najaar", "Regel één", "Regel twee"] {
+        assert_eq!(one(&laid, text).0, 0, "{text}");
+    }
+    assert!(one(&laid, "Regel één").1.y > one(&laid, "Regel twee").1.y);
+    document.subject = Some(" \t".into());
+    document.intro = Some("\n ".into());
+    let blank = build(&document, &parties(), Locale::Nl).unwrap();
+    assert_eq!((blank.subject, blank.intro), (None, None));
+    document.subject = None;
+    document.intro = None;
+    let none = build(&document, &parties(), Locale::Nl).unwrap();
+    assert_eq!((none.subject, none.intro), (None, None));
 }

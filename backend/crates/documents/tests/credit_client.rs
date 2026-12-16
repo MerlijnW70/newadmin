@@ -21,6 +21,8 @@ fn header(client_id: Uuid, notes: Option<&str>) -> HeaderInput {
         discount_basis_points: None,
         notes: notes.map(String::from),
         buyer_reference: None,
+        subject: None,
+        intro: None,
     }
 }
 

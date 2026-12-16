@@ -361,6 +361,7 @@ export const en = {
   "error.period_end_before_start": "The end date is before the start date.",
   "error.period_label_needs_date": "A date label needs a date.",
   "error.period_not_allowed": "A discount line has no date.",
+  "error.subject_single_line": "A title is one line.",
   "unit.sheet": "sheet",
   "unit.set": "set",
   "unit.piece": "piece",

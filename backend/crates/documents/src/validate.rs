@@ -8,7 +8,8 @@ use kernel::money::{Currency, Quantity, UnitPrice, VatCategory, VatRate};
 use kernel::{AppError, AppResult, FieldError, Locale};
 
 use crate::codes::{
-    PERIOD_END_BEFORE_START, PERIOD_LABEL_NEEDS_DATE, PERIOD_NOT_ALLOWED, UNKNOWN_CLIENT,
+    PERIOD_END_BEFORE_START, PERIOD_LABEL_NEEDS_DATE, PERIOD_NOT_ALLOWED, SUBJECT_SINGLE_LINE,
+    UNKNOWN_CLIENT,
 };
 use crate::extras::{Descriptions, LineKind, extras};
 use crate::kind::DocumentKind;
@@ -24,6 +25,8 @@ pub const MAX_NOTES_CHARS: usize = 4000;
 pub const MAX_DISCOUNT_BASIS_POINTS: u32 = 10_000;
 pub const MAX_DETAILS_CHARS: usize = 4000;
 pub const MAX_PERIOD_LABEL_CHARS: usize = 60;
+pub const MAX_SUBJECT_CHARS: usize = 200;
+pub const MAX_INTRO_CHARS: usize = 4000;
 
 pub(crate) type Spec = (&'static str, Code, &'static str);
 
@@ -44,6 +47,17 @@ const DISCOUNT: Spec = (
     "Discount must be 0 to 10000 basis points",
 );
 const NOTES: Spec = ("notes", INVALID_LENGTH, "Notes are too long");
+const SUBJECT: Spec = (
+    "subject",
+    INVALID_LENGTH,
+    "A subject must be at most 200 characters",
+);
+const SUBJECT_LINE: Spec = ("subject", SUBJECT_SINGLE_LINE, "A subject is one line");
+const INTRO: Spec = (
+    "intro",
+    INVALID_LENGTH,
+    "An intro must be at most 4000 characters",
+);
 const DETAILS: Spec = (
     "line.details",
     INVALID_LENGTH,
@@ -244,6 +258,14 @@ fn notes(value: Option<&str>) -> Option<Option<String>> {
     text(value, MAX_NOTES_CHARS)
 }
 
+fn subject(value: Option<&str>, errors: &mut Errors) -> Option<Option<String>> {
+    let subject = errors.check(SUBJECT, text(value, MAX_SUBJECT_CHARS))?;
+    let single = subject
+        .as_deref()
+        .is_none_or(|subject| !subject.contains(['\n', '\r']));
+    errors.check(SUBJECT_LINE, single.then_some(subject))
+}
+
 fn header_fields(input: &HeaderInput, errors: &mut Errors) -> Option<ValidHeader> {
     let locale = match input.locale.as_deref() {
         None => Some(None),
@@ -253,11 +275,15 @@ fn header_fields(input: &HeaderInput, errors: &mut Errors) -> Option<ValidHeader
     };
     let discount = errors.check(DISCOUNT, discount(input.discount_basis_points));
     let notes = errors.check(NOTES, notes(input.notes.as_deref()));
+    let subject = subject(input.subject.as_deref(), errors);
+    let intro = errors.check(INTRO, text(input.intro.as_deref(), MAX_INTRO_CHARS));
     Some(ValidHeader {
         client_id: input.client_id,
         locale: locale?,
         discount_basis_points: discount?,
         notes: notes?,
+        subject: subject?,
+        intro: intro?,
     })
 }
 
@@ -286,6 +312,8 @@ pub fn validate_header(
             locale: header.locale.unwrap_or(client.document_locale),
             discount_basis_points: header.discount_basis_points,
             notes: header.notes,
+            subject: header.subject,
+            intro: header.intro,
         }),
         _ => None,
     };
@@ -295,3 +323,7 @@ pub fn validate_header(
 #[cfg(test)]
 #[path = "validate_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "validate_text_tests.rs"]
+mod text_tests;

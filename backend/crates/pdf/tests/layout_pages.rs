@@ -197,7 +197,7 @@ fn the_default_theme_is_the_sober_layout() {
         "PageSize { width: 595.28, height: 841.89 }",
         "Margins { top: 56.0, right: 50.0, bottom: 40.0, left: 50.0 }",
         "Fonts { regular: Helvetica, bold: HelveticaBold }",
-        "Sizes { title: 20.0, mark: 14.0, body: 9.5, table: 9.0, footer: 7.5 }",
+        "Sizes { title: 20.0, mark: 14.0, body: 9.5, subject: 10.5, table: 9.0, footer: 7.5 }",
         "Colors { text: Rgb { r: 0.0, g: 0.0, b: 0.0 }, accent: Rgb { r: 0.45, g: 0.45, b: 0.45 } }",
         "Spacing { leading: 1.35, block: 18.0, cell: 3.0, row: 4.0, top_split: 0.5, totals_width: 0.5 }",
         "([Seller, Buyer], [Title, Meta], 0.6, \" · \")",

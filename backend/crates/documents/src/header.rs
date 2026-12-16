@@ -225,8 +225,8 @@ impl Command for CreateDocument {
         let tenant = ctx.tenant();
         let id: Uuid = sqlx::query_scalar(
             "INSERT INTO documents (organization_id, kind, client_id, locale, \
-             discount_basis_points, notes, buyer_reference) \
-             VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id",
+             discount_basis_points, notes, buyer_reference, subject, intro) \
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id",
         )
         .bind(tenant.as_uuid())
         .bind(&self.kind)
@@ -235,6 +235,8 @@ impl Command for CreateDocument {
         .bind(basis_points(&header))
         .bind(&header.notes)
         .bind(reference)
+        .bind(&header.subject)
+        .bind(&header.intro)
         .fetch_one(ctx.conn())
         .await
         .map_err(DbError::from)?;
@@ -269,7 +271,7 @@ impl Command for UpdateHeader {
         ensure_credit_client(ctx.conn(), self.id, header.client_id).await?;
         sqlx::query(
             "UPDATE documents SET client_id = $2, locale = $3, discount_basis_points = $4, \
-             notes = $5, buyer_reference = $6 WHERE id = $1",
+             notes = $5, buyer_reference = $6, subject = $7, intro = $8 WHERE id = $1",
         )
         .bind(self.id)
         .bind(header.client_id)
@@ -277,6 +279,8 @@ impl Command for UpdateHeader {
         .bind(basis_points(&header))
         .bind(&header.notes)
         .bind(reference)
+        .bind(&header.subject)
+        .bind(&header.intro)
         .execute(ctx.conn())
         .await
         .map_err(DbError::from)?;
@@ -297,6 +301,8 @@ mod tests {
             discount_basis_points: Some(500),
             notes: Some(" Hi ".into()),
             buyer_reference: Some(" PO-778 ".into()),
+            subject: Some(" Spring campaign ".into()),
+            intro: Some(" Dear Ms Example,\nas agreed. ".into()),
         }
     }
 
@@ -330,6 +336,8 @@ mod tests {
             locale: Locale::En,
             discount_basis_points: None,
             notes: None,
+            subject: None,
+            intro: None,
         };
         let reference = Some("PO-1".to_string());
         let both = combined(Ok(header.clone()), Ok(reference.clone()));
@@ -378,6 +386,8 @@ mod tests {
             "discount_basis_points": 500,
             "notes": "Hi",
             "buyer_reference": "PO-778",
+            "subject": "Spring campaign",
+            "intro": "Dear Ms Example,\nas agreed.",
         });
         let create = CreateDocument {
             kind: "quote".into(),
@@ -442,6 +452,8 @@ mod tests {
             locale: Locale::Nl,
             discount_basis_points: Some(10_000),
             notes: None,
+            subject: None,
+            intro: None,
         };
         assert_eq!(basis_points(&header), Some(10_000));
         let none = ResolvedHeader {
