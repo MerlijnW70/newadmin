@@ -138,6 +138,7 @@
         <div id="totals-card" class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5"></div>
         <!-- Acties van het document (alleen ingesloten): het hostscherm geeft ze door en voert ze uit; niet in de klantweergave -->
         <div id="doc-actions" hidden class="mt-4 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4"></div>
+        <div id="doc-info" hidden class="mt-4 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5"></div>
       </aside>
     </div>
   </main>
@@ -276,6 +277,7 @@
         baseQuantities: { [lastItemIdx]: initialLines[lastItemIdx].quantity },
         errors: {},
         docPanel: null,          // actieblok van het hostscherm (ingesloten)
+        docInfo: null,           // gegevens onder het overzicht (datum, vervaldatum, referentie, betaling), van het hostscherm
         moreOpen: false          // "Meer acties" uitgeklapt
       };
 
@@ -1053,6 +1055,42 @@
       };
       const TONE = { rose: 'bg-rose-500', amber: 'bg-amber-500', emerald: 'bg-emerald-500', indigo: 'bg-indigo-500', slate: 'bg-slate-400' };
       const kbd = (k) => k ? `<kbd class="ml-auto rounded border border-current/20 px-1.5 text-[0.6875rem] font-medium opacity-60">${escapeHtml(k)}</kbd>` : '';
+      // ---- Gegevens onder het overzicht: wat ook de klant op de factuur moet zien (in beide weergaven) ----
+      const INFO_MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+      const longDate = (iso) => { const [y, m, d] = iso.split('-').map(Number); return d + ' ' + INFO_MONTHS[m - 1] + ' ' + y; };
+      function renderDocInfo() {
+        const box = document.getElementById('doc-info');
+        if (!box) return;
+        const x = state.docInfo;
+        box.hidden = !embed.on || !x;
+        if (box.hidden) return;
+        const quote = x.kind === 'quote', credit = x.kind === 'credit';
+        const row = (k, v, cls = 'text-slate-900') => v ? `<div class="flex items-baseline justify-between gap-4"><dt class="shrink-0 text-slate-500">${escapeHtml(k)}</dt><dd class="min-w-0 text-right ${cls}">${v}</dd></div>` : '';
+        const date = x.date ? escapeHtml(longDate(x.date)) : '<span class="text-slate-400">Bij uitgeven</span>';
+        const due = x.due ? escapeHtml(longDate(x.due)) : `<span class="text-slate-400">${x.term} dagen na ${quote ? 'offertedatum' : 'factuurdatum'}</span>`;
+        const relRow = x.rel.map(([k, nr]) => row(k === 'Uit offerte' ? 'Volgens offerte' : k, `<span class="tabular-nums">${escapeHtml(nr)}</span>`)).join('');
+        let pay = '';
+        if (x.kind === 'invoice' && !x.concept) {
+          const total = state.grandTotal || 0, paid = x.paid === 'all' ? total : x.paid || 0, open = Math.max(0, total - paid);
+          pay = `<div class="mt-4 pt-4 border-t border-slate-100 space-y-2 text-sm">
+            ${paid ? row('Al betaald', escapeHtml(formatCurrency(paid, 2)), 'tabular-nums text-slate-900') : ''}
+            ${open > 0 ? row('Nog te betalen', escapeHtml(formatCurrency(open, 2)), 'tabular-nums font-semibold text-slate-900') : row('Status', 'Volledig betaald', 'font-medium text-emerald-700')}
+            ${open > 0 && x.payTo ? `<p class="pt-1 text-[0.8125rem] leading-relaxed text-slate-500">Graag overmaken naar <span class="tabular-nums text-slate-700">${escapeHtml(x.payTo.iban)}</span> t.n.v. ${escapeHtml(x.payTo.name)}, onder vermelding van <span class="tabular-nums text-slate-700">${escapeHtml(x.number)}</span>.</p>` : ''}
+          </div>`;
+        }
+        box.innerHTML = `
+          <h2 class="mb-4 text-sm font-semibold text-slate-900">${quote ? 'Offertegegevens' : credit ? 'Gegevens creditnota' : 'Factuurgegevens'}</h2>
+          <dl class="space-y-2 text-sm">
+            ${row(quote ? 'Offertedatum' : credit ? 'Datum' : 'Factuurdatum', date)}
+            ${credit ? '' : row(quote ? 'Geldig tot' : 'Vervaldatum', due)}
+            ${row('Uw referentie', x.ref ? `<span class="tabular-nums">${escapeHtml(x.ref)}</span>` : '')}
+            ${row('T.a.v.', escapeHtml(x.contact))}
+            ${row('Vestiging', escapeHtml(x.branch))}
+            ${relRow}
+          </dl>
+          ${pay}`;
+      }
+
       function renderDocActions() {
         const box = document.getElementById('doc-actions');
         const p = state.docPanel;
@@ -1117,6 +1155,7 @@
         const sortedRates = Object.keys(vatBuckets).map(Number).sort((a, b) => b - a);
         const totalVat = sortedRates.reduce((acc, r) => acc + vatBuckets[r], 0);
         const grandTotal = subtotal + totalVat;
+        state.grandTotal = grandTotal;
 
         card.innerHTML = `
           <h2 class="mb-4 text-sm font-semibold text-slate-900">Overzicht</h2>
@@ -1511,6 +1550,7 @@
 
           renderTotalsCard();
           renderDocActions();
+          renderDocInfo();
           bindDynamicEvents();
 
           if (focusTarget) {
@@ -1938,6 +1978,8 @@
           if (e.source !== window.parent || !e.data || e.data.type !== 'regelblok:actions') return;
           state.docPanel = e.data.panel || null;
           picker.choices = Array.isArray(e.data.clients) ? e.data.clients : [];
+          state.docInfo = e.data.info || null;
+          renderDocInfo();
           if (!picker.choices.length) picker.open = false;
           renderDocActions();
           renderClientCard();
