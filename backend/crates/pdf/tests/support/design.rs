@@ -24,7 +24,7 @@ pub fn seller() -> SellerSnapshot {
         vat_number: Some("NL000099999B01".into()),
         coc_number: Some("87654321".into()),
         iban: Some(TEST_IBAN.into()),
-        bic: Some("TESTDEFFXXX".into()),
+        bic: Some("TESTDEFF".into()),
         email: Some("hallo@noorderlicht.example.com".into()),
         phone: Some("030 123 4567".into()),
         website: None,
