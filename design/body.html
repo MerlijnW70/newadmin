@@ -1554,7 +1554,6 @@
               ${d.city ? `<span class="ml-1.5 shrink-0 text-[0.875rem] text-slate-400">/ ${escapeHtml(d.city)}</span>` : ''}
             </span>
             ${client.saved ? '<span class="text-[0.75rem] font-medium text-emerald-700">Opgeslagen</span>' : ''}
-            ${(docFields() || {}).ref ? `<span class="shrink-0 text-[0.8125rem] text-slate-400">Ref <span class="tabular-nums text-slate-600">${escapeHtml(docFields().ref)}</span></span>` : ''}
           </button>
           ${changeBtn}
           ${modeSwitch}
