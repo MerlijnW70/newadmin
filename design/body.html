@@ -1543,8 +1543,10 @@
             </div>`;
           return;
         }
-        // Zolang het document een concept is (het hostscherm stuurt dan klanten mee) kan de klant nog worden gewisseld
-        const changeBtn = picker.choices.length ? `<button type="button" data-client-pick aria-haspopup="dialog" aria-expanded="${picker.open}" class="shrink-0 inline-flex h-8 items-center rounded-md px-2.5 text-[0.8125rem] font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Andere klant</button>` : '';
+        // Zolang het document een concept is (het hostscherm stuurt dan klanten mee) kan de klant nog worden gewisseld:
+        // dat zit in de tab Klantgegevens, links onderaan naast Annuleren / Klant opslaan; de keuzelijst opent erboven
+        const changeBtn = picker.choices.length ? `<button type="button" data-client-pick aria-haspopup="dialog" aria-expanded="${picker.open}" class="h-9 inline-flex items-center rounded-md px-2.5 text-[0.8125rem] font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">Andere klant kiezen…</button>` : '';
+        const tabPicker = pickerHtml.replace('absolute left-3 top-12', 'absolute left-3 bottom-14');
         const summary = `
           <div class="flex items-center gap-1 pr-2">
           <button type="button" data-client-toggle aria-expanded="${client.open}"
@@ -1555,7 +1557,6 @@
             </span>
             ${client.saved ? '<span class="text-[0.75rem] font-medium text-emerald-700">Opgeslagen</span>' : ''}
           </button>
-          ${changeBtn}
           ${modeSwitch}
           </div>`;
         if (client.open && !client.draft) client.draft = { ...client.data };
@@ -1571,9 +1572,9 @@
           ['client', 'Klantgegevens'],
         ];
         const tab = cardTabs.some(([t]) => t === client.tab) ? client.tab : cardTabs[0][0];
-        host.innerHTML = `<div class="relative bg-white rounded-md border border-slate-200/90 shadow-sm">${summary}${pickerHtml}</div>`;
+        host.innerHTML = `<div class="relative bg-white rounded-md border border-slate-200/90 shadow-sm">${summary}${tab === 'client' ? '' : pickerHtml}</div>`;
         detail.innerHTML = `
-          <div class="mb-3 bg-white rounded-md border border-slate-200/90 shadow-sm">
+          <div class="relative mb-3 bg-white rounded-md border border-slate-200/90 shadow-sm">
             <div class="flex gap-5 border-b border-slate-100 px-4" role="tablist" aria-label="Gegevens">
               ${cardTabs.map(([t, label]) => `<button type="button" role="tab" data-card-tab="${t}" aria-selected="${tab === t}" class="-mb-px border-b-2 py-2.5 text-[0.8125rem] font-medium focus:outline-none focus-visible:text-slate-900 ${tab === t ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'}">${label}</button>`).join('')}
             </div>
@@ -1593,10 +1594,12 @@
                 ${client.draft.kind === 'company' ? clientField('coc_number', 'KvK-nummer') : ''}
                 ${client.draft.kind === 'company' ? clientField('vat_number', 'Btw-nummer', { wide: true }) : ''}
               </div>
-              <div class="mt-4 flex flex-wrap items-center justify-end gap-3">
+              <div class="mt-4 flex flex-wrap items-center gap-3">
+                <span class="flex-1">${changeBtn}</span>
                 <button type="button" data-client-cancel class="h-9 rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:bg-slate-50">Annuleren</button>
                 <button type="button" data-client-save class="h-9 rounded-md bg-slate-900 px-3 text-[0.875rem] font-medium text-white hover:bg-slate-800">Klant opslaan</button>
               </div>
+              ${tabPicker}
             </div>`}
           </div>`;
       }
@@ -1615,7 +1618,6 @@
           if (e.target.closest('[data-client-pick]')) {
             if (picker.open) { closePicker(true); return; }
             picker.open = true;
-            client.open = false; client.draft = null;
             renderClientCard();
             document.querySelector('#client-pick-search')?.focus();
             return;
