@@ -186,7 +186,7 @@ A third fixture with 40 lines renders to more pages. It must satisfy four checks
 
 R13: Theme. All new sizes, colours and spacings live in `theme.rs`, as the existing test `style_literals_live_only_in_the_theme` requires. `theme.colors.line` is a light grey (about 0.88). The default theme reflects the new layout, and its test is updated.
 
-R14: Existing tests. The existing pdf tests (`tests/model.rs`, `tests/render.rs`, the layout tests and their support files) may change to the new model and layout. Among them are the tests that compare `document_pdf` output or `LineRow` values to literals. The callers' tests in `api` and `mail` may change only for the new `document_pdf` parameter and the new PDF text.
+R14: Existing tests. The existing pdf tests (`backend/crates/pdf/tests/model.rs`, `backend/crates/pdf/tests/render.rs`, the layout tests and their support files) may change to the new model and layout. Among them are the tests that compare `document_pdf` output or `LineRow` values to literals. The callers' tests in `api` and `mail` may change only for the new `document_pdf` parameter and the new PDF text.
 
 ## Edge cases
 E1: a `Logo` with `rgb.len()` that does not match `width * height * 3` gives the wordmark, and no error.
