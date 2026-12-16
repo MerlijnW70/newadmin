@@ -18,3 +18,7 @@ Each test process keeps one admin connection, named `test_admin_<process id>`, f
 ## Web app
 
 Development keeps the Vite server: run `pnpm dev` in `apps/web` (or `pnpm --filter @app/web dev` from the repository root). It serves the app on http://localhost:5180 and proxies the API paths to the backend (`APP_BACKEND_URL`, default http://127.0.0.1:8080). Leave `APP_WEB_DIST_DIR` empty during development; serving the built app from the server is the production layout described in `operations.md`.
+
+## Screen design
+
+Screens are designed first as HTML mocks in `design/` (open `design/index.html`). Every mock and every React screen follows `design/PATTERNS.md`: layout, tabs, lists, controls, colour and figures. Read it before building or changing a screen.

@@ -47,20 +47,21 @@
   const qOpen = quotes.filter((d) => d.status === "Verstuurd");
   const lastPay = PAYS.reduce((m, p) => (!m || p.date > m.date ? p : m), null);
 
-  const sub = (t) => `<div class="mt-1 text-[0.8125rem] text-slate-500">${t}</div>`;
+  // Eén gegeven per regel onder het cijfer (geen met "·" aaneengeregen regels)
+  const sub = (...t) => t.filter(Boolean).map((x) => `<div class="mt-0.5 text-[0.8125rem] text-slate-500">${x}</div>`).join("").replace("mt-0.5", "mt-1");
   const tile = (go, label, value, body, tone = "text-slate-900") => `<button type="button" data-go="${go}" class="group flex min-w-0 flex-col rounded-md border border-slate-200 px-4 py-3.5 text-left hover:border-slate-300 hover:bg-slate-50/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30">
       <span class="flex w-full items-center justify-between text-[0.8125rem] text-slate-500">${label}<span class="text-slate-300 group-hover:text-slate-500" aria-hidden="true">→</span></span>
       <span class="mt-1 text-[1.5rem] font-semibold tracking-tight tabular-nums ${tone}">${value}</span>${body}</button>`;
   const agingBar = openAmt ? `<span class="mt-2.5 flex h-2 w-full gap-0.5 overflow-hidden rounded-full">${aging.filter((a) => a[2]).map(([l, c, v]) => `<span class="${c}" style="width:${(v / openAmt) * 100}%" data-tip="${l === "Niet vervallen" ? l : l + " dagen te laat"}: ${eur(v)}"></span>`).join("")}</span>` : "";
-  const arrow = trend == null || trend === 0 ? "" : `<span class="font-medium ${trend > 0 ? "text-rose-700" : "text-emerald-700"}">${trend > 0 ? "▲ trager" : "▼ sneller"} (${Math.abs(trend)} dgn)</span> · `;
+  const arrow = trend == null || trend === 0 ? "" : `<span class="font-medium ${trend > 0 ? "text-rose-700" : "text-emerald-700"}">${trend > 0 ? "▲ trager" : "▼ sneller"} (${dagen(Math.abs(trend))})</span>`;
   const tiles = [
-    tile("open", "Openstaand", eur(openAmt), agingBar + sub(late.length ? `<span class="font-medium text-rose-700">${late.length} te laat</span> · oudste ${dagen(oldest)}` : open.length ? "Nog niets vervallen" : "Alles betaald"), openAmt ? "text-slate-900" : "text-slate-400"),
+    tile("open", "Openstaand", eur(openAmt), agingBar + (late.length ? sub(`<span class="font-medium text-rose-700">${late.length} te laat</span>`, `Oudste ${dagen(oldest)}`) : sub(open.length ? "Nog niets vervallen" : "Alles betaald")), openAmt ? "text-slate-900" : "text-slate-400"),
     recent.length >= MIN_PAID
-      ? tile("facturen", "Betaalt gemiddeld", lateWord(dbt(recent)), sub(`${arrow}${recent.length} facturen, ${pct(recent.filter((d) => d.paid <= d.due).length, recent.length)}% op tijd`), dbt(recent) > 7 ? "text-rose-700" : "text-slate-900")
+      ? tile("facturen", "Betaalt gemiddeld", lateWord(dbt(recent)), sub(`${pct(recent.filter((d) => d.paid <= d.due).length, recent.length)}% op tijd van ${recent.length} facturen`, arrow), dbt(recent) > 7 ? "text-rose-700" : "text-slate-900")
       : tile("facturen", "Betaalgedrag", "Nog te weinig", sub(`Pas na ${MIN_PAID} betaalde facturen`), "text-slate-400"),
-    tile("alle", "Omzet laatste 12 maanden", eur(rev12), sub(`${growth == null ? "" : `<span class="font-medium ${growth >= 0 ? "text-emerald-700" : "text-rose-700"}">${growth >= 0 ? "▲" : "▼"} ${Math.abs(growth)}%</span> t.o.v. de 12 maanden ervoor · `}${share >= 10 ? `<span class="font-medium text-amber-700" title="Signaal voor de continuïteit, geen oordeel over zelfstandigheid">${share}% van je omzet</span>` : `${share}% van je omzet`}`)),
-    tile("offertes", "Offertes gewonnen", decided.length ? `${pct(won, decided.length)}%` : "—", sub(`${won} van ${decided.length}${qOpen.length ? ` · ${qOpen.length} open (${eur(sum(qOpen, (d) => d.amount))})` : ""}`)),
-    tile("facturen", "Laatste betaling", lastPay ? fmtDate(lastPay.date) : "—", sub(lastPay ? `${eur(lastPay.amount)} · ${esc(lastPay.inv)}${lastPay.partial ? " (deel)" : ""}` : "Nog niets ontvangen")),
+    tile("alle", "Omzet laatste 12 maanden", eur(rev12), sub(growth == null ? "" : `<span class="font-medium ${growth >= 0 ? "text-emerald-700" : "text-rose-700"}">${growth >= 0 ? "▲" : "▼"} ${Math.abs(growth)}%</span> t.o.v. jaar ervoor`, share >= 10 ? `<span class="font-medium text-amber-700" title="Signaal voor de continuïteit, geen oordeel over zelfstandigheid">${share}% van je omzet</span>` : `${share}% van je omzet`)),
+    tile("offertes", "Offertes gewonnen", decided.length ? `${pct(won, decided.length)}%` : "—", sub(`${won} van ${decided.length}`, qOpen.length ? `${qOpen.length} open, ${eur(sum(qOpen, (d) => d.amount))}` : "")),
+    tile("facturen", "Laatste betaling", lastPay ? fmtDate(lastPay.date) : "—", lastPay ? sub(eur(lastPay.amount), `${esc(lastPay.inv)}${lastPay.partial ? ", deelbetaling" : ""}`) : sub("Nog niets ontvangen")),
   ].join("");
 
   // Voorstel van de assistent: alleen met genoeg historie; label, reden, en de gebruiker beslist
@@ -70,7 +71,7 @@
     : null;
   const aiCard = proposal || expected.length ? `<section class="min-w-0 rounded-md border border-slate-200 px-5 py-4">
       <h3 class="flex items-center gap-2 text-[0.9375rem] font-semibold text-slate-900"><span class="rounded bg-slate-100 px-1.5 py-0.5 text-[0.75rem] font-medium text-slate-600">Assistent</span>Voorstel</h3>
-      ${expected.map(({ d, at }) => `<p class="mt-2 text-[0.875rem] text-slate-700">Verwachte betaling <span class="tabular-nums">${esc(d.no)}</span>: <span class="font-medium">rond ${fmtDate(at)}</span> <span class="text-slate-500">(op basis van het betaalgedrag; schatting)</span></p>`).join("")}
+      ${expected.map(({ d, at }) => `<p class="mt-2 text-[0.875rem] text-slate-700">Verwachte betaling <span class="tabular-nums">${esc(d.no)}</span>: <span class="font-medium">rond ${fmtDate(at)}</span> <span class="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-[0.75rem] text-slate-600" title="Op basis van het betaalgedrag van deze klant">Schatting</span></p>`).join("")}
       ${proposal ? `<div id="ai-proposal" class="mt-3 rounded-md bg-slate-50 px-3.5 py-3">
         <p class="text-[0.875rem] font-medium text-slate-900">${proposal.title}</p>
         <p class="mt-0.5 text-[0.8125rem] text-slate-600">${proposal.why}</p>
@@ -100,9 +101,9 @@
       ? `<span class="flex items-center gap-1.5">${a.map((d) => `<span class="h-2.5 w-2.5 rounded-full ${d.paid <= d.due ? "bg-emerald-500" : "bg-amber-400"}" data-tip="${esc(d.no)}: ${lateWord(dnum(d.paid) - dnum(d.due))}"></span>`).join("")}</span>`
       : `<span class="flex h-2.5 gap-0.5 overflow-hidden rounded-full"><span class="rounded-l-full bg-emerald-500" style="width:${p}%"></span>${p < 100 ? `<span class="flex-1 rounded-r-full bg-amber-400"></span>` : ""}</span>`;
     const d = dbt(a);
-    return `<li class="grid grid-cols-[3rem_minmax(0,1fr)_8rem] items-center gap-3 py-1.5" tabindex="0" data-tip="${y}: ${ok} van ${a.length} op tijd, gemiddeld ${lateWord(d)}" aria-label="${y}: ${ok} van ${a.length} op tijd betaald">
+    return `<li class="grid grid-cols-[3rem_minmax(0,1fr)_3rem_4.5rem] items-center gap-3 py-1.5" tabindex="0" data-tip="${y}: ${ok} van ${a.length} op tijd, gemiddeld ${lateWord(d)}" aria-label="${y}: ${ok} van ${a.length} op tijd betaald">
         <span class="text-[0.8125rem] tabular-nums text-slate-600">${y}</span>${bar}
-        <span class="text-right text-[0.8125rem] tabular-nums text-slate-500">${p}% · ${d > 0 ? "+" : d < 0 ? "−" : ""}${Math.abs(d)} dgn</span>
+        <span class="text-right text-[0.8125rem] tabular-nums text-slate-500">${p}%</span><span class="text-right text-[0.8125rem] tabular-nums text-slate-500" title="Dagen na de vervaldatum, gewogen naar bedrag">${d > 0 ? "+" : d < 0 ? "−" : ""}${Math.abs(d)} dgn</span>
       </li>`;
   }).join("");
 
@@ -110,14 +111,14 @@
   panel.innerHTML = `
     <div class="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-5">${tiles}</div>
     <div class="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-3">
-      ${card("Gefactureerd per jaar", `<p class="mt-0.5 text-[0.8125rem] text-slate-500">Incl. btw; ${THIS_YEAR} tot nu toe</p>
-        <ol class="mt-4 flex h-[calc(100%-4.5rem)] min-h-44 items-end gap-3 border-b border-slate-200" aria-label="Gefactureerd per jaar">${yearBars}</ol>
+      ${card("Gefactureerd per jaar", `
+        <ol class="mt-4 flex h-[calc(100%-3rem)] min-h-44 items-end gap-3 border-b border-slate-200" aria-label="Gefactureerd per jaar">${yearBars}</ol>
         <table class="sr-only"><caption>Gefactureerd per jaar</caption><tr><th>Jaar</th><th>Bedrag</th></tr>${perYear.map((p) => `<tr><td>${p.y}</td><td>${eur(p.total)}</td></tr>`).join("")}</table>`, "xl:col-span-2")}
       <div class="flex min-w-0 flex-col gap-3">
         ${aiCard}
-        ${card("Betaalgedrag", `<p class="mt-0.5 text-[0.8125rem] text-slate-500">T.o.v. de afgesproken termijn, gewogen naar bedrag</p>
+        ${card("Betaalgedrag", `
           <div class="mt-2 flex gap-4 text-[0.75rem] text-slate-500"><span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Op tijd</span><span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-amber-400"></span>Te laat</span></div>
-          ${payRows ? `<ul class="mt-2">${payRows}</ul>` : `<p class="mt-3 text-[0.8125rem] text-slate-500">Nog geen betaalde facturen. Zodra deze klant betaalt, zie je hier of dat op tijd gebeurt.</p>`}`)}
+          ${payRows ? `<ul class="mt-2">${payRows}</ul>` : `<p class="mt-3 text-[0.8125rem] text-slate-500">Nog geen betaalde facturen</p>`}`)}
       </div>
     </div>
     <div id="stats-tip" class="pointer-events-none fixed z-50 hidden rounded-md bg-slate-900 px-2.5 py-1.5 text-[0.8125rem] tabular-nums text-white shadow-lg"></div>`;
