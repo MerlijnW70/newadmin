@@ -186,19 +186,21 @@ A third fixture with 40 lines renders to more pages. It must satisfy four checks
 
 R13: Theme. All new sizes, colours and spacings live in `theme.rs`, as the existing test `style_literals_live_only_in_the_theme` requires. `theme.colors.line` is a light grey (about 0.88). The default theme reflects the new layout, and its test is updated.
 
+R14: Existing tests. The existing pdf tests (`tests/model.rs`, `tests/render.rs`, the layout tests and their support files) may change to the new model and layout. Among them are the tests that compare `document_pdf` output or `LineRow` values to literals. The callers' tests in `api` and `mail` may change only for the new `document_pdf` parameter and the new PDF text.
+
 ## Edge cases
-- **E1**: a `Logo` with `rgb.len()` that does not match `width * height * 3` gives the wordmark, and no error.
-- **E2**: a logo of 1200 × 300 px is drawn at 136 × 34 pt; a logo of 300 × 300 px at 34 × 34 pt.
-- **E3**: with `Branding::default()`:
+E1: a `Logo` with `rgb.len()` that does not match `width * height * 3` gives the wordmark, and no error.
+E2: a logo of 1200 × 300 px is drawn at 136 × 34 pt; a logo of 300 × 300 px at 34 × 34 pt.
+E3: with `Branding::default()`:
   - the accent bar and the total amount are in the text colour;
   - the PDF contains no image XObject.
-- **E4**: an invoice without an IBAN shows the "Betalen" heading with amount, due date and reference, and no IBAN or account-name rows.
-- **E5**: an English invoice uses the en texts throughout, including "Page 1 of 1".
-- **E6**: an invoice paid in full:
+E4: an invoice without an IBAN shows the "Betalen" heading with amount, due date and reference, and no IBAN or account-name rows.
+E5: an English invoice uses the en texts throughout, including "Page 1 of 1".
+E6: an invoice paid in full:
   - shows "Al betaald" for the full amount and "Te betalen € 0,00";
   - its "Bedrag" row shows € 0,00.
-- **E7**: a credit note shows "Creditnota" with its number and its credit reference row, and its total.
-- **E8**: text extraction (lopdf) of the quote fixture gives, in order:
+E7: a credit note shows "Creditnota" with its number and its credit reference row, and its total.
+E8: text extraction (lopdf) of the quote fixture gives, in order:
   1. the wordmark;
   2. "Offerte";
   3. the number;
@@ -208,7 +210,7 @@ R13: Theme. All new sizes, colours and spacings live in `theme.rs`, as the exist
   7. "Totaal";
   8. "Akkoord";
   9. "Pagina 1 van 1".
-- **E9**: a line price of `0.1350` shows "€ 0,135". A price of `12.5000` shows "€ 12,50".
+E9: a line price of `0.1350` shows "€ 0,135". A price of `12.5000` shows "€ 12,50".
 
 ## Deviations
 Record in `notes.md` any requirement you could not meet exactly, and why. Ask a question before you change anything outside the scope.
