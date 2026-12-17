@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Overzicht · wat vraagt mijn aandacht</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="theme.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -110,8 +111,14 @@
           </div>
           <details data-menu class="relative">
             <summary class="h-9 w-9 inline-flex items-center justify-center rounded-full bg-slate-100 text-[0.8125rem] font-semibold text-slate-700 cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="Accountmenu">SV</summary>
-            <div class="absolute right-0 z-20 mt-1 w-44 rounded-md border border-slate-200 bg-white py-1 text-[0.875rem] shadow-lg">
+            <div class="absolute right-0 z-20 mt-1 w-56 rounded-md border border-slate-200 bg-white py-1 text-[0.875rem] shadow-lg">
               <a href="account-profile.html" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Mijn account</a>
+              <div class="my-1 border-t border-slate-100"></div>
+              <div class="px-3 py-1.5">
+                <p id="theme-label" class="text-[0.75rem] text-slate-500">Weergave</p>
+                <div role="radiogroup" aria-labelledby="theme-label" class="mt-1 grid grid-cols-3 gap-0.5 rounded-md bg-slate-100 p-0.5 text-[0.75rem]"><button type="button" role="radio" data-theme-set="light" aria-checked="false" class="h-7 rounded px-1 text-slate-600 hover:text-slate-900 aria-checked:bg-white aria-checked:font-medium aria-checked:text-slate-900 aria-checked:shadow-sm">Licht</button><button type="button" role="radio" data-theme-set="dark" aria-checked="false" class="h-7 rounded px-1 text-slate-600 hover:text-slate-900 aria-checked:bg-white aria-checked:font-medium aria-checked:text-slate-900 aria-checked:shadow-sm">Donker</button><button type="button" role="radio" data-theme-set="system" aria-checked="false" class="h-7 rounded px-1 text-slate-600 hover:text-slate-900 aria-checked:bg-white aria-checked:font-medium aria-checked:text-slate-900 aria-checked:shadow-sm">Systeem</button></div>
+              </div>
+              <div class="my-1 border-t border-slate-100"></div>
               <a href="auth-login.html" class="block px-3 py-1.5 text-slate-700 hover:bg-slate-50">Uitloggen</a>
             </div>
           </details>

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Factuur- &amp; Offerteregelblok</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="theme.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -56,7 +57,7 @@
       .line-grid-5 > div {
         width: 100%;
         border-right: none !important;
-        border-bottom: 1px solid #F1F5F9;
+        border-bottom: 1px solid rgb(var(--c-slate-100));
         padding-left: 0.875rem !important;
         padding-right: 0.875rem !important;
       }
@@ -892,7 +893,7 @@
 
             <!-- Row 1: 5 data columns + 1 dedicated action column -->
             <div class="line-grid-5 items-center min-h-[3.375rem]">
-              <div class="bg-[#F8FAFC] px-2.5 py-2 h-full flex items-center gap-1 border-r border-slate-100">
+              <div class="bg-slate-50 px-2.5 py-2 h-full flex items-center gap-1 border-r border-slate-100">
                 <span class="mobile-label hidden text-[0.75rem] font-medium text-slate-400 mr-auto">Aantal</span>
                 ${isPackageTier && sortedTiers.length > 0 ? `
                   <select

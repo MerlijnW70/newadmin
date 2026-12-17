@@ -72,3 +72,7 @@ Reference screens: `document.html` (+ `body.html`) for a document, `client-detai
 - The bar reads "Offerte/Factuur van <afzender>" and collapses the details card.
 - Accepting a quote first shows what was chosen (lines, tiers, options, totals), then name and agreement; after acceptance nothing can be changed.
 - The PDF shows only the chosen tier and options, and links back to the online view.
+
+## Light and dark
+
+- **Weergave** in the account menu: Licht, Donker, Systeem (default Systeem), stored per browser. `design/theme.js` loads right after Tailwind and turns slate, white, indigo, emerald, rose and amber into CSS variables with a dark set, so screens use the normal classes and never `dark:` variants. Use only these colour families; no hex colours in classes or styles (paper previews such as the PDF pages stay light).
