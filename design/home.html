@@ -126,189 +126,193 @@
       </header>
       <main class="w-full max-w-[120rem] mx-auto px-4 sm:px-8 xl:px-12 py-6">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
-        <p class="mb-5 text-[0.875rem] text-slate-500">maandag 14 december 2026</p>
+        <!-- Overzicht: een rustige actierij, links de werklijst en rechts een smalle vaste kolom met de cijfers (bank, openstaand, te laat, btw).
+             Werklijst in vaste volgorde: bezorging mislukt, geld binnenhalen, bank koppelen, inkoop controleren. Een voorstel van de assistent staat als regel
+             in de groep waar het over gaat, met de reden, een handmatige route en Negeren. Grafieken, topklanten en omzetvergelijking staan op Rapporten.
+             Demo: ?nieuw=1 toont een nieuw account (startlijst in plaats van werk). -->
+        <div class="mb-5 flex flex-wrap items-center gap-3">
+          <p class="text-[0.875rem] text-slate-500">maandag 14 december 2026</p>
+          <div class="ml-auto flex items-center gap-2">
+            <button type="button" id="hide-amounts" aria-pressed="false" class="h-9 w-9 inline-flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"></button>
+            <a href="document.html?nieuw=offerte" class="h-9 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50">Nieuwe offerte</a>
+            <a href="document.html?nieuw=factuur" title="Nieuwe factuur (N)" class="h-9 inline-flex items-center rounded-md bg-slate-900 px-3 text-[0.875rem] font-medium text-white hover:bg-slate-800">Nieuwe factuur</a>
+          </div>
+        </div>
 
-        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] items-start">
-          <!-- Werklijst -->
+        <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,1fr)_24rem]">
           <section aria-labelledby="todo-title" class="min-w-0 rounded-md border border-slate-200 bg-white">
             <h2 id="todo-title" class="sr-only">Te doen</h2>
-
-            <!-- AI-voorstellen -->
-            <div class="px-4 sm:px-5 pt-4 pb-1 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Voorstellen van de assistent · 2</div>
-            <ul class="divide-y divide-slate-100">
-              <li class="px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
-                <span class="shrink-0 self-start rounded-md bg-indigo-50 text-indigo-700 text-[0.75rem] font-semibold px-1.5 py-0.5">AI</span>
-                <div class="min-w-0 flex-1">
-                  <div class="text-[0.875rem] font-medium text-slate-900">Herinnering sturen voor F-2026-0012 aan Testbedrijf Noord BV</div>
-                  <div class="mt-0.5 text-[0.8125rem] text-slate-500">12 dagen te laat · concept klaar</div>
-                </div>
-                <div class="flex gap-2 shrink-0">
-                  <a href="ai-proposals.html" class="h-8 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50">Bekijken</a>
-                  <button type="button" class="h-8 rounded-md bg-indigo-600 px-3 text-[0.8125rem] font-medium text-white hover:bg-indigo-700">Goedkeuren</button>
-                </div>
-              </li>
-              <li class="px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
-                <span class="shrink-0 self-start rounded-md bg-indigo-50 text-indigo-700 text-[0.75rem] font-semibold px-1.5 py-0.5">AI</span>
-                <div class="min-w-0 flex-1">
-                  <div class="text-[0.875rem] font-medium text-slate-900">Betaling <span class="tabular-nums">€ 1.250,00</span> koppelen aan F-2026-0009</div>
-                  <div class="mt-0.5 text-[0.8125rem] text-slate-500">Zekerheid hoog</div>
-                </div>
-                <div class="flex gap-2 shrink-0">
-                  <a href="ai-proposals.html" class="h-8 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50">Bekijken</a>
-                  <button type="button" class="h-8 rounded-md bg-indigo-600 px-3 text-[0.8125rem] font-medium text-white hover:bg-indigo-700">Goedkeuren</button>
-                </div>
-              </li>
-            </ul>
-
-            <!-- Inbox -->
-            <div class="border-t border-slate-100 px-4 sm:px-5 pt-4 pb-1 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Inbox controleren · 2</div>
-            <ul class="divide-y divide-slate-100">
-              <li class="px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
-                <span class="shrink-0 self-start rounded-md bg-slate-100 text-slate-600 text-[0.75rem] font-medium px-1.5 py-0.5">Inkoop</span>
-                <div class="min-w-0 flex-1">
-                  <div class="text-[0.875rem] font-medium text-slate-900">Voorbeeld Drukwerk BV</div>
-                  <div class="mt-0.5 text-[0.8125rem] text-amber-700">Btw-bedrag wijkt af</div>
-                </div>
-                <span class="sm:w-28 shrink-0 sm:text-right text-[0.875rem] font-semibold tabular-nums text-slate-900">€ 387,20</span>
-                <a href="inbox-review.html" class="shrink-0 h-8 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50">Controleren</a>
-              </li>
-              <li class="px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
-                <span class="shrink-0 self-start rounded-md bg-slate-100 text-slate-600 text-[0.75rem] font-medium px-1.5 py-0.5">Bon</span>
-                <div class="min-w-0 flex-1">
-                  <div class="text-[0.875rem] font-medium text-slate-900">Bonnetje kantoorartikelen</div>
-                  <div class="mt-0.5 text-[0.8125rem] text-slate-500">Telefoon · 12 dec</div>
-                </div>
-                <span class="sm:w-28 shrink-0 sm:text-right text-[0.875rem] font-semibold tabular-nums text-slate-900">€ 42,35</span>
-                <a href="inbox-review.html" class="shrink-0 h-8 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50">Controleren</a>
-              </li>
-            </ul>
-
-            <!-- Herinnering -->
-            <div class="border-t border-slate-100 px-4 sm:px-5 pt-4 pb-1 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Herinnering klaar · 1</div>
-            <div class="px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
-              <span class="shrink-0 self-start rounded-md bg-amber-50 text-amber-700 text-[0.75rem] font-medium px-1.5 py-0.5">2e herinnering</span>
-              <div class="min-w-0 flex-1">
-                <div class="text-[0.875rem] font-medium text-slate-900">Bakkerij Zuid VOF</div>
-                <div class="mt-0.5 text-[0.8125rem] text-slate-500 tabular-nums">F-2026-0007</div>
-              </div>
-              <dl class="sm:w-40 shrink-0 text-[0.8125rem]">
-                <dt class="text-[0.75rem] text-slate-500">1e herinnering</dt>
-                <dd class="font-medium tabular-nums text-slate-700">30 nov</dd>
-              </dl>
-              <span class="sm:w-28 shrink-0 sm:text-right text-[0.875rem] font-semibold tabular-nums text-slate-900">€ 2.178,00</span>
-              <div class="flex gap-2 shrink-0">
-                <a href="document.html?van=overzicht&amp;nr=F-2026-0007" class="h-8 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50">Bekijken</a>
-                <button type="button" class="h-8 rounded-md bg-indigo-600 px-3 text-[0.8125rem] font-medium text-white hover:bg-indigo-700">Versturen</button>
-              </div>
-            </div>
-
-            <!-- Bank -->
-            <div class="border-t border-slate-100 px-4 sm:px-5 pt-4 pb-1 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Banktransacties zonder koppeling · 3</div>
-            <ul class="divide-y divide-slate-100">
-              <li class="px-4 sm:px-5 py-2.5 flex items-center gap-3">
-                <span class="w-14 shrink-0 text-[0.8125rem] text-slate-500 tabular-nums">11 dec</span>
-                <div class="min-w-0 flex-1">
-                  <div class="text-[0.875rem] text-slate-800 truncate">Sanne de Vries · "betaling factuur 10"</div>
-                </div>
-                <span class="text-[0.875rem] font-semibold tabular-nums text-emerald-700 whitespace-nowrap">+ € 617,80</span>
-                <a href="bank.html" class="shrink-0 h-8 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50">Koppelen</a>
-              </li>
-              <li class="px-4 sm:px-5 py-2.5 flex items-center gap-3">
-                <span class="w-14 shrink-0 text-[0.8125rem] text-slate-500 tabular-nums">10 dec</span>
-                <div class="min-w-0 flex-1">
-                  <div class="text-[0.875rem] text-slate-800 truncate">Onbekende afzender · zonder omschrijving</div>
-                </div>
-                <span class="text-[0.875rem] font-semibold tabular-nums text-emerald-700 whitespace-nowrap">+ € 95,00</span>
-                <a href="bank.html" class="shrink-0 h-8 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50">Koppelen</a>
-              </li>
-              <li class="px-4 sm:px-5 py-2.5 flex items-center gap-3">
-                <span class="w-14 shrink-0 text-[0.8125rem] text-slate-500 tabular-nums">9 dec</span>
-                <div class="min-w-0 flex-1">
-                  <div class="text-[0.875rem] text-slate-800 truncate">Voorbeeld Hosting · abonnement december</div>
-                </div>
-                <span class="text-[0.875rem] font-semibold tabular-nums text-slate-900 whitespace-nowrap">− € 24,20</span>
-                <a href="bank.html" class="shrink-0 h-8 inline-flex items-center rounded-md border border-slate-200 bg-white px-3 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50">Koppelen</a>
-              </li>
-            </ul>
-
-            <!-- Mislukte bezorging -->
-            <div class="border-t border-slate-100 px-4 sm:px-5 pt-4 pb-1 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Bezorging mislukt · 1</div>
-            <div class="m-3 sm:mx-4 rounded-md border border-rose-200 bg-rose-50/60 px-3 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
-              <div class="min-w-0 flex-1">
-                <div class="text-[0.875rem] font-medium text-rose-800">F-2026-0013 niet afgeleverd bij info@example.com</div>
-                <div class="mt-0.5 text-[0.8125rem] text-rose-700">Mailbox bestaat niet · 13 dec, 09:14</div>
-              </div>
-              <div class="flex gap-2 shrink-0">
-                <a href="document-send.html" class="h-8 inline-flex items-center rounded-md border border-rose-200 bg-white px-3 text-[0.8125rem] font-medium text-rose-700 hover:bg-rose-50">Adres wijzigen</a>
-                <a href="document-send.html" class="h-8 inline-flex items-center rounded-md bg-indigo-600 px-3 text-[0.8125rem] font-medium text-white hover:bg-indigo-700">Opnieuw versturen</a>
-              </div>
-            </div>
+            <div id="work"></div>
           </section>
-
-          <!-- Openstaand -->
-          <aside class="min-w-0 space-y-4" aria-labelledby="recv-title">
-            <div class="rounded-md border border-slate-200 bg-white p-5">
-              <div class="flex items-center justify-between">
-                <h2 id="recv-title" class="text-sm font-semibold text-slate-900">Openstaand</h2>
-                <a href="documents.html?soort=facturen&amp;filter=te-laat" class="text-[0.8125rem] font-medium text-indigo-600 hover:text-indigo-800">Alles bekijken</a>
-              </div>
-              <dl class="mt-4 grid grid-cols-2 gap-3">
-                <div class="rounded-md bg-slate-50 px-3 py-2.5">
-                  <dt class="text-[0.75rem] font-medium text-slate-500">Totaal open</dt>
-                  <dd class="mt-0.5 text-[1rem] font-semibold tabular-nums text-slate-900">€ 14.380,50</dd>
-                  <dd class="text-[0.75rem] text-slate-500">9 facturen</dd>
-                </div>
-                <div class="rounded-md bg-rose-50 px-3 py-2.5">
-                  <dt class="text-[0.75rem] font-medium text-rose-700">Te laat</dt>
-                  <dd class="mt-0.5 text-[1rem] font-semibold tabular-nums text-rose-700">€ 4.126,80</dd>
-                  <dd class="text-[0.75rem] text-rose-600">3 facturen</dd>
-                </div>
-              </dl>
-              <h3 class="mt-5 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">Langst te laat</h3>
-              <ul class="mt-2 divide-y divide-slate-100">
-                <li>
-                  <a href="document.html?van=overzicht&amp;nr=F-2026-0007" class="flex items-center justify-between gap-3 py-2.5 hover:bg-slate-50 -mx-2 px-2 rounded-md">
-                    <span class="min-w-0">
-                      <span class="block text-[0.875rem] font-medium text-slate-900">F-2026-0007</span>
-                      <span class="block text-[0.8125rem] text-slate-500 truncate">Bakkerij Zuid VOF</span>
-                    </span>
-                    <span class="text-right shrink-0">
-                      <span class="block text-[0.875rem] font-semibold tabular-nums">€ 2.178,00</span>
-                      <span class="block text-[0.75rem] font-medium text-rose-600 tabular-nums">34 dagen te laat</span>
-                    </span>
-                  </a>
-                </li>
-                <li>
-                  <a href="document.html?van=overzicht&amp;nr=F-2026-0012" class="flex items-center justify-between gap-3 py-2.5 hover:bg-slate-50 -mx-2 px-2 rounded-md">
-                    <span class="min-w-0">
-                      <span class="block text-[0.875rem] font-medium text-slate-900">F-2026-0012</span>
-                      <span class="block text-[0.8125rem] text-slate-500 truncate">Testbedrijf Noord BV</span>
-                    </span>
-                    <span class="text-right shrink-0">
-                      <span class="block text-[0.875rem] font-semibold tabular-nums">€ 1.331,00</span>
-                      <span class="block text-[0.75rem] font-medium text-rose-600 tabular-nums">12 dagen te laat</span>
-                    </span>
-                  </a>
-                </li>
-                <li>
-                  <a href="document.html?van=overzicht&amp;nr=F-2026-0010" class="flex items-center justify-between gap-3 py-2.5 hover:bg-slate-50 -mx-2 px-2 rounded-md">
-                    <span class="min-w-0">
-                      <span class="block text-[0.875rem] font-medium text-slate-900">F-2026-0010</span>
-                      <span class="block text-[0.8125rem] text-slate-500 truncate">Sanne de Vries</span>
-                    </span>
-                    <span class="text-right shrink-0">
-                      <span class="block text-[0.875rem] font-semibold tabular-nums">€ 617,80</span>
-                      <span class="block text-[0.75rem] font-medium text-amber-700 tabular-nums">5 dagen te laat</span>
-                    </span>
-                  </a>
-                </li>
-              </ul>
-            </div>
-          </aside>
+          <!-- Mobiel staan de cijfers boven de werklijst -->
+          <aside id="figures" aria-label="Cijfers" class="order-first lg:order-none min-w-0 rounded-md border border-slate-200 bg-white text-[0.875rem]"></aside>
         </div>
       </main>
     </div>
   </div>
+  <div id="toast" role="status" aria-live="polite" class="hidden fixed bottom-6 left-1/2 z-40 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-md border border-slate-200 bg-white py-2 pl-4 pr-2 text-[0.875rem] text-slate-700 shadow-lg">
+    <span id="toast-text" class="min-w-0"></span>
+    <button type="button" id="toast-undo" class="inline-flex h-9 shrink-0 items-center rounded-md border border-slate-200 bg-white px-3 text-[0.875rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50">Ongedaan maken</button>
+  </div>
+  <script>
+    // ---- Overzicht: werklijst en cijfers (voorbeelddata) ----
+    const NEW_ACCOUNT = new URLSearchParams(location.search).get("nieuw") === "1";
+    const money = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" });
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const store = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (_) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} } };
+    let hideAmounts = store.get("overzicht.verbergen", "0") === "1";
+    let aiOn = store.get("overzicht.voorstellen", "1") === "1";
+    const amt = (v, sign) => hideAmounts ? "€ •••" : (sign && v > 0 ? "+ " : v < 0 ? "− " : "") + money.format(Math.abs(v));
+
+    const GROUPS = [["incident", "Bezorging mislukt"], ["geld", "Geld binnenhalen"], ["bank", "Bank koppelen"], ["inkoop", "Inkoop controleren"]];
+    // ai: een voorstel van de assistent (reden, Negeren, handmatige route); manual: dezelfde regel als de voorstellen uit staan
+    const ITEMS = [
+      { id: "bezorging", g: "incident", alert: true, title: "F-2026-0013 kwam niet aan bij info@example.com", sub: ["Mailbox bestaat niet", "13 dec, 09:14"], amount: 4840,
+        second: { label: "Adres wijzigen", href: "document-send.html?van=overzicht&nr=F-2026-0013" }, first: { label: "Opnieuw versturen", href: "document-send.html?van=overzicht&nr=F-2026-0013" } },
+      { id: "herinnering-12", g: "geld", ai: "Nog geen herinnering gestuurd. Deze klant betaalt meestal binnen een week na een herinnering.",
+        title: "Herinnering sturen voor F-2026-0012", sub: ["Testbedrijf Noord BV", "12 dagen te laat"], amount: 1331,
+        first: { label: "Versturen", done: "Herinnering voor F-2026-0012 verstuurd" }, second: { label: "Zelf schrijven", href: "document-send.html?van=overzicht&nr=F-2026-0012&herinnering=1" },
+        manual: { title: "F-2026-0012 is 12 dagen te laat", second: null, first: { label: "Herinnering schrijven", href: "document-send.html?van=overzicht&nr=F-2026-0012&herinnering=1" } } },
+      { id: "herinnering-7", g: "geld", title: "2e herinnering klaar voor F-2026-0007", sub: ["Bakkerij Zuid VOF", "1e herinnering op 30 nov"], amount: 2178,
+        second: { label: "Bekijken", href: "document.html?van=overzicht&nr=F-2026-0007" }, first: { label: "Versturen", done: "2e herinnering voor F-2026-0007 verstuurd" } },
+      { id: "bank-617", g: "bank", ai: "Bedrag en omschrijving komen overeen met F-2026-0010.",
+        title: "Betaling van Sanne de Vries hoort bij F-2026-0010", sub: ["11 dec", "“betaling factuur 10”"], amount: 617.8, sign: true,
+        first: { label: "Koppelen", done: "Betaling gekoppeld aan F-2026-0010" }, second: { label: "Zelf koppelen", href: "bank.html" },
+        manual: { title: "Betaling van Sanne de Vries", second: null, first: { label: "Koppelen", href: "bank.html" } } },
+      { id: "bank-1250", g: "bank", ai: "Klant en factuurnummer staan in de omschrijving. Na koppelen staat er nog € 2.380,00 open.",
+        title: "Deelbetaling van Atelier Zonnebloem hoort bij F-2026-0009", sub: ["12 dec", "“F2026-0009 deel 1”"], amount: 1250, sign: true,
+        first: { label: "Koppelen", done: "Deelbetaling gekoppeld aan F-2026-0009" }, second: { label: "Zelf koppelen", href: "bank.html" },
+        manual: { title: "Betaling van Atelier Zonnebloem", second: null, first: { label: "Koppelen", href: "bank.html" } } },
+      { id: "bank-95", g: "bank", title: "Betaling zonder omschrijving", sub: ["10 dec", "Onbekende afzender"], amount: 95, sign: true, first: { label: "Koppelen", href: "bank.html" } },
+      { id: "bank-24", g: "bank", title: "Voorbeeld Hosting", sub: ["9 dec", "Abonnement december"], amount: -24.2, sign: true, first: { label: "Koppelen", href: "bank.html" } },
+      { id: "inbox-drukwerk", g: "inkoop", title: "Factuur van Voorbeeld Drukwerk BV", sub: ["Btw-bedrag wijkt af"], warn: true, amount: 387.2, first: { label: "Controleren", href: "inbox-review.html" } },
+      { id: "inbox-bon", g: "inkoop", title: "Bonnetje kantoorartikelen", sub: ["Via telefoon", "12 dec"], amount: 42.35, first: { label: "Controleren", href: "inbox-review.html" } },
+    ];
+    const START = [
+      ["Bedrijfsgegevens en logo", "Komen op elke factuur en offerte", "Invullen", "settings-organization.html"],
+      ["Eerste factuur", "Klant en regels, daarna versturen", "Factuur maken", "document.html?nieuw=factuur"],
+      ["Bank koppelen", "Betalingen worden dan vanzelf herkend", "Koppelen", "bank.html"],
+      ["Eerste bon of inkoopfactuur", "Mailen, uploaden of fotograferen", "Toevoegen", "inbox.html"],
+    ];
+    let open = NEW_ACCOUNT ? [] : ITEMS.slice();
+    let lastDone = "";
+
+    const BTN = "h-8 inline-flex shrink-0 items-center rounded-md px-3 text-[0.8125rem] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30";
+    const DARK = BTN + " bg-slate-900 text-white hover:bg-slate-800";
+    const LINE = BTN + " border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50";
+    const button = (a, cls, id, role) => a.href ? `<a href="${esc(a.href)}" class="${cls}">${esc(a.label)}</a>` : `<button type="button" data-${role}="${id}" class="${cls}">${esc(a.label)}</button>`;
+
+    function rowHtml(it) {
+      const v = it.ai && !aiOn ? { ...it, ...it.manual, ai: "" } : it;
+      const subs = v.sub.map((s) => `<span>${esc(s)}</span>`).join("");
+      return `<li class="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_8rem_auto] items-center gap-x-4 gap-y-2 px-4 sm:px-5 py-3">
+          <div class="min-w-0">
+            <div class="flex items-baseline gap-2 text-[0.875rem] font-medium ${v.alert ? "text-rose-700" : "text-slate-900"}">
+              ${v.ai ? '<span class="shrink-0 rounded bg-indigo-50 px-1.5 text-[0.6875rem] font-semibold leading-5 text-indigo-700" title="Voorstel van de assistent">AI</span>' : ""}<span class="min-w-0">${esc(v.title)}</span>
+            </div>
+            <div class="mt-0.5 flex flex-wrap gap-x-4 text-[0.8125rem] ${v.warn ? "text-amber-700" : "text-slate-500"}">${subs}</div>
+            ${v.ai ? `<p class="mt-1 text-[0.8125rem] text-slate-500"><span class="text-slate-400">Waarom</span> ${esc(v.ai)}</p>` : ""}
+          </div>
+          <span class="text-right text-[0.875rem] font-semibold tabular-nums text-slate-900 whitespace-nowrap">${amt(v.amount, v.sign)}</span>
+          <div class="col-span-full md:col-span-1 flex flex-wrap items-center gap-2 md:justify-end">
+            ${v.ai ? `<button type="button" data-ignore="${it.id}" class="${BTN} text-slate-500 hover:text-slate-800">Negeren</button>` : ""}
+            ${v.second ? button(v.second, LINE, it.id, "do") : ""}${button(v.first, v.second || v.ai ? DARK : LINE, it.id, "do")}
+          </div>
+        </li>`;
+    }
+
+    function renderWork() {
+      const box = document.getElementById("work");
+      if (NEW_ACCOUNT) {
+        box.innerHTML = `<div class="px-5 pt-5 pb-2"><h3 class="text-[1rem] font-semibold text-slate-900">Aan de slag</h3><p class="mt-1 text-[0.875rem] text-slate-500">Vier stappen, daarna staat hier wat aandacht vraagt.</p></div>
+          <ol class="divide-y divide-slate-100">${START.map(([t, s, b, href], i) => `<li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
+            <span class="h-6 w-6 shrink-0 inline-flex items-center justify-center rounded-full bg-slate-100 text-[0.75rem] font-semibold tabular-nums text-slate-600">${i + 1}</span>
+            <div class="min-w-0 flex-1"><div class="text-[0.875rem] font-medium text-slate-900">${t}</div><div class="text-[0.8125rem] text-slate-500">${s}</div></div>
+            <a href="${href}" class="${i === 0 ? DARK : LINE}">${b}</a></li>`).join("")}</ol>`;
+        return;
+      }
+      if (!open.length) {
+        box.innerHTML = `<div class="px-5 py-14 text-center">
+            <svg class="mx-auto h-8 w-8 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+            <p class="mt-3 text-[1rem] font-semibold text-slate-900">Alles bijgewerkt</p>
+            ${lastDone ? `<p class="mt-1 text-[0.875rem] text-slate-500">Laatst afgehandeld: ${esc(lastDone)}</p>` : ""}
+          </div>`;
+      } else {
+        box.innerHTML = GROUPS.map(([g, title]) => {
+          const items = open.filter((it) => it.g === g);
+          if (!items.length) return "";
+          return `<div class="border-t border-slate-100 first:border-t-0">
+              <h3 class="flex items-baseline gap-2 px-4 sm:px-5 pt-4 pb-1 text-[0.75rem] font-medium uppercase tracking-wide ${g === "incident" ? "text-rose-600" : "text-slate-400"}"><span>${title}</span><span class="tabular-nums">${items.length}</span></h3>
+              <ul class="divide-y divide-slate-100">${items.map(rowHtml).join("")}</ul>
+            </div>`;
+        }).join("");
+      }
+      const anyAi = ITEMS.some((it) => it.ai);
+      box.insertAdjacentHTML("beforeend", anyAi ? `<div class="flex items-center justify-end border-t border-slate-100 px-4 sm:px-5 py-2.5 text-[0.8125rem]">
+          <button type="button" id="ai-toggle" class="text-slate-400 hover:text-slate-700">${aiOn ? "Voorstellen van de assistent uitzetten" : "Voorstellen van de assistent aanzetten"}</button></div>` : "");
+      const badge = document.querySelector('a[data-nav="home"] span.rounded-full');
+      if (badge) { badge.textContent = open.length; badge.hidden = !open.length; badge.parentElement.setAttribute("aria-label", `Overzicht (${open.length})`); }
+    }
+
+    function renderFigures() {
+      const row = (k, v, cls = "text-slate-900") => `<div class="flex items-baseline justify-between gap-4"><dt class="text-slate-500">${k}</dt><dd class="tabular-nums font-semibold ${cls}">${v}</dd></div>`;
+      const block = (title, href, linkText, body, note) => `<section class="px-5 py-4 border-t border-slate-100 first:border-t-0">
+          <div class="flex items-baseline justify-between gap-3"><h2 class="text-[0.8125rem] font-semibold text-slate-900">${title}</h2>${href ? `<a href="${href}" class="text-[0.8125rem] text-slate-500 underline-offset-2 hover:text-slate-900 hover:underline">${linkText}</a>` : ""}</div>
+          <dl class="mt-3 space-y-2">${body}</dl>${note ? `<p class="mt-2 text-[0.75rem] text-slate-400">${note}</p>` : ""}</section>`;
+      const fig = document.getElementById("figures");
+      if (NEW_ACCOUNT) {
+        fig.innerHTML = block("Bank", "bank.html", "Koppelen", '<p class="text-slate-500">Nog geen rekening gekoppeld</p>') + block("Openstaand", "", "", row("Totaal open", amt(0)));
+        return;
+      }
+      fig.innerHTML =
+        block("Bank", "bank.html", "Bekijken", row("Zakelijke rekening", amt(23418.62)) + row("Spaarrekening", amt(12000)), "Bijgewerkt vandaag 08:12") +
+        block("Openstaand", "documents.html?soort=facturen&filter=openstaand", "Facturen",
+          row("Totaal open", amt(14380.5)) + `<p class="-mt-1 text-right text-[0.75rem] text-slate-500">9 facturen</p>` +
+          row("Te laat", `<a href="documents.html?soort=facturen&filter=te-laat" title="Facturen die te laat zijn" class="underline decoration-rose-200 underline-offset-2 hover:decoration-rose-500">${amt(4126.8)}</a>`, "text-rose-700") +
+          `<p class="-mt-1 text-right text-[0.75rem] text-slate-500">3 facturen</p>`) +
+        block("Btw 4e kwartaal", "", "", row("Te reserveren", amt(3912.4)) + `<p class="-mt-1 text-right text-[0.75rem] text-slate-500">Aangifte vóór 31 januari</p>`, '<span class="rounded bg-slate-100 px-1.5 py-0.5 text-slate-500">Schatting</span>');
+    }
+
+    const EYE = '<path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>';
+    const EYE_OFF = '<path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21m-3.228-3.228-3.65-3.65m0 0a3 3 0 1 0-4.243-4.243m4.242 4.242L9.88 9.88"/>';
+    const eyeBtn = document.getElementById("hide-amounts");
+    function renderEye() {
+      const label = hideAmounts ? "Bedragen tonen" : "Bedragen verbergen";
+      eyeBtn.innerHTML = `<svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">${hideAmounts ? EYE_OFF : EYE}</svg>`;
+      eyeBtn.title = label; eyeBtn.setAttribute("aria-label", label); eyeBtn.setAttribute("aria-pressed", hideAmounts);
+    }
+    const renderAll = () => { renderEye(); renderWork(); renderFigures(); };
+    eyeBtn.addEventListener("click", () => { hideAmounts = !hideAmounts; store.set("overzicht.verbergen", hideAmounts ? "1" : "0"); renderAll(); });
+
+    // Afhandelen of negeren: de regel verdwijnt, met Ongedaan maken
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null, undoFn = null;
+    function toast(text, undo) {
+      document.getElementById("toast-text").textContent = text;
+      undoFn = undo; toastEl.classList.remove("hidden");
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 6000);
+    }
+    document.getElementById("toast-undo").addEventListener("click", () => { toastEl.classList.add("hidden"); if (undoFn) undoFn(); });
+    function take(id, text) {
+      const it = open.find((x) => x.id === id); if (!it) return;
+      const before = open.slice(), prevDone = lastDone;
+      open = open.filter((x) => x !== it); lastDone = text; renderWork();
+      toast(text, () => { open = before; lastDone = prevDone; renderWork(); });
+    }
+    document.getElementById("work").addEventListener("click", (e) => {
+      const done = e.target.closest("[data-do]"), ignore = e.target.closest("[data-ignore]");
+      if (done) { const it = ITEMS.find((x) => x.id === done.dataset.do); take(it.id, it.first.done); }
+      else if (ignore) { const it = ITEMS.find((x) => x.id === ignore.dataset.ignore); take(it.id, "Voorstel genegeerd: " + it.title); }
+      else if (e.target.closest("#ai-toggle")) { aiOn = !aiOn; store.set("overzicht.voorstellen", aiOn ? "1" : "0"); renderWork(); }
+    });
+    // N = nieuwe factuur
+    document.addEventListener("keydown", (e) => {
+      if (e.key.toLowerCase() !== "n" || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
+      location.href = "document.html?nieuw=factuur";
+    });
+    renderAll();
+  </script>
   <script>
     // Actief menu-item volgt document.body.dataset.nav; een scherm dat dit later wijzigt (parameter of #) roept markNav() opnieuw aan
     function markNav() {
