@@ -319,8 +319,19 @@
           { id: 'a2', name: 'Productblad warmtepomp.pdf', size: 1240000, image: false, url: '#' }
         ];
       }
-      const ATT_MAX = 10 * 1024 * 1024;
+      const ATT_MAX = 10 * 1024 * 1024, ATT_TOTAL = 18 * 1024 * 1024;
       let attSeq = 2;
+      let attForLine = null;     // regel waarvoor "+ Bijlage" (⋮) het bestandsvenster opende
+      let attLinkOpen = false;   // invoer voor een link (Dropbox, WeTransfer, Google Drive …) zichtbaar
+      const attTotal = () => state.attachments.reduce((t, a) => t + (a.url && !a.link ? a.size : 0), 0);
+      const lineAtts = (l) => state.attachments.filter((a) => a.line === l);
+      const CLIP = '<svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m18.375 12.739-7.693 7.693a4.5 4.5 0 0 1-6.364-6.364l10.94-10.94A3 3 0 1 1 19.5 7.372L8.552 18.32m.009-.01-.01.01m5.699-9.941-7.81 7.81a1.5 1.5 0 0 0 2.112 2.13"/></svg>';
+      function lineAttsHtml(l) {
+        const list = state.docType === 'quote' ? lineAtts(l) : [];
+        if (!list.length) return '';
+        return `<div class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">${list.map((a) => `<a href="${escapeHtml(a.url)}" ${a.link || a.image ? 'target="_blank" rel="noopener"' : `download="${escapeHtml(a.name)}"`} data-line-att class="inline-flex min-w-0 max-w-full items-center gap-1 text-[0.8125rem] text-slate-500 hover:text-indigo-700">${CLIP}<span class="truncate">${escapeHtml(a.name)}</span></a>`).join('')}</div>`;
+      }
+      function hostOf(url) { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } }
       function attEditable() {
         return state.mode === 'write' && (!state.docInfo || !!state.docInfo.concept);
       }
@@ -332,14 +343,27 @@
         return m ? m[1].toUpperCase() : 'BESTAND';
       }
       function addFiles(list) {
-        const big = [];
+        const big = [], line = attForLine;
+        attForLine = null;
         for (const f of list) {
-          if (f.size > ATT_MAX) { big.push(f.name); continue; }
+          if (f.size > ATT_MAX || attTotal() + f.size > ATT_TOTAL) { big.push(f.name); continue; }
           const image = /^image\//.test(f.type);
-          state.attachments.push({ id: 'a' + ++attSeq, name: f.name, size: f.size, image, url: URL.createObjectURL(f) });
+          state.attachments.push({ id: 'a' + ++attSeq, name: f.name, size: f.size, image, url: URL.createObjectURL(f), line });
         }
-        state.attError = big.length ? (big.length === 1 ? big[0] + ' is groter dan 10 MB' : big.length + ' bestanden zijn groter dan 10 MB') : '';
+        state.attError = big.length ? (big.length === 1 ? big[0] + ' is te groot' : big.length + ' bestanden zijn te groot') : '';
+        if (big.length) attLinkOpen = true;
+        if (line) renderAll(); else renderAttachments();
+        if (big.length) { showAttTab(); document.getElementById('att-link')?.focus(); }
+      }
+      function addLink(url) {
+        const u = (url || '').trim();
+        if (!/^https:\/\/\S+\.\S+/.test(u)) { state.attError = 'Geen geldige link'; renderAttachments(); document.getElementById('att-link')?.focus(); return; }
+        const host = hostOf(u);
+        const name = decodeURIComponent((new URL(u).pathname.split('/').filter(Boolean).pop() || host).replace(/\?.*$/, '')) || host;
+        state.attachments.push({ id: 'a' + ++attSeq, name, size: 0, image: false, url: u, link: host });
+        state.attError = ''; attLinkOpen = false;
         renderAttachments();
+        document.getElementById('att-add')?.focus();
       }
       // Tab Bijlagen (alleen schrijfweergave, alleen offerte): in een concept toevoegen (knop of slepen) en verwijderen; daarna alleen te openen
       function renderAttachments() {
@@ -350,10 +374,18 @@
         const list = state.attachments;
         const imgs = list.filter((a) => a.image), files = list.filter((a) => !a.image);
         const remove = (a) => edit ? `<button type="button" data-att-remove="${a.id}" aria-label="${escapeHtml(a.name)} verwijderen" title="Verwijderen" class="h-7 w-7 shrink-0 rounded-md text-[1.0625rem] leading-none text-slate-400 hover:bg-slate-100 hover:text-rose-600">×</button>` : '';
-        const open = (a, inner, cls) => `<a href="${escapeHtml(a.url)}" ${a.image ? 'target="_blank" rel="noopener"' : `download="${escapeHtml(a.name)}"`} class="${cls}">${inner}</a>`;
+        const open = (a, inner, cls) => `<a href="${escapeHtml(a.url)}" ${a.image || a.link ? 'target="_blank" rel="noopener"' : `download="${escapeHtml(a.name)}"`} class="${cls}">${inner}</a>`;
         return `
           <div id="att-card" class="px-4 pt-3 pb-4 transition-colors">
-            ${edit ? '<div class="flex justify-end"><button type="button" id="att-add" class="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-[0.8125rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50">+ Bestand</button></div>' : ''}
+            ${edit ? `<div class="flex flex-wrap items-center gap-2">
+              <span class="text-[0.8125rem] tabular-nums ${attTotal() > ATT_TOTAL * 0.8 ? 'text-amber-700' : 'text-slate-500'}" title="Per bestand max. 10 MB; alles samen max. 18 MB, zodat de mail aankomt">${fmtSize(attTotal())} van 18 MB</span><span class="mr-auto text-[0.8125rem] text-slate-400">max. 10 MB per bestand</span>
+              <button type="button" id="att-link-toggle" aria-expanded="${attLinkOpen}" class="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-[0.8125rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50">+ Link</button>
+              <button type="button" id="att-add" class="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-[0.8125rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50">+ Bestand</button>
+            </div>
+            ${attLinkOpen ? `<form id="att-link-form" class="mt-2 flex gap-2">
+              <input id="att-link" type="url" inputmode="url" autocomplete="off" placeholder="https://www.dropbox.com/… of wetransfer.com/…" aria-label="Link naar bestand" class="min-w-0 flex-1 h-9 rounded-md border border-slate-200 px-3 text-[0.875rem] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20" />
+              <button type="submit" class="h-9 shrink-0 rounded-md border border-slate-200 bg-white px-3 text-[0.8125rem] font-medium text-slate-700 hover:bg-slate-50">Toevoegen</button>
+            </form>` : ''}` : ''}
             ${!list.length && !edit ? '<p class="text-[0.875rem] text-slate-500">Geen bijlagen</p>' : ''}
             ${imgs.length ? `<ul class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3">${imgs.map((a) => `
               <li class="min-w-0">
@@ -362,9 +394,10 @@
               </li>`).join('')}</ul>` : ''}
             ${files.length ? `<ul class="mt-3 divide-y divide-slate-100 border-t border-slate-100">${files.map((a) => `
               <li class="flex items-center gap-3 py-2 text-[0.875rem]">
-                <span class="w-12 shrink-0 rounded bg-slate-100 px-1 py-0.5 text-center text-[0.75rem] font-semibold text-slate-600">${escapeHtml(extOf(a.name))}</span>
+                <span class="w-12 shrink-0 rounded bg-slate-100 px-1 py-0.5 text-center text-[0.75rem] font-semibold text-slate-600">${a.link ? 'LINK' : escapeHtml(extOf(a.name))}</span>
                 ${open(a, escapeHtml(a.name), 'min-w-0 flex-1 truncate text-slate-800 hover:text-indigo-700')}
-                <span class="shrink-0 tabular-nums text-[0.8125rem] text-slate-400">${fmtSize(a.size)}</span>
+                ${a.line ? `<span class="shrink-0 max-w-[12rem] truncate text-[0.8125rem] text-slate-400" title="Bij regel: ${escapeHtml(a.line.title || '')}">${escapeHtml(a.line.title || 'regel')}</span>` : ''}
+                <span class="shrink-0 tabular-nums text-[0.8125rem] text-slate-400">${a.link ? escapeHtml(a.link) : fmtSize(a.size)}</span>
                 ${remove(a)}
               </li>`).join('')}</ul>` : ''}
             ${state.attError ? `<p role="alert" class="mt-2 text-[0.8125rem] text-rose-600">${escapeHtml(state.attError)}</p>` : ''}
@@ -372,15 +405,18 @@
       }
       function showAttTab() { client.open = true; client.tab = 'att'; client.draft = client.draft || (client.data ? { ...client.data } : null); renderClientCard(); }
       document.addEventListener('click', (e) => {
-        if (e.target.closest('#att-add')) { document.getElementById('att-input').click(); return; }
+        if (e.target.closest('#att-add')) { attForLine = null; document.getElementById('att-input').click(); return; }
+        if (e.target.closest('#att-link-toggle')) { attLinkOpen = !attLinkOpen; state.attError = ''; renderAttachments(); (attLinkOpen ? document.getElementById('att-link') : document.getElementById('att-link-toggle'))?.focus(); return; }
         const rm = e.target.closest('[data-att-remove]');
         if (rm && attEditable()) {
-          state.attachments = state.attachments.filter((a) => a.id !== rm.dataset.attRemove);
+          const gone = state.attachments.find((a) => a.id === rm.dataset.attRemove);
+          state.attachments = state.attachments.filter((a) => a !== gone);
           state.attError = '';
-          renderAttachments();
+          if (gone && gone.line) renderAll(); else renderAttachments();
           document.getElementById('att-add')?.focus();
         }
       });
+      document.addEventListener('submit', (e) => { if (e.target.id === 'att-link-form') { e.preventDefault(); addLink(document.getElementById('att-link').value); } });
       document.getElementById('att-input').addEventListener('change', (e) => { addFiles([...e.target.files]); e.target.value = ''; });
       // Slepen: overal op het document laten vallen voegt toe (alleen in een concept); de kaart licht op
       let dragDepth = 0;
@@ -595,6 +631,7 @@
                     <span>${datePrefix ? `${escapeHtml(datePrefix)}: ` : ''}${escapeHtml(dateLabel)}</span>
                   </div>
                 ` : ''}
+                ${lineAttsHtml(l)}
                 ${firstDetail ? `
                   <div class="mt-0.5 flex items-center gap-1.5 text-[0.8125rem] text-slate-500 min-w-0">
                     <span class="truncate">${escapeHtml(firstDetail)}</span>
@@ -829,6 +866,12 @@
                 ${l.optional ? '<span class="text-indigo-600 font-semibold">✓</span>' : ''}
               </button>
             ` : ''}
+            ${state.docType === 'quote' && !isDiscount && attEditable() ? `
+              <button type="button" data-menu-cmd="attach" class="w-full px-3 py-1.5 text-left flex items-center justify-between text-slate-700 hover:bg-slate-50">
+                <span>Bijlage</span>
+                ${lineAtts(l).length ? `<span class="text-slate-400 tabular-nums">${lineAtts(l).length}</span>` : ''}
+              </button>
+            ` : ''}
             <button type="button" data-menu-cmd="discount" class="w-full px-3 py-1.5 text-left flex items-center justify-between text-slate-700 hover:bg-slate-50">
               <span>Kortingsregel</span>
               ${isDiscount ? '<span class="text-emerald-600 font-semibold">✓</span>' : ''}
@@ -890,6 +933,7 @@
                   placeholder="Omschrijving"
                   class="field-input w-full h-[2.125rem] -mx-1.5 px-1.5 rounded-md border ${l.title ? 'border-transparent hover:border-slate-200/80' : 'border-slate-200 bg-white'} focus:border-indigo-500 focus:bg-white text-[0.875rem] font-medium ${'text-slate-900'} placeholder:text-slate-400 transition-all"
                 />
+                ${lineAttsHtml(l)}
               </div>
 
               <div class="px-2.5 py-2 h-full flex items-center justify-end border-r border-slate-100">
@@ -1140,6 +1184,7 @@
                         <span>${datePrefix ? `${escapeHtml(datePrefix)}: ` : ''}${escapeHtml(dateLabel)}</span>
                       </div>
                     ` : ''}
+                    ${lineAttsHtml(l)}
                     ${detailLines.length > 0 ? `
                       <div class="mt-1 space-y-0.5 text-[0.8125rem] text-slate-500 leading-relaxed">
                         ${detailLines.map((dl) => `<div>${escapeHtml(dl)}</div>`).join('')}
@@ -1232,10 +1277,10 @@
           </dl>`;
         }
         // Downloads onder PDF / Afdrukken: altijd de algemene voorwaarden, bij een offerte ook haar bijlagen
-        const dl = (href, name, label, meta) => `<a href="${escapeHtml(href)}" ${href.startsWith('data:image') ? 'target="_blank" rel="noopener"' : `download="${escapeHtml(name)}"`} class="flex items-center gap-2 rounded-md px-2 py-1.5 text-[0.8125rem] text-slate-700 hover:bg-slate-50 hover:text-slate-900">${icon(ICONS.pdf)}<span class="min-w-0 flex-1 truncate">${escapeHtml(label)}</span>${meta ? `<span class="shrink-0 tabular-nums text-slate-400">${meta}</span>` : ''}</a>`;
+        const dl = (href, name, label, meta) => `<a href="${escapeHtml(href)}" ${/^(data:image|https:)/.test(href) ? 'target="_blank" rel="noopener"' : `download="${escapeHtml(name)}"`} class="flex items-center gap-2 rounded-md px-2 py-1.5 text-[0.8125rem] text-slate-700 hover:bg-slate-50 hover:text-slate-900">${icon(ICONS.pdf)}<span class="min-w-0 flex-1 truncate">${escapeHtml(label)}</span>${meta ? `<span class="shrink-0 tabular-nums text-slate-400">${meta}</span>` : ''}</a>`;
         const seller = (x.seller && x.seller.name) || 'Studio Noorderlicht BV';
         const terms = dl('#', 'Algemene voorwaarden ' + seller + '.pdf', 'Algemene voorwaarden', '');
-        const atts = x.kind === 'quote' ? state.attachments.map((a) => dl(a.url, a.name, a.name, fmtSize(a.size))).join('') : '';
+        const atts = x.kind === 'quote' ? state.attachments.map((a) => dl(a.url, a.name, a.name, a.link ? a.link : fmtSize(a.size))).join('') : '';
         const downloads = `<div class="mt-3 pt-3 border-t border-slate-100 -mx-2 space-y-0.5">${terms}${atts}</div>`;
         box.innerHTML = top + pay + files + downloads;
       }
@@ -2309,6 +2354,10 @@
                 if (state.panel === 'date') state.panel = null;
               }
               renderAll();
+            } else if (cmd === 'attach') {
+              attForLine = l;
+              renderAll();
+              document.getElementById('att-input').click();
             } else if (cmd === 'optional') {
               l.optional = !l.optional;
               l.clientChecked = true;
