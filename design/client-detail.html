@@ -593,7 +593,7 @@
           <span class="hidden md:block tabular-nums text-slate-600">${fmtDate(d.date)}</span>
           <span class="hidden md:block tabular-nums ${dueCls}">${d.due ? fmtDate(d.due) : "—"}</span>
           <span class="text-right tabular-nums font-semibold ${d.amount < 0 ? "text-rose-600" : "text-slate-900"}">${eur(d.amount)}</span>
-          <span class="truncate"><span class="rounded-full px-2 py-0.5 text-[0.75rem] font-medium ${pill}">${text}</span>${d.open ? ` <span class="ml-1 text-[0.75rem] text-rose-600">${eur(d.open)} open</span>` : ""}</span>
+          <span class="truncate"><span class="rounded-full px-2 py-0.5 text-[0.75rem] font-medium ${pill}">${text}</span></span>
           <span class="hidden md:block" aria-hidden="true"></span>
         </a><button type="button" data-row-menu="${i}" aria-haspopup="menu" aria-expanded="false" aria-label="Acties voor ${esc(d.no || "concept")}" class="absolute right-4 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 aria-expanded:bg-slate-100 aria-expanded:text-slate-700"><svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="10" cy="4" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="10" cy="16" r="1.6"/></svg></button></li>`;
       }).join("") || `<li class="px-5 py-10 text-center text-slate-500">${docSt.q ? `Niets gevonden voor “${esc(docSt.q)}”.` : `Geen ${K.label.toLowerCase()} in deze selectie.`}</li>`;
