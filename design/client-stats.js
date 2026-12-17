@@ -135,7 +135,7 @@
   document.getElementById("client-body").addEventListener("click", (e) => {
     const g = e.target.closest("[data-go]");
     if (g) {
-      const GO = { open: ["facturen", late.length ? "te-laat" : "openstaand"], facturen: ["facturen", "alle"], alle: ["facturen", "alle"], offertes: ["offertes", "alle"] }[g.dataset.go];
+      const GO = { open: ["facturen", late.length ? "te-laat" : "openstaand"], facturen: ["facturen", "alle"], alle: ["alle", "alle"], offertes: ["offertes", "alle"] }[g.dataset.go];
       docSt.kind = GO[0]; docSt.filter = GO[1]; docSt.pages = 1; renderDocs(); return showTab("documenten");
     }
     const a = e.target.closest("[data-act]");

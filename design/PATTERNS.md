@@ -33,6 +33,7 @@ Reference screens: `document.html` (+ `body.html`) for a document, `client-detai
 ## 4. Lists
 
 - **One list component** for documents everywhere (overview and per client): kind switch (Facturen | Offertes), status chips, columns Nummer · Klant or Omschrijving · Datum · Vervaldatum / Geldig tot · Bedrag · Status · ⋮.
+- **Per client:** kind and status are one bar: Alle, Facturen, Offertes, a thin divider, then the statuses of that kind (Alle: Concepten, Open, Te laat). Clicking the selected status again turns it off.
 - **Status filters:** Facturen: Alle, Concepten, Open, Te laat, Betaald, Creditnota's, Herinneringen. Offertes: Alle, Concepten, Verstuurd, Geaccepteerd, Om te zetten, Afgewezen, Verlopen.
 - **Sorting:** every column header sorts (asc, desc, back to default).
 - **Status in document lists:** an icon only, one distinct shape per status in its status colour (`design/status-icons.js`); the word is in the tooltip and for screen readers. The status chips show icon and word, so they double as the legend. Nothing else stands next to the status.
