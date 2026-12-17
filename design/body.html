@@ -1565,7 +1565,7 @@
          CLIENT CARD: one line above the body, opens to the full client
       ===================================================================== */
       const client = {
-        open: true,              // standaard uitgeklapt op de tab van dit document
+        open: false,             // schrijfweergave: standaard ingeklapt, de aandacht ligt op de regels (klantweergave: viewOpen)
         viewOpen: true,          // klantweergave: blok met Aan, titel en omschrijving uitgeklapt (via de balk in te klappen)
         tab: 'doc',              // uitgeklapt: 'doc' (dit document) of 'client' (klantgegevens)
         saved: false,
@@ -1587,7 +1587,7 @@
       };
       // Ingesloten zonder klant (nieuw document): nog geen klant, de balk toont "Kies klant"
       const clientDefaults = { ...client.data };
-      const setClientName = (name, city) => { client.data = name ? { ...clientDefaults, name, city: city || '' } : null; client.open = true; client.tab = 'doc'; client.draft = null; client.saved = false; };
+      const setClientName = (name, city) => { client.data = name ? { ...clientDefaults, name, city: city || '' } : null; client.open = false; client.tab = 'doc'; client.draft = null; client.saved = false; };
       if (embed.on) setClientName(embed.client, embed.city);
       const picker = { open: false, query: '', choices: [] }; // keuzes komen van het hostscherm
 
