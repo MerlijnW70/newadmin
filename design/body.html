@@ -154,8 +154,6 @@
             + Regel
           </button>
         </div>
-        <!-- Bijlagen bij een offerte: afbeeldingen als miniatuur, overige bestanden als regel; in een concept toe te voegen (knop of slepen), in de klantweergave te bekijken en te downloaden -->
-        <div id="attachments" hidden class="pt-4"></div>
         <input type="file" id="att-input" multiple hidden accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.dwg" />
       </section>
 
@@ -343,22 +341,20 @@
         state.attError = big.length ? (big.length === 1 ? big[0] + ' is groter dan 10 MB' : big.length + ' bestanden zijn groter dan 10 MB') : '';
         renderAttachments();
       }
+      // Tab Bijlagen (alleen schrijfweergave, alleen offerte): in een concept toevoegen (knop of slepen) en verwijderen; daarna alleen te openen
       function renderAttachments() {
-        const box = document.getElementById('attachments');
-        if (!box) return;
+        if (client.open && client.tab === 'att') renderClientCard();
+      }
+      function attachmentsHtml() {
         const edit = attEditable();
         const list = state.attachments;
-        box.hidden = state.docType !== 'quote' || (!edit && !list.length);
-        if (box.hidden) return;
         const imgs = list.filter((a) => a.image), files = list.filter((a) => !a.image);
         const remove = (a) => edit ? `<button type="button" data-att-remove="${a.id}" aria-label="${escapeHtml(a.name)} verwijderen" title="Verwijderen" class="h-7 w-7 shrink-0 rounded-md text-[1.0625rem] leading-none text-slate-400 hover:bg-slate-100 hover:text-rose-600">×</button>` : '';
         const open = (a, inner, cls) => `<a href="${escapeHtml(a.url)}" ${a.image ? 'target="_blank" rel="noopener"' : `download="${escapeHtml(a.name)}"`} class="${cls}">${inner}</a>`;
-        box.innerHTML = `
-          <div id="att-card" class="bg-white rounded-md border border-slate-200/90 shadow-sm p-4 transition-colors">
-            <div class="flex items-center justify-between gap-3">
-              <h2 class="text-sm font-semibold text-slate-900">Bijlagen${list.length ? ` <span class="ml-1 font-normal text-slate-400 tabular-nums">${list.length}</span>` : ''}</h2>
-              ${edit ? '<button type="button" id="att-add" class="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-[0.8125rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50">+ Bestand</button>' : ''}
-            </div>
+        return `
+          <div id="att-card" class="px-4 pt-3 pb-4 transition-colors">
+            ${edit ? '<div class="flex justify-end"><button type="button" id="att-add" class="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-[0.8125rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50">+ Bestand</button></div>' : ''}
+            ${!list.length && !edit ? '<p class="text-[0.875rem] text-slate-500">Geen bijlagen</p>' : ''}
             ${imgs.length ? `<ul class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3">${imgs.map((a) => `
               <li class="min-w-0">
                 ${open(a, `<img src="${escapeHtml(a.url)}" alt="${escapeHtml(a.name)}" class="h-28 w-full rounded-md border border-slate-200 bg-slate-50 object-cover" />`, 'block hover:opacity-90')}
@@ -374,6 +370,7 @@
             ${state.attError ? `<p role="alert" class="mt-2 text-[0.8125rem] text-rose-600">${escapeHtml(state.attError)}</p>` : ''}
           </div>`;
       }
+      function showAttTab() { client.open = true; client.tab = 'att'; client.draft = client.draft || (client.data ? { ...client.data } : null); renderClientCard(); }
       document.addEventListener('click', (e) => {
         if (e.target.closest('#att-add')) { document.getElementById('att-input').click(); return; }
         const rm = e.target.closest('[data-att-remove]');
@@ -389,7 +386,7 @@
       let dragDepth = 0;
       const dragHas = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
       const glow = (on) => { const c = document.getElementById('att-card'); if (c) { c.classList.toggle('border-indigo-300', on); c.classList.toggle('bg-indigo-50/40', on); } };
-      addEventListener('dragenter', (e) => { if (!dragHas(e) || !attEditable() || state.docType !== 'quote') return; e.preventDefault(); dragDepth++; glow(true); });
+      addEventListener('dragenter', (e) => { if (!dragHas(e) || !attEditable() || state.docType !== 'quote') return; e.preventDefault(); if (!dragDepth && !(client.open && client.tab === 'att')) showAttTab(); dragDepth++; glow(true); });
       addEventListener('dragover', (e) => { if (dragHas(e) && attEditable() && state.docType === 'quote') e.preventDefault(); });
       addEventListener('dragleave', () => { if (dragDepth && --dragDepth === 0) glow(false); });
       addEventListener('drop', (e) => {
@@ -1234,7 +1231,13 @@
             ${open > 0 && x.payTo ? `<p class="pt-1 text-[0.8125rem] leading-relaxed text-slate-500">Of maak over naar <span class="tabular-nums text-slate-700">${escapeHtml(x.payTo.iban)}</span> t.n.v. ${escapeHtml(x.payTo.name)}, onder vermelding van <span class="tabular-nums text-slate-700">${escapeHtml(x.number)}</span>.</p>` : ''}
           </dl>`;
         }
-        box.innerHTML = top + pay + files;
+        // Downloads onder PDF / Afdrukken: altijd de algemene voorwaarden, bij een offerte ook haar bijlagen
+        const dl = (href, name, label, meta) => `<a href="${escapeHtml(href)}" ${href.startsWith('data:image') ? 'target="_blank" rel="noopener"' : `download="${escapeHtml(name)}"`} class="flex items-center gap-2 rounded-md px-2 py-1.5 text-[0.8125rem] text-slate-700 hover:bg-slate-50 hover:text-slate-900">${icon(ICONS.pdf)}<span class="min-w-0 flex-1 truncate">${escapeHtml(label)}</span>${meta ? `<span class="shrink-0 tabular-nums text-slate-400">${meta}</span>` : ''}</a>`;
+        const seller = (x.seller && x.seller.name) || 'Studio Noorderlicht BV';
+        const terms = dl('#', 'Algemene voorwaarden ' + seller + '.pdf', 'Algemene voorwaarden', '');
+        const atts = x.kind === 'quote' ? state.attachments.map((a) => dl(a.url, a.name, a.name, fmtSize(a.size))).join('') : '';
+        const downloads = `<div class="mt-3 pt-3 border-t border-slate-100 -mx-2 space-y-0.5">${terms}${atts}</div>`;
+        box.innerHTML = top + pay + files + downloads;
       }
       // Klantweergave: het blok met documentgegevens even hoog als het blok met Aan, zodat Overzicht en de regels gelijk beginnen
       window.addEventListener('resize', () => requestAnimationFrame(alignDocInfo));
@@ -1753,15 +1756,16 @@
         const cardTabs = [
           ...(docFields() ? [['doc', x.kind === 'quote' ? 'Deze offerte' : x.kind === 'credit' ? 'Deze creditnota' : 'Deze factuur']] : []),
           ['client', 'Klantgegevens'],
+          ...(state.docType === 'quote' ? [['att', 'Bijlagen' + (state.attachments.length ? ` <span class="ml-0.5 font-normal text-slate-400 tabular-nums">${state.attachments.length}</span>` : '')]] : []),
         ];
         const tab = cardTabs.some(([t]) => t === client.tab) ? client.tab : cardTabs[0][0];
-        host.innerHTML = `<div class="relative bg-white rounded-md border border-slate-200/90 shadow-sm">${summary}${tab === 'client' ? '' : pickerHtml}</div>`;
+        host.innerHTML = `<div class="relative bg-white rounded-md border border-slate-200/90 shadow-sm">${summary}${tab === 'doc' ? pickerHtml : ''}</div>`;
         detail.innerHTML = `
           <div class="relative mb-3 bg-white rounded-md border border-slate-200/90 shadow-sm">
             <div class="flex gap-5 border-b border-slate-100 px-4" role="tablist" aria-label="Gegevens">
               ${cardTabs.map(([t, label]) => `<button type="button" role="tab" data-card-tab="${t}" aria-selected="${tab === t}" class="-mb-px border-b-2 py-2.5 text-[0.8125rem] font-medium focus:outline-none focus-visible:text-slate-900 ${tab === t ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'}">${label}</button>`).join('')}
             </div>
-            ${tab === 'doc' ? renderDocFieldsSection() : `
+            ${tab === 'att' ? attachmentsHtml() : tab === 'doc' ? renderDocFieldsSection() : `
             <div class="px-4 pt-4 pb-4">
               <div class="grid grid-cols-1 sm:grid-cols-4 gap-x-4 gap-y-3">
                 ${clientField('name', client.draft.kind === 'company' ? 'Bedrijfsnaam' : 'Naam', { wide: true })}
@@ -1918,7 +1922,6 @@
           document.getElementById('add-line-row').hidden = state.mode === 'client';
 
           renderTotalsCard();
-          renderAttachments();
           renderDocActions();
           renderDocInfo();
           renderClientActions();
