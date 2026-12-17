@@ -1276,12 +1276,11 @@
             ${open > 0 && x.payTo ? `<p class="pt-1 text-[0.8125rem] leading-relaxed text-slate-500">Of maak over naar <span class="tabular-nums text-slate-700">${escapeHtml(x.payTo.iban)}</span> t.n.v. ${escapeHtml(x.payTo.name)}, onder vermelding van <span class="tabular-nums text-slate-700">${escapeHtml(x.number)}</span>.</p>` : ''}
           </dl>`;
         }
-        // Downloads onder PDF / Afdrukken: altijd de algemene voorwaarden, bij een offerte ook haar bijlagen
+        // Download onder PDF / Afdrukken: de algemene voorwaarden (bijlagen krijgen later een eigen plek)
         const dl = (href, name, label, meta) => `<a href="${escapeHtml(href)}" ${/^(data:image|https:)/.test(href) ? 'target="_blank" rel="noopener"' : `download="${escapeHtml(name)}"`} class="flex items-center gap-2 rounded-md px-2 py-1.5 text-[0.8125rem] text-slate-700 hover:bg-slate-50 hover:text-slate-900">${icon(ICONS.pdf)}<span class="min-w-0 flex-1 truncate">${escapeHtml(label)}</span>${meta ? `<span class="shrink-0 tabular-nums text-slate-400">${meta}</span>` : ''}</a>`;
         const seller = (x.seller && x.seller.name) || 'Studio Noorderlicht BV';
         const terms = dl('#', 'Algemene voorwaarden ' + seller + '.pdf', 'Algemene voorwaarden', '');
-        const atts = x.kind === 'quote' ? state.attachments.map((a) => dl(a.url, a.name, a.name, a.link ? a.link : fmtSize(a.size))).join('') : '';
-        const downloads = `<div class="mt-3 pt-3 border-t border-slate-100 -mx-2 space-y-0.5">${terms}${atts}</div>`;
+        const downloads = `<div class="mt-3 pt-3 border-t border-slate-100 -mx-2 space-y-0.5">${terms}</div>`;
         box.innerHTML = top + pay + files + downloads;
       }
       // Klantweergave: het blok met documentgegevens even hoog als het blok met Aan, zodat Overzicht en de regels gelijk beginnen
