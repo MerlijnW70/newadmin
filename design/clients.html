@@ -120,8 +120,8 @@
       </header>
       <main class="w-full max-w-[120rem] mx-auto px-4 sm:px-8 xl:px-12 py-6">
         <!-- APP-FRAME END (inhoud van het scherm hieronder, sluit af met </main></div></div>) -->
-        <!-- Klanten: één groot zoekveld, daaronder de lijst (één regel per klant). Een klik op de klant of Enter opent de klantpagina; het paneel-icoon of Shift+Enter opent
-             het snelcontrole-paneel van rechts. -->
+        <!-- Klanten: één groot zoekveld, daaronder de lijst (één regel per klant). Een klik op de klant of Enter opent de klantpagina. Zonder zoekterm
+             staan de laatst actieve klanten bovenaan. -->
         <div id="search-bar" class="sticky z-[6] -mx-4 sm:-mx-8 xl:-mx-12 -mt-6 px-4 sm:px-8 xl:px-12 pt-6 pb-4 bg-[#F8FAFC] flex items-center gap-3" style="top: var(--hdr-h, 3.5rem)">
         <div class="relative w-full max-w-xl">
           <label for="client-search" class="sr-only">Zoek een klant</label>
@@ -134,7 +134,10 @@
 
         <div class="rounded-md border border-slate-200 bg-white">
           <div class="px-5 py-3 border-b border-slate-100">
-            <div id="client-chips" class="inline-flex flex-wrap items-center gap-0.5 rounded-md bg-slate-100 p-1" role="group" aria-label="Toon"></div>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div id="client-chips" class="inline-flex flex-wrap items-center gap-0.5 rounded-md bg-slate-100 p-1" role="group" aria-label="Toon"></div>
+              <span id="order-note" class="text-[0.8125rem] text-slate-400">Laatst actief eerst</span>
+            </div>
           </div>
           <div id="client-head" role="row" style="top: calc(var(--hdr-h, 3.5rem) + var(--search-h, 5rem))" class="sticky z-[5] rounded-t-md bg-white hidden md:grid grid-cols-[4rem_minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.6fr)_minmax(8rem,0.6fr)_minmax(8rem,0.6fr)_2rem] gap-x-6 px-5 py-2.5 border-b border-slate-100 text-[0.75rem] font-medium uppercase tracking-wide text-slate-400">
             <span role="columnheader" data-sort-col="no" aria-sort="none" class=""><button type="button" data-sort="no" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Nr.<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span role="columnheader" data-sort-col="name" aria-sort="none" class=""><button type="button" data-sort="name" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Klant<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span role="columnheader" data-sort-col="city" aria-sort="none" class=""><button type="button" data-sort="city" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Plaats<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span role="columnheader" data-sort-col="email" aria-sort="none" class=""><button type="button" data-sort="email" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">E-mail voor facturen<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span role="columnheader" data-sort-col="overdue" aria-sort="none" class="text-right"><button type="button" data-sort="overdue" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Te laat<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span role="columnheader" data-sort-col="open" aria-sort="none" class="text-right"><button type="button" data-sort="open" class="group/sort inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-700 focus:outline-none focus-visible:text-indigo-700">Openstaand<svg data-sort-icon class="h-3.5 w-3.5 opacity-0 group-hover/sort:opacity-60" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5.5 14 10H6l4-4.5Z" clip-rule="evenodd"/></svg></button></span><span aria-hidden="true"></span>
@@ -151,7 +154,11 @@
               <span id="pager-text" class="min-w-[9rem] text-center tabular-nums"></span>
               <button type="button" data-page-step="1" aria-label="Volgende pagina" class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-white"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg></button>
             </nav>
-            <button type="button" id="archived-toggle" aria-pressed="false" class="text-slate-400 hover:text-slate-700"></button>
+            <p id="totals" class="flex flex-wrap items-baseline gap-x-6 gap-y-1 tabular-nums text-slate-500"></p>
+            <div class="flex items-center gap-4">
+              <button type="button" id="export-csv" class="text-slate-400 hover:text-slate-700">Exporteren</button>
+              <button type="button" id="archived-toggle" aria-pressed="false" class="text-slate-400 hover:text-slate-700"></button>
+            </div>
           </div>
         </div>
       </main>
@@ -173,6 +180,7 @@
         <button type="button" data-close-drawer class="h-8 w-8 rounded-md text-slate-500 hover:bg-slate-100" aria-label="Sluiten">×</button>
       </div>
       <form class="flex-1 overflow-y-auto px-5 py-5 space-y-4 text-[0.875rem]" onsubmit="return false">
+        <div id="c-dupe" hidden class="rounded-md bg-amber-50 px-3 py-2 text-[0.8125rem] text-amber-800" role="status"></div>
         <fieldset>
           <legend class="text-[0.8125rem] font-medium text-slate-700">Type</legend>
           <div class="mt-1.5 inline-flex rounded-md bg-slate-200/70 p-0.5 text-xs">
@@ -204,7 +212,8 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label for="c-kvk" class="block text-[0.8125rem] font-medium text-slate-700">KvK-nummer</label>
-            <input id="c-kvk" type="text" inputmode="numeric" value="12345678" class="mt-1 w-full h-9 rounded-md border border-slate-200 px-3 tabular-nums focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+            <input id="c-kvk" type="text" inputmode="numeric" value="12345678" aria-describedby="c-kvk-status" class="mt-1 w-full h-9 rounded-md border border-slate-200 px-3 tabular-nums focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15" />
+            <p id="c-kvk-status" hidden class="mt-1.5 inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[0.75rem] font-medium text-emerald-700">Gegevens uit KvK ingevuld</p>
           </div>
           <div>
             <label for="c-vat" class="block text-[0.8125rem] font-medium text-slate-700">Btw-nummer</label>
@@ -305,13 +314,13 @@
     // Een vestiging kan een eigen e-mailadres voor facturen hebben; anders gaat de factuur naar de contactpersonen met de rol
     // Facturen, en zonder die naar het e-mailadres van de klant. Contactpersonen: roles = facturen, offertes, herinneringen; één hoofdcontact.
     const CLIENTS_RAW = [
-      { id: "testbedrijf-noord", name: "Testbedrijf Noord BV", kind: "company", kvk: "12345678", vat: "", email: "facturen@example.com", phone: "050 000 1234", term: 30, lang: "Nederlands", open: 1331.00, overdue: 1331.00,
+      { id: "testbedrijf-noord", name: "Testbedrijf Noord BV", kind: "company", kvk: "12345678", vat: "", email: "facturen@example.com", phone: "050 000 1234", iban: "DE89 3704 0044 0532 0130 00", term: 30, lang: "Nederlands", open: 1331.00, overdue: 1331.00,
         branches: [
           { name: "Kantoor Groningen", street: "Voorbeeldstraat 12", zip: "9711 AA", city: "Groningen", country: "Nederland" },
           { name: "Werkplaats Assen", street: "Stationsplein 4", zip: "9401 LB", city: "Assen", country: "Nederland", email: "werkplaats.assen@example.com" },
         ],
         docs: [
-          { no: "F-2026-0012", date: "2 nov 2026", amount: 1815.00, status: "Te laat" },
+          { no: "F-2026-0012", date: "2 nov 2026", amount: 1815.00, status: "Te laat", ref: "PO-8410" },
           { no: "OF-2026-0003", date: "20 okt 2026", amount: 1815.00, status: "Geaccepteerd" },
           { no: "F-2026-0008", date: "14 sep 2026", amount: 9680.00, status: "Betaald" },
         ],
@@ -328,14 +337,14 @@
           { no: "F-2026-0005", date: "12 jun 2026", amount: 2420.00, status: "Betaald" },
           { no: "OF-2026-0001", date: "4 mei 2026", amount: 2420.00, status: "Geaccepteerd" },
         ] },
-      { id: "huis-en-haard", name: "Huis & Haard Winkels BV", kind: "company", kvk: "45678123", vat: "NL000045678B01", email: "facturen.huisenhaard@example.com", phone: "030 000 4455", term: 30, lang: "Nederlands", open: 8591.50, overdue: 2057.50,
+      { id: "huis-en-haard", name: "Huis & Haard Winkels BV", kind: "company", kvk: "45678123", vat: "NL000045678B01", email: "facturen.huisenhaard@example.com", phone: "030 000 4455", iban: "BE68539007547034", term: 30, lang: "Nederlands", open: 8591.50, overdue: 2057.50,
         branches: [
           { name: "Hoofdkantoor Utrecht", street: "Oudegracht 120", zip: "3511 AX", city: "Utrecht", country: "Nederland" },
           { name: "Winkel Amersfoort", street: "Langestraat 45", zip: "3811 AB", city: "Amersfoort", country: "Nederland", email: "amersfoort.huisenhaard@example.com" },
           { name: "Winkel Zwolle", street: "Diezerstraat 18", zip: "8011 RJ", city: "Zwolle", country: "Nederland" },
         ],
         docs: [
-          { no: "F-2026-0016", date: "1 dec 2026", amount: 6534.00, status: "Open" },
+          { no: "F-2026-0016", date: "1 dec 2026", amount: 6534.00, status: "Open", ref: "PO-2231" },
           { no: "F-2026-0011", date: "20 okt 2026", amount: 2057.50, status: "Te laat" },
           { no: "F-2026-0006", date: "15 jul 2026", amount: 3990.00, status: "Betaald" },
         ],
@@ -438,7 +447,13 @@
       }
       return out;
     }
-    const CLIENTS = [...CLIENTS_RAW, ...generated(2400)].map((c, i) => ({ contacts: [], ...c, no: c.no || "K-" + String(1001 + i) }));
+    // Laatste activiteit (datum van het nieuwste document) en hoeveel dagen de oudste te late factuur over de vervaldatum is
+    const TODAY = Date.UTC(2026, 11, 17), DAY = 864e5;
+    const MONTHS = { jan: 0, feb: 1, mrt: 2, apr: 3, mei: 4, jun: 5, jul: 6, aug: 7, sep: 8, okt: 9, nov: 10, dec: 11 };
+    const docDay = (s) => { const m = /^(\d+) (\w+) (\d{4})$/.exec(s || ""); return m ? Date.UTC(+m[3], MONTHS[m[2]], +m[1]) : 0; };
+    const lateDays = (c) => { const due = c.docs.filter((d) => d.status === "Te laat").map((d) => docDay(d.date) + c.term * DAY); return due.length ? Math.max(1, Math.round((TODAY - Math.min(...due)) / DAY)) : 0; };
+    const CLIENTS = [...CLIENTS_RAW, ...generated(2400)].map((c, i) => ({ contacts: [], docs: [], ...c, no: c.no || "K-" + String(1001 + i) }))
+      .map((c) => ({ ...c, last: Math.max(0, ...c.docs.map((d) => docDay(d.date))), lateDays: lateDays(c) }));
     // Factuurcontacten (rol Facturen); de lijst toont het eerste adres, of dat van de klant als er geen factuurcontact is
     const invoiceContacts = (c) => c.contacts.filter((p) => p.roles.includes("facturen") && p.email).sort((a, b) => a.name.localeCompare(b.name, "nl"));
     const listEmail = (c) => (invoiceContacts(c)[0] || c).email;
@@ -486,7 +501,7 @@
     const createQuiet = document.getElementById("create-quiet");
     let showArchived = false, results = [], tokens = [], active = -1, page = 0;
     // Tabs boven de lijst: alle klanten, of alleen met iets openstaand / te laat (stand in het adres: ?toon=open|te-laat)
-    const CLIENT_FILTERS = [["alle", "Alle", () => true], ["open", "Met openstaand", (c) => c.open > 0], ["te-laat", "Te laat", (c) => c.overdue > 0]];
+    const CLIENT_FILTERS = [["alle", "Alle", () => true], ["open", "Met openstaand", (c) => c.open > 0], ["te-laat", "Te laat", (c) => c.overdue > 0], ["particulier", "Particulieren", (c) => c.kind === "person"]];
     let clientFilter = "alle";
     const clientChips = document.getElementById("client-chips");
     function paintChips() {
@@ -497,6 +512,25 @@
     }
     clientChips.addEventListener("click", (e) => { const b = e.target.closest("[data-chip]"); if (b) { clientFilter = b.dataset.chip; page = 0; active = -1; render(); } });
     const PAGE = 50;
+    const orderNote = document.getElementById("order-note");
+    // Totaal van de huidige lijst (volgt zoekterm en filter)
+    function paintTotals() {
+      const open = results.reduce((t, c) => t + c.open, 0), late = results.reduce((t, c) => t + c.overdue, 0);
+      const part = (v, label) => `<span><span class="text-slate-900">${v}</span> ${label}</span>`;
+      document.getElementById("totals").innerHTML = results.length ? part(nl.format(results.length), results.length === 1 ? "klant" : "klanten") + part(money.format(open), "openstaand") + (late ? part(money.format(late), "te laat") : "") : "";
+    }
+    // Exporteren: de huidige lijst als CSV (puntkomma, opent direct in Excel)
+    document.getElementById("export-csv").addEventListener("click", () => {
+      const cell = (v) => { const t = String(v ?? ""); return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+      const amt = (v) => v.toFixed(2).replace(".", ",");
+      const rows = [["Nr.", "Klant", "Soort", "Plaats", "E-mail voor facturen", "Telefoon", "KvK", "Btw", "Openstaand", "Te laat"],
+        ...results.map((c) => [c.no, c.name, c.kind === "person" ? "Particulier" : "Bedrijf", mainCity(c), listEmail(c), c.phone, c.kvk, c.vat, amt(c.open), amt(c.overdue)])];
+      const blob = new Blob(["\ufeff" + rows.map((r) => r.map(cell).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = "klanten.csv"; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      toast(`${nl.format(results.length)} ${results.length === 1 ? "klant" : "klanten"} geëxporteerd`);
+    });
     const pager = document.getElementById("pager");
     const pagerText = document.getElementById("pager-text");
     const nl = new Intl.NumberFormat("nl-NL");
@@ -507,8 +541,8 @@
     function hay(c) {
       let h = hayCache.get(c);
       if (!h) {
-        const fields = [c.no, c.name, c.email, c.kvk, c.vat, ...c.branches.map(branchText), ...c.contacts.flatMap((p) => [p.name, p.email])];
-        h = { plain: fields.map(norm).join("\n"), tight: fields.map(compact).join("\n") };
+        const fields = [c.no, c.name, c.email, c.phone, c.iban, c.kvk, c.vat, ...c.branches.map(branchText), ...c.contacts.flatMap((p) => [p.name, p.email])];
+        h = { plain: fields.map(norm).join("\n"), tight: fields.map(compact).join("\n"), docs: c.docs.flatMap((d) => [d.no, d.ref]).map(norm).join("\n") };
         hayCache.set(c, h);
       }
       return h;
@@ -516,8 +550,12 @@
     function matches(c, ts) {
       if (!ts.length) return true;
       const h = hay(c);
-      return ts.every((t) => h.plain.includes(t) || (/\d/.test(t) && h.tight.includes(t)));
+      return ts.every((t) => h.plain.includes(t) || (/\d/.test(t) && h.tight.includes(t)) || (docTerm(t) && h.docs.includes(t)));
     }
+    // Een factuur-, offerte- of creditnotanummer of een referentie (PO-…) zoekt ook in de documenten van de klant
+    const docTerm = (t) => /^(of|cn|po|f)-?\d|\d{4}-\d/.test(t);
+    const docKind = (no) => /^OF-/.test(no) ? "Offerte" : /^CN-/.test(no) ? "Creditnota" : "Factuur";
+    const docExact = (c) => tokens.length === 1 && c.docs.some((d) => norm(d.no) === tokens[0] || norm(d.ref) === tokens[0]);
     // Waarom past een klant bij de zoekopdracht, als dat niet al in de regel zelf te zien is (vestiging, KvK, btw)
     function reasons(c) {
       // Alleen zoekwoorden die niet al in de regel zelf staan (nummer, naam, plaats, e-mail): zoek je op naam, dan geen extra regels eronder
@@ -533,12 +571,16 @@
         }
       });
       for (const p of c.contacts) if (ts.some((t) => has(p.name, t) || has(p.email, t))) out.push(["Contactpersoon " + hl(p.name, tokens), hl(p.email, tokens), ""]);
+      if (c.phone && ts.some((t) => has(c.phone, t))) out.push(["Telefoon", hl(c.phone, tokens), ""]);
+      if (c.iban && ts.some((t) => /\d/.test(t) && has(c.iban, t))) out.push(["IBAN", hl(c.iban, tokens), ""]);
+      for (const d of c.docs) if (ts.some((t) => docTerm(t) && (has(d.no, t) || (d.ref && has(d.ref, t))))) out.push([docKind(d.no) + " " + hl(d.no, tokens), d.ref ? "Referentie " + hl(d.ref, tokens) : esc(d.status), esc(money.format(d.amount))]);
       if (c.kvk && ts.some((t) => has(c.kvk, t))) out.push(["KvK", hl(c.kvk, tokens), ""]);
       if (c.vat && ts.some((t) => has(c.vat, t))) out.push(["Btw", hl(c.vat, tokens), ""]);
       return out;
     }
     function score(c) {
       const n = norm(c.name), q = tokens.join(" ");
+      if (docExact(c)) return -1;
       if (n.startsWith(q)) return 0;
       if (n.split(/\s+/).some((w) => w.startsWith(tokens[0]))) return 1;
       return tokens.every((t) => n.includes(t)) ? 2 : 3;
@@ -557,7 +599,7 @@
         </div>
         <div class="hidden md:block min-w-0 truncate text-slate-600">${hl(mainCity(c), tokens)}</div>
         <div class="hidden md:block min-w-0 truncate text-slate-600">${hl(listEmail(c), tokens)}</div>
-        <div class="hidden md:block text-right tabular-nums text-slate-700">${c.overdue > 0 ? money.format(c.overdue) : ""}</div>
+        <div class="hidden md:block text-right tabular-nums text-slate-700">${c.overdue > 0 ? `${money.format(c.overdue)}<div class="text-[0.75rem] text-slate-500" title="Oudste factuur ${c.lateDays} ${c.lateDays === 1 ? "dag" : "dagen"} over de vervaldatum">${c.lateDays} ${c.lateDays === 1 ? "dag" : "dagen"}</div>` : ""}</div>
         <div class="text-right tabular-nums ${c.open > 0 ? "font-semibold text-slate-900" : "text-slate-300"}">${c.open > 0 ? money.format(c.open) : "—"}${c.overdue > 0 ? `<div class="md:hidden text-[0.75rem] text-slate-500">${money.format(c.overdue)} te laat</div>` : ""}</div>
         <button type="button" data-row-menu="${i}" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-label="Acties voor ${esc(c.name)}" class="hidden md:inline-flex self-center -my-1 h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 aria-expanded:bg-slate-100 aria-expanded:text-slate-700"><svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="10" cy="4" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="10" cy="16" r="1.6"/></svg></button>
         ${why.length ? `<div class="col-span-full mt-1 space-y-0.5 text-[0.8125rem] text-slate-500">${why.map(([k, v, x]) => `<div class="grid grid-cols-[1rem_minmax(0,14rem)_minmax(0,1fr)_minmax(0,1fr)] gap-x-4"><span class="text-slate-300" aria-hidden="true">↳</span><span class="truncate">${k}</span><span class="truncate text-slate-600">${v}</span><span class="truncate">${x}</span></div>`).join("")}</div>` : ""}
@@ -608,7 +650,11 @@
       results = pool.filter((c) => matches(c, tokens));
       if (sortKey) results.sort(bySort);
       else if (tokens.length) results.sort((a, b) => score(a) - score(b) || a.name.localeCompare(b.name, "nl"));
-      else results.sort((a, b) => a.name.localeCompare(b.name, "nl"));
+      else results.sort((a, b) => b.last - a.last || a.name.localeCompare(b.name, "nl"));
+      orderNote.hidden = !!(sortKey || tokens.length) || !results.length;
+      paintTotals();
+      const kvkTerm = /^\d{8}$/.test(q.replace(/[\s.]/g, ""));
+      for (const b of noMatch.querySelectorAll("[data-create]")) b.innerHTML = kvkTerm ? `Nieuwe klant met KvK ${esc(q)} aanmaken` : `Nieuwe klant “${esc(q)}” aanmaken`;
       paintSort();
       if (active >= results.length) active = results.length - 1;
       page = Math.max(0, Math.min(page, Math.ceil(results.length / PAGE) - 1));
@@ -787,10 +833,30 @@
         const t = term.trim();
         const target = /^\d{8}$/.test(t.replace(/[\s.]/g, "")) ? "c-kvk" : /^[A-Za-z]{2}\d{9}B\d{2}$/.test(t.replace(/[\s.]/g, "")) ? "c-vat" : /@/.test(t) ? "c-mail" : "c-name";
         document.getElementById(target).value = t;
+        document.getElementById("c-kvk-status").hidden = target !== "c-kvk";
+        if (target === "c-kvk") Object.entries({ "c-name": "Voorbeeld Handel BV", "c-street": "Handelsweg 1", "c-zip": "9723 AB", "c-city": "Groningen" }).forEach(([id, v]) => { document.getElementById(id).value = v; });
       }
+      checkDupe();
       drawer.classList.remove("hidden");
+      if (typeof term !== "string") checkDupe();
       document.getElementById("c-name").focus();
     }
+    // Bestaat deze klant al? Zelfde naam (zonder BV/VOF), KvK-nummer of e-mailadres
+    const bare = (n) => norm(n).replace(/\b(bv|b\.v\.|vof|v\.o\.f\.|& zn)\b/g, "").replace(/\s+/g, " ").trim();
+    function checkDupe() {
+      const v = (id) => document.getElementById(id).value.trim();
+      const name = bare(v("c-name")), kvk = v("c-kvk").replace(/[\s.]/g, ""), mail = norm(v("c-mail"));
+      const hits = [];
+      for (const c of CLIENTS) {
+        const why = kvk && c.kvk === kvk ? "zelfde KvK-nummer" : mail && [c.email, ...c.contacts.map((p) => p.email)].some((e) => norm(e) === mail) ? "zelfde e-mailadres" : name && bare(c.name) === name ? "zelfde naam" : "";
+        if (why) hits.push([c, why]);
+        if (hits.length === 3) break;
+      }
+      const box = document.getElementById("c-dupe");
+      box.hidden = !hits.length;
+      box.innerHTML = hits.length ? '<p class="font-medium">Deze klant bestaat misschien al</p>' + hits.map(([c, why]) => `<p class="mt-1 flex items-baseline justify-between gap-3"><a href="client-detail.html" class="min-w-0 truncate underline underline-offset-2 hover:text-amber-950">${esc(c.name)}</a><span class="shrink-0 text-amber-700">${why}</span></p>`).join("") : "";
+    }
+    for (const id of ["c-name", "c-kvk", "c-mail"]) document.getElementById(id).addEventListener("input", checkDupe);
     function closeDrawer() {
       drawer.classList.add("hidden");
       if (location.hash === "#nieuwe-klant") history.replaceState(null, "", location.pathname);
