@@ -385,7 +385,7 @@
     document.title = S.label;
     COLS[3].label = S.due;
     const search = document.getElementById("doc-search");
-    search.placeholder = `Zoek ${S.one}: nummer, klant, 2025, q3, >1000…`;
+    search.placeholder = `Zoek ${S.one}…`;
     document.querySelector("[data-search-label]").textContent = `Zoek een ${S.one}`;
     document.getElementById("doc-list").setAttribute("aria-label", S.label);
     search.value = q;
