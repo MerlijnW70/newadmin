@@ -154,6 +154,9 @@
             + Regel
           </button>
         </div>
+        <!-- Bijlagen bij een offerte: afbeeldingen als miniatuur, overige bestanden als regel; in een concept toe te voegen (knop of slepen), in de klantweergave te bekijken en te downloaden -->
+        <div id="attachments" hidden class="pt-4"></div>
+        <input type="file" id="att-input" multiple hidden accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.dwg" />
       </section>
 
       <!-- Summary Card -->
@@ -305,8 +308,95 @@
         docPanel: null,          // actieblok van het hostscherm (ingesloten)
         docInfo: null,           // gegevens onder het overzicht (datum, vervaldatum, referentie, betaling), van het hostscherm
         docFields: null,         // referentie/PO, t.a.v. en omschrijving bovenaan van dit document (in een concept aan te passen)
-        moreOpen: false          // "Meer acties" uitgeklapt
+        moreOpen: false,         // "Meer acties" uitgeklapt
+        attachments: demoAttachments(),
+        attError: ''
       };
+
+      // Bijlagen (demo): een schets als afbeelding en een productblad als PDF
+      function demoAttachments() {
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><rect width="320" height="200" fill="#f1f5f9"/><rect x="40" y="40" width="150" height="110" fill="none" stroke="#64748b" stroke-width="3"/><rect x="190" y="80" width="90" height="70" fill="none" stroke="#64748b" stroke-width="3"/><circle cx="235" cy="115" r="14" fill="#c7d2fe" stroke="#6366f1" stroke-width="2"/><text x="40" y="180" font-family="sans-serif" font-size="13" fill="#64748b">Begane grond, schaal 1:100</text></svg>';
+        return [
+          { id: 'a1', name: 'Situatieschets begane grond.png', size: 412000, image: true, url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) },
+          { id: 'a2', name: 'Productblad warmtepomp.pdf', size: 1240000, image: false, url: '#' }
+        ];
+      }
+      const ATT_MAX = 10 * 1024 * 1024;
+      let attSeq = 2;
+      function attEditable() {
+        return state.mode === 'write' && (!state.docInfo || !!state.docInfo.concept);
+      }
+      function fmtSize(b) {
+        return b >= 1048576 ? (b / 1048576).toLocaleString('nl-NL', { maximumFractionDigits: 1 }) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' kB';
+      }
+      function extOf(name) {
+        const m = /\.([a-z0-9]{1,5})$/i.exec(name || '');
+        return m ? m[1].toUpperCase() : 'BESTAND';
+      }
+      function addFiles(list) {
+        const big = [];
+        for (const f of list) {
+          if (f.size > ATT_MAX) { big.push(f.name); continue; }
+          const image = /^image\//.test(f.type);
+          state.attachments.push({ id: 'a' + ++attSeq, name: f.name, size: f.size, image, url: URL.createObjectURL(f) });
+        }
+        state.attError = big.length ? (big.length === 1 ? big[0] + ' is groter dan 10 MB' : big.length + ' bestanden zijn groter dan 10 MB') : '';
+        renderAttachments();
+      }
+      function renderAttachments() {
+        const box = document.getElementById('attachments');
+        if (!box) return;
+        const edit = attEditable();
+        const list = state.attachments;
+        box.hidden = state.docType !== 'quote' || (!edit && !list.length);
+        if (box.hidden) return;
+        const imgs = list.filter((a) => a.image), files = list.filter((a) => !a.image);
+        const remove = (a) => edit ? `<button type="button" data-att-remove="${a.id}" aria-label="${escapeHtml(a.name)} verwijderen" title="Verwijderen" class="h-7 w-7 shrink-0 rounded-md text-[1.0625rem] leading-none text-slate-400 hover:bg-slate-100 hover:text-rose-600">×</button>` : '';
+        const open = (a, inner, cls) => `<a href="${escapeHtml(a.url)}" ${a.image ? 'target="_blank" rel="noopener"' : `download="${escapeHtml(a.name)}"`} class="${cls}">${inner}</a>`;
+        box.innerHTML = `
+          <div id="att-card" class="bg-white rounded-md border border-slate-200/90 shadow-sm p-4 transition-colors">
+            <div class="flex items-center justify-between gap-3">
+              <h2 class="text-sm font-semibold text-slate-900">Bijlagen${list.length ? ` <span class="ml-1 font-normal text-slate-400 tabular-nums">${list.length}</span>` : ''}</h2>
+              ${edit ? '<button type="button" id="att-add" class="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-[0.8125rem] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50">+ Bestand</button>' : ''}
+            </div>
+            ${imgs.length ? `<ul class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3">${imgs.map((a) => `
+              <li class="min-w-0">
+                ${open(a, `<img src="${escapeHtml(a.url)}" alt="${escapeHtml(a.name)}" class="h-28 w-full rounded-md border border-slate-200 bg-slate-50 object-cover" />`, 'block hover:opacity-90')}
+                <div class="mt-1 flex items-center gap-1 text-[0.8125rem]"><span class="min-w-0 flex-1 truncate text-slate-700" title="${escapeHtml(a.name)}">${escapeHtml(a.name)}</span>${remove(a)}</div>
+              </li>`).join('')}</ul>` : ''}
+            ${files.length ? `<ul class="mt-3 divide-y divide-slate-100 border-t border-slate-100">${files.map((a) => `
+              <li class="flex items-center gap-3 py-2 text-[0.875rem]">
+                <span class="w-12 shrink-0 rounded bg-slate-100 px-1 py-0.5 text-center text-[0.75rem] font-semibold text-slate-600">${escapeHtml(extOf(a.name))}</span>
+                ${open(a, escapeHtml(a.name), 'min-w-0 flex-1 truncate text-slate-800 hover:text-indigo-700')}
+                <span class="shrink-0 tabular-nums text-[0.8125rem] text-slate-400">${fmtSize(a.size)}</span>
+                ${remove(a)}
+              </li>`).join('')}</ul>` : ''}
+            ${state.attError ? `<p role="alert" class="mt-2 text-[0.8125rem] text-rose-600">${escapeHtml(state.attError)}</p>` : ''}
+          </div>`;
+      }
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('#att-add')) { document.getElementById('att-input').click(); return; }
+        const rm = e.target.closest('[data-att-remove]');
+        if (rm && attEditable()) {
+          state.attachments = state.attachments.filter((a) => a.id !== rm.dataset.attRemove);
+          state.attError = '';
+          renderAttachments();
+          document.getElementById('att-add')?.focus();
+        }
+      });
+      document.getElementById('att-input').addEventListener('change', (e) => { addFiles([...e.target.files]); e.target.value = ''; });
+      // Slepen: overal op het document laten vallen voegt toe (alleen in een concept); de kaart licht op
+      let dragDepth = 0;
+      const dragHas = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+      const glow = (on) => { const c = document.getElementById('att-card'); if (c) { c.classList.toggle('border-indigo-300', on); c.classList.toggle('bg-indigo-50/40', on); } };
+      addEventListener('dragenter', (e) => { if (!dragHas(e) || !attEditable() || state.docType !== 'quote') return; e.preventDefault(); dragDepth++; glow(true); });
+      addEventListener('dragover', (e) => { if (dragHas(e) && attEditable() && state.docType === 'quote') e.preventDefault(); });
+      addEventListener('dragleave', () => { if (dragDepth && --dragDepth === 0) glow(false); });
+      addEventListener('drop', (e) => {
+        if (!dragHas(e)) return;
+        e.preventDefault(); dragDepth = 0; glow(false);
+        if (attEditable() && state.docType === 'quote') addFiles([...e.dataTransfer.files]);
+      });
 
       function activeLine() {
         if (!state.lines.length) {
@@ -1828,6 +1918,7 @@
           document.getElementById('add-line-row').hidden = state.mode === 'client';
 
           renderTotalsCard();
+          renderAttachments();
           renderDocActions();
           renderDocInfo();
           renderClientActions();

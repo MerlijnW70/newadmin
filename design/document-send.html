@@ -361,6 +361,12 @@ Studio Noorderlicht BV</textarea>
     document.getElementById("crumb-nr").textContent = sendNr;
     const followUp = sendParams.get("opvolgen") === "1" && /^OF-/.test(sendNr);
     for (const el of document.querySelectorAll("[data-attachment]")) el.textContent = sendNr + "." + el.dataset.attachment;
+    // Een offerte gaat met haar eigen bijlagen mee (afbeeldingen en bestanden uit het document)
+    if (/^OF-/.test(sendNr)) {
+      const list = document.querySelector("[data-attachment]").closest("ul");
+      for (const [ext, name, size] of [["PNG", "Situatieschets begane grond.png", "402 kB"], ["PDF", "Productblad warmtepomp.pdf", "1,2 MB"]])
+        list.insertAdjacentHTML("beforeend", `<li class="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[0.8125rem]"><span class="rounded bg-slate-100 text-slate-600 text-[0.75rem] font-semibold px-1">${ext}</span><span>${name}</span> <span class="text-slate-400 tabular-nums">${size}</span><button type="button" class="text-slate-400 hover:text-rose-600" aria-label="${name} niet meesturen">×</button></li>`);
+    }
     if (followUp) {
       document.title = "Opvolgen · " + sendNr;
       document.getElementById("send-title").textContent = "Offerte opvolgen";
