@@ -451,9 +451,10 @@
     const TODAY = Date.UTC(2026, 11, 17), DAY = 864e5;
     const MONTHS = { jan: 0, feb: 1, mrt: 2, apr: 3, mei: 4, jun: 5, jul: 6, aug: 7, sep: 8, okt: 9, nov: 10, dec: 11 };
     const docDay = (s) => { const m = /^(\d+) (\w+) (\d{4})$/.exec(s || ""); return m ? Date.UTC(+m[3], MONTHS[m[2]], +m[1]) : 0; };
-    const lateDays = (c) => { const due = c.docs.filter((d) => d.status === "Te laat").map((d) => docDay(d.date) + c.term * DAY); return due.length ? Math.max(1, Math.round((TODAY - Math.min(...due)) / DAY)) : 0; };
+    const oldestLate = (c) => c.docs.filter((d) => d.status === "Te laat").sort((a, b) => docDay(a.date) - docDay(b.date))[0];
+    const lateDays = (c) => { const d = oldestLate(c); return d ? Math.max(1, Math.round((TODAY - docDay(d.date) - c.term * DAY) / DAY)) : 0; };
     const CLIENTS = [...CLIENTS_RAW, ...generated(2400)].map((c, i) => ({ contacts: [], docs: [], ...c, no: c.no || "K-" + String(1001 + i) }))
-      .map((c) => ({ ...c, last: Math.max(0, ...c.docs.map((d) => docDay(d.date))), lateDays: lateDays(c) }));
+      .map((c) => ({ ...c, last: Math.max(0, ...c.docs.map((d) => docDay(d.date))), lateDays: lateDays(c), lateNo: oldestLate(c)?.no || "" }));
     // Factuurcontacten (rol Facturen); de lijst toont het eerste adres, of dat van de klant als er geen factuurcontact is
     const invoiceContacts = (c) => c.contacts.filter((p) => p.roles.includes("facturen") && p.email).sort((a, b) => a.name.localeCompare(b.name, "nl"));
     const listEmail = (c) => (invoiceContacts(c)[0] || c).email;
@@ -599,7 +600,7 @@
         </div>
         <div class="hidden md:block min-w-0 truncate text-slate-600">${hl(mainCity(c), tokens)}</div>
         <div class="hidden md:block min-w-0 truncate text-slate-600">${hl(listEmail(c), tokens)}</div>
-        <div class="hidden md:block text-right tabular-nums text-slate-700">${c.overdue > 0 ? `${money.format(c.overdue)}<div class="text-[0.75rem] text-slate-500" title="Oudste factuur ${c.lateDays} ${c.lateDays === 1 ? "dag" : "dagen"} over de vervaldatum">${c.lateDays} ${c.lateDays === 1 ? "dag" : "dagen"}</div>` : ""}</div>
+        <div class="hidden md:block text-right tabular-nums text-slate-700">${c.overdue > 0 ? `${c.lateNo ? `<a href="document.html?van=klanten&amp;nr=${esc(c.lateNo)}" tabindex="-1" title="Open ${esc(c.lateNo)}, de oudste factuur die te laat is" class="rounded underline decoration-slate-300 underline-offset-2 hover:text-indigo-700 hover:decoration-indigo-300">${money.format(c.overdue)}</a>` : money.format(c.overdue)}<div class="text-[0.75rem] text-slate-500" title="Oudste factuur ${c.lateDays} ${c.lateDays === 1 ? "dag" : "dagen"} over de vervaldatum">${c.lateDays} ${c.lateDays === 1 ? "dag" : "dagen"}</div>` : ""}</div>
         <div class="text-right tabular-nums ${c.open > 0 ? "font-semibold text-slate-900" : "text-slate-300"}">${c.open > 0 ? money.format(c.open) : "—"}${c.overdue > 0 ? `<div class="md:hidden text-[0.75rem] text-slate-500">${money.format(c.overdue)} te laat</div>` : ""}</div>
         <button type="button" data-row-menu="${i}" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-label="Acties voor ${esc(c.name)}" class="hidden md:inline-flex self-center -my-1 h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 aria-expanded:bg-slate-100 aria-expanded:text-slate-700"><svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="10" cy="4" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="10" cy="16" r="1.6"/></svg></button>
         ${why.length ? `<div class="col-span-full mt-1 space-y-0.5 text-[0.8125rem] text-slate-500">${why.map(([k, v, x]) => `<div class="grid grid-cols-[1rem_minmax(0,14rem)_minmax(0,1fr)_minmax(0,1fr)] gap-x-4"><span class="text-slate-300" aria-hidden="true">↳</span><span class="truncate">${k}</span><span class="truncate text-slate-600">${v}</span><span class="truncate">${x}</span></div>`).join("")}</div>` : ""}
@@ -748,7 +749,7 @@
         null,
         { label: "Nieuwe factuur", href: "document.html?nieuw=factuur&klant=noord" },
         { label: "Nieuwe offerte", href: "document.html?nieuw=offerte&klant=noord" },
-        ...(c.overdue > 0 ? [{ label: "Herinnering sturen", href: "document-send.html?van=klanten&nr=F-2026-0012" }] : []),
+        ...(c.overdue > 0 ? [{ label: "Herinnering sturen", href: "document-send.html?van=klanten&nr=" + (c.lateNo || "F-2026-0012") }] : []),
         null,
         { label: c.archived ? "Terug uit archief" : "Archiveren", act: "archive" },
       ];
